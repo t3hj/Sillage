@@ -23,12 +23,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run catalogue:import
+      # Rebuild the explorer's generated catalogue from the new snapshot, so
+      # the refresh reaches the live app instead of stopping at catalogue/.
+      - run: npm run catalogue:explorer
       - run: npm test
+      - run: node --test explorer/tests/*.test.mjs
       - name: Open pull request if the data changed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- catalogue; then
+          if git diff --quiet -- catalogue explorer/dist/catalogue-scento.json; then
             echo "Catalogue unchanged."
             exit 0
           fi
@@ -36,8 +40,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
-          git add catalogue
+          git add catalogue explorer/dist/catalogue-scento.json
           git commit -m "Refresh catalogue from Scento"
           git push origin "$branch"
           gh pr create --title "Refresh catalogue from Scento" \
-            --body "Automated monthly re-import. Tests pass; review the diff before merging."
+            --body "Automated monthly re-import. The explorer catalogue (explorer/dist/catalogue-scento.json) is rebuilt from the new snapshot. Tests pass; review the diff before merging."
