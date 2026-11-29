@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {filterFragrances,rankFragrances,notesOf,similarProfiles,findProfile,seasonFor,timeOfDayFor,concentrationText,subfamilyText,editionLine} from '../dist/engine.mjs';
+import {filterFragrances,rankFragrances,notesOf,similarProfiles,findProfile,seasonFor,timeOfDayFor,concentrationText,subfamilyText,editionLine,monogramFor} from '../dist/engine.mjs';
 const data=JSON.parse(readFileSync(new URL('../dist/catalogue.json',import.meta.url)));
 test('catalogue contains distinct real profiles without ownership claims',()=>{
   assert.equal(data.length,38);assert.equal(new Set(data.map(f=>f.id)).size,38);
@@ -133,4 +133,13 @@ test('Scento entries without a concentration or subfamily stay empty through the
   assert(noConc.length>0&&noSub.length>0);
   assert(noConc.every(f=>concentrationText(f)===''&&editionLine(f)===subfamilyText(f)));
   assert(noSub.every(f=>subfamilyText(f)===''));
+});
+
+test('monogram is the brand initial, accent-stripped, with name and Sillage fallbacks',()=>{
+  assert.equal(monogramFor({brand:'Afnan',name:'9 PM Night Out'}),'A');
+  assert.equal(monogramFor({brand:"État Libre d'Orange",name:'Hermann'}),'E');
+  assert.equal(monogramFor({brand:'',name:'Wulong Cha'}),'W');
+  assert.equal(monogramFor({}),'S');
+  assert.equal(monogramFor(null),'S');
+  assert.equal(monogramFor({brand:'123',name:'456'}),'S');
 });

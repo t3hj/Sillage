@@ -10,11 +10,13 @@
 .bottle-visual{width:94%;height:94%;display:flex;align-items:center;justify-content:center;position:relative}
 .bottle-photo{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;transition:transform .35s ease;filter:drop-shadow(0 10px 7px #1c30390d)}
 .card-open:hover .bottle-photo{transform:translateY(-4px) scale(1.025)}
-.photo-unavailable{display:none;flex-direction:column;align-items:center;justify-content:center;gap:9px;color:#65736a;text-align:center;font-size:11px;line-height:1.6;padding:20px}
-.photo-unavailable svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.1;opacity:.5}
-.photo-unavailable small{font-size:9px;color:#849083}
-.no-photo .photo-unavailable,.image-failed .photo-unavailable{display:flex}
+.bottle-mono{display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;height:100%;background:var(--tint,#ebece5);color:var(--mono-ink,#3a443f);text-align:center;padding:20px}
+.bottle-mono>span:first-child{font:64px/1 var(--serif);letter-spacing:.01em}
+.bottle-mono small{font-size:9px;color:#849083;letter-spacing:1.6px;text-transform:uppercase}
+.no-photo .bottle-mono,.image-failed .bottle-mono{display:flex}
 .image-failed .bottle-photo{display:none}
+.detail-art .bottle-mono>span:first-child{font-size:84px}
+.compare-art .bottle-mono>span:first-child{font-size:48px}
 .detail-art .bottle-visual{width:88%;height:88%}
 .compare-art .bottle-visual{width:91%;height:91%}
 .recommend-card .bottle-visual{width:94%;height:94%}
@@ -120,9 +122,9 @@ footer #data-button{margin-left:auto}footer #about-button{margin-left:0}
 .similar-card:hover .similar-name{color:var(--accent)}
 .similar-art{width:52px;height:66px;flex:none;display:grid;place-items:center;background:var(--tint);border-radius:3px;overflow:hidden}
 .similar-art .bottle-visual{width:88%;height:88%}
-.similar-art .photo-unavailable{padding:4px;gap:0}
-.similar-art .photo-unavailable>span:nth-child(2),.similar-art .photo-unavailable small{display:none}
-.similar-art .photo-unavailable svg{width:18px;height:18px}
+.similar-art .bottle-mono{padding:4px;gap:0}
+.similar-art .bottle-mono small{display:none}
+.similar-art .bottle-mono>span:first-child{font-size:22px}
 .similar-copy{display:flex;flex-direction:column;min-width:0}
 .similar-copy .card-brand{margin-bottom:4px}
 .similar-name{font:20px/1.2 var(--serif);margin-bottom:4px;overflow-wrap:anywhere}

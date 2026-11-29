@@ -23,6 +23,14 @@ export const concentrationText = f => (f && typeof f.concentration === 'string' 
 export const subfamilyText = f => (f && typeof f.subfamily === 'string' ? f.subfamily.trim() : '');
 // "Concentration · subfamily" with whichever half the profile carries.
 export const editionLine = f => [concentrationText(f), subfamilyText(f)].filter(Boolean).join(' · ');
+// The generated bottle mark: the first letter of the brand (accents stripped),
+// falling back to the fragrance name, then to S for Sillage. Computed at
+// render time from fields every entry carries, so new catalogue entries get
+// a mark automatically — no photo data is added by hand.
+export function monogramFor(f) {
+  const pick = value => { const m = String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[A-Za-z]/); return m ? m[0].toUpperCase() : ''; };
+  return pick(f?.brand) || pick(f?.name) || 'S';
+}
 export function findProfile(catalogue=[], id) {
   if(typeof id!=='string'||!id) return undefined;
   return catalogue.find(f=>f.id===id||(Array.isArray(f.aliases)&&f.aliases.includes(id)));
