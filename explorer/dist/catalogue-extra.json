@@ -2690,5 +2690,187 @@
       "intensity",
       "seasons"
     ]
+  },
+  {
+    "id": "bdk-gris-charnel",
+    "name": "Gris Charnel",
+    "brand": "BDK Parfums",
+    "description": "Grey and warm at once: spiced cardamom and black tea over fig and iris, drying down to sandalwood and tonka. A quiet, polished woody scent.",
+    "concentration": "Eau de Parfum",
+    "family": "Woody",
+    "subfamily": "Spiced tonka woods",
+    "topNotes": [
+      "Cardamom",
+      "Fig",
+      "Black Tea"
+    ],
+    "middleNotes": [
+      "Iris",
+      "Vetiver"
+    ],
+    "baseNotes": [
+      "Sandalwood",
+      "Tonka Bean"
+    ],
+    "seasons": [
+      "Autumn",
+      "Winter"
+    ],
+    "occasions": [
+      "Work",
+      "Casual",
+      "Date Night",
+      "Evening"
+    ],
+    "weather": [
+      "Cool",
+      "Mild"
+    ],
+    "timeOfDay": [
+      "Day",
+      "Evening"
+    ],
+    "vibes": [
+      "Elegant",
+      "Spicy",
+      "Woody"
+    ],
+    "longevity": "Strong",
+    "sillage": "Moderate",
+    "intensity": "Moderate",
+    "source": "John Lewis",
+    "sourceUrl": "https://www.johnlewis.com/bdk-parfums-gris-charnel-eau-de-parfum/p111650362",
+    "profileOrigin": "John Lewis product notes; wearing suggestions estimated",
+    "estimated": [
+      "seasons",
+      "weather",
+      "occasions",
+      "sillage",
+      "intensity",
+      "longevity"
+    ],
+    "year": 2019
+  },
+  {
+    "id": "essential-parfums-bois-imperial",
+    "name": "Bois Impérial",
+    "brand": "Essential Parfums",
+    "description": "Peppery basil and a flash of timut pepper give way to vetiver and a dark, mineral woodiness that sits close and lasts. The modern woody benchmark.",
+    "concentration": "Eau de Parfum",
+    "family": "Woody",
+    "subfamily": "Aromatic spicy woods",
+    "topNotes": [
+      "Basil",
+      "Timut Pepper"
+    ],
+    "middleNotes": [
+      "Vetiver",
+      "Georgywood",
+      "Petalia"
+    ],
+    "baseNotes": [
+      "Akigalawood",
+      "Patchouli",
+      "Ambrofix"
+    ],
+    "seasons": [
+      "Autumn",
+      "Winter",
+      "Spring"
+    ],
+    "occasions": [
+      "Work",
+      "Casual",
+      "Date Night",
+      "Evening"
+    ],
+    "weather": [
+      "Cool",
+      "Mild"
+    ],
+    "timeOfDay": [
+      "Day",
+      "Evening"
+    ],
+    "vibes": [
+      "Dark",
+      "Elegant",
+      "Woody"
+    ],
+    "longevity": "Strong",
+    "sillage": "Strong",
+    "intensity": "Strong",
+    "source": "Selfridges",
+    "sourceUrl": "https://selfridges.com/GB/en/product/essential-parfums-bois-imprial-by-quentin-bisch-eau-de-parfum-100ml_R04645778",
+    "profileOrigin": "Selfridges product notes; wearing suggestions estimated",
+    "estimated": [
+      "seasons",
+      "weather",
+      "occasions",
+      "sillage",
+      "intensity",
+      "longevity"
+    ],
+    "year": 2020
+  },
+  {
+    "id": "guerlain-herbes-troublantes",
+    "name": "Herbes Troublantes",
+    "brand": "Guerlain",
+    "description": "A garden in a bottle: crushed thyme, rosemary and mint over bergamot, softened by orange blossom and clean white musk. Bright, green and easy.",
+    "concentration": "Eau de Parfum",
+    "family": "Aromatic",
+    "subfamily": "Herbal citrus woods",
+    "topNotes": [
+      "Bergamot",
+      "Thyme",
+      "Rosemary",
+      "Mint"
+    ],
+    "middleNotes": [
+      "Orange Blossom"
+    ],
+    "baseNotes": [
+      "White Musk"
+    ],
+    "seasons": [
+      "Spring",
+      "Summer"
+    ],
+    "occasions": [
+      "Work",
+      "University",
+      "Casual",
+      "Outdoor"
+    ],
+    "weather": [
+      "Mild",
+      "Warm",
+      "Hot"
+    ],
+    "timeOfDay": [
+      "Morning",
+      "Day"
+    ],
+    "vibes": [
+      "Clean",
+      "Fresh",
+      "Citrus"
+    ],
+    "longevity": "Moderate",
+    "sillage": "Light",
+    "intensity": "Light",
+    "source": "Fragrantica",
+    "sourceUrl": "https://www.fragrantica.com/perfume/Guerlain/Herbes-Troublantes-69275.html",
+    "profileOrigin": "Fragrantica notes; wearing suggestions estimated",
+    "estimated": [
+      "seasons",
+      "weather",
+      "occasions",
+      "sillage",
+      "intensity",
+      "longevity"
+    ],
+    "year": 2021
   }
 ]

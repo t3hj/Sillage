@@ -107,11 +107,11 @@ test('generated file: 1,425 Scento entries, sorted by id, unique ids', () => {
   assert.equal(new Set(scento.map((f) => f.id)).size, 1425);
 });
 
-test('merged catalogue: 1,512 entries with no id overlap between the three files', () => {
+test('merged catalogue: 1,515 entries with no id overlap between the three files', () => {
   assert.equal(core.length, 38);
-  assert.equal(extra.length, 49);
-  assert.equal(merged.length, 1512);
-  assert.equal(new Set(merged.map((f) => f.id)).size, 1512);
+  assert.equal(extra.length, 52);
+  assert.equal(merged.length, 1515);
+  assert.equal(new Set(merged.map((f) => f.id)).size, 1515);
 });
 
 test('merged catalogue: no two entries are the same perfume (brand + name + concentration)', () => {
