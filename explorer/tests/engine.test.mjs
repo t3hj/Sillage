@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {filterFragrances,rankFragrances,notesOf,similarProfiles,findProfile,seasonFor,timeOfDayFor} from '../dist/engine.mjs';
+import {filterFragrances,rankFragrances,notesOf,similarProfiles,findProfile,seasonFor,timeOfDayFor,concentrationText,subfamilyText,editionLine} from '../dist/engine.mjs';
 const data=JSON.parse(readFileSync(new URL('../dist/catalogue.json',import.meta.url)));
 test('catalogue contains distinct real profiles without ownership claims',()=>{
   assert.equal(data.length,38);assert.equal(new Set(data.map(f=>f.id)).size,38);
@@ -112,4 +112,25 @@ test('renamed ids still resolve through aliases for saved references',()=>{
   const grandSimilar=similarProfiles(grandSoir,data);
   assert(grandSimilar.length>0);
   assert(grandSimilar.every(r=>r.profile.id!==grandSoir.id&&r.reason.startsWith('Shares ')));
+});
+
+test('missing concentration and subfamily render as nothing, never "undefined"',()=>{
+  assert.equal(concentrationText({concentration:'Eau de Parfum'}),'Eau de Parfum');
+  assert.equal(concentrationText({}),'');
+  assert.equal(concentrationText({concentration:undefined}),'');
+  assert.equal(concentrationText({concentration:'  '}),'');
+  assert.equal(concentrationText(null),'');
+  assert.equal(subfamilyText({subfamily:'Gourmand'}),'Gourmand');
+  assert.equal(subfamilyText({}),'');
+  assert.equal(editionLine({concentration:'Eau de Parfum',subfamily:'Gourmand'}),'Eau de Parfum · Gourmand');
+  assert.equal(editionLine({subfamily:'Gourmand'}),'Gourmand');
+  assert.equal(editionLine({concentration:'Eau de Parfum'}),'Eau de Parfum');
+  assert.equal(editionLine({}),'');
+});
+test('Scento entries without a concentration or subfamily stay empty through the text helpers',()=>{
+  const scento=JSON.parse(readFileSync(new URL('../dist/catalogue-scento.json',import.meta.url)));
+  const noConc=scento.filter(f=>!f.concentration), noSub=scento.filter(f=>!f.subfamily);
+  assert(noConc.length>0&&noSub.length>0);
+  assert(noConc.every(f=>concentrationText(f)===''&&editionLine(f)===subfamilyText(f)));
+  assert(noSub.every(f=>subfamilyText(f)===''));
 });

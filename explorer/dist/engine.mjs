@@ -16,6 +16,13 @@ export function matchesSearch(text,query) {
   return normalise(query).split(/\s+/).filter(Boolean).every(word=>haystack.includes(word)||(word.length>=4&&tokens.some(token=>token.length>=4&&oneEditApart(word,token))));
 }
 export const occasionsOf = f => [...new Set(f.occasions.map(o => o === 'Date' ? 'Date Night' : o))];
+// A profile field the data does not carry renders as nothing — never the
+// literal string "undefined" (esc() stringifies missing values). 245 Scento
+// entries carry no concentration and 463 carry no subfamily.
+export const concentrationText = f => (f && typeof f.concentration === 'string' ? f.concentration.trim() : '');
+export const subfamilyText = f => (f && typeof f.subfamily === 'string' ? f.subfamily.trim() : '');
+// "Concentration · subfamily" with whichever half the profile carries.
+export const editionLine = f => [concentrationText(f), subfamilyText(f)].filter(Boolean).join(' · ');
 export function findProfile(catalogue=[], id) {
   if(typeof id!=='string'||!id) return undefined;
   return catalogue.find(f=>f.id===id||(Array.isArray(f.aliases)&&f.aliases.includes(id)));

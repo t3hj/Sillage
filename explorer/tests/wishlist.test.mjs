@@ -107,6 +107,14 @@ test('wishlistItemFromProfile builds a valid editable item with no price yet', (
   assert.equal(validWishlistItem(made), true);
 });
 
+test('wishlistItemFromProfile stays valid for a profile with no concentration recorded', () => {
+  const profile = findProfile(catalogue, 'afnan-9pm');
+  assert.equal(profile.concentration, undefined);
+  const made = wishlistItemFromProfile(profile);
+  assert.equal(made.concentration, '');
+  assert.equal(validWishlistItem(made), true);
+});
+
 test('wishlistMatchesProfile is accent-insensitive and catches edition differences', () => {
   const wulong = findProfile(catalogue, 'nishane-wulong-cha');
   assert.equal(wulong.name, 'Wūlóng Chá');

@@ -68,7 +68,10 @@ export function wishlistItemFromProfile(profile, makeId) {
     catalogueId: profile.id,
     brand: profile.brand,
     name: profile.name,
-    concentration: profile.concentration,
+    // Profiles with no concentration recorded (245 Scento entries lack one)
+    // must still build a valid item — an undefined concentration fails
+    // validWishlistItem and the add is silently dropped.
+    concentration: profile.concentration || '',
     retailer: '',
     retailerUrl: '',
     size: '',
