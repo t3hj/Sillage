@@ -11,6 +11,18 @@ test('wear logging records context, prevents same-day duplicates and permits ano
   assert(logWear(first.journal,record,{},new Date('2026-10-29T11:00:00Z')).added);
   assert.throws(()=>logWear(emptyJournal(),{...record,productType:'aftershave'}));
 });
+test('compliments and sprays are optional wear details',()=>{
+  const j=logWear(emptyJournal(),record,{occasion:'Work',weather:'Cool',compliments:3,sprays:4},new Date('2026-10-28T10:00:00Z')).journal;
+  assert.equal(j.entries[0].compliments,3);
+  assert.equal(j.entries[0].sprays,4);
+  assert(validJournal(j));
+  const legacy=logWear(emptyJournal(),record,{},new Date('2026-10-28T10:00:00Z')).journal;
+  assert.equal(legacy.entries[0].compliments,undefined);
+  assert.equal(legacy.entries[0].sprays,undefined);
+  assert(validJournal(legacy));
+  for(const bad of [{compliments:-1},{compliments:1000},{compliments:1.5},{sprays:-1},{sprays:1000},{sprays:'three'}])
+    assert(!validJournal({...j,entries:[{...j.entries[0],...bad}]}));
+});
 test('journal validation rejects malformed dates, ratings and prototype keys',()=>{
   assert(!validJournal({...emptyJournal(),ratings:{x:6}}));
   assert(!validJournal({...emptyJournal(),ratings:JSON.parse('{"__proto__":5}')}));
