@@ -471,8 +471,9 @@ window.addEventListener('hashchange',()=>{const view=location.hash.slice(1);if(v
 try {
   const response=await fetch('./catalogue.json');if(!response.ok)throw Error('Catalogue unavailable');
   catalogue=await response.json();
-  const [extraResponse,collectionResponse,wearingResponse]=await Promise.all([fetch('./catalogue-extra.json'),fetch('./collection.json'),fetch('./wearing.json')]);
+  const [extraResponse,scentoResponse,collectionResponse,wearingResponse]=await Promise.all([fetch('./catalogue-extra.json'),fetch('./catalogue-scento.json'),fetch('./collection.json'),fetch('./wearing.json')]);
   if(extraResponse.ok) {const extra=await extraResponse.json();const ids=new Set(catalogue.map(f=>f.id));for(const f of extra) if(!ids.has(f.id)) {catalogue.push(f);ids.add(f.id);}}
+  if(scentoResponse.ok) {const scento=await scentoResponse.json();const ids=new Set(catalogue.map(f=>f.id));for(const f of scento) if(!ids.has(f.id)) {catalogue.push(f);ids.add(f.id);}}
   if(wearingResponse.ok) catalogue=applyWearingGuidance(catalogue,await wearingResponse.json());
   if(collectionResponse.ok) collectionSeed=(await collectionResponse.json()).records||[];
   try {const photoResponse=await fetch('./photos.json');if(photoResponse.ok) photos=await photoResponse.json();} catch {}

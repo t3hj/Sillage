@@ -11,6 +11,16 @@ Run `npm run build:pages` from the repository root to create that static output.
 The public collection starts empty; add bottles or import a backup on your device.
 Pages has no account backend, so its collection and journal remain device-local.
 
+## Catalogue
+
+The explorer loads three files, merged in the browser (`app.js`): `catalogue.json`
+(the hand-written core), `catalogue-extra.json` (hand-curated additions) and
+`catalogue-scento.json` (the full Scento import, generated — see
+`catalogue/README.md`). Rebuild the generated file after any Scento refresh with
+`npm run catalogue:explorer` from the repository root; the monthly refresh
+workflow does this automatically. The service worker caches all three files,
+so the full library works offline after one online visit.
+
 ## Run locally
 
 Use Node 22.13+ for tests and Python 3.9+ for the static server/photo downloads.

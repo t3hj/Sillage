@@ -1,6 +1,6 @@
 import {cacheKind,cacheable,authenticationGate} from './offline-policy.mjs';
-const CACHE='sillage-offline-v1',scope=self.registration.scope;
-const files=['index.html','app.js','engine.mjs','collection.mjs','weather.mjs','location.mjs','journal.mjs','storage.mjs','sync.mjs','offline.mjs','offline-policy.mjs','style.css','midnight.css','icon.svg','manifest.webmanifest','app-icon-192.png','app-icon-512.png','catalogue.json','catalogue-extra.json','collection.json','wearing.json','photos.json'];
+const CACHE='sillage-offline-v2',scope=self.registration.scope;
+const files=['index.html','app.js','engine.mjs','collection.mjs','weather.mjs','location.mjs','journal.mjs','storage.mjs','sync.mjs','offline.mjs','offline-policy.mjs','style.css','midnight.css','icon.svg','manifest.webmanifest','app-icon-192.png','app-icon-512.png','catalogue.json','catalogue-extra.json','catalogue-scento.json','collection.json','wearing.json','photos.json'];
 const purge=async()=>{for(const key of await caches.keys())if(key.startsWith('sillage-offline-'))await caches.delete(key);};
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
