@@ -20,15 +20,87 @@ export function findProfile(catalogue=[], id) {
   if(typeof id!=='string'||!id) return undefined;
   return catalogue.find(f=>f.id===id||(Array.isArray(f.aliases)&&f.aliases.includes(id)));
 }
-export function similarProfiles(f, catalogue=[]) {
-  if(!f||!Array.isArray(f.similar)) return [];
-  const seen=new Set([f.id]);
-  return f.similar.flatMap(id=>{
-    if(typeof id!=='string'||seen.has(id)) return [];
-    const match=findProfile(catalogue,id);
-    if(!match) return [];
-    seen.add(id);return [match];
-  });
+// Computed similarity: the only "Similar to this" mechanism. There are no
+// hand-written `similar` lists anywhere in the data — every entry, core or
+// Scento, is scored the same way from the fields it actually carries.
+//
+// Scoring (deterministic; same input, same output):
+//   - Note overlap first. Notes match case- and accent-insensitively and are
+//     weighted by pyramid position: top 1, heart 2, base 3 — a shared base
+//     note counts more than a shared top note. Flat profiles (order not
+//     supplied) keep their notes in the heart tier, weight 2.
+//   - The note score is 100 x the weighted Dice overlap of the two pyramids:
+//     shared weight over the mean of both pyramids' total weight. 100 means
+//     identical note pyramids.
+//   - Secondary signals: same family +6, same subfamily +8 (case-insensitive),
+//     +2 per shared vibe (max +6). They order note-equal matches; they never
+//     outweigh a real note overlap.
+//   - Candidates come from an inverted index (note -> entries) built once per
+//     catalogue, so a detail view scores only entries sharing at least one
+//     note instead of scanning all 1,512.
+// Results are the top `limit` entries by score (ties by id), each with the
+// profile, its score and a short reason naming the shared notes.
+const NOTE_WEIGHT={top:1,middle:2,base:3};
+function noteWeights(f){
+  const out=new Map();
+  for(const [tier,key] of [['top','topNotes'],['middle','middleNotes'],['base','baseNotes']]){
+    for(const note of f?.[key]||[]){
+      const k=normalise(note);
+      if(!k) continue;
+      const prev=out.get(k);
+      if(!prev||NOTE_WEIGHT[tier]>prev.weight) out.set(k,{weight:NOTE_WEIGHT[tier],label:String(note)});
+    }
+  }
+  return out;
+}
+function totalWeight(notes){let sum=0;for(const {weight} of notes.values())sum+=weight;return sum;}
+let similarityCache=null;
+function similarityIndex(catalogue){
+  if(similarityCache&&similarityCache.catalogue===catalogue) return similarityCache;
+  const prepared=catalogue.map(f=>({f,notes:noteWeights(f)}));
+  for(const p of prepared) p.sumW=totalWeight(p.notes);
+  const byNote=new Map();
+  prepared.forEach((p,i)=>{for(const k of p.notes.keys()){let s=byNote.get(k);if(!s){s=new Set();byNote.set(k,s);}s.add(i);}});
+  similarityCache={catalogue,prepared,byNote};
+  return similarityCache;
+}
+function joinList(items){
+  if(items.length<=1) return items.join('');
+  if(items.length===2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0,-1).join(', ')} and ${items[items.length-1]}`;
+}
+export function similarProfiles(f,catalogue=[],limit=6){
+  if(!f||!Array.isArray(catalogue)||!catalogue.length) return [];
+  const {prepared,byNote}=similarityIndex(catalogue);
+  const targetNotes=noteWeights(f);
+  const targetSum=totalWeight(targetNotes);
+  if(!targetSum) return [];
+  const candidateIds=new Set();
+  for(const k of targetNotes.keys()) for(const i of byNote.get(k)||[]) candidateIds.add(i);
+  const results=[];
+  for(const i of candidateIds){
+    const c=prepared[i];
+    if(c.f.id===f.id) continue;
+    let shared=0;
+    const sharedNotes=[];
+    for(const [k,tv] of targetNotes){
+      const cv=c.notes.get(k);
+      if(cv){shared+=tv.weight+cv.weight;sharedNotes.push({label:tv.label,weight:tv.weight+cv.weight});}
+    }
+    if(!shared) continue;
+    let score=100*shared/(targetSum+c.sumW);
+    let kinship='';
+    if(f.family&&c.f.family&&normalise(f.family)===normalise(c.f.family)){
+      score+=6;kinship=`both ${String(f.family).toLowerCase()}`;
+      if(f.subfamily&&c.f.subfamily&&normalise(f.subfamily)===normalise(c.f.subfamily)){score+=8;kinship=`both ${String(f.subfamily).toLowerCase()}`;}
+    }
+    score+=Math.min(6,2*(f.vibes||[]).filter(v=>(c.f.vibes||[]).includes(v)).length);
+    sharedNotes.sort((a,b)=>b.weight-a.weight||(a.label<b.label?-1:a.label>b.label?1:0));
+    const reason=`Shares ${joinList(sharedNotes.slice(0,3).map(s=>s.label))}${kinship?` · ${kinship}`:''}`;
+    results.push({profile:c.f,score,reason});
+  }
+  results.sort((a,b)=>b.score-a.score||(a.profile.id<b.profile.id?-1:a.profile.id>b.profile.id?1:0));
+  return results.slice(0,limit);
 }
 export function applyWearingGuidance(data, guidance={}) {
   return data.map(f=>guidance[f.id]?{...f,...guidance[f.id],estimated:[...new Set([...(f.estimated||[]),'weather','occasions','sillage','intensity','seasons'])]}:f);

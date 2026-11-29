@@ -38,14 +38,14 @@ test('a preferred note changes ranking and an imperfect match is labelled',()=>{
   const rare=rankFragrances(data,{weather:'Hot',occasion:'Gym',note:'Iris'});
   assert(rare.every(r=>r.label!=='Strong match'));
 });
-test('similar scents resolve in catalogue order, skipping unknown and self references',()=>{
+test('computed similarity returns ranked results with reasons, never the scent itself',()=>{
   const bleu=data.find(f=>f.id==='bleu-de-chanel-edp');
-  assert(bleu.similar.length>0);
   const similar=similarProfiles(bleu,data);
-  assert.deepEqual(similar.map(f=>f.id),bleu.similar);
-  assert(similar.every(f=>data.includes(f)));
-  assert.deepEqual(similarProfiles({...bleu,similar:['no-such-id',bleu.id,...bleu.similar,bleu.similar[0]]},data).map(f=>f.id),bleu.similar);
-  assert.deepEqual(similarProfiles({id:'x',similar:[]},data),[]);
+  assert(similar.length>0&&similar.length<=6);
+  assert(similar.every(r=>r.profile&&r.profile.id!==bleu.id&&typeof r.score==='number'&&r.reason.startsWith('Shares ')));
+  assert(similar.every((r,i)=>i===0||similar[i-1].score>=r.score));
+  assert.equal(new Set(similar.map(r=>r.profile.id)).size,similar.length);
+  assert.deepEqual(similarProfiles(bleu,data),similar);
   assert.deepEqual(similarProfiles({id:'x'},data),[]);
   assert.deepEqual(similarProfiles(null,data),[]);
 });
@@ -85,8 +85,8 @@ test('Armani Profumo and Parfum cross-link without merging',()=>{
   assert(profumo&&parfum);
   assert.equal(profumo.concentration,'Eau de Parfum');
   assert.equal(parfum.concentration,'Parfum');
-  assert(similarProfiles(profumo,merged).some(f=>f.id===parfum.id));
-  assert(similarProfiles(parfum,merged).some(f=>f.id===profumo.id));
+  assert(similarProfiles(profumo,merged).some(r=>r.profile.id===parfum.id));
+  assert(similarProfiles(parfum,merged).some(r=>r.profile.id===profumo.id));
 });
 test('similar juices stay separate: Gentleman pair and CDNIM concentrations',()=>{
   const extra=JSON.parse(readFileSync(new URL('../dist/catalogue-extra.json',import.meta.url)));
@@ -94,7 +94,8 @@ test('similar juices stay separate: Gentleman pair and CDNIM concentrations',()=
   const edt=merged.find(f=>f.id==='givenchy-gentleman-eau-de-toilette');
   const original=merged.find(f=>f.id==='givenchy-gentleman-original-edt');
   assert(edt&&original&&edt.id!==original.id);
-  assert(!(edt.similar||[]).includes(original.id)&&!(original.similar||[]).includes(edt.id));
+  assert.notEqual(edt.name,original.name);
+  assert(!findProfile(merged,edt.id).aliases?.includes(original.id));
   const cdnimEdt=merged.find(f=>f.id==='armaf-club-de-nuit-intense');
   const cdnimEdp=merged.find(f=>f.id==='armaf-club-de-nuit-intense-man');
   assert(cdnimEdt&&cdnimEdp&&cdnimEdt.id!==cdnimEdp.id);
@@ -108,5 +109,7 @@ test('renamed ids still resolve through aliases for saved references',()=>{
   assert.equal(findProfile(data),undefined);
   assert.equal(findProfile(data,'mfk-bacarat-rouge-540').aliases[0],'mfk-bacarat-rouge-540');
   const grandSoir=data.find(f=>f.id==='mfk-grand-soir');
-  assert(similarProfiles(grandSoir,data).some(f=>f.id==='mfk-baccarat-rouge-540'));
+  const grandSimilar=similarProfiles(grandSoir,data);
+  assert(grandSimilar.length>0);
+  assert(grandSimilar.every(r=>r.profile.id!==grandSoir.id&&r.reason.startsWith('Shares ')));
 });
