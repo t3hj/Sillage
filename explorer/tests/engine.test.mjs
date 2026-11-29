@@ -49,6 +49,30 @@ test('similar scents resolve in catalogue order, skipping unknown and self refer
   assert.deepEqual(similarProfiles({id:'x'},data),[]);
   assert.deepEqual(similarProfiles(null,data),[]);
 });
+test('Armani Profumo and Parfum cross-link without merging',()=>{
+  const extra=JSON.parse(readFileSync(new URL('../dist/catalogue-extra.json',import.meta.url)));
+  const merged=[...data,...extra];
+  const profumo=merged.find(f=>f.id==='acqua-di-gio-profumo');
+  const parfum=merged.find(f=>f.id==='armani-acqua-di-gio-parfum');
+  assert(profumo&&parfum);
+  assert.equal(profumo.concentration,'Eau de Parfum');
+  assert.equal(parfum.concentration,'Parfum');
+  assert(similarProfiles(profumo,merged).some(f=>f.id===parfum.id));
+  assert(similarProfiles(parfum,merged).some(f=>f.id===profumo.id));
+});
+test('similar juices stay separate: Gentleman pair and CDNIM concentrations',()=>{
+  const extra=JSON.parse(readFileSync(new URL('../dist/catalogue-extra.json',import.meta.url)));
+  const merged=[...data,...extra];
+  const edt=merged.find(f=>f.id==='givenchy-gentleman-eau-de-toilette');
+  const original=merged.find(f=>f.id==='givenchy-gentleman-original-edt');
+  assert(edt&&original&&edt.id!==original.id);
+  assert(!(edt.similar||[]).includes(original.id)&&!(original.similar||[]).includes(edt.id));
+  const cdnimEdt=merged.find(f=>f.id==='armaf-club-de-nuit-intense');
+  const cdnimEdp=merged.find(f=>f.id==='armaf-club-de-nuit-intense-man');
+  assert(cdnimEdt&&cdnimEdp&&cdnimEdt.id!==cdnimEdp.id);
+  assert.equal(cdnimEdt.concentration,'Eau de Toilette');
+  assert.equal(cdnimEdp.concentration,'Eau de Parfum');
+});
 test('renamed ids still resolve through aliases for saved references',()=>{
   assert.equal(findProfile(data,'mfk-baccarat-rouge-540').id,'mfk-baccarat-rouge-540');
   assert.equal(findProfile(data,'mfk-bacarat-rouge-540').id,'mfk-baccarat-rouge-540');
