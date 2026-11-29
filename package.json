@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite dev",
     "catalogue:import": "node --experimental-strip-types --no-warnings scripts/import-scento.mjs",
+    "catalogue:explorer": "node --experimental-strip-types --no-warnings scripts/build-explorer-scento.mjs",
     "catalogue": "node --experimental-strip-types --no-warnings scripts/build-catalogue.mjs",
     "build": "npm run catalogue && vite build",
     "build:pages": "node scripts/build-explorer-pages.mjs",
