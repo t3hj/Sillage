@@ -130,3 +130,9 @@ footer #data-button{margin-left:auto}footer #about-button{margin-left:0}
 .similar-reason{display:block;font-size:11px;color:var(--muted);line-height:1.6;margin-top:6px}
 @media(max-width:850px){.similar-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.similar-grid{grid-template-columns:1fr}}
+.wishlist-price{font-size:12px;line-height:1.7;margin-top:10px}
+.wishlist-price a{color:var(--ink);text-decoration:underline}
+.wishlist-note{font-size:11px;line-height:1.7;color:var(--muted);margin-top:4px}
+.wishlist-target{font-size:11px;line-height:1.7;color:var(--muted);margin-top:4px}
+.wishlist-closest{font-size:11px;line-height:1.7;color:var(--muted);margin-top:6px}
+.wishlist-card .tags{margin-top:8px}

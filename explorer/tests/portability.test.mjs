@@ -36,13 +36,26 @@ test('backup round trip preserves edits, removals, additions, bookmarks and manu
   const records=mergeCollection(seed,restored.collection);
   assert.equal(records.length,seed.length);assert(!records.some(r=>r.id===seed[1].id));assert.equal(records[0].note,'Personal note');
   assert(records.some(r=>r.id==='local-backup-test'));assert.deepEqual(restored.saved,['tf-oud-wood']);assert.equal(restored.day.weather,'Warm');assert.equal(restored.day.occasion,'University');assert(!('snapshot' in restored.day));
-  assert.deepEqual(backupSummary(restored,seed,catalogue),{records:seed.length,fragrances:seed.length,saved:1});
+  assert.deepEqual(backupSummary(restored,seed,catalogue),{records:seed.length,fragrances:seed.length,saved:1,wishlist:0});
   const storage=memory();restoreBackup(storage,restored);assert.deepEqual(JSON.parse(storage.getItem(storageKeys.collection)),changes);
 });
 test('backup validation rejects wrong formats, malformed records, prototype keys and invalid cities',()=>{
   const valid=makeBackup(emptyChanges(),[],prefs);
   for(const text of ['{bad',JSON.stringify({version:99}),JSON.stringify({...valid,collection:{...valid.collection,added:[{id:'bad'}]}}),JSON.stringify({...valid,day:{location:{name:'Bad',latitude:1000,longitude:0}}}),JSON.stringify({...valid,saved:['x'.repeat(121)]}),'x'.repeat(2_000_001)])assert.throws(()=>parseBackup(text));
   const dangerous=JSON.stringify(valid).replace('"edits":{}','"edits":{"__proto__":{}}');assert.throws(()=>parseBackup(dangerous));
+});
+test('backup round trip preserves the wishlist and leaves it alone in older backups',()=>{
+  const entry={id:'wish-test',catalogueId:'tf-oud-wood',brand:'Tom Ford',name:'Oud Wood',concentration:'Eau de Parfum',retailer:'',retailerUrl:'',size:'',price:100,priceObserved:'2026-11-29',priceNote:'',gap:'',priority:'top',targetPrice:80,note:''};
+  const exported=makeBackup(emptyChanges(),[],prefs,new Date('2026-10-28T10:00:00Z'),undefined,[entry]);
+  const restored=parseBackup(JSON.stringify(exported));
+  assert.deepEqual(restored.wishlist,[entry]);
+  assert.equal(backupSummary(restored,seed,catalogue).wishlist,1);
+  const storage=memory();restoreBackup(storage,restored);assert.deepEqual(JSON.parse(storage.getItem(storageKeys.wishlist)),[entry]);
+  const legacy=parseBackup(JSON.stringify(makeBackup(emptyChanges(),[],prefs)));
+  assert.equal('wishlist' in legacy,false);
+  const oldStorage=memory();oldStorage.setItem(storageKeys.wishlist,'[{"id":"wish-kept"}]');restoreBackup(oldStorage,legacy);assert.equal(oldStorage.getItem(storageKeys.wishlist),'[{"id":"wish-kept"}]');
+  assert.throws(()=>parseBackup(JSON.stringify({...exported,wishlist:[{...entry,price:-1}]})));
+  assert.throws(()=>parseBackup(JSON.stringify({...exported,wishlist:[entry,entry]})));
 });
 test('a failed restore rolls back earlier key writes instead of leaving half a backup',()=>{
   const storage=memory();for(const key of Object.values(storageKeys))storage.setItem(key,'old '+key);
