@@ -26,8 +26,9 @@ jobs:
       # Rebuild the explorer's generated catalogue from the new snapshot, so
       # the refresh reaches the live app instead of stopping at catalogue/.
       - run: npm run catalogue:explorer
+      # npm test runs the node:test suite (explorer/tests/*.test.mjs); there
+      # are no vitest tests in this repo, so the test script points at node.
       - run: npm test
-      - run: node --test explorer/tests/*.test.mjs
       - name: Open pull request if the data changed
         env:
           GH_TOKEN: ${{ github.token }}
