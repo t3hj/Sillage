@@ -14,6 +14,22 @@ shape of `Fragrance` in `src/data/types.ts`. Files are merged in filename order.
   writes `public/catalogue/catalogue.json` + `meta.json`. `npm run build` and
   `npm run build:pages` run it automatically, and `npm test` validates the same
   data, so a malformed entry fails CI.
+
+The live explorer (GitHub Pages) does not read `public/catalogue/`. It loads
+three files from `explorer/dist/`, merged in the browser with hand-written
+entries winning over generated ones:
+
+- `catalogue.json` — the hand-written core entries, kept in sync with
+  `data/core.json` by hand (edit both together).
+- `catalogue-extra.json` — hand-curated additions. Edit this file directly;
+  it is not generated.
+- `catalogue-scento.json` — generated from `imported/scento.json` by
+  `npm run catalogue:explorer`. It drops rows that duplicate a core or curated
+  entry and validates the rest. Never hand-edit it; re-run the build instead.
+
+Run the explorer build after every `catalogue:import` — the monthly refresh
+workflow does this, so a new Scento snapshot reaches the live explorer instead
+of stopping at `catalogue/imported/`.
 - The app bundles these files (works offline, first launch) and, when online,
   checks the published `meta.json`; if its `version` changed it downloads
   `catalogue.json`, caches it in IndexedDB and merges it over the bundled data.
