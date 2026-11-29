@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {filterFragrances,rankFragrances,notesOf} from '../dist/engine.mjs';
+import {filterFragrances,rankFragrances,notesOf,similarProfiles} from '../dist/engine.mjs';
 const data=JSON.parse(readFileSync(new URL('../dist/catalogue.json',import.meta.url)));
 test('catalogue contains distinct real profiles without ownership claims',()=>{
   assert.equal(data.length,38);assert.equal(new Set(data.map(f=>f.id)).size,38);
@@ -33,4 +33,15 @@ test('a preferred note changes ranking and an imperfect match is labelled',()=>{
   assert(notesOf(vanilla[0].f).includes('Vanilla'));
   const rare=rankFragrances(data,{weather:'Hot',occasion:'Gym',note:'Iris'});
   assert(rare.every(r=>r.label!=='Strong match'));
+});
+test('similar scents resolve in catalogue order, skipping unknown and self references',()=>{
+  const bleu=data.find(f=>f.id==='bleu-de-chanel-edp');
+  assert(bleu.similar.length>0);
+  const similar=similarProfiles(bleu,data);
+  assert.deepEqual(similar.map(f=>f.id),bleu.similar);
+  assert(similar.every(f=>data.includes(f)));
+  assert.deepEqual(similarProfiles({...bleu,similar:['no-such-id',bleu.id,...bleu.similar,bleu.similar[0]]},data).map(f=>f.id),bleu.similar);
+  assert.deepEqual(similarProfiles({id:'x',similar:[]},data),[]);
+  assert.deepEqual(similarProfiles({id:'x'},data),[]);
+  assert.deepEqual(similarProfiles(null,data),[]);
 });

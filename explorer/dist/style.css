@@ -112,3 +112,20 @@ footer #data-button{margin-left:auto}footer #about-button{margin-left:0}
   .backup-panel input[type=file]{font-size:14px}.backup-panel>p,.backup-panel section>p,.backup-review p{font-size:14px}
   .backup-review{padding:17px}.backup-review .button{width:100%;font-size:12px;justify-content:center}
 }
+
+.similar-section{border-top:1px solid var(--line);padding-top:22px;margin-top:25px}
+.similar-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.similar-card{display:flex;gap:12px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:4px;padding:10px;background:var(--paper);min-width:0}
+.similar-card:hover{border-color:var(--accent)}
+.similar-card:hover .similar-name{color:var(--accent)}
+.similar-art{width:52px;height:66px;flex:none;display:grid;place-items:center;background:var(--tint);border-radius:3px;overflow:hidden}
+.similar-art .bottle-visual{width:88%;height:88%}
+.similar-art .photo-unavailable{padding:4px;gap:0}
+.similar-art .photo-unavailable>span:nth-child(2),.similar-art .photo-unavailable small{display:none}
+.similar-art .photo-unavailable svg{width:18px;height:18px}
+.similar-copy{display:flex;flex-direction:column;min-width:0}
+.similar-copy .card-brand{margin-bottom:4px}
+.similar-name{font:20px/1.2 var(--serif);margin-bottom:4px;overflow-wrap:anywhere}
+.similar-copy .concentration{margin-bottom:0}
+@media(max-width:850px){.similar-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.similar-grid{grid-template-columns:1fr}}
