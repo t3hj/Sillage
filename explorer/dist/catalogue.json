@@ -22,7 +22,6 @@
     "performance": "Strong",
     "gender": "Masculine",
     "perfumer": "François Demachy",
-    "similar": ["dior-homme-intense", "ysl-y-edp", "bleu-de-chanel-edp"],
     "source": "Brand listing"
   },
   {
@@ -48,7 +47,6 @@
     "performance": "Office Safe",
     "gender": "Masculine",
     "perfumer": "Jacques Polge",
-    "similar": ["dior-sauvage-edt", "dior-homme-intense"],
     "source": "Brand listing"
   },
   {
@@ -74,7 +72,6 @@
     "performance": "Office Safe",
     "gender": "Masculine",
     "perfumer": "Alberto Morillas",
-    "similar": ["bleu-de-chanel-edp", "versace-eros", "armani-acqua-di-gio-parfum"],
     "source": "Brand listing"
   },
   {
@@ -99,7 +96,6 @@
     "intensity": "Strong",
     "performance": "Strong",
     "gender": "Masculine",
-    "similar": ["dior-sauvage-edt", "ysl-y-edp"],
     "source": "Brand listing"
   },
   {
@@ -124,7 +120,6 @@
     "intensity": "Moderate",
     "performance": "Strong",
     "gender": "Masculine",
-    "similar": ["dior-sauvage-edt", "bleu-de-chanel-edp"],
     "source": "Brand listing"
   },
   {
@@ -150,7 +145,6 @@
     "performance": "Strong",
     "gender": "Masculine",
     "perfumer": "François Demachy",
-    "similar": ["bleu-de-chanel-edp", "tf-tobacco-vanille"],
     "source": "Brand listing"
   },
   {
@@ -176,7 +170,6 @@
     "performance": "Beast Mode",
     "gender": "Masculine",
     "perfumer": "Aurelien Guichard",
-    "similar": ["jpg-le-male", "paco-1m"],
     "source": "Brand listing"
   },
   {
@@ -201,7 +194,6 @@
     "intensity": "Strong",
     "performance": "Strong",
     "gender": "Masculine",
-    "similar": ["versace-eros", "jpg-le-male"],
     "source": "Brand listing"
   },
   {
@@ -227,7 +219,6 @@
     "performance": "Strong",
     "gender": "Masculine",
     "perfumer": "Francis Kurkdjian",
-    "similar": ["versace-eros", "paco-1m"],
     "source": "Brand listing"
   },
   {
@@ -253,7 +244,6 @@
     "performance": "Office Safe",
     "gender": "Masculine",
     "perfumer": "Jacques Polge",
-    "similar": ["acqua-di-gio-profumo", "dg-light-blue-pour-homme"],
     "source": "Brand listing"
   },
   {
@@ -278,7 +268,6 @@
     "intensity": "Light",
     "performance": "Office Safe",
     "gender": "Masculine",
-    "similar": ["chanel-allure-homme-sport", "acqua-di-gio-profumo"],
     "source": "Brand listing"
   },
   {
@@ -303,7 +292,6 @@
     "intensity": "Very Strong",
     "performance": "Beast Mode",
     "gender": "Unisex",
-    "similar": ["mfk-grand-soir", "tf-oud-wood"],
     "source": "Brand listing"
   },
   {
@@ -328,7 +316,6 @@
     "intensity": "Moderate",
     "performance": "Office Safe",
     "gender": "Unisex",
-    "similar": ["tf-tobacco-vanille", "dior-homme-intense"],
     "source": "Brand listing"
   },
   {
@@ -355,7 +342,6 @@
     "performance": "Beast Mode",
     "gender": "Unisex",
     "perfumer": "Francis Kurkdjian",
-    "similar": ["mfk-grand-soir", "tf-tobacco-vanille"],
     "source": "Brand listing"
   },
   {
@@ -381,7 +367,6 @@
     "performance": "Strong",
     "gender": "Unisex",
     "perfumer": "Francis Kurkdjian",
-    "similar": ["mfk-baccarat-rouge-540", "tf-tobacco-vanille"],
     "source": "Brand listing"
   },
   {
@@ -406,7 +391,6 @@
     "intensity": "Moderate",
     "performance": "Office Safe",
     "gender": "Masculine",
-    "similar": ["bleu-de-chanel-edp", "ysl-y-edp"],
     "source": "Brand listing"
   },
   {
@@ -432,7 +416,6 @@
     "performance": "Office Safe",
     "gender": "Masculine",
     "perfumer": "Jean-Claude Ellena",
-    "similar": ["bleu-de-chanel-edp", "guerlain-vetiver"],
     "source": "Brand listing"
   },
   {
@@ -457,7 +440,6 @@
     "intensity": "Moderate",
     "performance": "Office Safe",
     "gender": "Masculine",
-    "similar": ["hermes-terre-dhermes", "tf-oud-wood"],
     "source": "Brand listing"
   },
   {
@@ -483,7 +465,6 @@
     "performance": "Strong",
     "gender": "Feminine",
     "perfumer": "Ernest Beaux",
-    "similar": ["dior-jadore", "chanel-coco-mademoiselle"],
     "source": "Brand listing"
   },
   {
@@ -509,7 +490,6 @@
     "performance": "Strong",
     "gender": "Feminine",
     "perfumer": "Jacques Polge",
-    "similar": ["chanel-no5", "ysl-libre"],
     "source": "Brand listing"
   },
   {
@@ -534,7 +514,6 @@
     "intensity": "Moderate",
     "performance": "Office Safe",
     "gender": "Feminine",
-    "similar": ["chanel-no5", "ysl-libre"],
     "source": "Brand listing"
   },
   {
@@ -559,7 +538,6 @@
     "intensity": "Strong",
     "performance": "Strong",
     "gender": "Feminine",
-    "similar": ["chanel-coco-mademoiselle", "lancome-la-vie-est-belle"],
     "source": "Brand listing"
   },
   {
@@ -584,7 +562,6 @@
     "intensity": "Strong",
     "performance": "Beast Mode",
     "gender": "Feminine",
-    "similar": ["ysl-libre", "mfk-baccarat-rouge-540"],
     "source": "Brand listing"
   },
   {
@@ -609,7 +586,6 @@
     "intensity": "Light",
     "performance": "Office Safe",
     "gender": "Unisex",
-    "similar": ["tf-oud-wood", "lelabo-santal-33"],
     "source": "Brand listing"
   },
   {
@@ -634,7 +610,6 @@
     "intensity": "Moderate",
     "performance": "Strong",
     "gender": "Unisex",
-    "similar": ["byredo-gypsy-water", "tf-oud-wood"],
     "source": "Brand listing"
   },
   {
@@ -659,7 +634,6 @@
     "intensity": "Very Strong",
     "performance": "Beast Mode",
     "gender": "Feminine",
-    "similar": ["lancome-la-vie-est-belle", "tf-tobacco-vanille"],
     "source": "Brand listing"
   },
   {
@@ -684,7 +658,6 @@
     "intensity": "Light",
     "performance": "Office Safe",
     "gender": "Masculine",
-    "similar": ["dg-light-blue-pour-homme", "chanel-allure-homme-sport"],
     "source": "Brand listing"
   },
   {
@@ -709,7 +682,6 @@
     "intensity": "Light",
     "performance": "Office Safe",
     "gender": "Masculine",
-    "similar": ["dg-light-blue-pour-homme", "issey-lemc"],
     "source": "Brand listing"
   },
   {
@@ -734,7 +706,6 @@
     "intensity": "Strong",
     "performance": "Strong",
     "gender": "Masculine",
-    "similar": ["creed-aventus", "ysl-y-edp"],
     "source": "Brand listing"
   },
   {
@@ -759,7 +730,6 @@
     "intensity": "Very Strong",
     "performance": "Beast Mode",
     "gender": "Masculine",
-    "similar": ["creed-aventus", "montblanc-explorer"],
     "source": "Brand listing"
   },
   {
@@ -784,7 +754,6 @@
     "intensity": "Moderate",
     "performance": "Office Safe",
     "gender": "Unisex",
-    "similar": ["lelabo-santal-33", "montblanc-explorer"],
     "source": "Brand listing"
   },
   {
@@ -809,7 +778,6 @@
     "intensity": "Light",
     "performance": "Office Safe",
     "gender": "Unisex",
-    "similar": ["byredo-gypsy-water", "chanel-allure-homme-sport"],
     "source": "Brand listing"
   },
   {
@@ -834,7 +802,6 @@
     "intensity": "Very Strong",
     "performance": "Beast Mode",
     "gender": "Unisex",
-    "similar": ["mfk-baccarat-rouge-540", "ysl-y-edp"],
     "source": "Brand listing"
   },
   {
@@ -859,7 +826,6 @@
     "intensity": "Moderate",
     "performance": "Office Safe",
     "gender": "Masculine",
-    "similar": ["hermes-terre-dhermes", "zara-vibrant-leather"],
     "source": "Brand listing"
   },
   {
@@ -884,7 +850,6 @@
     "intensity": "Moderate",
     "performance": "Office Safe",
     "gender": "Masculine",
-    "similar": ["nautica-voyage", "issey-lemc"],
     "source": "Brand listing"
   },
   {
@@ -909,7 +874,6 @@
     "intensity": "Moderate",
     "performance": "Moderate",
     "gender": "Unisex",
-    "similar": ["tf-tobacco-vanille", "mfk-grand-soir"],
     "source": "Brand listing"
   },
   {
@@ -934,7 +898,6 @@
     "intensity": "Light",
     "performance": "Office Safe",
     "gender": "Unisex",
-    "similar": ["jomalone-wood-sage-sea-salt", "chanel-allure-homme-sport"],
     "source": "Brand listing"
   },
   {
@@ -959,7 +922,6 @@
     "intensity": "Strong",
     "performance": "Strong",
     "gender": "Unisex",
-    "similar": ["mfk-grand-soir", "maison-margiela-jazz-club"],
     "source": "Brand listing"
   }
 ]

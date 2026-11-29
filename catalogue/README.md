@@ -10,7 +10,7 @@ Two sources feed the app:
 `data/*.json` is the source of truth for hand-written data. Each file is an array of fragrances in the
 shape of `Fragrance` in `src/data/types.ts`. Files are merged in filename order.
 
-- `npm run catalogue` validates every entry (ids, enums, `similar` links) and
+- `npm run catalogue` validates every entry (ids, enums) and
   writes `public/catalogue/catalogue.json` + `meta.json`. `npm run build` and
   `npm run build:pages` run it automatically, and `npm test` validates the same
   data, so a malformed entry fails CI.

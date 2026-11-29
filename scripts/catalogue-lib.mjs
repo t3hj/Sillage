@@ -85,8 +85,5 @@ export function validateCatalogue(items, { maxYear = new Date().getFullYear() + 
     if (f?.concentration !== undefined && !CONCENTRATIONS.includes(f.concentration))
       bad(`unknown concentration ${f.concentration}`);
   }
-  for (const { file, entry: f } of items)
-    for (const s of f?.similar ?? [])
-      if (!ids.has(s)) errors.push(`${file}:${f.id} — similar → unknown id "${s}"`);
   return errors;
 }
