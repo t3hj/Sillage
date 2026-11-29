@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {filterFragrances,rankFragrances,notesOf,similarProfiles,findProfile} from '../dist/engine.mjs';
+import {filterFragrances,rankFragrances,notesOf,similarProfiles,findProfile,seasonFor,timeOfDayFor} from '../dist/engine.mjs';
 const data=JSON.parse(readFileSync(new URL('../dist/catalogue.json',import.meta.url)));
 test('catalogue contains distinct real profiles without ownership claims',()=>{
   assert.equal(data.length,38);assert.equal(new Set(data.map(f=>f.id)).size,38);
@@ -48,6 +48,34 @@ test('similar scents resolve in catalogue order, skipping unknown and self refer
   assert.deepEqual(similarProfiles({id:'x',similar:[]},data),[]);
   assert.deepEqual(similarProfiles({id:'x'},data),[]);
   assert.deepEqual(similarProfiles(null,data),[]);
+});
+test('season and time-of-day scoring are +2 tiebreakers and tolerate missing fields',()=>{
+  const base={weather:['Cool'],occasions:['Work'],sillage:'Moderate',intensity:'Moderate',topNotes:[],middleNotes:[],baseNotes:[]};
+  const autumn={...base,id:'autumn-test',name:'Autumn Test',seasons:['Autumn'],timeOfDay:['Evening']};
+  const eveningOnly={...base,id:'evening-test',name:'Evening Test',seasons:['Summer'],timeOfDay:['Evening']};
+  const summer={...base,id:'summer-test',name:'Summer Test',seasons:['Summer'],timeOfDay:['Morning']};
+  const plain={...base,id:'plain-test',name:'Plain Test'};
+  const pool=[autumn,eveningOnly,summer,plain];
+  const scored=rankFragrances(pool,{weather:'Cool',occasion:'Work',dayKey:'2026-10-28',timeOfDay:'Evening'});
+  const byId=id=>scored.find(r=>r.f.id===id);
+  assert.equal(byId('autumn-test').score,16);
+  assert.equal(byId('evening-test').score,14);
+  assert.equal(byId('summer-test').score,12);
+  assert.equal(byId('plain-test').score,12);
+  assert(byId('autumn-test').reasons.some(r=>r.includes('autumn')));
+  assert(byId('evening-test').reasons.some(r=>r.includes('evening')));
+  const without=rankFragrances(pool,{weather:'Cool',occasion:'Work'});
+  assert(without.every(r=>r.score===12));
+  assert.equal(seasonFor('2026-10-28'),'Autumn');
+  assert.equal(seasonFor('2026-01-15'),'Winter');
+  assert.equal(seasonFor('2026-04-01'),'Spring');
+  assert.equal(seasonFor('2026-07-01'),'Summer');
+  assert.equal(seasonFor('not-a-date'),'');
+  assert.equal(seasonFor(''),'');
+  assert.equal(timeOfDayFor(new Date(2026,0,1,8)),'Morning');
+  assert.equal(timeOfDayFor(new Date(2026,0,1,13)),'Day');
+  assert.equal(timeOfDayFor(new Date(2026,0,1,19)),'Evening');
+  assert.equal(timeOfDayFor(new Date(2026,0,1,23)),'Night');
 });
 test('Armani Profumo and Parfum cross-link without merging',()=>{
   const extra=JSON.parse(readFileSync(new URL('../dist/catalogue-extra.json',import.meta.url)));

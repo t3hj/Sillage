@@ -50,10 +50,20 @@ export function filterFragrances(data, {query='', notes=[], weather='', occasion
       && (category==='saved' ? saved.some(sid=>sid===f.id||(Array.isArray(f.aliases)&&f.aliases.includes(sid))) : (categories[category] || categories.all)(f));
   });
 }
-export function rankFragrances(data, {weather='Cool', occasion='Work', note='', weatherTags=[], temperature=null, dayKey='',personal={}}={}) {
+export function seasonFor(dayKey='') {
+  const month=Number(String(dayKey).slice(5,7));
+  if(!Number.isInteger(month)||month<1||month>12) return '';
+  return month>=3&&month<=5?'Spring':month>=6&&month<=8?'Summer':month>=9&&month<=11?'Autumn':'Winter';
+}
+export function timeOfDayFor(date=new Date()) {
+  const h=date.getHours();
+  return h>=5&&h<12?'Morning':h>=12&&h<17?'Day':h>=17&&h<22?'Evening':'Night';
+}
+export function rankFragrances(data, {weather='Cool', occasion='Work', note='', weatherTags=[], temperature=null, dayKey='', timeOfDay='', personal={}}={}) {
   const quiet = ['Work','University','Gym'].includes(occasion);
   const hot = weather==='Hot' || (Number.isFinite(temperature)&&temperature>=25);
   const dailyOrder=id=>{let hash=0;for(const c of dayKey+id)hash=(hash*31+c.charCodeAt(0))>>>0;return hash;};
+  const season=seasonFor(dayKey);
   return data.map(f => {
     let score = 0;
     const reasons = [];
@@ -66,6 +76,8 @@ export function rankFragrances(data, {weather='Cool', occasion='Work', note='', 
     else score-=3;
     if(noteMatch) { score += 3; reasons.push(`${note} in the note profile`); }
     if(conditionMatch) {score+=1;reasons.push(`Also suits ${conditionMatch.toLowerCase()} conditions`);}
+    if(season&&Array.isArray(f.seasons)&&f.seasons.includes(season)) { score += 2; reasons.push(`Suits ${season.toLowerCase()}`); }
+    if(timeOfDay&&Array.isArray(f.timeOfDay)&&f.timeOfDay.includes(timeOfDay)) { score += 2; reasons.push(`Suits the ${timeOfDay.toLowerCase()}`); }
     const strong=['Strong','Very Strong'].includes(f.sillage);
     let caution='';
     if(quiet) {

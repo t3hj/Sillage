@@ -1,7 +1,7 @@
 import {OfflineSupport} from './offline.mjs';
 import {AccountSync} from './sync.mjs';
 import {emptyJournal,normaliseJournal,logWear,personalProfiles,localDay,validJournal} from './journal.mjs';
-import {filterFragrances, rankFragrances, notesOf, occasionsOf, applyWearingGuidance,matchesSearch,similarProfiles,findProfile} from './engine.mjs';
+import {filterFragrances, rankFragrances, notesOf, occasionsOf, applyWearingGuidance,matchesSearch,similarProfiles,findProfile,timeOfDayFor} from './engine.mjs';
 import {mergeCollection,eligibleOwnedProfiles,duplicateRecord,searchCollection,needsReview,createRecordId,wearGroupOptions,groupsForRecord,filterWearGroup,validRecord} from './collection.mjs';
 
 import {storageKeys,emptyChanges,normaliseChanges,makeBackup,parseBackup,backupSummary,restoreBackup} from './storage.mjs';
@@ -53,7 +53,7 @@ state.context={weather:manualWeather,occasion:occasions.includes(dayPrefs.occasi
 const locationKey=place=>`${place.latitude},${place.longitude}`;
 const activeWeather=()=>navigator.onLine!==false&&weatherMode==='live'&&weatherIsFresh(weatherSnapshot)&&weatherSnapshot.locationKey===locationKey(weatherLocation);
 function recommendationContext() {
-  return {...state.context,...(activeWeather()?contextFromWeather(weatherSnapshot):{weather:manualWeather,weatherTags:[],temperature:null,dayKey:new Date().toLocaleDateString('en-CA')})};
+  return {...state.context,...(activeWeather()?contextFromWeather(weatherSnapshot):{weather:manualWeather,weatherTags:[],temperature:null,dayKey:new Date().toLocaleDateString('en-CA')}),timeOfDay:timeOfDayFor()};
 }
 function persistDay() {try {localStorage.setItem(storageKeys.day,JSON.stringify({weatherMode,locationMode,location:weatherLocation,snapshot:weatherSnapshot,weather:manualWeather,occasion:state.context.occasion,note:state.context.note}));}catch{}}
 async function refreshWeather(force=false) {

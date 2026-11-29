@@ -37,6 +37,7 @@ python3 scripts/fetch-photos.py --verify-only
 - Search names, brands and notes, filter by setting, and compare three scents.
 - Manage bottles independently of saved discoveries, with duplicate prevention.
 - Use current-location weather after permission, or choose a town/manual scenario.
+- Daily picks also weigh the season (from today's date) and the time of day, each as a small +2 tiebreaker on top of weather and occasion fit.
 - Log today's wear, edit its date/occasion/note, filter the Journal and rate bottles.
 - Rank suitable daily picks using scent character, weather, plans, ratings and rotation.
 - Sync account data when an authenticated server is configured; review conflicts
@@ -71,7 +72,6 @@ Sillage action when supported. An online visit prepares the offline shell; live
 weather and account sync require connectivity. Account APIs, external services and
 sign-in pages are never cached. Signing out clears the cached application copy.
 
-The original React app remains separate. Scanning, external database lookup,
-explicit season/time-of-day scoring and fuller Guide controls are outside this
-explorer. Physical GPS, Safari installation and a real two-device account session
+The original React app remains separate. Scanning, external database lookup
+and fuller Guide controls are outside this explorer. Physical GPS, Safari installation and a real two-device account session
 still need testing on those devices.
