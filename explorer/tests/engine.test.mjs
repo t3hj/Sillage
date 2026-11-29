@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {filterFragrances,rankFragrances,notesOf,similarProfiles} from '../dist/engine.mjs';
+import {filterFragrances,rankFragrances,notesOf,similarProfiles,findProfile} from '../dist/engine.mjs';
 const data=JSON.parse(readFileSync(new URL('../dist/catalogue.json',import.meta.url)));
 test('catalogue contains distinct real profiles without ownership claims',()=>{
   assert.equal(data.length,38);assert.equal(new Set(data.map(f=>f.id)).size,38);
@@ -19,6 +19,10 @@ test('notes are OR, weather and occasion intersect, Date is normalised',()=>{
 test('saved filter returns only explicitly saved discoveries',()=>{
   assert.equal(filterFragrances(data,{category:'saved',saved:[]}).length,0);
   assert.deepEqual(filterFragrances(data,{category:'saved',saved:['tf-oud-wood']}).map(f=>f.id),['tf-oud-wood']);
+});
+test('saved filter resolves renamed ids through aliases',()=>{
+  assert.deepEqual(filterFragrances(data,{category:'saved',saved:['mfk-bacarat-rouge-540']}).map(f=>f.id),['mfk-baccarat-rouge-540']);
+  assert.deepEqual(filterFragrances(data,{category:'saved',saved:['mfk-baccarat-rouge-540']}).map(f=>f.id),['mfk-baccarat-rouge-540']);
 });
 test('recommendations change with the setting and explain actual matches',()=>{
   const cool=rankFragrances(data,{weather:'Cool',occasion:'Work'});
@@ -44,4 +48,13 @@ test('similar scents resolve in catalogue order, skipping unknown and self refer
   assert.deepEqual(similarProfiles({id:'x',similar:[]},data),[]);
   assert.deepEqual(similarProfiles({id:'x'},data),[]);
   assert.deepEqual(similarProfiles(null,data),[]);
+});
+test('renamed ids still resolve through aliases for saved references',()=>{
+  assert.equal(findProfile(data,'mfk-baccarat-rouge-540').id,'mfk-baccarat-rouge-540');
+  assert.equal(findProfile(data,'mfk-bacarat-rouge-540').id,'mfk-baccarat-rouge-540');
+  assert.equal(findProfile(data,'no-such-id'),undefined);
+  assert.equal(findProfile(data),undefined);
+  assert.equal(findProfile(data,'mfk-bacarat-rouge-540').aliases[0],'mfk-bacarat-rouge-540');
+  const grandSoir=data.find(f=>f.id==='mfk-grand-soir');
+  assert(similarProfiles(grandSoir,data).some(f=>f.id==='mfk-baccarat-rouge-540'));
 });

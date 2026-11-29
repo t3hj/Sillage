@@ -1,5 +1,6 @@
 import {emptyJournal,normaliseJournal,validJournal} from './journal.mjs';
 import {validRecord,mergeCollection} from './collection.mjs';
+import {findProfile} from './engine.mjs';
 import {validLocation} from './weather.mjs';
 
 export const storageKeys={collection:'sillage-collection-v1',saved:'sillage-explorer-saved-v1',day:'sillage-day-v1',journal:'sillage-journal-v1'};
@@ -33,7 +34,7 @@ export function parseBackup(text) {
 }
 export function backupSummary(backup,seed,catalogue) {
   const records=mergeCollection(seed,backup.collection);
-  return {records:records.length,fragrances:records.filter(r=>r.productType==='fragrance').length,saved:backup.saved.filter(id=>catalogue.some(f=>f.id===id)).length};
+  return {records:records.length,fragrances:records.filter(r=>r.productType==='fragrance').length,saved:backup.saved.filter(id=>findProfile(catalogue,id)).length};
 }
 export function restoreBackup(storage,backup) {
   const writes=[[storageKeys.collection,backup.collection],[storageKeys.saved,backup.saved],[storageKeys.day,backup.day]];

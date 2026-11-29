@@ -1,4 +1,4 @@
-import {matchesSearch,notesOf} from './engine.mjs';
+import {matchesSearch,notesOf,findProfile} from './engine.mjs';
 const types = new Set(['fragrance','body_spray','aftershave']);
 const clean = value => String(value ?? '').trim();
 const key = value => clean(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -6,7 +6,7 @@ export const wearGroupOptions = [['daily','Fresh & everyday'],['warm','Warm & su
 export function groupsForRecord(record, catalogue=[]) {
   if(record.productType!=='fragrance') return [];
   if(Array.isArray(record.wearGroups)) return wearGroupOptions.filter(([id])=>record.wearGroups.includes(id)).map(([id])=>id);
-  const profile=catalogue.find(f=>f.id===record.catalogueId);
+  const profile=findProfile(catalogue,record.catalogueId);
   if(!profile) return [];
   const groups=[];
   if(profile.occasions?.some(o=>['Work','University'].includes(o))) groups.push('daily');
@@ -63,7 +63,7 @@ export function eligibleOwnedProfiles(records, catalogue) {
   const ids=new Set();
   return records.flatMap(record=>{
     if(record.productType!=='fragrance'||needsReview(record)||!record.catalogueId||ids.has(record.catalogueId)) return [];
-    const profile=catalogue.find(f=>f.id===record.catalogueId);
+    const profile=findProfile(catalogue,record.catalogueId);
     if(!profile || key(profile.concentration)!==key(record.concentration)
       || (![...(profile.topNotes||[]),...(profile.middleNotes||[]),...(profile.baseNotes||[])].length && !profile.notesUnavailable)
       || !profile.weather?.length || !profile.occasions?.length) return [];
@@ -78,7 +78,7 @@ export function duplicateRecord(record, records, exceptId='') {
 }
 export function searchCollection(records,query='',filter='all',catalogue=[]) {
   return records.filter(r=>{
-    const profile=catalogue.find(f=>f.id===r.catalogueId);
+    const profile=findProfile(catalogue,r.catalogueId);
     return matchesSearch([r.name,r.brand,r.concentration,r.note,profile?.family,...(profile?notesOf(profile):[])].join(' '),query);
   })
     .filter(r=>filter==='review'?needsReview(r):filter==='fragrance'?r.productType==='fragrance':filter==='grooming'?r.productType!=='fragrance':true);

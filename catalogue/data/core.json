@@ -332,7 +332,8 @@
     "source": "Brand listing"
   },
   {
-    "id": "mfk-bacarat-rouge-540",
+    "id": "mfk-baccarat-rouge-540",
+    "aliases": ["mfk-bacarat-rouge-540"],
     "name": "Baccarat Rouge 540",
     "brand": "Maison Francis Kurkdjian",
     "year": 2015,
@@ -380,7 +381,7 @@
     "performance": "Strong",
     "gender": "Unisex",
     "perfumer": "Francis Kurkdjian",
-    "similar": ["mfk-bacarat-rouge-540", "tf-tobacco-vanille"],
+    "similar": ["mfk-baccarat-rouge-540", "tf-tobacco-vanille"],
     "source": "Brand listing"
   },
   {
@@ -583,7 +584,7 @@
     "intensity": "Strong",
     "performance": "Beast Mode",
     "gender": "Feminine",
-    "similar": ["ysl-libre", "mfk-bacarat-rouge-540"],
+    "similar": ["ysl-libre", "mfk-baccarat-rouge-540"],
     "source": "Brand listing"
   },
   {
@@ -833,7 +834,7 @@
     "intensity": "Very Strong",
     "performance": "Beast Mode",
     "gender": "Unisex",
-    "similar": ["mfk-bacarat-rouge-540", "ysl-y-edp"],
+    "similar": ["mfk-baccarat-rouge-540", "ysl-y-edp"],
     "source": "Brand listing"
   },
   {

@@ -16,12 +16,16 @@ export function matchesSearch(text,query) {
   return normalise(query).split(/\s+/).filter(Boolean).every(word=>haystack.includes(word)||(word.length>=4&&tokens.some(token=>token.length>=4&&oneEditApart(word,token))));
 }
 export const occasionsOf = f => [...new Set(f.occasions.map(o => o === 'Date' ? 'Date Night' : o))];
+export function findProfile(catalogue=[], id) {
+  if(typeof id!=='string'||!id) return undefined;
+  return catalogue.find(f=>f.id===id||(Array.isArray(f.aliases)&&f.aliases.includes(id)));
+}
 export function similarProfiles(f, catalogue=[]) {
   if(!f||!Array.isArray(f.similar)) return [];
   const seen=new Set([f.id]);
   return f.similar.flatMap(id=>{
     if(typeof id!=='string'||seen.has(id)) return [];
-    const match=catalogue.find(x=>x.id===id);
+    const match=findProfile(catalogue,id);
     if(!match) return [];
     seen.add(id);return [match];
   });
@@ -43,7 +47,7 @@ export function filterFragrances(data, {query='', notes=[], weather='', occasion
       && (!notes.length || notes.some(n => notesOf(f).includes(n)))
       && (!weather || f.weather.includes(weather))
       && (!occasion || occasionsOf(f).includes(occasion))
-      && (category==='saved' ? saved.includes(f.id) : (categories[category] || categories.all)(f));
+      && (category==='saved' ? saved.some(sid=>sid===f.id||(Array.isArray(f.aliases)&&f.aliases.includes(sid))) : (categories[category] || categories.all)(f));
   });
 }
 export function rankFragrances(data, {weather='Cool', occasion='Work', note='', weatherTags=[], temperature=null, dayKey='',personal={}}={}) {

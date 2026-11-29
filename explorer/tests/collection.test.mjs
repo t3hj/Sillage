@@ -18,6 +18,11 @@ test('owning an EDP never marks its EDT counterpart as owned',()=>{
   assert(ids.includes('armaf-club-de-nuit-intense-man'));assert(!ids.includes('armaf-club-de-nuit-intense'));
   assert(ids.includes('versace-eros-eau-de-parfum'));assert(!ids.includes('versace-eros'));
 });
+test('records saved under a renamed catalogue id still resolve',()=>{
+  const current=record('mfk-baccarat-rouge-540');
+  const ids=eligibleOwnedProfiles([{...current,catalogueId:'mfk-bacarat-rouge-540'}],catalogue).map(f=>f.id);
+  assert(ids.includes('mfk-baccarat-rouge-540'));
+});
 test('unconfirmed variants and grooming products never enter owned recommendations',()=>{
   const base=record('bleu-de-chanel-edp');
   for(const changed of [{variantStatus:'unconfirmed'},{productType:'body_spray'},{productType:'aftershave'},{concentration:'Parfum'}])
