@@ -3,8 +3,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { findProfile } from '../dist/engine.mjs';
 import {
-  gapLabels,
-  priorityLabels,
   validWishlistItem,
   normaliseWishlist,
   sortWishlist,
@@ -127,48 +125,20 @@ test('wishlistMatchesProfile is accent-insensitive and catches edition differenc
   assert.equal(wishlistMatchesProfile(item({ name: 'Reflection Man', brand: 'Amouage', concentration: 'Eau de Parfum' }), reflection), true);
 });
 
-test('seed: 13 eye-on fragrances, every one valid, with prices from the 29 Nov price watch', () => {
+test('seed: empty for new users — no one else starts with my eye-on list', () => {
   assert.equal(seed.version, 1);
-  assert.equal(seed.items.length, 13);
-  assert.equal(new Set(seed.items.map(i => i.id)).size, 13);
-  assert.equal(new Set(seed.items.map(i => i.catalogueId)).size, 13);
-  for (const entry of seed.items) {
-    assert.equal(validWishlistItem(entry), true, `${entry.id}: valid`);
-    assert.equal(typeof entry.price, 'number', `${entry.id}: price set`);
-    assert(entry.price > 0, `${entry.id}: price positive`);
-    assert.match(entry.retailerUrl, /^https:\/\//, `${entry.id}: retailer url`);
-    assert.equal(entry.priceObserved, '2026-11-29', `${entry.id}: observed date`);
-    assert.equal(entry.targetPrice, null, `${entry.id}: no target price given yet`);
-    assert(entry.gap === '' || gapLabels[entry.gap], `${entry.id}: gap is a known tag or unset`);
-    assert(priorityLabels[entry.priority], `${entry.id}: priority is known`);
-  }
-  assert.equal(Number(wishlistTotal(seed.items).toFixed(2)), 3007.57);
+  assert.deepEqual(seed.items, []);
+  assert.equal(wishlistTotal(seed.items), 0);
 });
 
-test('seed: every item resolves to a catalogue profile', () => {
-  for (const entry of seed.items) {
-    assert(findProfile(catalogue, entry.catalogueId), `${entry.id}: ${entry.catalogueId} resolves`);
-  }
+test('seed: an empty seed still normalises to an empty wishlist', () => {
+  assert.deepEqual(normaliseWishlist(seed.items), []);
 });
 
-test('seed: the three hand-written profiles exist in the curated catalogue', () => {
+test('catalogue: the three hand-written profiles exist in the curated catalogue', () => {
   for (const id of ['bdk-gris-charnel', 'essential-parfums-bois-imperial', 'guerlain-herbes-troublantes']) {
     const profile = extra.find(f => f.id === id);
     assert(profile, `${id} is hand-written in catalogue-extra.json`);
     assert(profile.topNotes.length + profile.middleNotes.length + profile.baseNotes.length > 0, `${id}: notes`);
   }
-});
-
-test('seed: four top-priority items match the next-buy order', () => {
-  const top = sortWishlist(seed.items).filter(i => i.priority === 'top').map(i => i.name);
-  assert.deepEqual(top, ['Angels\' Share On The Rocks', 'Bois Impérial', 'Gris Charnel', 'Wulong Cha']);
-});
-
-test('seed: the three closest-profile cases are the only ones that differ from their profile', () => {
-  const differing = [];
-  for (const entry of seed.items) {
-    const profile = findProfile(catalogue, entry.catalogueId);
-    if (!wishlistMatchesProfile(entry, profile)) differing.push(entry.name);
-  }
-  assert.deepEqual(differing, ['Bal d\'Afrique Absolu', 'Blue Talisman', 'Angels\' Share On The Rocks']);
 });

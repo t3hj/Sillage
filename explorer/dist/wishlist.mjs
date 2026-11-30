@@ -1,7 +1,8 @@
-// Wishlist: the eye-on list. The 13 seeded fragrances come from wishlist.json
-// (prices observed by the daily price watch); edits live in localStorage under
-// storageKeys.wishlist, following the collection's pattern. The seed is a
-// starting point, not a hard-coded list: items can be added, edited or removed.
+// Wishlist: the eye-on list. The seed (wishlist.json) is empty by design:
+// new users start with a blank wishlist and add what they are watching.
+// Edits live in localStorage under storageKeys.wishlist, following the
+// collection's pattern. The seed is a starting point, not a hard-coded list:
+// items can be added, edited or removed.
 import { normalise } from './engine.mjs';
 
 export const gapOptions = [
