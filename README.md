@@ -2,8 +2,8 @@
 
 [Open Sillage](https://t3hj.github.io/Sillage/)
 
-A fragrance wardrobe for organising bottles, finding what to wear and keeping a
-wear journal. The live app uses midnight black, cobalt blue and lime accents.
+A fragrance wardrobe for organising bottles from a 1,515-fragrance catalogue,
+finding what to wear and keeping a wear journal. The live app uses midnight black, cobalt blue and lime accents.
 
 ## Interface preview
 
