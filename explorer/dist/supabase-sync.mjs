@@ -1,0 +1,105 @@
+// Account sync through Supabase: translates the AccountSync ./api/state
+// protocol into PostgREST calls on the sync_state table, one row per
+// account. Sign-in stays optional — the explorer works fully without an
+// account, and sync only runs once someone signs in. The Supabase client
+// loads from a CDN in the background; if it never arrives, sync reports
+// itself unavailable and nothing local stops working.
+const SUPABASE_URL='https://gjczheydytnntjgdiqfx.supabase.co';
+// Publishable key: safe to ship in the client. Row-level security on
+// sync_state means each account only ever reads or writes its own row.
+const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdqY3poZXlkeXRubnRqZ2RpcWZ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyOTU5NDQsImV4cCI6MjExMTg3MTk0NH0.BsGEOkjRALi3f48G2AiGYLnl-0cMv6Pc1DTKIPS6fbs';
+const SITE_URL='https://t3hj.github.io/Sillage/';
+const TABLE='sync_state';
+const CLIENT_MODULE='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const MAX_PAYLOAD_BYTES=1800000;
+const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json'}});
+const unavailable=()=>json({error:'Account sync is unavailable on this copy of Sillage.'},404);
+const notSignedIn=()=>json({error:'Sign in to sync.'},401);
+async function loadClient(){
+  const {createClient}=await import(CLIENT_MODULE);
+  return createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
+}
+export function createSupabaseSync({clientFactory=loadClient,fetchImpl=globalThis.fetch}={}){
+  let clientPromise=null;
+  const getClient=()=>{
+    if(!clientPromise)clientPromise=Promise.resolve().then(clientFactory).catch(()=>{clientPromise=null;return null;});
+    return clientPromise;
+  };
+  // Start loading straight away so a sign-in link landing on this page is
+  // picked up while the page is still open.
+  getClient();
+  const restHeaders=session=>({apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${session.access_token}`,Accept:'application/json','Content-Type':'application/json'});
+  const restUrl=(query='')=>`${SUPABASE_URL}/rest/v1/${TABLE}${query}`;
+  async function fetchRow(session,signal){
+    const response=await fetchImpl(restUrl(`?select=revision,payload&user_id=eq.${session.user.id}`),{headers:restHeaders(session),signal});
+    if(!response.ok)throw Error('Sync is unavailable. Changes remain on this device.');
+    const rows=await response.json();
+    return Array.isArray(rows)?rows[0]||null:null;
+  }
+  const conflictResponse=row=>json({conflict:true,account:row?.account,revision:row?row.revision:0,payload:row?row.payload:null},409);
+  async function stateFetcher(url,options={}){
+    const client=await getClient();
+    if(!client)return unavailable();
+    let session=null;
+    try{const {data}=await client.auth.getSession();session=data.session||null;}
+    catch{return unavailable();}
+    if(!session)return notSignedIn();
+    const method=options.method||'GET';
+    if(method==='GET'){
+      const row=await fetchRow(session,options.signal);
+      return json(row?{account:session.user.id,revision:row.revision,payload:row.payload}:{account:session.user.id,revision:0,payload:null});
+    }
+    if(method!=='PUT')return json({error:'Method not allowed.'},405);
+    let body;
+    try{body=JSON.parse(options.body||'');}
+    catch{return json({error:'The saved data is incomplete or invalid.'},400);}
+    if(!body||typeof body!=='object'||Array.isArray(body)||!Number.isSafeInteger(body.revision)||body.revision<0||!body.payload||typeof body.payload!=='object'||Array.isArray(body.payload))return json({error:'The saved data is incomplete or invalid.'},400);
+    if(new TextEncoder().encode(options.body).byteLength>MAX_PAYLOAD_BYTES)return json({error:'This collection is too large to sync. Export a backup to keep all your data.'},413);
+    if(body.revision===0){
+      const response=await fetchImpl(restUrl(),{method:'POST',headers:{...restHeaders(session),Prefer:'return=representation'},body:JSON.stringify({user_id:session.user.id,revision:1,payload:body.payload}),signal:options.signal});
+      if(response.ok)return json({revision:1});
+      if(response.status===409){
+        const row=await fetchRow(session,options.signal);
+        return conflictResponse(row?{account:session.user.id,revision:row.revision,payload:row.payload}:null);
+      }
+      throw Error('Sync is unavailable. Changes remain on this device.');
+    }
+    const response=await fetchImpl(restUrl(`?user_id=eq.${session.user.id}&revision=eq.${body.revision}`),{method:'PATCH',headers:{...restHeaders(session),Prefer:'return=representation'},body:JSON.stringify({payload:body.payload,revision:body.revision+1,updated_at:new Date().toISOString()}),signal:options.signal});
+    if(!response.ok)throw Error('Sync is unavailable. Changes remain on this device.');
+    const rows=await response.json();
+    if(Array.isArray(rows)&&rows.length)return json({revision:body.revision+1});
+    const row=await fetchRow(session,options.signal);
+    return conflictResponse(row?{account:session.user.id,revision:row.revision,payload:row.payload}:null);
+  }
+  async function getSession(){
+    const client=await getClient();
+    if(!client)return null;
+    const {data}=await client.auth.getSession();
+    return data.session||null;
+  }
+  async function signInWithOtp(email){
+    const client=await getClient();
+    if(!client)return {error:new Error('Account sync is unavailable on this copy of Sillage.')};
+    return client.auth.signInWithOtp({email,options:{emailRedirectTo:SITE_URL}});
+  }
+  async function signInWithOAuth(provider){
+    const client=await getClient();
+    if(!client)return {error:new Error('Account sync is unavailable on this copy of Sillage.')};
+    return client.auth.signInWithOAuth({provider,options:{redirectTo:SITE_URL}});
+  }
+  async function signOut(){
+    const client=await getClient();
+    if(!client)return {error:new Error('Account sync is unavailable on this copy of Sillage.')};
+    return client.auth.signOut();
+  }
+  function onAuthStateChange(callback){
+    let unsubscribe=()=>{};
+    getClient().then(client=>{
+      if(!client)return;
+      const {data}=client.auth.onAuthStateChange((_event,session)=>callback(session));
+      unsubscribe=()=>data.subscription.unsubscribe();
+    });
+    return ()=>unsubscribe();
+  }
+  return {fetcher:stateFetcher,getSession,signInWithOtp,signInWithOAuth,signOut,onAuthStateChange};
+}
