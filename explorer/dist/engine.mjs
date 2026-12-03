@@ -117,6 +117,133 @@ export function similarProfiles(f,catalogue=[],limit=6){
   results.sort((a,b)=>b.score-a.score||(a.profile.id<b.profile.id?-1:a.profile.id>b.profile.id?1:0));
   return results.slice(0,limit);
 }
+// Computed layering: which scents to wear *with* this one, not instead of
+// it. Layering is deliberately not similarity — a good pair shares an anchor
+// and contrasts elsewhere, so the two blend instead of doubling each other:
+//
+//   - Anchor first. The pair must share at least one base note: the
+//     dry-down is what lingers and holds the two together. If neither
+//     entry carries base notes, a shared heart note is the anchor
+//     instead. No anchor, no suggestion — a pair with nothing in common
+//     falls apart on skin.
+//   - Contrast up top. The second scent must bring top notes the first
+//     does not have at all (flat profiles, whose notes all sit in the
+//     heart tier, bring heart notes instead), so the layer adds
+//     something new. A candidate with nothing new to bring is excluded,
+//     however strong its anchor.
+//   - Fallback for rare pyramids. A few entries carry base and heart
+//     notes no other entry shares, so no dry-down anchor exists for
+//     them. Only when the anchor search finds nothing at all, a shared
+//     opening note within the same family is the next-best link —
+//     scored lower, and the reason says so plainly ("Shares Mandarin
+//     up top") instead of claiming an anchor that is not there.
+//   - Near-clones are demoted. The weighted note overlap (the same Dice
+//     measure similarity uses) is a penalty past 0.55: layering an
+//     almost identical scent adds nothing. An identical pyramid is
+//     excluded by the bring rule alone.
+//   - Small signals: a different family (+4) favours contrast of
+//     character; shared vibes order near-equal pairs (+2 each, max +4).
+//   - Owned bottles (+10) float up. Layering is about what can actually
+//     be worn, so the collection is preferred when scores are close.
+//
+// Like similarity, there are no hand-written pairings anywhere — every
+// entry is scored the same way from the fields it actually carries, so
+// catalogue refreshes get layering suggestions automatically. Scores are
+// deterministic; same input, same output. Candidates come from an
+// inverted index on anchor notes, so a detail view scores only entries
+// sharing an anchor instead of scanning all 1,512. Results carry the
+// profile, its score, a reason naming the shared anchor and the new top
+// notes, and whether the match is an owned bottle.
+const LAYER_ANCHOR_BASE=12,LAYER_ANCHOR_MIDDLE=4,LAYER_BRING=6,LAYER_FAMILY=4,LAYER_VIBE=2,LAYER_OWNED=10,LAYER_DUPLICATE_AT=0.55;
+function tierMapsOf(f){
+  const tiers={};
+  for(const [tier,key] of [['top','topNotes'],['middle','middleNotes'],['base','baseNotes']]){
+    const m=new Map();
+    for(const note of f?.[key]||[]){const k=normalise(note);if(k&&!m.has(k))m.set(k,String(note));}
+    tiers[tier]=m;
+  }
+  return tiers;
+}
+function weightedDice(aNotes,aSum,bNotes,bSum){
+  let shared=0;
+  for(const [k,tv] of aNotes){const cv=bNotes.get(k);if(cv)shared+=tv.weight+cv.weight;}
+  const total=aSum+bSum;
+  return total?shared/total:0;
+}
+let layeringCache=null;
+function layeringIndex(catalogue){
+  if(layeringCache&&layeringCache.catalogue===catalogue) return layeringCache;
+  const prepared=catalogue.map(f=>{
+    const tiers=tierMapsOf(f);
+    const notes=noteWeights(f);
+    return {f,tiers,notes,sumW:totalWeight(notes),all:new Set([...tiers.top.keys(),...tiers.middle.keys(),...tiers.base.keys()])};
+  });
+  const byAnchor=new Map();
+  prepared.forEach((p,i)=>{for(const k of new Set([...p.tiers.base.keys(),...p.tiers.middle.keys()])){let s=byAnchor.get(k);if(!s){s=new Set();byAnchor.set(k,s);}s.add(i);}});
+  const byTop=new Map();
+  prepared.forEach((p,i)=>{for(const k of p.tiers.top.keys()){let s=byTop.get(k);if(!s){s=new Set();byTop.set(k,s);}s.add(i);}});
+  layeringCache={catalogue,prepared,byAnchor,byTop};
+  return layeringCache;
+}
+export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
+  if(!f||!Array.isArray(catalogue)||!catalogue.length) return [];
+  const owned=new Set(ownedIds||[]);
+  const tTiers=tierMapsOf(f);
+  const tNotes=noteWeights(f);
+  const tSum=totalWeight(tNotes);
+  if(!tSum) return [];
+  const tAll=new Set([...tTiers.top.keys(),...tTiers.middle.keys(),...tTiers.base.keys()]);
+  const {prepared,byAnchor,byTop}=layeringIndex(catalogue);
+  const vibeBonus=c=>Math.min(4,LAYER_VIBE*(f.vibes||[]).filter(v=>(c.f.vibes||[]).includes(v)).length);
+  const bringOf=c=>{
+    const bringSrc=c.tiers.top.size?c.tiers.top:c.tiers.middle;
+    return {bringSrc,bring:[...bringSrc.keys()].filter(k=>!tAll.has(k))};
+  };
+  const dupPenalty=c=>{const dice=weightedDice(tNotes,tSum,c.notes,c.sumW);return dice>LAYER_DUPLICATE_AT?(dice-LAYER_DUPLICATE_AT)*100:0;};
+  const ownedBoost=c=>owned.has(c.f.id)?LAYER_OWNED:0;
+  const results=[];
+  const candidateIds=new Set();
+  for(const k of new Set([...tTiers.base.keys(),...tTiers.middle.keys()])) for(const i of byAnchor.get(k)||[]) candidateIds.add(i);
+  for(const i of candidateIds){
+    const c=prepared[i];
+    if(c.f.id===f.id) continue;
+    const sharedBase=[...tTiers.base.keys()].filter(k=>c.tiers.base.has(k));
+    const sharedMiddle=[...tTiers.middle.keys()].filter(k=>c.tiers.middle.has(k));
+    if(!sharedBase.length&&!sharedMiddle.length) continue;
+    // Bring notes: the candidate's top notes the target does not have at
+    // all; a flat candidate (no top tier) brings its heart notes instead.
+    const {bringSrc,bring}=bringOf(c);
+    if(!bring.length) continue;
+    let score=LAYER_ANCHOR_BASE*Math.min(sharedBase.length,3)+LAYER_ANCHOR_MIDDLE*Math.min(sharedMiddle.length,2)+LAYER_BRING*Math.min(bring.length,3);
+    if(f.family&&c.f.family&&normalise(f.family)!==normalise(c.f.family)) score+=LAYER_FAMILY;
+    score+=vibeBonus(c)-dupPenalty(c)+ownedBoost(c);
+    const anchorLabels=sharedBase.length?sharedBase.map(k=>tTiers.base.get(k)):sharedMiddle.map(k=>tTiers.middle.get(k));
+    const reason=`Anchored on ${joinList(anchorLabels.slice(0,2))} · brings ${joinList(bring.slice(0,3).map(k=>bringSrc.get(k)))}`;
+    results.push({profile:c.f,score,reason,owned:owned.has(c.f.id)});
+  }
+  if(!results.length){
+    // Fallback, only when no dry-down anchor exists: a shared opening
+    // note within the same family. Scored lower, and the reason names
+    // the shared top note rather than claiming an anchor.
+    const topIds=new Set();
+    for(const k of tTiers.top.keys()) for(const i of byTop.get(k)||[]) topIds.add(i);
+    for(const i of topIds){
+      const c=prepared[i];
+      if(c.f.id===f.id) continue;
+      if(!f.family||!c.f.family||normalise(f.family)!==normalise(c.f.family)) continue;
+      const sharedTop=[...tTiers.top.keys()].filter(k=>c.tiers.top.has(k));
+      if(!sharedTop.length) continue;
+      const {bringSrc,bring}=bringOf(c);
+      if(!bring.length) continue;
+      let score=6*Math.min(sharedTop.length,2)+LAYER_BRING*Math.min(bring.length,3);
+      score+=vibeBonus(c)-dupPenalty(c)+ownedBoost(c);
+      const reason=`Shares ${joinList(sharedTop.slice(0,2).map(k=>tTiers.top.get(k)))} up top · brings ${joinList(bring.slice(0,3).map(k=>bringSrc.get(k)))}`;
+      results.push({profile:c.f,score,reason,owned:owned.has(c.f.id)});
+    }
+  }
+  results.sort((a,b)=>b.score-a.score||(a.profile.id<b.profile.id?-1:a.profile.id>b.profile.id?1:0));
+  return results.slice(0,limit);
+}
 export function applyWearingGuidance(data, guidance={}) {
   return data.map(f=>guidance[f.id]?{...f,...guidance[f.id],estimated:[...new Set([...(f.estimated||[]),'weather','occasions','sillage','intensity','seasons'])]}:f);
 }

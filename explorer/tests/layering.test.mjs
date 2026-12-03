@@ -1,0 +1,141 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {layeringProfiles,notesOf} from '../dist/engine.mjs';
+const load=(p)=>JSON.parse(readFileSync(new URL(`../dist/${p}`,import.meta.url)));
+const core=load('catalogue.json');
+const merged=[...core,...load('catalogue-extra.json'),...load('catalogue-scento.json')];
+const byId=(id)=>merged.find(f=>f.id===id);
+const norm=s=>String(s).toLowerCase();
+const tierOf=(f,tier)=>f[tier==='top'?'topNotes':tier==='middle'?'middleNotes':'baseNotes']||[];
+
+// Synthetic pair set: a target, an identical-pyramid clone, a genuine
+// layering partner and a candidate that only shares a top note.
+const target={id:'target',name:'Target',brand:'Test',family:'Woody',subfamily:'Woody',vibes:['Warm'],topNotes:['Bergamot'],middleNotes:['Lavender'],baseNotes:['Sandalwood','Cedar']};
+const clone={id:'clone',name:'Clone',brand:'Test',family:'Woody',subfamily:'Woody',vibes:['Warm'],topNotes:['Bergamot'],middleNotes:['Lavender'],baseNotes:['Sandalwood','Cedar']};
+const partner={id:'partner',name:'Partner',brand:'Test',family:'Citrus',subfamily:'Citrus',vibes:['Fresh'],topNotes:['Grapefruit','Mint'],middleNotes:['Iris'],baseNotes:['Sandalwood']};
+const topOnly={id:'top-only',name:'Top Only',brand:'Test',family:'Citrus',subfamily:'Citrus',vibes:['Fresh'],topNotes:['Bergamot'],middleNotes:[],baseNotes:['Vetiver']};
+const small=[target,clone,partner,topOnly];
+
+test('layering is deterministic, ranked, and reasons name a real anchor and real new top notes',()=>{
+  const bleu=byId('bleu-de-chanel-edp');
+  const first=layeringProfiles(bleu,merged);
+  const second=layeringProfiles(bleu,merged);
+  assert.deepEqual(first,second);
+  assert(first.length>0&&first.length<=6);
+  assert(first.every(r=>r.profile&&r.profile.id!==bleu.id&&typeof r.score==='number'&&typeof r.owned==='boolean'&&(r.reason.startsWith('Anchored on ')||r.reason.includes(' up top · brings '))));
+  assert(first.every((r,i)=>i===0||first[i-1].score>=r.score));
+  assert.equal(new Set(first.map(r=>r.profile.id)).size,first.length);
+  for(const r of first){
+    const [firstPart,bringPart]=r.reason.split(' · ');
+    const brings=bringPart.slice('brings '.length).split(/, | and /);
+    if(firstPart.startsWith('Anchored on ')){
+      const anchors=firstPart.slice('Anchored on '.length).split(/, | and /);
+      // Every anchor note is genuinely shared in the base (or heart) tier.
+      for(const n of anchors){
+        const inBase=tierOf(bleu,'base').some(x=>norm(x)===norm(n))&&tierOf(r.profile,'base').some(x=>norm(x)===norm(n));
+        const inMiddle=tierOf(bleu,'middle').some(x=>norm(x)===norm(n))&&tierOf(r.profile,'middle').some(x=>norm(x)===norm(n));
+        assert(inBase||inMiddle,`${n} is not a shared anchor note for ${r.profile.id}`);
+      }
+      // The anchor really is a base note of both where one exists.
+      assert(anchors.some(n=>tierOf(bleu,'base').some(x=>norm(x)===norm(n)))||anchors.some(n=>tierOf(bleu,'middle').some(x=>norm(x)===norm(n))));
+    } else {
+      // Fallback shape: the shared note is a genuine shared top note.
+      const shared=firstPart.slice('Shares '.length,-' up top'.length).split(/, | and /);
+      for(const n of shared){
+        assert(tierOf(bleu,'top').some(x=>norm(x)===norm(n))&&tierOf(r.profile,'top').some(x=>norm(x)===norm(n)),`${n} is not a shared top note for ${r.profile.id}`);
+      }
+    }
+    // Every "bring" note is one the target does not have at all.
+    for(const n of brings){
+      assert(!notesOf(bleu).some(x=>norm(x)===norm(n)),`${n} is already a note of Bleu de Chanel`);
+      assert(notesOf(r.profile).some(x=>norm(x)===norm(n)),`${n} is not a note of ${r.profile.id}`);
+    }
+  }
+  // The limit parameter is honoured.
+  assert.equal(layeringProfiles(bleu,merged,{limit:3}).length,3);
+  assert.equal(layeringProfiles(bleu,merged,{limit:1}).length,1);
+});
+
+test('a near-clone is never suggested, but a contrasting partner sharing a base note is',()=>{
+  const results=layeringProfiles(target,small);
+  const ids=results.map(r=>r.profile.id);
+  assert(!ids.includes('clone'),'an identical pyramid adds nothing to layer with');
+  assert(ids.includes('partner'));
+  assert.equal(results[0].profile.id,'partner');
+  assert(results[0].reason.includes('Sandalwood'));
+  assert(results[0].reason.includes('Grapefruit'));
+});
+
+test('a candidate sharing only top notes, with no shared base or heart note, is excluded',()=>{
+  const results=layeringProfiles(target,small);
+  assert(!results.map(r=>r.profile.id).includes('top-only'));
+});
+
+test('owned bottles are flagged and float above equal non-owned matches',()=>{
+  const aaa={id:'aaa-other',name:'Other',brand:'Test',family:'Citrus',subfamily:'Citrus',vibes:[],topNotes:['Grapefruit'],middleNotes:[],baseNotes:['Sandalwood']};
+  const zzz={id:'zzz-owned',name:'Owned',brand:'Test',family:'Citrus',subfamily:'Citrus',vibes:[],topNotes:['Grapefruit'],middleNotes:[],baseNotes:['Sandalwood']};
+  const pool=[target,aaa,zzz];
+  const plain=layeringProfiles(target,pool);
+  assert.equal(plain[0].profile.id,'aaa-other','without ownership the id tiebreak decides');
+  assert.equal(plain[0].owned,false);
+  const withOwned=layeringProfiles(target,pool,{ownedIds:new Set(['zzz-owned'])});
+  assert.equal(withOwned[0].profile.id,'zzz-owned','the owned bottle floats up');
+  assert.equal(withOwned[0].owned,true);
+  assert.equal(withOwned[1].owned,false);
+  // ownedIds also accepts an array.
+  assert.equal(layeringProfiles(target,pool,{ownedIds:['zzz-owned']})[0].profile.id,'zzz-owned');
+});
+
+test('entries with empty or partial note pyramids do not crash or dominate',()=>{
+  const noNotes={id:'no-notes',name:'No Notes',brand:'Test',family:'Woody',subfamily:'Woody',vibes:[],topNotes:[],middleNotes:[],baseNotes:[]};
+  assert.deepEqual(layeringProfiles(noNotes,merged),[]);
+  const topOnlyTarget={id:'top-only-target',name:'Top Only',brand:'Test',family:'Citrus',subfamily:'Citrus',vibes:['Fresh'],topNotes:['Bergamot'],middleNotes:[],baseNotes:[]};
+  const topResults=layeringProfiles(topOnlyTarget,merged);
+  assert(topResults.length>0);
+  // Flat profile (notes in the heart tier only) still scores, bringing
+  // heart notes the target does not have.
+  const flat=byId('armani-emporio-armani-stronger-with-you-intensely');
+  assert(flat.notesAreFlat);
+  const flatResults=layeringProfiles(flat,merged);
+  assert(flatResults.length>0);
+  assert(flatResults.every(r=>r.reason.startsWith('Anchored on ')||r.reason.includes(' up top · brings ')));
+  // A profile that is not in the catalogue still scores against it.
+  const outsider={id:'outsider',name:'Outsider',brand:'Test',family:'Amber',subfamily:'Amber Floral',vibes:['Sweet'],topNotes:['Saffron','Jasmine'],middleNotes:['Amberwood'],baseNotes:['Cedar']};
+  assert(layeringProfiles(outsider,merged).length>0);
+  assert.deepEqual(layeringProfiles(byId('mfk-baccarat-rouge-540'),[]),[]);
+  assert.deepEqual(layeringProfiles(null,merged),[]);
+});
+
+test('entries whose base and heart notes are unique still get suggestions via the same-family top-note fallback',()=>{
+  // Bvlgari Aqva Pour Homme (Clary Sage / Santolina) and Jo Malone Earl
+  // Grey & Cucumber (Cucumber / Beeswax) share no anchor note with any
+  // other entry, so the anchor search finds nothing for them.
+  for(const id of ['bvlgari-aqva-pour-homme','jo-malone-earl-grey-and-cucumber']){
+    const f=byId(id);
+    const results=layeringProfiles(f,merged);
+    assert(results.length>0,`${id} has no layering suggestions`);
+    for(const r of results){
+      assert(r.reason.includes(' up top · brings '),`${id}: ${r.reason} does not say it is a fallback match`);
+      assert.equal(r.profile.family,f.family,'fallback matches stay in the same family');
+      const sharedTop=tierOf(f,'top').filter(n=>tierOf(r.profile,'top').some(x=>norm(x)===norm(n)));
+      assert(sharedTop.length>0,`${r.profile.id} shares no top note with ${id}`);
+    }
+  }
+});
+
+test('every entry with a note pyramid gets layering suggestions, fast',()=>{
+  const t0=performance.now();
+  let worst=0,worstId='';
+  for(const f of merged){
+    const s=performance.now();
+    const r=layeringProfiles(f,merged);
+    const d=performance.now()-s;
+    if(d>worst){worst=d;worstId=f.id;}
+    if(notesOf(f).length){assert(r.length>0,`${f.id} has no layering suggestions`);assert(r.length<=6);}
+    else assert.equal(r.length,0);
+  }
+  const total=performance.now()-t0;
+  assert(total<10000,`scoring all ${merged.length} detail views took ${total.toFixed(0)}ms`);
+  assert(worst<250,`slowest single view ${worst.toFixed(1)}ms for ${worstId}`);
+});

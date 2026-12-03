@@ -45,6 +45,7 @@ python3 scripts/fetch-photos.py --verify-only
 ## Everyday use
 
 - Search names, brands and notes, filter by setting, and compare three scents.
+- See layering suggestions on any scent profile — your own bottles first, then the wider catalogue. Pairs share a base note that holds them together while the second scent adds something fresh up top; nothing is hand-paired, every suggestion is computed from the catalogue's own notes.
 - Manage bottles independently of saved discoveries, with duplicate prevention.
 - Use current-location weather after permission, or choose a town/manual scenario.
 - Daily picks also weigh the season (from today's date) and the time of day, each as a small +2 tiebreaker on top of weather and occasion fit.
