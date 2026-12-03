@@ -1,5 +1,6 @@
 import {OfflineSupport} from './offline.mjs';
 import {AccountSync} from './sync.mjs';
+import {createSupabaseSync} from './supabase-sync.mjs';
 import {emptyJournal,normaliseJournal,logWear,personalProfiles,localDay,validJournal} from './journal.mjs';
 import {filterFragrances, rankFragrances, notesOf, occasionsOf, applyWearingGuidance,matchesSearch,similarProfiles,layeringProfiles,findProfile,timeOfDayFor,concentrationText,subfamilyText,editionLine,monogramFor} from './engine.mjs';
 import {mergeCollection,eligibleOwnedProfiles,duplicateRecord,searchCollection,needsReview,createRecordId,wearGroupOptions,groupsForRecord,filterWearGroup,validRecord} from './collection.mjs';
@@ -42,7 +43,7 @@ let wishlistSeed=[];
 let wishlistObservedAt='';
 let wishlist=[];
 let undoWishlistState=null;
-function persistWishlist() {try {localStorage.setItem(storageKeys.wishlist,JSON.stringify(wishlist));return true;}catch{return false;}}
+function persistWishlist() {try {localStorage.setItem(storageKeys.wishlist,JSON.stringify(wishlist));queueAccountSync();return true;}catch{return false;}}
 
 const readSaved = () => {try {const value=JSON.parse(localStorage.getItem(storageKeys.saved)||'[]'); return Array.isArray(value)?value.filter(x=>typeof x==='string'):[];}catch{return [];}};
 const state = {view:'collection', query:'', notes:[], weather:'', occasion:'', category:'all', sort:'curated', limit:12, compare:[], saved:readSaved(), context:{weather:'Cool',occasion:'Work',note:''}};
@@ -475,14 +476,17 @@ document.addEventListener('change',event=>{
 });
 
 let accountSync=null,syncInfo={state:'starting',message:'Connecting to your account…',remote:null};
-const syncSnapshot=()=>({version:1,records:ownedRecords().map(r=>({...r})).sort((a,b)=>a.id.localeCompare(b.id)),saved:[...state.saved].sort(),journal:structuredClone(journal)});
+const supabaseSync=createSupabaseSync();
+let authSession=null,authMessage='';
+const syncSnapshot=()=>({version:1,records:ownedRecords().map(r=>({...r})).sort((a,b)=>a.id.localeCompare(b.id)),saved:[...state.saved].sort(),journal:structuredClone(journal),wishlist:structuredClone(wishlist)});
 function changesFromRecords(records){const ids=new Map(records.map(r=>[r.id,r])),changes=emptyChanges(),seedIds=new Set(collectionSeed.map(r=>r.id));for(const seed of collectionSeed){if(ids.has(seed.id)){changes.edits[seed.id]=ids.get(seed.id);changes.bases[seed.id]=seed;}else changes.removed.push(seed.id);}changes.added=records.filter(r=>!seedIds.has(r.id));return changes;}
 async function applyAccountCopy(payload){
   if(!payload||payload.version!==1||!Array.isArray(payload.records)||!payload.records.every(validRecord)||!Array.isArray(payload.saved)||!validJournal(payload.journal))throw Error('The account copy could not be validated. Your device data has not changed.');
-  const previous=makeBackup(collectionChanges,state.saved,{...state.context,weatherMode,locationMode,location:weatherLocation,weather:manualWeather},new Date(),journal);
+  const incomingWishlist=Array.isArray(payload.wishlist)?normaliseWishlist(payload.wishlist):[];
+  const previous=makeBackup(collectionChanges,state.saved,{...state.context,weatherMode,locationMode,location:weatherLocation,weather:manualWeather},new Date(),journal,wishlist);
   localStorage.setItem('sillage-sync-recovery-v1',JSON.stringify(previous));
-  const changes=changesFromRecords(payload.records),backup=makeBackup(changes,payload.saved,{...state.context,weatherMode,locationMode,location:weatherLocation,weather:manualWeather},new Date(),payload.journal);
-  restoreBackup(localStorage,backup);collectionChanges=changes;state.saved=payload.saved.filter(id=>findProfile(catalogue,id));journal=normaliseJournal(payload.journal);render();
+  const changes=changesFromRecords(payload.records),backup=makeBackup(changes,payload.saved,{...state.context,weatherMode,locationMode,location:weatherLocation,weather:manualWeather},new Date(),payload.journal,incomingWishlist);
+  restoreBackup(localStorage,backup);collectionChanges=changes;state.saved=payload.saved.filter(id=>findProfile(catalogue,id));journal=normaliseJournal(payload.journal);wishlist=incomingWishlist;render();
 }
 function queueAccountSync(){accountSync?.changed();}
 function syncPanel(){
@@ -490,7 +494,7 @@ function syncPanel(){
   return `<section class="sync-panel"><h3>Your account, across devices</h3><p role="status">${esc(syncInfo.message)}</p>${syncInfo.state==='conflict'?`<p>This device: ${local.records.length} bottles · ${local.journal.entries.length} wears.<br>Account copy: ${remote?.records?.length||0} bottles · ${remote?.journal?.entries?.length||0} wears.</p><p>Choose the copy to keep. Using the account copy saves a recovery backup of this device’s previous data.</p><div class="sync-actions"><button class="button small" data-sync-choice="cloud">Use account copy</button><button class="button outline small" data-sync-choice="device">Keep this device’s copy</button></div>`:'<button class="button outline small" data-sync-now>Sync now ↻</button>'}<p class="hint">Collection entries, notes, saved discoveries, ratings and wear history sync to your signed-in account. Weather settings and location permissions stay on this device.</p><button class="text-button" data-recovery-backup>Download previous device copy ↓</button></section>`;
 }
 function updateSyncStatus(info){syncInfo=info;const footer=$('#sync-status');if(footer)footer.textContent=info.message;if($('#sync-panel'))$('#sync-panel').innerHTML=syncPanel();}
-function startAccountSync(){accountSync=new AccountSync({snapshot:syncSnapshot,apply:applyAccountCopy,storage:localStorage,hasLocalEdits:()=>!!(collectionChanges.added.length||collectionChanges.removed.length||Object.keys(collectionChanges.edits).length||state.saved.length||journal.entries.length||Object.keys(journal.ratings).length),onStatus:updateSyncStatus});accountSync.run();window.addEventListener('online',()=>accountSync.run());setInterval(()=>{if(document.visibilityState==='visible'&&navigator.onLine)accountSync.run();},30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')accountSync.run();});}
+function startAccountSync(){accountSync=new AccountSync({snapshot:syncSnapshot,apply:applyAccountCopy,storage:localStorage,fetcher:supabaseSync.fetcher,hasLocalEdits:()=>!!(collectionChanges.added.length||collectionChanges.removed.length||Object.keys(collectionChanges.edits).length||state.saved.length||journal.entries.length||Object.keys(journal.ratings).length||wishlist.length),onStatus:updateSyncStatus});supabaseSync.onAuthStateChange(session=>{authSession=session;authMessage='';updateSyncStatus(syncInfo);queueAccountSync();});accountSync.run();window.addEventListener('online',()=>accountSync.run());setInterval(()=>{if(document.visibilityState==='visible'&&navigator.onLine)accountSync.run();},30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')accountSync.run();});}
 function downloadRecovery(){const text=localStorage.getItem('sillage-sync-recovery-v1');if(!text){toast('There is no previous device copy yet.');return;}const url=URL.createObjectURL(new Blob([text],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='Sillage-recovery-backup.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 
 let offlineSupport=null,offlineInfo={message:'Preparing offline access…',installable:false,update:false};
