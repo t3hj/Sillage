@@ -9,7 +9,9 @@ The Pages workflow runs the explorer tests, restores checksum-verified bottle
 photos where available, and packages only `explorer/dist` into `dist/client`.
 Run `npm run build:pages` from the repository root to create that static output.
 The public collection starts empty; add bottles or import a backup on your device.
-Pages has no account backend, so its collection and journal remain device-local.
+The collection and journal stay device-local unless you sign in — signing in
+syncs them through the app's Supabase backend (see Account sync and privacy
+below).
 
 ## Catalogue
 
@@ -51,8 +53,10 @@ python3 scripts/fetch-photos.py --verify-only
 - Daily picks also weigh the season (from today's date) and the time of day, each as a small +2 tiebreaker on top of weather and occasion fit.
 - Log today's wear, edit its date/occasion/note, filter the Journal and rate bottles.
 - Rank suitable daily picks using scent character, weather, plans, ratings and rotation.
-- Sync account data when an authenticated server is configured; review conflicts
-  and download a recovery copy before replacing device changes.
+- Sign in with an email link or Google to sync your collection, wishlist,
+  journal and ratings across devices; signing in is optional and the app
+  works the same without it. Review conflicts and download a recovery copy
+  before replacing device changes.
 - Install supported home-screen shortcuts and use the collection/manual picks
   offline after an initial online visit. Viewed bottle images are cached as you browse.
 - Export/restore versioned backups including wear history and ratings.
@@ -64,11 +68,16 @@ hosted version keeps its supplied collection seed separately.
 
 ## Account sync and privacy
 
-Static hosting alone remains device-local. Account sync needs the authenticated
-server adapter and database described in [server/README.md](server/README.md).
-The private hosted explorer already has that integration. Each account is isolated
-and stale writes are rejected; conflicting copies require an explicit choice.
-Device location, permissions and weather preferences are excluded from sync.
+Static hosting alone remains device-local. Signing in is optional: it only
+turns on sync. The live explorer syncs through Supabase — one row per account
+in the `sync_state` table, guarded by row-level security so each account only
+ever reads or writes its own row, with optimistic revision checks so stale
+writes are rejected; conflicting copies require an explicit choice. Sign in
+with an email link or Google; the privacy page (`explorer/dist/privacy.html`)
+states what is kept and why. Device location, permissions and weather
+preferences are excluded from sync. The reference server contract in
+`server/state.mjs` (SQLite, same `./api/state` protocol) remains for
+self-hosted use.
 
 Weather/town search uses Open-Meteo. Device area names use BigDataCloud only with
 a newly obtained device position after permission. There is no background location
