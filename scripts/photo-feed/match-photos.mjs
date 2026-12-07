@@ -1,0 +1,696 @@
+// Match catalogue entries that have no real bottle photo against approved
+// retailer product feeds (Awin Create-a-Feed CSVs) and add verified photo
+// entries to explorer/dist/photos.json.
+//
+// What it does
+// - Reads the merged explorer catalogue (catalogue.json + catalogue-extra.json
+//   + catalogue-scento.json) and the existing photos.json manifest.
+// - Reads one CSV feed per approved retailer from scripts/photo-feed/feeds/.
+//   Feed URLs are never committed: they live in GitHub Actions secrets and
+//   are downloaded into that directory by the monthly refresh workflow.
+// - Matches on normalised brand + name + concentration. A feed row only
+//   matches when the brand agrees, the name agrees after stripping brand,
+//   concentration and size words, and the concentration agrees whenever the
+//   feed row states one. Gift sets, refills, testers, deodorants, shower
+//   gels and other non-bottle rows are excluded, and an ambiguous match
+//   (two different images, same confidence) is skipped, never guessed.
+// - For a genuine match it downloads the image (HTTPS only, 15 MB cap),
+//   records its SHA-256 in the manifest — the same pinned-checksum model
+//   explorer/scripts/fetch-photos.py verifies — and saves a copy under
+//   explorer/dist/assets/bottles/<id>.<ext> for local preview. The image
+//   file itself is not committed: the deploy workflow restores bottle
+//   images from their source URLs and verifies them against the pinned
+//   hash, so the manifest entry is the durable record. The app renders
+//   photo.path, so a hotlinked URL alone would never display.
+// - Entries with no match keep the monogram tile: nothing is written for
+//   them, and the state file records them as unmatched so the next run
+//   skips them unless the feed or the catalogue entry changed.
+//
+// What it never touches
+// - Personal data. It reads only the public catalogue, photos.json and the
+//   retailer feeds. It never reads collection.json, journal entries,
+//   wishlist data, ratings or backups, and it sends nothing about the
+//   user's collection to any retailer.
+// - Licensing: images come only from feeds of advertisers that accepted
+//   Sillage into their programme. Each photo links back to the retailer's
+//   product page (the feed's deep link) and is credited "<Brand> /
+//   <Retailer>", per Awin's permission for accepted publishers to use
+//   product images from the datafeed.
+//
+// Usage
+//   node scripts/photo-feed/match-photos.mjs [--root <repo root>]
+//     [--feeds-dir <dir>] [--state <path>] [--dry-run]
+//     [--preview --feed <csv> --out-dir <dir>]
+//
+// --dry-run reports what would change without writing anything.
+// --preview matches one feed file and writes the would-be manifest entries
+//   and report into --out-dir only. It never touches the repo and never
+//   downloads images; its output is labelled as a preview.
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, dirname, extname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const MAX_IMAGE_BYTES = 15_000_000;
+
+// Catalogue concentrations, longest phrases first so "Eau de Parfum" wins
+// over the bare word "Parfum".
+const CONCENTRATION_PHRASES = [
+  ["extrait de parfum", "Extrait de Parfum"],
+  ["eau de parfum", "Eau de Parfum"],
+  ["eau de toilette", "Eau de Toilette"],
+  ["eau de cologne", "Eau de Cologne"],
+  ["eau fraiche", "Eau Fraiche"],
+  ["parfum", "Parfum"],
+  ["extrait", "Extrait de Parfum"],
+  ["elixir", "Elixir"],
+  ["edp", "Eau de Parfum"],
+  ["edt", "Eau de Toilette"],
+  ["edc", "Eau de Cologne"],
+];
+
+// Words that mark a feed row as something other than the plain bottle:
+// gift sets, refills, testers, grooming products, discovery/mini sizes.
+const EXCLUDED_PHRASES = [
+  "gift set",
+  "giftset",
+  "coffret",
+  "refill",
+  "recharge",
+  "tester",
+  "deodorant",
+  "shower gel",
+  "body lotion",
+  "body cream",
+  "candle",
+  "hair mist",
+  "hair perfume",
+  "miniature",
+  "travel set",
+  "travel spray",
+  "travel",
+  "discovery set",
+  "discovery",
+  "aftershave",
+  "after shave",
+  "body spray",
+  "duo",
+  "trio",
+  "set of",
+];
+
+// Trailing words that do not change which brand a name refers to.
+const BRAND_SUFFIXES = ["london", "paris", "parfums", "parfum", "beauty", "beaute"];
+
+/** Lowercase, strip accents, collapse punctuation/space. */
+export function normaliseText(value) {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+function padWords(text) {
+  return ` ${text} `;
+}
+
+/** Catalogue concentration named in the text, or null when none is named. */
+export function concentrationFromText(value) {
+  const text = padWords(normaliseText(value));
+  for (const [phrase, concentration] of CONCENTRATION_PHRASES) {
+    if (text.includes(padWords(phrase).trim() ? ` ${phrase} ` : phrase)) {
+      return concentration;
+    }
+  }
+  return null;
+}
+
+/** Remove concentration words from normalised text. */
+export function stripConcentration(value) {
+  let text = padWords(normaliseText(value));
+  for (const [phrase] of CONCENTRATION_PHRASES) {
+    text = text.replaceAll(` ${phrase} `, " ");
+  }
+  return text.trim().replace(/\s+/g, " ");
+}
+
+/** Millilitres named in the text (ml, or fl oz converted), or null. */
+export function sizeMlFromText(value) {
+  // Read sizes from the raw text: normaliseText would turn "3.4" into "3 4".
+  const text = String(value ?? "").toLowerCase();
+  const ml = text.match(/(\d+(?:[.,]\d+)?)\s*ml\b/);
+  if (ml) return Number(ml[1].replace(",", "."));
+  const oz = text.match(/(\d+(?:[.,]\d+)?)\s*fl\.?\s*oz\b/);
+  if (oz) return Math.round(Number(oz[1].replace(",", ".")) * 29.5735);
+  return null;
+}
+
+/** True when the feed row names a non-bottle product. */
+export function isExcludedRow(value) {
+  const text = padWords(normaliseText(value));
+  return EXCLUDED_PHRASES.some((phrase) => text.includes(` ${phrase} `));
+}
+
+function stripBrandSuffixes(brand) {
+  const words = normaliseText(brand).split(" ").filter(Boolean);
+  while (words.length > 1 && BRAND_SUFFIXES.includes(words[words.length - 1])) {
+    words.pop();
+  }
+  return words.join(" ");
+}
+
+/** True when the two brand spellings refer to the same house. */
+export function brandMatches(feedBrand, entryBrand) {
+  const a = normaliseText(feedBrand);
+  const b = normaliseText(entryBrand);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  return stripBrandSuffixes(a) === stripBrandSuffixes(b);
+}
+
+/** Comparable name: brand, concentration and size words removed. */
+export function comparableName(entry) {
+  return stripConcentration(entry.name ?? "");
+}
+
+/** Comparable name of a feed row: brand, concentration, size removed. */
+export function comparableRowName(row) {
+  let text = normaliseText(row.name ?? "");
+  if (row.brand) {
+    // Feed names often use the short brand ("BDK …") while the feed's brand
+    // column carries the full house name ("BDK Parfums"). Try the full
+    // name, then the name without corporate suffixes, then the first word.
+    const brand = normaliseText(row.brand);
+    const variants = [brand, stripBrandSuffixes(brand), brand.split(" ")[0]].filter(Boolean);
+    variants.sort((a, b) => b.length - a.length);
+    for (const variant of variants) {
+      if (text.startsWith(`${variant} `)) {
+        text = text.slice(variant.length + 1);
+        break;
+      }
+    }
+  }
+  text = stripConcentration(text);
+  text = text.replace(/\b\d+(?:[.,]\d+)?\s*(?:ml|fl oz)\b/g, " ").trim();
+  return text.replace(/\s+/g, " ");
+}
+
+/**
+ * One feed row against one catalogue entry. Returns { row, confidence } on
+ * a genuine match, or null. "exact" means the concentration agrees on both
+ * sides; "name-only" means one side does not state a concentration.
+ */
+export function matchEntryToRows(entry, rows) {
+  const entryConc = (entry.concentration ?? "").trim() || null;
+  const entryName = comparableName(entry);
+  if (!entryName) return null;
+  const candidates = [];
+  for (const row of rows) {
+    if (!row.name || isExcludedRow(row.name)) continue;
+    if (!brandMatches(row.brand, entry.brand)) continue;
+    const rowConc = concentrationFromText(row.name);
+    if (rowConc && entryConc && rowConc !== entryConc) continue;
+    if (comparableRowName(row) !== entryName) continue;
+    candidates.push({ row, confidence: rowConc && entryConc ? "exact" : "name-only" });
+  }
+  if (!candidates.length) return null;
+  // Prefer concentration agreement, then the plain 100 ml bottle, then the
+  // largest standard size. A tie on different images is ambiguous: skip.
+  const rank = (c) => {
+    const size = sizeMlFromText(c.row.name);
+    return [
+      c.confidence === "exact" ? 0 : 1,
+      size === 100 ? 0 : 1,
+      size ? -size : 0,
+    ];
+  };
+  candidates.sort((a, b) => {
+    const ra = rank(a);
+    const rb = rank(b);
+    for (let i = 0; i < ra.length; i++) if (ra[i] !== rb[i]) return ra[i] - rb[i];
+    return 0;
+  });
+  const best = candidates[0];
+  const bestRank = rank(best).join(",");
+  const tied = candidates.filter((c) => rank(c).join(",") === bestRank);
+  const images = new Set(tied.map((c) => normaliseImageUrl(c.row.imageUrl)));
+  if (tied.length > 1 && images.size > 1) return { ambiguous: true, candidates: tied };
+  return best;
+}
+
+export function normaliseImageUrl(url) {
+  return String(url ?? "").trim();
+}
+
+/** Minimal RFC 4180 CSV parser: quoted fields, embedded commas, CRLF. */
+export function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let field = "";
+  let quoted = false;
+  const pushField = () => {
+    row.push(field);
+    field = "";
+  };
+  const pushRow = () => {
+    pushField();
+    rows.push(row);
+    row = [];
+  };
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          quoted = false;
+        }
+      } else {
+        field += ch;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      quoted = true;
+    } else if (ch === ",") {
+      pushField();
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      pushRow();
+    } else {
+      field += ch;
+    }
+  }
+  if (field !== "" || row.length) pushRow();
+  return rows.filter((r) => r.some((c) => c.trim() !== ""));
+}
+
+const HEADER_CANDIDATES = {
+  name: ["product_name", "product", "name", "title"],
+  brand: ["brand", "brand_name", "merchant_brand", "manufacturer"],
+  ean: ["ean", "gtin", "gtin13", "barcode", "upc"],
+  imageUrl: ["aw_image_url", "image_url", "large_image", "imgurl", "image", "imageurl"],
+  deepLink: ["aw_deep_link", "deep_link", "merchant_deep_link", "product_url", "url", "link"],
+  price: ["price", "sale_price", "current_price"],
+};
+
+function pickColumn(headers, candidates) {
+  const lower = headers.map((h) => normaliseText(h).replace(/\s+/g, "_"));
+  for (const candidate of candidates) {
+    const idx = lower.indexOf(candidate);
+    if (idx !== -1) return idx;
+  }
+  return -1;
+}
+
+/** Map an Awin-style feed CSV to { name, brand, ean, imageUrl, deepLink, price } rows. */
+export function parseFeedCsv(text) {
+  const parsed = parseCsv(text);
+  if (!parsed.length) return [];
+  const headers = parsed[0];
+  const idx = {};
+  for (const [key, candidates] of Object.entries(HEADER_CANDIDATES)) {
+    idx[key] = pickColumn(headers, candidates);
+  }
+  if (idx.name === -1 || idx.imageUrl === -1) return [];
+  return parsed.slice(1).map((cells) => {
+    const get = (i) => (i === -1 ? "" : (cells[i] ?? "").trim());
+    return {
+      name: get(idx.name),
+      brand: get(idx.brand),
+      ean: get(idx.ean),
+      imageUrl: get(idx.imageUrl),
+      deepLink: get(idx.deepLink),
+      price: get(idx.price),
+    };
+  });
+}
+
+/** Width/height from PNG, JPEG or WebP bytes; null when unreadable. */
+export function imageDimensions(buffer) {
+  try {
+    if (buffer.length > 24 && buffer.readUInt32BE(12) === 0x49484452) {
+      return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
+    }
+    if (buffer.length > 4 && buffer[0] === 0xff && buffer[1] === 0xd8) {
+      let offset = 2;
+      while (offset + 9 < buffer.length) {
+        if (buffer[offset] !== 0xff) break;
+        const marker = buffer[offset + 1];
+        const length = buffer.readUInt16BE(offset + 2);
+        if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+          return { height: buffer.readUInt16BE(offset + 5), width: buffer.readUInt16BE(offset + 7) };
+        }
+        offset += 2 + length;
+      }
+    }
+    if (buffer.length > 30 && buffer.toString("ascii", 0, 4) === "RIFF" && buffer.toString("ascii", 8, 12) === "WEBP") {
+      const chunk = buffer.toString("ascii", 12, 16);
+      if (chunk === "VP8X") {
+        return {
+          width: 1 + (buffer[24] | (buffer[25] << 8) | (buffer[26] << 16)),
+          height: 1 + (buffer[27] | (buffer[28] << 8) | (buffer[29] << 16)),
+        };
+      }
+      if (chunk === "VP8L") {
+        const v = buffer.readUInt32LE(21);
+        return { width: 1 + (v & 0x3fff), height: 1 + ((v >> 14) & 0x3fff) };
+      }
+      if (chunk === "VP8 ") {
+        return {
+          width: buffer.readUInt16LE(26) & 0x3fff,
+          height: buffer.readUInt16LE(28) & 0x3fff,
+        };
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function sha256Hex(data) {
+  return createHash("sha256").update(data).digest("hex");
+}
+
+function entryHash(entry) {
+  return sha256Hex(JSON.stringify([entry.brand, entry.name, entry.concentration ?? null]));
+}
+
+function loadJson(path) {
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
+function loadCatalogue(explorerDir) {
+  const merged = new Map();
+  for (const file of ["catalogue.json", "catalogue-extra.json", "catalogue-scento.json"]) {
+    const path = join(explorerDir, file);
+    if (!existsSync(path)) continue;
+    for (const entry of loadJson(path)) {
+      if (!merged.has(entry.id)) merged.set(entry.id, entry);
+    }
+  }
+  return [...merged.values()].sort((a, b) => a.id.localeCompare(b.id));
+}
+
+function imageExtension(url) {
+  const ext = extname(new URL(url).pathname).toLowerCase();
+  if (ext === ".jpeg") return ".jpg";
+  if ([".jpg", ".png", ".webp"].includes(ext)) return ext;
+  return ".jpg";
+}
+
+async function downloadImage(url) {
+  const parsed = new URL(url);
+  if (parsed.protocol !== "https:") throw new Error("Only HTTPS image sources are accepted");
+  const response = await fetch(url, {
+    headers: { "User-Agent": "Sillage-photo-feed/1.0" },
+    redirect: "follow",
+  });
+  if (!response.ok) throw new Error(`Image download failed: HTTP ${response.status}`);
+  const contentType = response.headers.get("content-type") ?? "";
+  if (contentType && !contentType.startsWith("image/")) {
+    throw new Error(`Image URL did not return an image (Content-Type: ${contentType})`);
+  }
+  const buffer = Buffer.from(await response.arrayBuffer());
+  if (buffer.length > MAX_IMAGE_BYTES) throw new Error("Image exceeds 15 MB");
+  return buffer;
+}
+
+function todayIso() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function parseArgs(argv) {
+  const args = { root: null, feedsDir: null, state: null, dryRun: false, preview: false, feed: null, outDir: null };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--dry-run") args.dryRun = true;
+    else if (arg === "--preview") args.preview = true;
+    else if (arg === "--root") args.root = argv[++i];
+    else if (arg === "--feeds-dir") args.feedsDir = argv[++i];
+    else if (arg === "--state") args.state = argv[++i];
+    else if (arg === "--feed") args.feed = argv[++i];
+    else if (arg === "--out-dir") args.outDir = argv[++i];
+  }
+  return args;
+}
+
+function loadState(path) {
+  if (!existsSync(path)) return { version: 1, updatedAt: null, feeds: {}, entries: {} };
+  const state = loadJson(path);
+  state.feeds ??= {};
+  state.entries ??= {};
+  return state;
+}
+
+function sortKeys(obj) {
+  return Object.fromEntries(Object.entries(obj).sort(([a], [b]) => a.localeCompare(b)));
+}
+
+/**
+ * Run the matcher. Returns a report object; writes photos.json, the state
+ * file and downloaded images unless dryRun/preview is set.
+ */
+export async function runMatcher(options) {
+  const root = options.root;
+  const explorerDir = join(root, "explorer", "dist");
+  const catalogue = loadCatalogue(explorerDir);
+  const photosPath = join(explorerDir, "photos.json");
+  const photos = existsSync(photosPath) ? loadJson(photosPath) : {};
+  const statePath = options.state ?? join(root, "scripts", "photo-feed", "state.json");
+  const state = options.preview ? { version: 1, updatedAt: null, feeds: {}, entries: {} } : loadState(statePath);
+  const today = todayIso();
+
+  // Feed inputs: one CSV per retailer, or a single file in preview mode.
+  const feeds = [];
+  if (options.preview) {
+    const text = readFileSync(options.feed, "utf8");
+    feeds.push({
+      slug: basename(options.feed, extname(options.feed)),
+      name: basename(options.feed, extname(options.feed)),
+      rows: parseFeedCsv(text),
+      sha256: sha256Hex(text),
+    });
+  } else {
+    const feedsDir = options.feedsDir ?? join(root, "scripts", "photo-feed", "feeds");
+    if (existsSync(feedsDir)) {
+      for (const file of readdirSync(feedsDir).filter((f) => f.endsWith(".csv")).sort()) {
+        const text = readFileSync(join(feedsDir, file), "utf8");
+        feeds.push({
+          slug: basename(file, ".csv"),
+          name: basename(file, ".csv"),
+          rows: parseFeedCsv(text),
+          sha256: sha256Hex(text),
+        });
+      }
+    }
+  }
+
+  const report = {
+    date: today,
+    catalogueTotal: catalogue.length,
+    withPhoto: 0,
+    onMonogram: 0,
+    feedsAvailable: feeds.map((f) => ({ retailer: f.slug, rows: f.rows.length })),
+    checked: 0,
+    matched: 0,
+    ambiguous: 0,
+    unmatched: 0,
+    notChecked: 0,
+    skippedAlreadyPhoto: 0,
+    skippedUnchanged: 0,
+    downloads: 0,
+    failures: [],
+    matchedIds: [],
+  };
+
+  const newPhotos = {};
+  const stateChanged = { value: false };
+  for (const entry of catalogue) {
+    const existing = photos[entry.id];
+    if (existing?.path) {
+      report.withPhoto++;
+      report.skippedAlreadyPhoto++;
+      continue;
+    }
+    const hash = entryHash(entry);
+    const prior = state.entries[entry.id];
+    const feedHashes = feeds.map((f) => f.sha256).sort().join("|");
+    if (
+      prior &&
+      prior.status === "unmatched" &&
+      prior.entrySha256 === hash &&
+      prior.feedSha256 === feedHashes &&
+      feeds.length > 0
+    ) {
+      report.onMonogram++;
+      report.skippedUnchanged++;
+      continue;
+    }
+    if (!feeds.length) {
+      report.onMonogram++;
+      report.notChecked++;
+      continue;
+    }
+    report.checked++;
+    const allRows = feeds.flatMap((f) => f.rows.map((row) => ({ ...row, _feed: f })));
+    const result = matchEntryToRows(entry, allRows);
+    if (!result) {
+      report.onMonogram++;
+      report.unmatched++;
+      state.entries[entry.id] = {
+        status: "unmatched",
+        entrySha256: hash,
+        feedSha256: feedHashes,
+        checkedAt: today,
+      };
+      stateChanged.value = true;
+      continue;
+    }
+    if (result.ambiguous) {
+      report.onMonogram++;
+      report.ambiguous++;
+      state.entries[entry.id] = {
+        status: "ambiguous",
+        entrySha256: hash,
+        feedSha256: feedHashes,
+        checkedAt: today,
+        reason: "Two different images matched with equal confidence; no guess made.",
+      };
+      stateChanged.value = true;
+      continue;
+    }
+    const { row } = result;
+    const feed = row._feed;
+    const imageUrl = normaliseImageUrl(row.imageUrl);
+    if (options.preview || options.dryRun) {
+      report.matched++;
+      report.matchedIds.push(entry.id);
+      if (options.preview) {
+        newPhotos[entry.id] = {
+          url: imageUrl,
+          source: row.deepLink || feed.slug,
+          credit: `${entry.brand} / ${feed.name}`,
+          path: `assets/bottles/${entry.id}${imageExtension(imageUrl)}`,
+          width: null,
+          height: null,
+          sha256: null,
+          retrieved: today,
+          preview: true,
+        };
+      }
+      continue;
+    }
+    try {
+      const buffer = await downloadImage(imageUrl);
+      const ext = imageExtension(imageUrl);
+      const relative = `assets/bottles/${entry.id}${ext}`;
+      const destination = join(explorerDir, relative);
+      mkdirSync(dirname(destination), { recursive: true });
+      writeFileSync(destination, buffer);
+      const dimensions = imageDimensions(buffer);
+      photos[entry.id] = {
+        url: imageUrl,
+        source: row.deepLink || feed.slug,
+        credit: `${entry.brand} / ${feed.name}`,
+        path: relative,
+        ...(dimensions ?? {}),
+        sha256: sha256Hex(buffer),
+        retrieved: today,
+      };
+      report.matched++;
+      report.matchedIds.push(entry.id);
+      report.downloads++;
+      report.withPhoto++;
+      state.entries[entry.id] = {
+        status: "matched",
+        feed: feed.slug,
+        entrySha256: hash,
+        feedSha256: feedHashes,
+        checkedAt: today,
+      };
+      stateChanged.value = true;
+    } catch (error) {
+      report.onMonogram++;
+      report.failures.push({ id: entry.id, feed: feed.slug, error: String(error?.message ?? error) });
+    }
+  }
+
+  for (const feed of feeds) {
+    state.feeds[feed.slug] = { feedSha256: feed.sha256, rows: feed.rows.length, checkedAt: today };
+  }
+  state.updatedAt = today;
+
+  if (options.preview) {
+    mkdirSync(options.outDir, { recursive: true });
+    writeFileSync(join(options.outDir, "preview-photos.json"), JSON.stringify(sortKeys(newPhotos), null, 1) + "\n");
+    writeFileSync(join(options.outDir, "preview-report.json"), JSON.stringify({ preview: true, ...report }, null, 1) + "\n");
+  } else if (!options.dryRun) {
+    writeFileSync(photosPath, JSON.stringify(sortKeys(photos), null, 1) + "\n");
+    if (stateChanged.value || !existsSync(statePath)) {
+      writeFileSync(statePath, JSON.stringify({ ...state, entries: sortKeys(state.entries) }, null, 1) + "\n");
+    }
+  }
+
+  report.withPhoto = catalogue.filter((f) => photos[f.id]?.path).length;
+  report.onMonogram = report.catalogueTotal - report.withPhoto;
+  return report;
+}
+
+function printReport(report) {
+  console.log(`Catalogue: ${report.catalogueTotal} entries`);
+  console.log(`With a real photo: ${report.withPhoto}`);
+  console.log(`On a monogram tile: ${report.onMonogram}`);
+  console.log(
+    `Feeds available: ${
+      report.feedsAvailable.length
+        ? report.feedsAvailable.map((f) => `${f.retailer} (${f.rows} rows)`).join(", ")
+        : "none"
+    }`,
+  );
+  console.log(
+    `Checked: ${report.checked} · matched: ${report.matched} · ambiguous: ${report.ambiguous} · unmatched: ${report.unmatched} · not checked (no feeds): ${report.notChecked} · already photographed (skipped): ${report.skippedAlreadyPhoto} · unchanged (skipped): ${report.skippedUnchanged} · downloads: ${report.downloads}`,
+  );
+  if (report.failures.length) {
+    console.log(`Failures: ${report.failures.length}`);
+    for (const failure of report.failures) console.log(`  - ${failure.id} (${failure.feed}): ${failure.error}`);
+  }
+}
+
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (isMain) {
+  const args = parseArgs(process.argv.slice(2));
+  const scriptDir = dirname(fileURLToPath(import.meta.url));
+  const root = args.root ?? join(scriptDir, "..", "..");
+  try {
+    if (args.preview && (!args.feed || !args.outDir)) {
+      throw new Error("--preview needs --feed <csv> and --out-dir <dir>");
+    }
+    const report = await runMatcher({
+      root,
+      feedsDir: args.feedsDir,
+      state: args.state,
+      dryRun: args.dryRun,
+      preview: args.preview,
+      feed: args.feed,
+      outDir: args.outDir,
+    });
+    printReport(report);
+  } catch (error) {
+    console.error(`Photo feed matcher failed: ${error?.message ?? error}`);
+    process.exit(1);
+  }
+}
