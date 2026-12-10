@@ -22,7 +22,8 @@ Public explorer capture from 29 October 2026; catalogue demonstration only.
 
 The public app starts with an empty collection. Your bottles, notes, ratings and
 wear history save in the current browser/device. Keep backups before clearing site
-data. GitHub Pages has no account backend, so it does not sync between devices.
+data. Sign-in is optional via Supabase — without sign-in your data stays on the
+device; with sign-in it syncs between devices.
 An initial online visit prepares offline collection browsing and manual daily
 picks; live weather needs a connection.
 
