@@ -1,0 +1,331 @@
+// Community-lite, the honest way: things worth sharing or comparing that
+// are computed on this device from the catalogue and the wearer's own
+// records. There are no other users here, so nothing in this module
+// invents any — no reviews, ratings, vote counts or popularity claims
+// from people who do not exist. Every figure traces back to the
+// catalogue itself or to records the wearer made.
+import { verdictLabels, normaliseVerdicts } from './verdicts.mjs';
+import { withoutDemoRecords } from './demo-wardrobe.mjs';
+
+const text = value => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '');
+const clean = (value, limit = 72) => {
+  const valueText = text(value);
+  return valueText.length > limit ? `${valueText.slice(0, limit - 1).trimEnd()}…` : valueText;
+};
+
+// FNV-1a: small, stable across devices and catalogue refreshes, so a
+// date always lands on the same scent for everyone opening the app.
+export function hashKey(key) {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < key.length; index += 1) {
+    hash ^= key.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash;
+}
+
+export const localDateKey = (date = new Date()) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+// Meteorological seasons, northern hemisphere — the catalogue's season
+// tags are written that way, and the app is en-GB throughout.
+export function seasonForDate(date = new Date()) {
+  const month = date.getMonth();
+  if (month === 11 || month <= 1) return 'Winter';
+  if (month <= 4) return 'Spring';
+  if (month <= 7) return 'Summer';
+  return 'Autumn';
+}
+
+const hasNotes = profile =>
+  [profile?.topNotes, profile?.middleNotes, profile?.baseNotes]
+    .some(notes => Array.isArray(notes) && notes.length > 0);
+const named = profile => profile && text(profile.id) && text(profile.name) && text(profile.brand);
+
+// Scent of the day: one catalogue scent per calendar day, chosen by
+// hashing the date over the season-appropriate pool (sorted by id, so
+// catalogue order cannot shift the pick). The same scent for everyone
+// that day — a shared talking point, labelled as computed rather than
+// dressed up as a chart position.
+export function scentOfTheDay(catalogue = [], date = new Date()) {
+  const season = seasonForDate(date);
+  const dateKey = localDateKey(date);
+  const usable = (Array.isArray(catalogue) ? catalogue : []).filter(named);
+  if (!usable.length) return null;
+  const seasonal = usable.filter(profile =>
+    Array.isArray(profile.seasons) && profile.seasons.includes(season) && hasNotes(profile));
+  const pool = (seasonal.length ? seasonal : usable)
+    .slice()
+    .sort((a, b) => a.id.localeCompare(b.id));
+  const profile = pool[hashKey(`sillage-scent-of-the-day:${dateKey}`) % pool.length];
+  const headlineNotes = [...(profile.topNotes || []), ...(profile.baseNotes || [])]
+    .map(note => clean(note, 40)).filter(Boolean).slice(0, 3);
+  return {
+    profile,
+    dateKey,
+    season,
+    headlineNotes,
+    reason: `Computed from today's date and the ${season.toLowerCase()} scents in the catalogue — the same pick for everyone today, not a popularity ranking.`,
+  };
+}
+
+export function scentOfTheDayText(pick) {
+  if (!pick) return '';
+  const { profile } = pick;
+  return [
+    `Scent of the day — ${clean(profile.brand)} ${clean(profile.name)}`,
+    pick.headlineNotes.length ? `Notes: ${pick.headlineNotes.join(', ')}` : '',
+    'Picked by date from the Sillage catalogue. What is yours today?',
+  ].filter(Boolean).join('\n');
+}
+
+// This or that: a head-to-head drawn only from scents the wearer has a
+// stake in — owned bottles, wishlist scents and verdicts they loved or
+// liked. The tally is their own running score, kept on this device;
+// it is never presented as anyone else's opinion.
+export function thisOrThatPool({ catalogue = [], collection = [], wishlist = [], verdicts = {} } = {}) {
+  const byId = new Map((Array.isArray(catalogue) ? catalogue : []).filter(named).map(p => [p.id, p]));
+  const ids = new Set();
+  for (const record of withoutDemoRecords(collection)) {
+    if (record?.catalogueId && (!record.productType || record.productType === 'fragrance')) ids.add(record.catalogueId);
+  }
+  for (const item of Array.isArray(wishlist) ? wishlist : []) {
+    if (item?.catalogueId) ids.add(item.catalogueId);
+  }
+  for (const [id, entry] of Object.entries(normaliseVerdicts(verdicts))) {
+    if (entry.verdict === 'love' || entry.verdict === 'like') ids.add(id);
+  }
+  return [...ids].map(id => byId.get(id)).filter(Boolean)
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+// Deterministic pair for a date and round: the same first pairing all
+// day, then each "another pair" steps the round. Two different scents,
+// never a scent against itself.
+export function thisOrThatPair(pool = [], date = new Date(), round = 0) {
+  const usable = (Array.isArray(pool) ? pool : []).filter(named);
+  if (usable.length < 2) return null;
+  const seed = hashKey(`sillage-this-or-that:${localDateKey(date)}:${Math.max(0, Math.floor(round) || 0)}`);
+  const first = seed % usable.length;
+  let second = Math.floor(seed / usable.length) % (usable.length - 1);
+  if (second >= first) second += 1;
+  return [usable[first], usable[second]];
+}
+
+export const thisOrThatKey = 'sillage-this-or-that-v1';
+export const emptyThisOrThat = () => ({ wins: {}, played: 0 });
+
+export function normaliseThisOrThat(value) {
+  const result = emptyThisOrThat();
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return result;
+  if (value.wins && typeof value.wins === 'object' && !Array.isArray(value.wins)) {
+    for (const [id, count] of Object.entries(value.wins)) {
+      if (!text(id) || id.length > 120 || ['__proto__', 'constructor', 'prototype'].includes(id)) continue;
+      if (Number.isInteger(count) && count > 0 && count <= 100000) result.wins[id] = count;
+      if (Object.keys(result.wins).length >= 2000) break;
+    }
+  }
+  if (Number.isInteger(value.played) && value.played >= 0 && value.played <= 1000000) {
+    result.played = value.played;
+  }
+  return result;
+}
+
+export function recordThisOrThatVote(state, winnerId) {
+  const next = normaliseThisOrThat(state);
+  if (!text(winnerId)) return next;
+  next.wins[winnerId] = (next.wins[winnerId] || 0) + 1;
+  next.played += 1;
+  return next;
+}
+
+// The wearer's own leaderboard from their votes — only scents still in
+// the pool are named, so a removed bottle drops off quietly.
+export function thisOrThatStandings(state, pool = [], limit = 5) {
+  const { wins, played } = normaliseThisOrThat(state);
+  const byId = new Map((Array.isArray(pool) ? pool : []).filter(named).map(p => [p.id, p]));
+  const rows = Object.entries(wins)
+    .filter(([id]) => byId.has(id))
+    .map(([id, count]) => ({ profile: byId.get(id), wins: count }))
+    .sort((a, b) => b.wins - a.wins || a.profile.name.localeCompare(b.profile.name))
+    .slice(0, Math.max(0, limit));
+  return { played, rows };
+}
+
+// Exportable lists: plain Markdown or CSV the wearer can paste anywhere
+// — a forum post, a note, a spreadsheet. Built only from their own
+// records (demo bottles stripped), sorted for reading, with no ids,
+// prices they typed in private notes, or journal text.
+const byBrandName = (a, b) =>
+  text(a.brand).localeCompare(text(b.brand)) || text(a.name).localeCompare(text(b.name));
+const csvCell = value => {
+  const cell = text(value);
+  return /[",\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell;
+};
+
+export function listExport({ catalogue = [], collection = [], wishlist = [], verdicts = {}, journal = null } = {}) {
+  const byId = new Map((Array.isArray(catalogue) ? catalogue : []).filter(named).map(p => [p.id, p]));
+  const ratings = journal?.ratings && typeof journal.ratings === 'object' ? journal.ratings : {};
+  const owned = withoutDemoRecords(collection)
+    .filter(record => record && text(record.name) && (!record.productType || record.productType === 'fragrance'))
+    .map(record => {
+      const profile = byId.get(record.catalogueId);
+      const rating = ratings[record.id] ?? ratings[record.catalogueId];
+      return {
+        brand: clean(record.brand || profile?.brand, 60),
+        name: clean(record.name, 72),
+        concentration: clean(record.concentration || profile?.concentration, 48),
+        family: clean(profile?.family, 40),
+        rating: Number.isInteger(rating) && rating >= 1 && rating <= 5 ? rating : null,
+      };
+    })
+    .sort(byBrandName);
+  const wanted = (Array.isArray(wishlist) ? wishlist : [])
+    .filter(item => item && text(item.name))
+    .map(item => ({
+      brand: clean(item.brand, 60),
+      name: clean(item.name, 72),
+      concentration: clean(item.concentration || byId.get(item.catalogueId)?.concentration, 48),
+      priority: item.priority === 'top' ? 'Top priority' : 'Watching',
+    }))
+    .sort(byBrandName);
+  const calls = Object.entries(normaliseVerdicts(verdicts))
+    .map(([id, entry]) => {
+      const profile = byId.get(id);
+      return profile ? {
+        brand: clean(profile.brand, 60),
+        name: clean(profile.name, 72),
+        verdict: verdictLabels[entry.verdict],
+      } : null;
+    })
+    .filter(Boolean)
+    .sort(byBrandName);
+  return { owned, wishlist: wanted, verdicts: calls };
+}
+
+export function listExportMarkdown(lists) {
+  const line = row => `- **${row.brand} ${row.name}**${row.concentration ? ` (${row.concentration})` : ''}`;
+  const sections = ['# My scents — from Sillage'];
+  if (lists.owned.length) {
+    sections.push(`## On my shelf (${lists.owned.length})`,
+      ...lists.owned.map(row => `${line(row)}${row.family ? ` — ${row.family}` : ''}${row.rating ? ` — ${'★'.repeat(row.rating)}${'☆'.repeat(5 - row.rating)}` : ''}`));
+  }
+  if (lists.wishlist.length) {
+    sections.push(`## Wishlist (${lists.wishlist.length})`,
+      ...lists.wishlist.map(row => `${line(row)} — ${row.priority.toLowerCase()}`));
+  }
+  if (lists.verdicts.length) {
+    sections.push(`## My verdicts (${lists.verdicts.length})`,
+      ...lists.verdicts.map(row => `${line(row)} — ${row.verdict.toLowerCase()}`));
+  }
+  if (sections.length === 1) sections.push('Nothing here yet — add a bottle and this list writes itself.');
+  return sections.join('\n');
+}
+
+export function listExportCsv(lists) {
+  const rows = [['list', 'brand', 'name', 'concentration', 'detail']];
+  for (const row of lists.owned) rows.push(['owned', row.brand, row.name, row.concentration, row.rating ? `${row.rating}/5` : row.family]);
+  for (const row of lists.wishlist) rows.push(['wishlist', row.brand, row.name, row.concentration, row.priority]);
+  for (const row of lists.verdicts) rows.push(['verdict', row.brand, row.name, '', row.verdict]);
+  return rows.map(row => row.map(csvCell).join(',')).join('\n');
+}
+
+// Verdict card: the wearer's own call on one scent, shareable as text
+// or a drawn image. Their private verdict note never goes on the card:
+// notes are reminders to self ("too sweet on skin"), not audience copy.
+export function buildVerdictCard(profile, entry) {
+  if (!named(profile) || !entry || !verdictLabels[entry.verdict]) return null;
+  const notes = [...(profile.topNotes || []), ...(profile.middleNotes || []), ...(profile.baseNotes || [])]
+    .map(note => clean(note, 40)).filter(Boolean);
+  return {
+    brand: 'SILLAGE',
+    eyebrow: 'MY VERDICT',
+    verdict: verdictLabels[entry.verdict],
+    name: clean(profile.name, 56),
+    maker: clean(profile.brand, 56),
+    concentration: clean(profile.concentration, 48),
+    family: clean(profile.family, 40),
+    notes: [...new Set(notes)].slice(0, 5),
+    footer: 'My call, made on my device with Sillage.',
+  };
+}
+
+export function verdictCardText(card) {
+  if (!card) return '';
+  return [
+    `${card.maker} ${card.name} — ${card.verdict.toLowerCase()}.`,
+    card.notes.length ? `Notes: ${card.notes.join(', ')}` : '',
+    'My verdict, from Sillage. What is yours?',
+  ].filter(Boolean).join('\n');
+}
+
+export const verdictCardSize = { width: 1080, height: 1350 };
+export const verdictCardFileName = 'sillage-verdict-card.png';
+
+// Same canvas contract as the taste card: pure drawing over a 2D
+// context, so tests can drive it with a recording fake.
+export function drawVerdictCard(ctx, card) {
+  const { width, height } = verdictCardSize;
+  const ink = '#f4f1e8', muted = '#a9b2c3', accent = '#c8f169', cobalt = '#3556e8';
+  ctx.fillStyle = '#070a12';
+  ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = cobalt;
+  ctx.beginPath();
+  ctx.arc(width - 120, height - 160, 300, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#070a12';
+  ctx.beginPath();
+  ctx.arc(width - 120, height - 160, 210, 0, Math.PI * 2);
+  ctx.fill();
+
+  const left = 84;
+  let y = 140;
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = accent;
+  ctx.font = '700 34px system-ui, sans-serif';
+  ctx.fillText(card.brand, left, y);
+  y += 64;
+  ctx.fillStyle = muted;
+  ctx.font = '700 28px system-ui, sans-serif';
+  ctx.fillText(card.eyebrow, left, y);
+  y += 150;
+  ctx.fillStyle = ink;
+  ctx.font = '700 96px Georgia, serif';
+  ctx.fillText(card.verdict, left, y);
+  y += 56;
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(left, y);
+  ctx.lineTo(left + 120, y);
+  ctx.stroke();
+  y += 110;
+  ctx.fillStyle = muted;
+  ctx.font = '600 32px system-ui, sans-serif';
+  ctx.fillText(card.maker.toUpperCase(), left, y);
+  y += 84;
+  ctx.fillStyle = ink;
+  ctx.font = '700 72px Georgia, serif';
+  ctx.fillText(card.name, left, y);
+  const detail = [card.concentration, card.family].filter(Boolean).join(' · ');
+  if (detail) {
+    y += 58;
+    ctx.fillStyle = muted;
+    ctx.font = '400 32px system-ui, sans-serif';
+    ctx.fillText(detail, left, y);
+  }
+  if (card.notes.length) {
+    y += 110;
+    ctx.fillStyle = muted;
+    ctx.font = '700 28px system-ui, sans-serif';
+    ctx.fillText('NOTES', left, y);
+    y += 56;
+    ctx.fillStyle = ink;
+    ctx.font = '400 36px system-ui, sans-serif';
+    ctx.fillText(card.notes.join(' · '), left, y);
+  }
+  ctx.fillStyle = muted;
+  ctx.font = '400 30px system-ui, sans-serif';
+  ctx.fillText(card.footer, left, height - 84);
+  return { width, height };
+}

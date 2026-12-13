@@ -451,3 +451,138 @@ html { scroll-behavior: smooth; }
   .nav.active, .chip.selected, .scope-button.active { forced-color-adjust: none; }
   .insights-bar-fill { background: Highlight; }
 }
+
+/* ---------- Community-lite and final polish ----------
+   Scent of the day, this-or-that and the share/export actions use the
+   same tonal surfaces and type as the rest of the layer. Nothing here
+   introduces a new colour or font: the midnight/cobalt/lime identity
+   is the brand, and these sections should feel native to it. */
+
+/* One consistent keyboard focus ring across every control. The older
+   sheets styled a few cases; this covers the whole surface, including
+   the poll options, without touching mouse or touch states. */
+:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.poll-option:focus-visible, .fragrance-card:focus-visible { outline-offset: 2px; }
+
+/* Long grids (Explore pages through 2,075 scents) skip rendering work
+   for off-screen cards. Intrinsic sizes match the card art heights so
+   the scrollbar stays honest; print restores full rendering below. */
+.fragrance-card, .journal-entry {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
+p, li { text-wrap: pretty; }
+
+/* Scent of the day: a quiet strip under the scene banner — bottle,
+   name and notes first, the honest computed label underneath. */
+.scent-of-day {
+  display: flex; gap: var(--space-6); align-items: center;
+  margin: var(--space-6) 0;
+  padding: var(--space-6);
+  border-radius: var(--radius-l);
+  border: 1px solid var(--hairline);
+  background: linear-gradient(165deg, var(--surface-1), var(--paper) 55%);
+  box-shadow: var(--shadow-card);
+}
+.scent-of-day-art {
+  flex: 0 0 132px; height: 168px;
+  border-radius: var(--radius-m); overflow: hidden;
+  display: grid; place-items: center;
+}
+.scent-of-day-art .bottle-visual, .poll-art .bottle-visual { width: 100%; height: 100%; }
+.scent-of-day-copy { min-width: 0; }
+.scent-of-day-copy h2 { margin: var(--space-1) 0 var(--space-2); }
+.scent-of-day-notes { font-size: 13.5px; letter-spacing: .04em; margin: 0 0 var(--space-2); }
+.scent-of-day-copy .data-note { max-width: 58ch; margin: 0 0 var(--space-4); }
+.scent-of-day-actions { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+
+/* This or that: two large, thumb-friendly options with the versus
+   marker between them. The whole card is the button. */
+.poll-question { font-size: 15px; font-weight: 600; margin: 0 0 var(--space-4); }
+.poll-pair {
+  display: grid; grid-template-columns: 1fr auto 1fr;
+  gap: var(--space-4); align-items: stretch;
+}
+.poll-option {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  min-height: 44px; padding: var(--space-4);
+  text-align: left; cursor: pointer;
+  border-radius: var(--radius-l);
+  border: 1px solid var(--hairline);
+  background: linear-gradient(165deg, var(--surface-1), var(--paper) 55%);
+  box-shadow: var(--shadow-card);
+  color: inherit; font: inherit;
+}
+.poll-art {
+  align-self: stretch; height: 150px; margin-bottom: var(--space-3);
+  border-radius: var(--radius-m); overflow: hidden;
+  display: grid; place-items: center;
+}
+.poll-name { font-size: clamp(1.25rem, 1.1rem + .6vw, 1.5rem); line-height: 1.15; letter-spacing: -.01em; }
+.poll-versus {
+  align-self: center; font-size: 12px; font-weight: 700;
+  letter-spacing: .18em; text-transform: uppercase; opacity: .75;
+}
+.poll-actions {
+  display: flex; gap: var(--space-4); align-items: center; flex-wrap: wrap;
+  margin-top: var(--space-4);
+}
+.poll-played { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.poll-standings-title {
+  font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase;
+  font-weight: 700; margin: var(--space-6) 0 var(--space-3);
+}
+.poll-standings { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.poll-standings li {
+  display: flex; justify-content: space-between; gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--hairline); border-radius: var(--radius-m);
+  font-size: 13.5px;
+}
+.poll-standings b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.this-or-that .data-note { margin-top: var(--space-5); max-width: 68ch; }
+
+.verdict-share {
+  display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap;
+  margin-top: var(--space-4);
+}
+.export-lists-title { margin-top: var(--space-6); }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .poll-option { transition: transform var(--dur-feedback) var(--ease-standard), box-shadow var(--dur-feedback) var(--ease-standard); }
+  .poll-option:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); }
+  .poll-option:active { transform: translateY(-1px) scale(.995); }
+}
+
+@media (max-width: 600px) {
+  .scent-of-day { flex-direction: column; align-items: stretch; padding: var(--space-5); gap: var(--space-4); }
+  .scent-of-day-art { flex-basis: auto; height: 190px; }
+  .scent-of-day-actions .button { flex: 1 1 auto; }
+  .poll-pair { gap: var(--space-2); }
+  .poll-option { padding: var(--space-3); }
+  .poll-art { height: 112px; }
+  .poll-name { font-size: 1.15rem; }
+}
+
+@media (prefers-contrast: more) {
+  .scent-of-day, .poll-option, .poll-standings li { border-width: 2px; }
+}
+@media (forced-colors: active) {
+  .scent-of-day, .poll-option, .poll-standings li {
+    border: 1px solid CanvasText; box-shadow: none;
+  }
+}
+
+/* Printing a shelf or journal should read like a list, not a screenshot:
+   chrome and controls go, cards render in full. */
+@media print {
+  .header nav, .private, footer, .compare-tray, .toast, .skip,
+  .scene-banner, .filters, .scent-of-day-actions, .poll-actions,
+  .button, .text-button { display: none !important; }
+  body { padding-bottom: 0; }
+  .fragrance-card, .journal-entry { content-visibility: visible; break-inside: avoid; }
+}
