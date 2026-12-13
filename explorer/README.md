@@ -15,17 +15,25 @@ below).
 
 ## Catalogue
 
-The explorer loads one file: `catalogue-all.json`, the unified catalogue
-built from the three sources (hand-written core, hand-curated extra, generated
-Scento import — see `catalogue/README.md`) by `npm run catalogue:unified`,
-first source winning on a duplicate id, with a content version and count the
-app validates before use. The three source files remain in the repo as
-provenance and as a loader fallback for an older cached copy. Rebuild after
+The explorer loads the unified catalogue built from the three sources
+(hand-written core, hand-curated extra, generated Scento import — see
+`catalogue/README.md`) by `npm run catalogue:unified`, first source winning
+on a duplicate id, with a content version and count the app validates
+before use. Delivery is split for first paint: `catalogue-index.json`
+carries only the fields browsing, search and ranking read and loads first
+(preloaded from the page head, in parallel with the seed files), while
+`catalogue-details.json` carries descriptions, source links and other
+detail-only fields and merges in on first profile view or when the browser
+is idle. `catalogue-all.json` remains the full unified file and loader
+fallback, and the three source files remain as provenance. Rebuild after
 any catalogue change (`npm run catalogue:explorer` then
 `npm run catalogue:unified`); the monthly refresh workflow does both
-automatically, and the contract tests fail if the unified file drifts from
-its sources. The service worker caches the unified file, so the full library
-works offline after one online visit.
+automatically, and the contract tests fail if the generated files drift
+from their sources. The service worker precaches both halves (plus the
+privacy, data and 404 pages), so the full library works offline after one
+online visit; catalogue data is then stale-while-revalidate while code and
+navigation stay network-first. Byte budgets are pinned in
+`tests/performance-seo-pwa.test.mjs`; see `docs/performance.md`.
 
 ## Run locally
 
@@ -51,6 +59,29 @@ python3 scripts/fetch-photos.py --verify-only
 ## Everyday use
 
 - Search names, brands and notes, filter by setting, and compare three scents.
+- Advanced search (`dist/search.mjs`): one filter/sort engine behind Explore.
+  Included notes match any or all; excluded notes hide a scent; brand,
+  family/subfamily, concentration, season, occasion, weather, time of day
+  and vibes are OR within a facet and AND across facets; minimum
+  longevity/sillage/intensity use the qualitative scale ("Not rated" never
+  passes a minimum); year range, shelf (owned / wishlist / saved / not
+  owned) and verdict filters use your own records. Facet options are
+  counted from the catalogue, so refreshes update them with no manual step.
+  Sorts add popularity, year and strength to the curated edit. When few
+  scents carry the selected notes together, closest note matches rank
+  near-misses by coverage then pyramid depth, respect the other active
+  filters, and name the matched and missing notes.
+- Verdicts (`dist/verdicts.mjs`): your own call on any catalogue scent —
+  love it, like it, meh, not for me, want to try — with an optional note,
+  separate from star ratings (owned bottles) and the wishlist. Set from the
+  scent profile, tagged on Explore cards, counted in the Journal, and
+  stored like ratings: localStorage, backups and account sync, as an
+  optional field so older backups and payloads still restore.
+- Computed accord bars (`dist/accords.mjs`): each profile's accord shape
+  derived from its notes (dry-down weighs most, one accord per note),
+  family, subfamily and accord-like vibes, shown with contributing notes
+  on the profile and summarised in the comparison table. Nothing is
+  hand-assigned per fragrance, and the bars are labelled as computed.
 - Notes explorer on Explore: browse or search every note in the catalogue
   (456 canonical notes at the current size; true synonyms like Ambrox/Ambroxan and Litchi/Lychee count once), counted from the profiles themselves — no
   hand-maintained note list — then see the scents carrying a note, deepest
@@ -119,7 +150,7 @@ python3 scripts/fetch-photos.py --verify-only
   (Escentual / LOOKFANTASTIC / Cult Beauty approvals pending), so histories
   are empty and alerts show as dormant rather than inventing prices. The
   ingest seam is `applyFeedObservations` in `price.mjs`.
-- Export/restore versioned backups including wear history and ratings.
+- Export/restore versioned backups including wear history, ratings and verdicts.
 
 The distribution starts with an empty collection. No personal seed, private notes,
 backups, production identifiers or credentials are included. Tests use synthetic

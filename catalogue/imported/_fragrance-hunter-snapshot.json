@@ -1,0 +1,16 @@
+{
+  "source": "Fragrance Hunter notes dataset",
+  "url": "https://fragrancehunter.ai/studies/fragrance-notes-dataset",
+  "license": "CC BY 4.0",
+  "attribution": "Source: Fragrance Hunter (fragrancehunter.ai), A Free Dataset of Sourced Note Lists for 1,064 Fragrances (Dec 2026), 2026-12-01",
+  "snapshotDate": "2026-12-01",
+  "canonicalRows": 1064,
+  "imported": 560,
+  "skipped": {
+    "unusable-name": 8,
+    "too-few-notes": 80,
+    "internal-duplicate": 29,
+    "existing-id": 290,
+    "existing-match": 97
+  }
+}

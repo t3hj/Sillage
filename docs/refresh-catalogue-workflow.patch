@@ -1,0 +1,90 @@
+diff --git a/.github/workflows/refresh-catalogue.yml b/.github/workflows/refresh-catalogue.yml
+index dd9499e..456b62e 100644
+--- a/.github/workflows/refresh-catalogue.yml
++++ b/.github/workflows/refresh-catalogue.yml
+@@ -1,20 +1,31 @@
+ name: Refresh catalogue
+ 
+-# Monthly: re-import the open Scento dataset and open a pull request if anything changed.
++# Weekly: re-import the open catalogue sources (Scento CC BY 4.0 snapshot
++# and the Fragrance Hunter CC BY 4.0 notes dataset) and open a pull
++# request if anything changed. New fragrances from either source land
++# automatically; nothing is added by hand. Each import aborts without
++# writing if its source's licence or shape changes, or if the importable
++# set shrinks sharply, so a bad upstream change fails this job instead of
++# reaching the catalogue.
+ # One-time repo setting needed: Settings → Actions → General → Workflow permissions →
+ # "Allow GitHub Actions to create and approve pull requests".
+ on:
+   schedule:
+-    - cron: "17 4 1 * *"
++    - cron: "17 4 * * 1"
+   workflow_dispatch:
+ 
+ permissions:
+   contents: write
+   pull-requests: write
+ 
++concurrency:
++  group: refresh-catalogue
++  cancel-in-progress: false
++
+ jobs:
+   refresh:
+     runs-on: ubuntu-latest
++    timeout-minutes: 20
+     steps:
+       - uses: actions/checkout@v4
+       - uses: actions/setup-node@v4
+@@ -22,28 +33,38 @@ jobs:
+           node-version: 22
+           cache: npm
+       - run: npm ci
+-      - run: npm run catalogue:import
+-      # Rebuild the explorer's generated catalogue from the new snapshot, so
+-      # the refresh reaches the live app instead of stopping at catalogue/.
+-      - run: npm run catalogue:explorer
+-      - run: npm run catalogue:unified
+-      # npm test runs the node:test suite (explorer/tests/*.test.mjs); there
+-      # are no vitest tests in this repo, so the test script points at node.
++      # Scento import, explorer rebuild, Fragrance Hunter import (deduped
++      # against core + curated + Scento), then the unified catalogue the
++      # app loads. The log lines name the new fragrances each source
++      # brought in; they go into the pull request body below.
++      - name: Refresh catalogue from open sources
++        run: |
++          set -o pipefail
++          npm run catalogue:refresh 2>&1 | tee /tmp/refresh.log
++      # npm test runs the node:test suite (explorer/tests/*.test.mjs),
++      # including the catalogue contract gate.
+       - run: npm test
+       - name: Open pull request if the data changed
+         env:
+           GH_TOKEN: ${{ github.token }}
+         run: |
+-          if git diff --quiet -- catalogue explorer/dist/catalogue-scento.json explorer/dist/catalogue-all.json; then
++          if git diff --quiet -- catalogue explorer/dist/catalogue-scento.json explorer/dist/catalogue-fragrance-hunter.json explorer/dist/catalogue-all.json; then
+             echo "Catalogue unchanged."
+             exit 0
+           fi
+-          branch="catalogue-refresh-$(date +%Y%m%d)"
++          branch="catalogue-refresh-$(date +%Y%m%d)-${{ github.run_number }}"
+           git config user.name "github-actions[bot]"
+           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+           git checkout -b "$branch"
+-          git add catalogue explorer/dist/catalogue-scento.json explorer/dist/catalogue-all.json
+-          git commit -m "Refresh catalogue from Scento"
++          git add catalogue explorer/dist/catalogue-scento.json explorer/dist/catalogue-fragrance-hunter.json explorer/dist/catalogue-all.json
++          git commit -m "Refresh catalogue from open sources"
+           git push origin "$branch"
+-          gh pr create --title "Refresh catalogue from Scento" \
+-            --body "Automated monthly re-import. The explorer catalogue (explorer/dist/catalogue-scento.json) is rebuilt from the new snapshot. Tests pass; review the diff before merging."
++          {
++            echo "Automated weekly re-import from the open catalogue sources"
++            echo "(Scento and Fragrance Hunter, both CC BY 4.0)."
++            echo
++            grep -E "snapshot|Unified catalogue" /tmp/refresh.log || true
++            echo
++            echo "Tests pass, including the catalogue contract gate. Review the diff before merging; if a baseline number moved deliberately, update BASELINE in explorer/tests/catalogue-contract.test.mjs in this pull request."
++          } > /tmp/pr-body.md
++          gh pr create --title "Refresh catalogue from open sources" --body-file /tmp/pr-body.md

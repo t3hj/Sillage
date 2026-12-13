@@ -15,3 +15,24 @@ Changes made by Sillage: fields were renamed and mapped onto Sillage's data mode
 hand-written entries were removed; occasions, weather and strength ratings were
 **estimated** from the source data and are marked as `estimated` on each entry. Scento
 does not endorse Sillage.
+
+## Fragrance Hunter notes dataset
+
+Entries in `imported/fragrance-hunter.json` are derived from the
+**Fragrance Hunter notes dataset**, © Fragrance Hunter, licensed under
+[Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+
+- Source: https://fragrancehunter.ai/studies/fragrance-notes-dataset
+- Dataset: https://fragrancehunter.ai/studies/data/fragrance-notes-dataset.json
+- Snapshot used: see `imported/_fragrance-hunter-snapshot.json`
+- Attribution: Source: Fragrance Hunter (fragrancehunter.ai), A Free Dataset of
+  Sourced Note Lists for 1,064 Fragrances (Dec 2026)
+
+Changes made by Sillage: retail listing titles were cleaned down to the
+fragrance name; accord families were mapped onto Sillage's families;
+duplicates of entries Sillage already carried were removed; descriptions,
+seasons, times of day, occasions, weather, vibes and strength ratings were
+**estimated** from the accord families and note lists and are marked as
+`estimated` on each entry. Each entry keeps the URL of the house or retailer
+page its note list was sourced from. Fragrance Hunter does not endorse
+Sillage.
