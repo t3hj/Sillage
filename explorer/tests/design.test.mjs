@@ -81,8 +81,34 @@ test('community-lite sections share the design layer and keep 44px targets', () 
 test('focus ring, off-screen rendering skip and print layout stay pinned', () => {
   assert.match(css, /:focus-visible \{\s*\n\s*outline: 2px solid var\(--lime\)/);
   assert.match(css, /content-visibility:\s*auto/);
-  assert.match(css, /contain-intrinsic-size:/);
+  assert.match(css, /contain-intrinsic-height: auto 420px/);
+  assert.doesNotMatch(css, /contain-intrinsic-size: auto 420px/, 'no intrinsic width to overflow phones');
   const print = css.slice(css.indexOf('@media print'));
   assert.match(print, /content-visibility:\s*visible/, 'print renders every card');
   assert.match(print, /\.header nav/, 'print drops the chrome');
+});
+
+test('text-height controls from the older sheets keep 44px targets', () => {
+  for (const selector of ['footer button, footer a', '.toast button', '.comparison .remove', '.note-link']) {
+    const rule = css.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`));
+    assert.ok(rule, `${selector} is styled by the design layer`);
+    assert.match(rule[1], /min-height:\s*44px/, `${selector} keeps a 44px target`);
+  }
+});
+
+test('grids and long names cannot overflow a narrow viewport', () => {
+  assert.match(css, /body \{ overflow-x: clip; \}/);
+  assert.match(css, /minmax\(min\(280px, 100%\), 1fr\)/, 'insights grid fits 320px');
+  assert.match(css, /\.poll-pair \{ grid-template-columns: minmax\(0, 1fr\) auto minmax\(0, 1fr\); \}/);
+  assert.match(css, /\.family-tag, \.rank-tag \{[^}]*text-overflow: ellipsis/);
+});
+
+test('daily-pick reasons and profile facts are set to read', () => {
+  assert.match(css, /\.match-reasons li \{ font-size: 13px;/);
+  assert.match(css, /\.detail-meta \{/);
+  assert.match(css, /\.performance \{[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.match(app, /detail-meta/, 'the profile renders family and vibes');
+  assert.match(app, /wardrobe\.mjs/, 'the app loads wardrobe intelligence');
+  assert.match(sw, /'wardrobe\.mjs'/, 'the service worker precaches wardrobe.mjs');
 });
