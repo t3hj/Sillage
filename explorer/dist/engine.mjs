@@ -1,4 +1,13 @@
 export const notesOf = f => [...f.topNotes, ...f.middleNotes, ...f.baseNotes];
+// Note taxonomy: one canonical key per note, so spelling variants and true
+// synonyms count as the same note everywhere (notes explorer, similarity,
+// layering, taste profile, filters). Only exact synonyms merge — near
+// neighbours with a real difference (Orris vs Iris, White Musk vs Musk,
+// Virginia Cedar vs Cedarwood) stay distinct. Display labels still come
+// from the catalogue's own most common spelling.
+const NOTE_ALIASES = { ambrox: 'ambroxan', litchi: 'lychee', cedar: 'cedarwood' };
+export const noteKey = note => { const key = normalise(note); return NOTE_ALIASES[key] || key; };
+export const hasNote = (f, note) => { const key = noteKey(note); return !!key && notesOf(f).some(n => noteKey(n) === key); };
 export const normalise = s => String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’'`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 function oneEditApart(a,b) {
   if(Math.abs(a.length-b.length)>1)return false;
@@ -74,7 +83,7 @@ export function tileFor(f) {
     if (!Array.isArray(notes)) continue;
     for (const note of notes) {
       if (!headlineNote && typeof note === 'string' && note.trim()) headlineNote = note.trim();
-      const name = normalise(note);
+      const name = noteKey(note);
       TILE_NOTE_GROUPS.forEach((group, index) => {
         if (group.stems.some((stem) => name.includes(stem))) scores[index] += weight;
       });
@@ -137,7 +146,7 @@ function noteWeights(f){
   const out=new Map();
   for(const [tier,key] of [['top','topNotes'],['middle','middleNotes'],['base','baseNotes']]){
     for(const note of f?.[key]||[]){
-      const k=normalise(note);
+      const k=noteKey(note);
       if(!k) continue;
       const prev=out.get(k);
       if(!prev||NOTE_WEIGHT[tier]>prev.weight) out.set(k,{weight:NOTE_WEIGHT[tier],label:String(note)});
@@ -250,7 +259,7 @@ function tierMapsOf(f){
   const tiers={};
   for(const [tier,key] of [['top','topNotes'],['middle','middleNotes'],['base','baseNotes']]){
     const m=new Map();
-    for(const note of f?.[key]||[]){const k=normalise(note);if(k&&!m.has(k))m.set(k,String(note));}
+    for(const note of f?.[key]||[]){const k=noteKey(note);if(k&&!m.has(k))m.set(k,String(note));}
     tiers[tier]=m;
   }
   return tiers;
@@ -349,7 +358,7 @@ export function filterFragrances(data, {query='', notes=[], weather='', occasion
   return data.filter(f => {
     const text = [f.name, f.brand, f.concentration, f.family, f.subfamily, ...notesOf(f)].join(' ');
     return matchesSearch(text,query)
-      && (!notes.length || notes.some(n => notesOf(f).includes(n)))
+      && (!notes.length || notes.some(n => hasNote(f,n)))
       && (!weather || f.weather.includes(weather))
       && (!occasion || occasionsOf(f).includes(occasion))
       && (category==='saved' ? saved.some(sid=>sid===f.id||(Array.isArray(f.aliases)&&f.aliases.includes(sid))) : (categories[category] || categories.all)(f));
@@ -374,7 +383,7 @@ export function rankFragrances(data, {weather='Cool', occasion='Work', note='', 
     const reasons = [];
     const weatherMatch = f.weather.includes(weather);
     const occasionMatch = occasionsOf(f).includes(occasion);
-    const noteMatch = note && notesOf(f).includes(note);
+    const noteMatch = note && hasNote(f,note);
     const conditionMatch=weatherTags.find(tag=>tag!==weather&&f.weather.includes(tag));
     if(weatherMatch) { score += 4; reasons.push(`Suited to ${weather.toLowerCase()} weather`); }
     if(occasionMatch) { score += 6; reasons.push(`Suited to ${occasion.toLowerCase()}`); }

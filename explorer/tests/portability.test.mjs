@@ -70,3 +70,20 @@ test('a heavy fragrance is never labelled a strong match in heat or a quiet shar
     const result=rankFragrances([strong],context)[0];assert.equal(result.label,'Use with care');assert(result.caution);
   }
 });
+test('backup checksum rejects a damaged or edited file, older backups still restore',()=>{
+  const exported=makeBackup(emptyChanges(),['tf-oud-wood'],prefs,new Date('2026-10-28T10:00:00Z'));
+  assert.match(exported.checksum,/^[0-9a-f]{8}$/);
+  assert.equal(parseBackup(JSON.stringify(exported)).saved[0],'tf-oud-wood');
+  const edited={...exported,saved:['dior-sauvage']};
+  assert.throws(()=>parseBackup(JSON.stringify(edited)),/checksum/);
+  const legacy={...exported};delete legacy.checksum;
+  assert.equal(parseBackup(JSON.stringify(legacy)).saved[0],'tf-oud-wood');
+});
+test('sync payload validation accepts a real payload and rejects malformed copies',async()=>{
+  const {validSyncPayload,makeSyncPayload}=await import('../dist/storage.mjs');
+  const {emptyJournal}=await import('../dist/journal.mjs');
+  const good=makeSyncPayload([],['a'],emptyJournal(),[]);
+  assert.equal(validSyncPayload(good),true);
+  for(const bad of [null,[],{...good,version:2},{...good,records:[{id:'x'}]},{...good,saved:[1]},{...good,journal:null},{...good,wishlist:[{id:'w'}]}])
+    assert.equal(validSyncPayload(bad),false,JSON.stringify(bad));
+});

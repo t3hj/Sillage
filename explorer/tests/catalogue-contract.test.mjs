@@ -237,3 +237,23 @@ test('gate: the public collection and wishlist seeds stay empty', () => {
   assert.deepEqual(load('../dist/collection.json').records, []);
   assert.deepEqual(load('../dist/wishlist.json').items, []);
 });
+
+import { buildUnifiedCatalogue } from '../../scripts/build-unified-catalogue.mjs';
+
+test('unified catalogue is the one delivery path: every entry once, in source order', () => {
+  const unified = load('../dist/catalogue-all.json');
+  const expected = buildUnifiedCatalogue([['core', core], ['extra', extra], ['scento', scento]]);
+  assert.equal(unified.count, unified.fragrances.length);
+  assert.equal(unified.count, expected.count);
+  assert.equal(unified.version, expected.version);
+  assert.deepEqual(unified.fragrances.map(f => f.id), expected.fragrances.map(f => f.id));
+  assert.equal(new Set(unified.fragrances.map(f => f.id)).size, unified.count);
+  assert.ok(unified.count >= BASELINE.total, `unified ${unified.count} < ${BASELINE.total}`);
+});
+
+test('unified builder keeps the first source on a duplicate id and rejects id-less rows', () => {
+  const built = buildUnifiedCatalogue([['core', [{ id: 'a', name: 'Core' }]], ['extra', [{ id: 'a', name: 'Extra' }, { id: 'b' }]]]);
+  assert.deepEqual(built.fragrances.map(f => f.name ?? f.id), ['Core', 'b']);
+  assert.deepEqual(built.skipped, [{ id: 'a', source: 'extra' }]);
+  assert.throws(() => buildUnifiedCatalogue([['core', [{ name: 'No id' }]]]), /without an id/);
+});

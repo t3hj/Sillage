@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { noteCatalogue, scentsWithNote, relatedNotes, tasteProfile } from '../dist/discovery.mjs';
-import { notesOf, normalise, similarProfiles } from '../dist/engine.mjs';
+import { notesOf, normalise, noteKey, similarProfiles } from '../dist/engine.mjs';
 
 const load = p => JSON.parse(readFileSync(new URL(`../dist/${p}`, import.meta.url)));
 const merged = [...load('catalogue.json'), ...load('catalogue-extra.json'), ...load('catalogue-scento.json')]
@@ -15,7 +15,7 @@ const profile = (over = {}) => ({
 
 test('notes explorer counts every catalogue note from the data itself', () => {
   const notes = noteCatalogue(merged);
-  const distinct = new Set(merged.flatMap(f => notesOf(f).map(normalise)));
+  const distinct = new Set(merged.flatMap(f => notesOf(f).map(noteKey)));
   assert.equal(notes.length, distinct.size);
   assert(notes.length > 400);
   // Most common first, ties alphabetical, and counts are real profile counts.
@@ -82,7 +82,7 @@ test('related notes come from co-occurrence, never the note itself', () => {
     profile({ id: 'c', name: 'Gamma', topNotes: ['Lemon'], baseNotes: ['Musk'] }),
   ];
   assert.deepEqual(relatedNotes(catalogue, 'bergamot'), [
-    { note: 'Cedar', key: 'cedar', count: 2 },
+    { note: 'Cedar', key: 'cedarwood', count: 2 },
     { note: 'Musk', key: 'musk', count: 1 },
   ]);
   assert.deepEqual(relatedNotes(catalogue, 'missing'), []);
@@ -115,7 +115,7 @@ test('similar reasons on the real catalogue name only genuinely shared facts', (
   for (const target of [merged[0], merged.find(f => f.id === 'mfk-baccarat-rouge-540')]) {
     for (const r of similarProfiles(target, merged)) {
       assert(r.sharedNotes.length > 0);
-      assert(r.sharedNotes.every(n => notesOf(r.profile).some(m => normalise(m) === normalise(n))));
+      assert(r.sharedNotes.every(n => notesOf(r.profile).some(m => noteKey(m) === noteKey(n))));
       assert(r.sharedSeasons.every(s => (r.profile.seasons || []).includes(s) && (target.seasons || []).includes(s)));
       if (r.familyMatch) assert.equal(normalise(r.profile.family), normalise(target.family));
       assert.equal(r.reason, r.reasons.slice(0, 3).join(' · '));
@@ -228,4 +228,25 @@ test('taste profile on the real catalogue is deterministic and non-mutating', ()
   assert.equal(JSON.stringify(input), snapshot);
   assert(first.topNotes.length > 0 && first.topFamilies.length > 0 && first.topSeasons.length > 0);
   assert(first.topNotes.every(n => n.count >= 1 && n.share > 0));
+});
+
+test('note taxonomy merges true synonyms and case variants, keeps near neighbours distinct', async () => {
+  const { noteKey, hasNote } = await import('../dist/engine.mjs');
+  assert.equal(noteKey('Ambrox'), noteKey('Ambroxan'));
+  assert.equal(noteKey('Litchi'), noteKey('Lychee'));
+  assert.equal(noteKey('Cedar'), noteKey('Cedarwood'));
+  assert.equal(noteKey('Woody Notes'), noteKey('woody notes'));
+  assert.notEqual(noteKey('Orris'), noteKey('Iris'));
+  assert.notEqual(noteKey('White Musk'), noteKey('Musk'));
+  assert.notEqual(noteKey('Virginia Cedar'), noteKey('Cedarwood'));
+  const profile = { topNotes: ['Litchi'], middleNotes: [], baseNotes: ['Ambrox'] };
+  assert.ok(hasNote(profile, 'Lychee') && hasNote(profile, 'ambroxan') && !hasNote(profile, 'Musk'));
+  const catalogue = [
+    { id: 'a', family: 'Fresh', topNotes: ['Litchi'], middleNotes: [], baseNotes: [] },
+    { id: 'b', family: 'Fresh', topNotes: ['Lychee'], middleNotes: [], baseNotes: [] },
+  ];
+  const notes = noteCatalogue(catalogue);
+  assert.equal(notes.length, 1);
+  assert.equal(notes[0].count, 2);
+  assert.equal(scentsWithNote(catalogue, 'litchi').length, 2);
 });

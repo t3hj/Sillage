@@ -11,7 +11,7 @@ import {tileFor} from './engine.mjs';
 import {mergeCollection,eligibleOwnedProfiles,duplicateRecord,searchCollection,needsReview,createRecordId,wearGroupOptions,groupsForRecord,filterWearGroup,validRecord} from './collection.mjs';
 import {gapOptions,gapLabels,priorityOptions,priorityLabels,validWishlistItem,normaliseWishlist,sortWishlist,wishlistTotal,wishlistForProfile,createWishlistId,wishlistItemFromProfile,wishlistMatchesProfile} from './wishlist.mjs';
 
-import {storageKeys,emptyChanges,normaliseChanges,makeBackup,parseBackup,backupSummary,restoreBackup,makeSyncPayload} from './storage.mjs';
+import {storageKeys,emptyChanges,normaliseChanges,makeBackup,parseBackup,backupSummary,restoreBackup,makeSyncPayload,validSyncPayload} from './storage.mjs';
 import {demoWardrobeKey,demoWardrobeLabel,demoRecords,normaliseDemoState,activateDemoState,clearedDemoState,pruneDemoState,isDemoRecord,withoutDemoRecords,withoutDemoJournal} from './demo-wardrobe.mjs';
 
 import {devicePosition,nameDevicePosition,locationPermissionGranted} from './location.mjs';
@@ -540,7 +540,7 @@ function dataBackup() {
     const data=makeBackup(collectionChanges,state.saved,{...state.context,weatherMode,locationMode,location:weatherLocation,weather:manualWeather},new Date(),journal,wishlist);
     const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
     const link=document.createElement('a');link.href=url;link.download=`Sillage-backup-${new Date().toISOString().slice(0,10)}.json`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-    $('#backup-export-status').textContent='Backup download started. Keep the file somewhere you can find it on your next device.';
+    const summary=backupSummary(data,collectionSeed,catalogue);$('#backup-export-status').textContent=`Backup download started: ${summary.records} collection entries, ${summary.saved} saved discoveries${summary.wishlist?`, ${summary.wishlist} wishlist entries`:''}, with an integrity checksum. Keep the file somewhere you can find it on your next device.`;
   });
   $('#backup-file').addEventListener('change',async event=>{
     const file=event.target.files[0];if(!file)return;
@@ -693,7 +693,7 @@ let authSession=null,authMessage='';
 const syncSnapshot=()=>makeSyncPayload(ownedRecords(),state.saved,journal,wishlist);
 function changesFromRecords(records){const ids=new Map(records.map(r=>[r.id,r])),changes=emptyChanges(),seedIds=new Set(collectionSeed.map(r=>r.id));for(const seed of collectionSeed){if(ids.has(seed.id)){changes.edits[seed.id]=ids.get(seed.id);changes.bases[seed.id]=seed;}else changes.removed.push(seed.id);}changes.added=records.filter(r=>!seedIds.has(r.id));return changes;}
 async function applyAccountCopy(payload){
-  if(!payload||payload.version!==1||!Array.isArray(payload.records)||!payload.records.every(validRecord)||!Array.isArray(payload.saved)||!validJournal(payload.journal))throw Error('The account copy could not be validated. Your device data has not changed.');
+  if(!validSyncPayload(payload))throw Error('The account copy could not be validated. Your device data has not changed.');
   const incomingWishlist=Array.isArray(payload.wishlist)?normaliseWishlist(payload.wishlist):[];
   const previous=makeBackup(collectionChanges,state.saved,{...state.context,weatherMode,locationMode,location:weatherLocation,weather:manualWeather},new Date(),journal,wishlist);
   localStorage.setItem('sillage-sync-recovery-v1',JSON.stringify(previous));
@@ -703,7 +703,7 @@ async function applyAccountCopy(payload){
 function queueAccountSync(){accountSync?.changed();}
 function syncPanel(){
   const remote=syncInfo.remote?.payload,local=syncSnapshot();
-  const authBlock=authSession?`<p>Signed in as ${esc(authSession.user.email||'your account')}.</p><div class="sync-actions"><button class="button outline small" data-auth-signout>Sign out</button></div>`:`<label class="form-field">Email for sign-in<input id="auth-email" type="email" inputmode="email" autocomplete="email" maxlength="200" placeholder="you@example.com"></label><div class="sync-actions"><button class="button small" data-auth-email>Email me a sign-in link</button><button class="button outline small" data-auth-google>Continue with Google</button></div><p class="hint">Signing in is optional. It only turns on sync across your devices — Sillage works the same without it.</p>`;
+  const authBlock=authSession?`<p>Signed in as ${esc(authSession.user.email||'your account')}.</p><div class="sync-actions"><button class="button outline small" data-auth-signout>Sign out</button><button class="button outline small" data-delete-synced>Delete synced data</button></div><p class="hint">Deleting removes the copy stored on your account and signs you out. Bottles on this device stay unless you clear them yourself; download a backup first if you want one.</p>`:`<label class="form-field">Email for sign-in<input id="auth-email" type="email" inputmode="email" autocomplete="email" maxlength="200" placeholder="you@example.com"></label><div class="sync-actions"><button class="button small" data-auth-email>Email me a sign-in link</button><button class="button outline small" data-auth-google>Continue with Google</button></div><p class="hint">Signing in is optional. It only turns on sync across your devices — Sillage works the same without it.</p>`;
   return `<section class="sync-panel"><h3>Your account, across devices</h3><p role="status">${esc(syncInfo.message)}</p>${authMessage?`<p role="status">${esc(authMessage)}</p>`:''}${authBlock}${syncInfo.state==='conflict'?`<p>This device: ${local.records.length} bottles · ${local.journal.entries.length} wears.<br>Account copy: ${remote?.records?.length||0} bottles · ${remote?.journal?.entries?.length||0} wears.</p><p>Choose the copy to keep. Using the account copy saves a recovery backup of this device’s previous data.</p><div class="sync-actions"><button class="button small" data-sync-choice="cloud">Use account copy</button><button class="button outline small" data-sync-choice="device">Keep this device’s copy</button></div>`:'<button class="button outline small" data-sync-now>Sync now ↻</button>'}<p class="hint">Collection entries, notes, saved discoveries, wishlist and wear history sync to your signed-in account. Weather settings and location permissions stay on this device.</p><button class="text-button" data-recovery-backup>Download previous device copy ↓</button></section>`;
 }
 async function sendSignInLink(){
@@ -718,6 +718,14 @@ async function signInWithGoogle(){
   authMessage='Opening Google sign-in…';updateSyncStatus(syncInfo);
   const {error}=await supabaseSync.signInWithOAuth('google');
   if(error){authMessage=error.message;updateSyncStatus(syncInfo);}
+}
+async function deleteSyncedData(){
+  if(!confirm('Delete the copy of your collection stored on your account and sign out? Data on this device stays.'))return;
+  authMessage='Deleting your synced data…';updateSyncStatus(syncInfo);
+  const {error}=await supabaseSync.deleteSyncedData();
+  if(error){authMessage=error.message;}
+  else{authSession=null;localStorage.removeItem('sillage-sync-meta-v1');authMessage='Synced data deleted and signed out. Your data on this device is unchanged.';}
+  updateSyncStatus(syncInfo);
 }
 async function signOutAccount(){
   const {error}=await supabaseSync.signOut();
@@ -741,6 +749,7 @@ document.addEventListener('click',e=>{
   else if(b.hasAttribute('data-auth-email'))sendSignInLink();
   else if(b.hasAttribute('data-auth-google'))signInWithGoogle();
   else if(b.hasAttribute('data-auth-signout'))signOutAccount();
+  else if(b.hasAttribute('data-delete-synced'))deleteSyncedData();
   else if(b.dataset.syncChoice)accountSync?.resolve(b.dataset.syncChoice);
   else if(b.hasAttribute('data-recovery-backup'))downloadRecovery();
   else if(b.dataset.insightsPeriod) {insightsPeriod=b.dataset.insightsPeriod;try{localStorage.setItem('sillage-insights-period-v1',insightsPeriod);}catch{}renderJournal();}
@@ -798,12 +807,23 @@ document.addEventListener('error',event=>{if(event.target instanceof HTMLImageEl
 $('#detail').addEventListener('click',e=>{if(e.target===$('#detail')){const r=$('#detail').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('#detail').close();}});
 $('.brand').addEventListener('click',e=>{e.preventDefault();go('collection');});
 window.addEventListener('hashchange',()=>{const view=location.hash.slice(1);if(views.includes(view)){state.view=view;render();window.scrollTo({top:0,behavior:'instant'});}});
-try {
+async function loadCatalogue(){
+  // One delivery path: the unified catalogue, validated before use. The
+  // three source files remain only as a fallback for an older cached copy.
+  try{
+    const response=await fetch('./catalogue-all.json');
+    if(response.ok){const data=await response.json();
+      if(data&&Array.isArray(data.fragrances)&&data.count===data.fragrances.length&&data.fragrances.length&&data.fragrances.every(f=>f&&typeof f.id==='string'))return data.fragrances;}
+  }catch{}
   const response=await fetch('./catalogue.json');if(!response.ok)throw Error('Catalogue unavailable');
-  catalogue=await response.json();
-  const [extraResponse,scentoResponse,collectionResponse,wearingResponse,wishlistResponse]=await Promise.all([fetch('./catalogue-extra.json'),fetch('./catalogue-scento.json'),fetch('./collection.json'),fetch('./wearing.json'),fetch('./wishlist.json')]);
-  if(extraResponse.ok) {const extra=await extraResponse.json();const ids=new Set(catalogue.map(f=>f.id));for(const f of extra) if(!ids.has(f.id)) {catalogue.push(f);ids.add(f.id);}}
-  if(scentoResponse.ok) {const scento=await scentoResponse.json();const ids=new Set(catalogue.map(f=>f.id));for(const f of scento) if(!ids.has(f.id)) {catalogue.push(f);ids.add(f.id);}}
+  const merged=await response.json();
+  const [extraResponse,scentoResponse]=await Promise.all([fetch('./catalogue-extra.json'),fetch('./catalogue-scento.json')]);
+  for(const part of [extraResponse,scentoResponse])if(part.ok){const ids=new Set(merged.map(f=>f.id));for(const f of await part.json())if(!ids.has(f.id)){merged.push(f);ids.add(f.id);}}
+  return merged;
+}
+try {
+  catalogue=await loadCatalogue();
+  const [collectionResponse,wearingResponse,wishlistResponse]=await Promise.all([fetch('./collection.json'),fetch('./wearing.json'),fetch('./wishlist.json')]);
   if(wearingResponse.ok) catalogue=applyWearingGuidance(catalogue,await wearingResponse.json());
   if(collectionResponse.ok) collectionSeed=(await collectionResponse.json()).records||[];
   if(wishlistResponse.ok) {const seed=await wishlistResponse.json();wishlistObservedAt=typeof seed.observedAt==='string'?seed.observedAt:'';wishlistSeed=normaliseWishlist(Array.isArray(seed)?seed:seed.items||[]);}

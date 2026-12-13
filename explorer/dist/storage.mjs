@@ -16,15 +16,29 @@ export function normaliseChanges(value) {
   if(Array.isArray(value.added)){const seen=new Set();result.added=value.added.filter(record=>validRecord(record)&&!seen.has(record.id)&&seen.add(record.id));}
   return withoutDemoChanges(result);
 }
+// Integrity checksum over the backup contents (not the export time), so a
+// truncated, corrupted or hand-edited file is rejected before anything is
+// replaced. Older backups without a checksum still restore; the field-by-
+// field validation below applies either way. This is corruption detection,
+// not a signature — anyone can recompute it.
+export function backupChecksum(backup) {
+  const {checksum,exportedAt,...contents}=backup;
+  const text=JSON.stringify(contents);
+  let hash=0x811c9dc5;
+  for(let i=0;i<text.length;i++){hash^=text.charCodeAt(i);hash=Math.imul(hash,0x01000193)>>>0;}
+  return hash.toString(16).padStart(8,'0');
+}
 export function makeBackup(changes,saved,day,now=new Date(),journal=emptyJournal(),wishlist) {
   const result={format:'sillage-explorer',version:2,journal:normaliseJournal(withoutDemoJournal(journal)),exportedAt:now.toISOString(),collection:normaliseChanges(changes),saved:[...new Set(saved)],day:{weatherMode:day.weatherMode,locationMode:day.locationMode==='device'?'device':'place',location:day.location,weather:day.weather,occasion:day.occasion,note:day.note}};
   if(wishlist!==undefined)result.wishlist=normaliseWishlist(wishlist);
+  result.checksum=backupChecksum(result);
   return result;
 }
 export function parseBackup(text) {
   if(typeof text!=='string'||text.length>2_000_000)throw Error('Choose a Sillage explorer JSON backup smaller than 2 MB.');
   let value;try{value=JSON.parse(text);}catch{throw Error('This file is not valid JSON. Choose an exported Sillage backup.');}
   if(!plain(value)||value.format!=='sillage-explorer'||![1,2].includes(value.version))throw Error('This is not a supported Sillage explorer backup. Your data has not changed.');
+  if(value.checksum!==undefined&&value.checksum!==backupChecksum(value))throw Error('This backup file looks damaged or edited since export (checksum mismatch). Your data has not changed.');
   const changes=value.collection;
   if(!plain(changes)||!plain(changes.edits)||!plain(changes.bases)||!ids(changes.removed)||!Array.isArray(changes.added)||changes.added.length>5000)throw Error('The backup collection is incomplete or invalid.');
   for(const field of ['edits','bases']){
@@ -35,7 +49,7 @@ export function parseBackup(text) {
   if(value.day.location!==undefined&&!validLocation(value.day.location))throw Error('The backup city is invalid.');
   if(value.version===2&&!validJournal(value.journal))throw Error('The backup journal is invalid.');
   if(value.wishlist!==undefined&&(!Array.isArray(value.wishlist)||value.wishlist.length>500||value.wishlist.some(record=>!validWishlistItem(record))||new Set(value.wishlist.map(r=>r.id)).size!==value.wishlist.length))throw Error('The backup wishlist is invalid.');
-  const result=makeBackup(changes,value.saved,value.day,new Date(),value.journal,value.wishlist);if(value.version===1){result.version=1;delete result.journal;}return result;
+  const result=makeBackup(changes,value.saved,value.day,new Date(),value.journal,value.wishlist);if(value.version===1){result.version=1;delete result.journal;result.checksum=backupChecksum(result);}return result;
 }
 export function backupSummary(backup,seed,catalogue) {
   const records=mergeCollection(seed,backup.collection);
@@ -55,4 +69,18 @@ export function restoreBackup(storage,backup) {
 // they can never reach another device through sync.
 export function makeSyncPayload(records,saved,journal,wishlist) {
   return {version:1,records:withoutDemoRecords(records).map(record=>({...record})).sort((a,b)=>a.id.localeCompare(b.id)),saved:[...saved].sort(),journal:structuredClone(withoutDemoJournal(journal)),wishlist:structuredClone(wishlist)};
+}
+
+// One validator for the account-sync payload, used before writing it and
+// before applying a copy that came back — a malformed or oversized payload
+// never reaches the account row or replaces device data.
+export function validSyncPayload(payload) {
+  return plain(payload)&&payload.version===1
+    &&Array.isArray(payload.records)&&payload.records.length<=5000
+    &&payload.records.every(validRecord)
+    &&new Set(payload.records.map(r=>r.id)).size===payload.records.length
+    &&ids(payload.saved)&&validJournal(payload.journal)
+    &&(payload.wishlist===undefined||(Array.isArray(payload.wishlist)&&payload.wishlist.length<=500
+      &&payload.wishlist.every(validWishlistItem)
+      &&new Set(payload.wishlist.map(r=>r.id)).size===payload.wishlist.length));
 }

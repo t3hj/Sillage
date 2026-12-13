@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {similarProfiles,notesOf} from '../dist/engine.mjs';
+import {similarProfiles,notesOf,noteKey} from '../dist/engine.mjs';
 const load=(p)=>JSON.parse(readFileSync(new URL(`../dist/${p}`,import.meta.url)));
 const core=load('catalogue.json');
 const merged=[...core,...load('catalogue-extra.json'),...load('catalogue-scento.json')];
@@ -42,7 +42,7 @@ test('Baccarat Rouge 540 computed similars are genuinely close note matches',()=
   const similar=similarProfiles(br540,merged);
   assert.equal(similar.length,6);
   for(const r of similar){
-    const shared=notesOf(br540).filter(n=>notesOf(r.profile).some(m=>m.toLowerCase()===n.toLowerCase()));
+    const shared=notesOf(br540).filter(n=>notesOf(r.profile).some(m=>noteKey(m)===noteKey(n)));
     assert(shared.length>=2,`${r.profile.id} shares only ${shared.length} notes with BR540`);
   }
   // Known limit, documented rather than hidden: the old hand lists linked
