@@ -6,6 +6,7 @@ import {matchPastedList,recordsFromSelection} from './bulk-import.mjs';
 import {wearInsights} from './insights.mjs';
 import {firstRunKey,firstRunState,firstRunDismissed} from './first-run.mjs';
 import {filterFragrances, rankFragrances, notesOf, occasionsOf, applyWearingGuidance,matchesSearch,similarProfiles,layeringProfiles,findProfile,timeOfDayFor,concentrationText,subfamilyText,editionLine,monogramFor} from './engine.mjs';
+import {tileFor} from './engine.mjs';
 import {mergeCollection,eligibleOwnedProfiles,duplicateRecord,searchCollection,needsReview,createRecordId,wearGroupOptions,groupsForRecord,filterWearGroup,validRecord} from './collection.mjs';
 import {gapOptions,gapLabels,priorityOptions,priorityLabels,validWishlistItem,normaliseWishlist,sortWishlist,wishlistTotal,wishlistForProfile,createWishlistId,wishlistItemFromProfile,wishlistMatchesProfile} from './wishlist.mjs';
 
@@ -123,11 +124,16 @@ const theme=f=>themes[f.family]||themes.Woody;
 function bottle(f) {
   const photo=photos[f.id];
   const conc=concentrationText(f);
-  // Generated mark for entries with no verified bottle photo: the brand's
-  // initial on the family tint. It is computed from the profile itself, so
-  // entries the monthly refresh adds get a mark with no manual step and no
-  // hand-written photo data anywhere.
-  const mono=`<span class="bottle-mono" style="--mono-ink:${theme(f)[1]}"><span aria-hidden="true">${esc(monogramFor(f))}</span><small>Bottle photo unavailable</small></span>`;
+  // Generated tile for entries with no verified bottle photo: the brand's
+  // initial on a colour derived from the family and dominant notes
+  // (tileFor in engine.mjs), captioned with the headline note. It is
+  // computed from the profile itself, so entries the monthly refresh adds
+  // get a tile with no manual step and no hand-written photo data anywhere.
+  // Verified photos render exactly as before; the tile only shows when a
+  // photo is absent or fails to load.
+  const tile=tileFor(f);
+  const caption=tile.note||(tile.family==='Oriental'?'Amber':tile.family);
+  const mono=`<span class="bottle-mono" style="--mono-bg:${tile.background};--mono-ink:${tile.ink};--mono-accent:${tile.accent}"><span aria-hidden="true">${esc(monogramFor(f))}</span><small class="bottle-mono-note">${esc(caption)}</small><small>Bottle photo unavailable</small></span>`;
   if(!photo?.path) return `<span class="bottle-visual no-photo">${mono}</span>`;
   return `<span class="bottle-visual"><img class="bottle-photo" src="${esc(photo.path)}" width="${photo.width}" height="${photo.height}" alt="${esc(f.brand)} ${esc(f.name)}${conc?` — ${esc(conc)}`:''} bottle" loading="lazy" decoding="async">${mono}</span>`;
 }

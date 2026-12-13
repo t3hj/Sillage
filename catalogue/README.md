@@ -45,3 +45,18 @@ Write your own short descriptions and limit facts to widely published ones
 note pyramids or ratings from Fragrantica, Parfumo or any other proprietary
 database. Wearability fields (seasons, weather, occasions, vibes, strength) are
 editorial judgements.
+
+## Coverage and contract gate
+
+`explorer/tests/catalogue-contract.test.mjs` runs with the explorer suite
+(`node --test explorer/tests/*.test.mjs`, also in CI) and fails if a change
+regresses the shipped catalogue: entry counts or verified bottle-photo
+coverage below the recorded baseline (1,515 entries, 79 photos at
+13 December 2026), a known data gap widening (for example more entries
+missing a concentration), a schema or enum violation, a duplicate id, alias
+or perfume, the explorer core drifting from `data/core.json`, Scento or
+photo attribution going missing, or the public collection/wishlist seeds
+stopping being empty. Everything is computed from the shipped files; there
+are no per-fragrance lists to maintain. If a deliberate catalogue change
+moves a baseline number, update `BASELINE` in that test in the same pull
+request so the change is reviewed rather than silent.

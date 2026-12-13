@@ -147,3 +147,13 @@ footer #data-button{margin-left:auto}footer #about-button,footer #privacy-link{m
 .demo-actions{display:flex;flex-direction:column;gap:10px;flex-shrink:0}
 .demo-tag{display:inline-block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1px dashed var(--accent);border-radius:2px;padding:1px 5px}
 @media(max-width:700px){.demo-wardrobe{flex-direction:column}.demo-actions{flex-direction:row;flex-wrap:wrap}}
+
+/* Photo-less tiles: colour is derived per profile in engine.mjs (tileFor)
+   and passed in as custom properties. The ring and wash are decorative;
+   the ink is held to WCAG AA on the tile background by tile.test.mjs.
+   Real bottle photos are unaffected — the tile only shows without one. */
+.bottle-mono{background:radial-gradient(circle at 50% 38%,transparent 0 34%,color-mix(in srgb,var(--mono-accent,#8a9484) 16%,transparent) 35% 36%,transparent 37%),linear-gradient(160deg,color-mix(in srgb,var(--mono-bg,#ebece5) 82%,#fff),var(--mono-bg,#ebece5));color:var(--mono-ink,#3a443f)}
+.bottle-mono{gap:8px}
+.bottle-mono small{color:inherit}
+.bottle-mono .bottle-mono-note{font-size:11px;letter-spacing:.14em;font-weight:600}
+.similar-art .bottle-mono small{display:none}
