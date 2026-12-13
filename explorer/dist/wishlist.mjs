@@ -1,8 +1,5 @@
-// Wishlist: the eye-on list. The seed (wishlist.json) is empty by design:
-// new users start with a blank wishlist and add what they are watching.
-// Edits live in localStorage under storageKeys.wishlist, following the
-// collection's pattern. The seed is a starting point, not a hard-coded list:
-// items can be added, edited or removed.
+// Wishlist: the eye-on list. The seed is empty by design; edits live in
+// localStorage and items can be added, edited or removed freely.
 import { normalise } from './engine.mjs';
 import { normalisePriceHistory } from './price.mjs';
 

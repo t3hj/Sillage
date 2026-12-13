@@ -1,17 +1,6 @@
-// Price intelligence: the feed-independent half of Sprint 5.
-//
-// Retailer feeds (Escentual / LOOKFANTASTIC / Cult Beauty via Awin) are
-// still pending approval and no feed is connected, so nothing here fetches
-// anything and no price is ever added by hand. This module is the model a
-// feed will write into when one lands: validated observations, a capped
-// per-item history, price-per-ml, and alert evaluation. Until then every
-// wishlist item simply has an empty history and alerts stay dormant.
-//
-// An observation is one retailer sighting of one wishlist scent:
-//   { retailer, url, sizeMl, price, currency, observedAt, source }
-// source is always 'feed' — hand-typed prices keep living in the wishlist
-// item's own price/targetPrice fields and never enter the history, so the
-// history can be trusted as machine-observed.
+// Price intelligence model: validated feed observations, capped history,
+// price-per-ml and alerts. No feed is connected yet and no price is ever
+// added by hand, so histories stay empty rather than inventing prices.
 
 export const PRICE_CURRENCY = 'GBP';
 export const PRICE_HISTORY_CAP = 120; // ~4 months of daily sightings

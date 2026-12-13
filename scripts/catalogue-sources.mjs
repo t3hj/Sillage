@@ -122,6 +122,23 @@ export const CATALOGUE_SOURCES = [
       "uses completely free sources.",
   },
   {
+    id: "openverse",
+    name: "Openverse",
+    status: "rejected",
+    licence: "Per-item CC licences, aggregated second-hand",
+    url: "https://api.openverse.org/v1/",
+    note:
+      "Checked 13 December 2026 as a bottle-photo source. The API is " +
+      "free and licence-filterable, but it is an aggregator: titles are " +
+      "generic (\"Perfume Bottles\", \"Chanel Perfume\"), brand + name + " +
+      "concentration are rarely stated, the licence metadata is copied " +
+      "from the origin site rather than verified there, and much of the " +
+      "usable stock duplicates Wikimedia Commons files Sillage already " +
+      "scans directly. Identity and licence cannot be verified from " +
+      "Openverse alone, so it is not automated; Commons and Open " +
+      "Beauty Facts remain the reviewed photo routes.",
+  },
+  {
     id: "parfumo",
     name: "Parfumo",
     status: "rejected",

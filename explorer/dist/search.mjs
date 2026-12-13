@@ -1,20 +1,8 @@
-// Advanced catalogue search: one pure filter/sort engine behind the
-// Explore screen. The basic search (text, note chips, weather, occasion,
-// family category) and the advanced filters (brand, concentration,
-// season, time of day, vibes, minimum strength, year, shelf, verdict,
-// excluded notes) all run through here, so the counts, the results and
-// the closest-note fallback can never disagree about what matched.
-//
-// Semantics, kept deliberately explainable:
-//   - within one facet, selections are OR (Woody or Amber);
-//   - across facets, filters are AND (Woody AND winter AND strong);
-//   - included notes match any selected note, or all of them when
-//     noteMode is 'all'; excluded notes remove a scent outright;
-//   - minimum strength uses the catalogue's qualitative scale
-//     (Light < Moderate < Strong < Very Strong); "Not rated" never
-//     passes a minimum, because unknown is not strong;
-//   - facet options are counted from the catalogue itself, so a
-//     refresh updates the filter lists with no hand-maintained values.
+// Advanced catalogue search: one pure filter/sort engine behind Explore,
+// so counts, results and closest-note fallback never disagree. Within a
+// facet selections are OR, across facets AND; included notes match any
+// (or all in 'all' mode), excluded notes remove a scent; minimum strength
+// uses Light < Moderate < Strong < Very Strong and "Not rated" never passes.
 import { normalise, noteKey, matchesSearch, notesOf, occasionsOf, categories } from './engine.mjs';
 import { verdictLabels } from './verdicts.mjs';
 

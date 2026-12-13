@@ -64,8 +64,15 @@ import {
 
 export const OBF_LICENCE = "CC BY-SA 3.0 (Open Beauty Facts contributors)";
 export const OBF_LICENCE_URL = "https://creativecommons.org/licenses/by-sa/3.0/";
-const OBF_CATEGORY_URL =
-  "https://world.openbeautyfacts.org/facets/categories/perfumes.json";
+// The perfumes facet is the main set; a few products are filed only
+// under eau-de-parfum (2 at 13 Dec 2026, neither a new candidate), so
+// that facet is scanned too and deduped by barcode. The eau-de-toilette
+// facet is a subset of perfumes and aftershaves are balms and lotions,
+// not catalogue bottles, so neither is scanned.
+const OBF_CATEGORY_URLS = [
+  "https://world.openbeautyfacts.org/facets/categories/perfumes.json",
+  "https://world.openbeautyfacts.org/facets/categories/eau-de-parfum.json",
+];
 const OBF_FIELDS = "code,product_name,brands,image_front_url,quantity,categories_tags,images";
 const USER_AGENT = "Sillage-photo-ingest/1.0 (https://t3hj.github.io/Sillage/)";
 
@@ -115,7 +122,21 @@ export function obfProductToRow(product, catalogueBrands = []) {
   const imageUrl = String(product?.image_front_url ?? "").trim();
   const code = String(product?.code ?? "").trim();
   if (!name || !code || !imageUrl.startsWith("https://")) return null;
-  let brand = String(product?.brands ?? "").split(",")[0].trim();
+  // The brand field is a comma list that often leads with the parent
+  // company ("L'Oréal, L'Oreal Luxe, Lancôme"); when one part is a
+  // catalogue house, that part is the brand the matcher must agree on.
+  const brandParts = String(product?.brands ?? "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  let brand =
+    brandParts.find((part) =>
+      catalogueBrands.some(
+        (candidate) => normaliseText(candidate) === normaliseText(part),
+      ),
+    ) ??
+    brandParts[0] ??
+    "";
   let derivedBrand = false;
   if (!brand) {
     const normalisedName = normaliseText(name);
@@ -136,7 +157,11 @@ export function obfProductToRow(product, catalogueBrands = []) {
   const categoryConcentrations = [
     ...new Set(
       (product?.categories_tags ?? [])
-        .map((tag) => CATEGORY_CONCENTRATIONS.get(String(tag).toLowerCase()))
+        .map((tag) =>
+          CATEGORY_CONCENTRATIONS.get(
+            String(tag).toLowerCase().trim().replace(/\s+/g, "-"),
+          ),
+        )
         .filter(Boolean),
     ),
   ];
@@ -174,19 +199,25 @@ function sha256Hex(data) {
 
 async function fetchObfRows(fetchImpl, catalogueBrands = []) {
   const rows = [];
-  for (let page = 1; page <= 20; page++) {
-    const url = `${OBF_CATEGORY_URL}?page_size=100&page=${page}&fields=${OBF_FIELDS}`;
-    const response = await fetchImpl(url, { headers: { "User-Agent": USER_AGENT } });
-    if (!response.ok) throw new Error(`Open Beauty Facts request failed: HTTP ${response.status}`);
-    const data = await response.json();
-    const products = data.products ?? [];
-    for (const product of products) {
-      const row = obfProductToRow(product, catalogueBrands);
-      if (row) rows.push(row);
+  const seen = new Set();
+  for (const categoryUrl of OBF_CATEGORY_URLS) {
+    for (let page = 1; page <= 20; page++) {
+      const url = `${categoryUrl}?page_size=100&page=${page}&fields=${OBF_FIELDS}`;
+      const response = await fetchImpl(url, { headers: { "User-Agent": USER_AGENT } });
+      if (!response.ok) throw new Error(`Open Beauty Facts request failed: HTTP ${response.status}`);
+      const data = await response.json();
+      const products = data.products ?? [];
+      for (const product of products) {
+        const row = obfProductToRow(product, catalogueBrands);
+        if (row && !seen.has(row.ean)) {
+          seen.add(row.ean);
+          rows.push(row);
+        }
+      }
+      if (products.length < 100) break;
+      // Be polite to a volunteer-run API between pages.
+      await new Promise((resolve) => setTimeout(resolve, 1000));
     }
-    if (products.length < 100) break;
-    // Be polite to a volunteer-run API between pages.
-    await new Promise((resolve) => setTimeout(resolve, 1000));
   }
   return rows;
 }

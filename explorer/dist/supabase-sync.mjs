@@ -1,11 +1,6 @@
-// Account sync through Supabase: translates the AccountSync ./api/state
-// protocol into PostgREST calls on the sync_state table, one row per
-// account. Sign-in stays optional — the explorer works fully without an
-// account, and sync only runs once someone signs in. The Supabase client
-// loads from a CDN only when a stored session or a sign-in return is
-// present, or the wearer asks to sign in — a signed-out visit makes no
-// request to the CDN or the backend at all. If the client never arrives,
-// sync reports itself unavailable and nothing local stops working.
+// Account sync through Supabase: the ./api/state protocol as PostgREST
+// calls on sync_state, one row per account. Sign-in is optional; the
+// client loads only with a stored session, a sign-in return, or on request.
 import {validSyncPayload} from './storage.mjs';
 const SUPABASE_URL='https://gjczheydytnntjgdiqfx.supabase.co';
 // Publishable key: safe to ship in the client. Row-level security on

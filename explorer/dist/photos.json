@@ -111,6 +111,23 @@
   "barcode": "0467188195803",
   "matchConfidence": "exact"
  },
+ "armani-acqua-di-gio-eau-de-toilette": {
+  "url": "https://images.openbeautyfacts.org/images/products/361/427/395/5546/1.jpg",
+  "source": "https://world.openbeautyfacts.org/product/3614273955546",
+  "credit": "Giorgio Armani / Open Beauty Facts contributors",
+  "path": "assets/bottles/armani-acqua-di-gio-eau-de-toilette.jpg",
+  "width": 563,
+  "height": 750,
+  "format": "jpeg",
+  "sha256": "6c6c79d10f1aeb626a8270cfa2c84907c469eaad27257e1eb1b7e83ec5bf13ae",
+  "retrieved": "2026-12-13",
+  "sourceType": "open-beauty-facts",
+  "licence": "CC BY-SA 3.0 (Open Beauty Facts contributors)",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "barcode": "3614273955546",
+  "imageId": "1",
+  "matchConfidence": "exact"
+ },
  "armani-acqua-di-gio-parfum": {
   "url": "https://scentoria.co.in/cdn/shop/files/e389-CAir_-000000000493389402_2.jpg?v=1714627392&width=1080",
   "source": "https://scentoria.co.in/products/acqua-di-gio-parfum",
@@ -130,6 +147,23 @@
   "height": 1778,
   "sha256": "ec92267061abd145cab90f81d4b7dd59451091dfea419fc5ad2c0d0d8dba29fa",
   "retrieved": "2026-10-26"
+ },
+ "armani-armani-code-eau-de-toilette": {
+  "url": "https://images.openbeautyfacts.org/images/products/361/427/363/6513/1.jpg",
+  "source": "https://world.openbeautyfacts.org/product/3614273636513",
+  "credit": "Giorgio Armani / Open Beauty Facts contributors",
+  "path": "assets/bottles/armani-armani-code-eau-de-toilette.jpg",
+  "width": 1024,
+  "height": 1024,
+  "format": "jpeg",
+  "sha256": "53942a3eef25fd09d01b3f6f95fc70b58830a2600ef62f3467935c5976d898d3",
+  "retrieved": "2026-12-13",
+  "sourceType": "open-beauty-facts",
+  "licence": "CC BY-SA 3.0 (Open Beauty Facts contributors)",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "barcode": "3614273636513",
+  "imageId": "1",
+  "matchConfidence": "exact"
  },
  "armani-emporio-armani-stronger-with-you-intensely": {
   "url": "https://media.sephora.eu/content/dam/gdam/europe/digital/pim/published/A/ARMANI/462049/110817-media_swatch-1.jpg?scaleHeight=750&scaleMode=fit&scaleWidth=750",
@@ -329,6 +363,21 @@
   "sha256": "3396408fe9389f59ae2acea28990e7557ad3688aa35f58f39288be5f402047c2",
   "retrieved": "2026-10-25"
  },
+ "chanel-allure-homme": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Allure_Homme.jpg/960px-Allure_Homme.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Allure_Homme.jpg",
+  "credit": "bisonlux",
+  "path": "assets/bottles/chanel-allure-homme.jpg",
+  "width": 960,
+  "height": 640,
+  "format": "jpeg",
+  "sha256": "86d34b077ea99a6e5b8c826c3513b3e8b13713405c97ff6f22276fb73c83f5e9",
+  "retrieved": "2026-12-13",
+  "sourceType": "wikimedia-commons",
+  "licence": "CC BY 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "matchConfidence": "reviewed"
+ },
  "chanel-allure-homme-sport": {
   "url": "https://www.chanel.com/images/t_one/w_0.51,h_0.51,c_crop/q_auto:good,f_autoplus,fl_lossy,dpr_1.1/w_620/allure-homme-sport-eau-de-toilette-spray-3-4fl-oz--packshot-default-123630-9564892856350.jpg",
   "source": "https://www.chanel.com/gb/fragrance/p/123630/allure-homme-sport-eau-de-toilette-spray/",
@@ -399,6 +448,21 @@
   "sha256": "6ecc6262cf5306f4741fe75bf004af37c4318db0e27dac9c25ba045b62b9efc1",
   "retrieved": "2026-10-25"
  },
+ "dior-eau-sauvage": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Eau_Sauvage_Christian_Dior.jpg/960px-Eau_Sauvage_Christian_Dior.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Eau_Sauvage_Christian_Dior.jpg",
+  "credit": "Olinone",
+  "path": "assets/bottles/dior-eau-sauvage.jpg",
+  "width": 960,
+  "height": 1280,
+  "format": "jpeg",
+  "sha256": "97a830d0f41689953868404a0d59c394f025775c1c5e2b003789265c43341155",
+  "retrieved": "2026-12-13",
+  "sourceType": "wikimedia-commons",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "matchConfidence": "reviewed"
+ },
  "dior-homme-intense": {
   "url": "https://www.dior.com/dw/image/v2/BGXS_PRD/on/demandware.static/-/Sites-master_dior/default/dw7a84cf4a/Y0479201/Y0479201_F047924709_E01_RHC.jpg?sw=800",
   "source": "https://www.dior.com/en_ca/beauty/products/dior-homme-intense-Y0479201.html",
@@ -439,6 +503,21 @@
   "sha256": "ea0137995f5ca9f5c56232ec217171c5ec4a97ae9996e5e4a7447b440aead89d",
   "retrieved": "2026-10-25"
  },
+ "diptyque-l-ombre-dans-l-eau": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Diptyque_L%27Ombre_dans_l%27Eau_EDP.jpg/960px-Diptyque_L%27Ombre_dans_l%27Eau_EDP.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Diptyque_L%27Ombre_dans_l%27Eau_EDP.jpg",
+  "credit": "Shack",
+  "path": "assets/bottles/diptyque-l-ombre-dans-l-eau.jpg",
+  "width": 960,
+  "height": 960,
+  "format": "jpeg",
+  "sha256": "e72ae1f6217517ae3fe95f62c472a0266d5a2b4fc4821949ba0a5d64574a9a62",
+  "retrieved": "2026-12-13",
+  "sourceType": "wikimedia-commons",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "matchConfidence": "reviewed"
+ },
  "dolce-gabbana-intenso": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Dolce-Intenso.png/960px-Dolce-Intenso.png",
   "source": "https://commons.wikimedia.org/wiki/File:Dolce-Intenso.png",
@@ -468,6 +547,23 @@
   "licence": "CC BY-SA 3.0",
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "matchConfidence": "reviewed"
+ },
+ "elie-saab-le-parfum": {
+  "url": "https://images.openbeautyfacts.org/images/products/764/023/334/0028/2.jpg",
+  "source": "https://world.openbeautyfacts.org/product/7640233340028",
+  "credit": "Elie Saab / Open Beauty Facts contributors",
+  "path": "assets/bottles/elie-saab-le-parfum.jpg",
+  "width": 600,
+  "height": 600,
+  "format": "jpeg",
+  "sha256": "16d5d036418f6c802dc89cced93d0cb5399540469e5e3984300b707233e72384",
+  "retrieved": "2026-12-13",
+  "sourceType": "open-beauty-facts",
+  "licence": "CC BY-SA 3.0 (Open Beauty Facts contributors)",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "barcode": "7640233340028",
+  "imageId": "2",
+  "matchConfidence": "exact"
  },
  "french-avenue-liquid-brun-edp": {
   "url": "https://cdn11.bigcommerce.com/s-d75m9rit2s/images/stencil/1280x1280/products/22585/4452533/6290360375694-1__75180.1774311869.jpg?c=1",
@@ -540,6 +636,21 @@
   "height": 1080,
   "sha256": "8d153d7210dca7b6363acbc42d78faeffa020c7cadfc195ca8eb1cbcd0c2ac94",
   "retrieved": "2026-10-25"
+ },
+ "guy-laroche-drakkar-noir": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Drakkar_Noir_200_ml_bottle.jpg/960px-Drakkar_Noir_200_ml_bottle.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Drakkar_Noir_200_ml_bottle.jpg",
+  "credit": "Umair.lodhi",
+  "path": "assets/bottles/guy-laroche-drakkar-noir.jpg",
+  "width": 960,
+  "height": 1280,
+  "format": "jpeg",
+  "sha256": "027a4f770bcfd7ce2fa483a60bf5e3dc6f7502f538f5c27b7ca3b1a00b89f3a8",
+  "retrieved": "2026-12-13",
+  "sourceType": "wikimedia-commons",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "matchConfidence": "reviewed"
  },
  "hermes-barenia": {
   "url": "https://images.openbeautyfacts.org/images/products/334/613/042/1344/front_nl.11.400.jpg",
@@ -844,6 +955,21 @@
   "sha256": "27ab8ddaca600fc906b37b0d393fafbd59c62cdd9814a420e9feadc9bda42509",
   "retrieved": "2026-10-25"
  },
+ "marc-jacobs-daisy-toilette": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/Daisy_by_Marc_Jacobs.jpg/960px-Daisy_by_Marc_Jacobs.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Daisy_by_Marc_Jacobs.jpg",
+  "credit": "Mycatkins",
+  "path": "assets/bottles/marc-jacobs-daisy-toilette.jpg",
+  "width": 960,
+  "height": 720,
+  "format": "jpeg",
+  "sha256": "ac0e51f673249ff653cf1b0610c4e2eb597899a674e0c4a0c318a68dfb393bc9",
+  "retrieved": "2026-12-13",
+  "sourceType": "wikimedia-commons",
+  "licence": "CC BY 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "matchConfidence": "reviewed"
+ },
  "marc-jacobs-perfect": {
   "url": "https://images.openbeautyfacts.org/images/products/361/422/708/6029/front_en.4.400.jpg",
   "source": "https://world.openbeautyfacts.org/product/3614227086029",
@@ -925,6 +1051,21 @@
   "height": 844,
   "sha256": "25c9ac8384632d9ffc7f569606726b57421d1b9a2efdd732dea1a043ae26e86d",
   "retrieved": "2026-10-25"
+ },
+ "narciso-rodriguez-for-her-eau-de-parfum": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/Narciso_Rodriguez_for_Her_Eau_de_Parfum.jpg/960px-Narciso_Rodriguez_for_Her_Eau_de_Parfum.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Narciso_Rodriguez_for_Her_Eau_de_Parfum.jpg",
+  "credit": "1 nariz por Dênis Pagani",
+  "path": "assets/bottles/narciso-rodriguez-for-her-eau-de-parfum.jpg",
+  "width": 960,
+  "height": 711,
+  "format": "jpeg",
+  "sha256": "6b4a239fe391c1fa9c0035ce0b816d8e3272ef1c89a39870dcab3a236ff7c24d",
+  "retrieved": "2026-12-13",
+  "sourceType": "wikimedia-commons",
+  "licence": "CC BY 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+  "matchConfidence": "reviewed"
  },
  "nautica-voyage": {
   "url": "https://fragmetics.com/cdn/shop/files/nautica_voyage_for_men_eau_de_toilette_100ml_1.jpg?v=1755008626",

@@ -8,12 +8,24 @@
 //
 //   node scripts/photo-feed/commons.mjs [--root <repo>]
 //     [--apply --only <id>=<File:Title> ...]
-//     [--reject "<id>|<File:Title>|<reason>" ...]
+//     [--reject "<id>|<File:Title>|<reason>" ...] [--reject-only]
+//
+// --reject-only records reviewed rejections without scanning, for
+// recording a review batch without another full Commons pass.
 //
 // The dry-run scans the "Perfumes and colognes by brand" category tree
-// (one subcategory level), keeps files whose title names a catalogue
-// fragrance that has no photo yet and whose brand agrees in the title
-// or the category, and reports only files under an allowed licence.
+// plus the wider "Perfumes", "Colognes", "Fragrances", "Scent
+// bottles" and "Eau de toilette" trees (one
+// subcategory level each), and runs one Commons search per brand that
+// still has photo-less entries ("<brand>" perfume, and again with
+// parfum — a single OR query ranks the two terms' files against each
+// other and drops most of one side), because
+// many bottle files sit outside the brand tree entirely (Daisy by Marc
+// Jacobs is filed only under "Perfumes"; the Guerlain classics are
+// under "Guerlain scent bottles"). It keeps files whose title names a
+// catalogue fragrance that has no photo yet and whose brand agrees in
+// the title or the category, and reports only files under an allowed
+// licence.
 // A human visually reviews each candidate (wrong variant, box-only and
 // multi-bottle shots all occur) and applies the reviewed ones by id and
 // file title. The applied image is the 800px Commons derivative, pinned
@@ -28,7 +40,14 @@ import { loadCatalogue } from "./coverage.mjs";
 import { downloadImage, normaliseText, validateImageBytes } from "./match-photos.mjs";
 
 const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
-const BRAND_CATEGORY = "Category:Perfumes and colognes by brand";
+const CATEGORY_ROOTS = [
+  "Category:Perfumes and colognes by brand",
+  "Category:Perfumes",
+  "Category:Colognes",
+  "Category:Fragrances",
+  "Category:Scent bottles",
+  "Category:Eau de toilette",
+];
 const USER_AGENT = "Sillage-photo-ingest/1.0 (https://t3hj.github.io/Sillage/)";
 const ALLOWED_LICENCE = /^(cc0|public domain|cc by(?!-nc|-nd)(-sa)? \d\.\d)$/i;
 
@@ -158,20 +177,68 @@ async function categoryFiles(fetchImpl, category) {
   return files;
 }
 
-/** Every licensed file in the brand category tree, deduped by title. */
-export async function scanCommonsFiles(fetchImpl = fetch) {
-  const brandCategories = await categoryMembers(fetchImpl, BRAND_CATEGORY, "subcat");
-  const categories = [...brandCategories];
-  for (const category of brandCategories) {
-    categories.push(...(await categoryMembers(fetchImpl, category, "subcat")));
+/** Commons searches that surface one house's bottle files. */
+export function commonsBrandSearchQueries(brand) {
+  const house = String(brand).replace(/"/g, "");
+  return ["perfume", "parfum"].map(
+    (term) => `"${house}" ${term} filetype:bitmap`,
+  );
+}
+
+async function brandSearchFiles(fetchImpl, brand) {
+  const files = [];
+  for (const query of commonsBrandSearchQueries(brand)) {
+    const data = await commonsApi(fetchImpl, {
+      action: "query",
+      generator: "search",
+      gsrsearch: query,
+      gsrnamespace: "6",
+      gsrlimit: "100",
+      prop: "imageinfo|categories",
+      iiprop: "url|size|extmetadata",
+      iiurlwidth: "800",
+      cllimit: "50",
+    });
+    for (const page of Object.values(data.query?.pages ?? {})) {
+      const categories = (page.categories ?? []).map((category) => category.title);
+      const file = imageInfoToFile(page, categories);
+      if (file) files.push(file);
+    }
+  }
+  return files;
+}
+
+/**
+ * Every licensed file in the perfume category trees, plus one search
+ * per brand that still needs photos, deduped by title. The brand tree
+ * keeps its second subcategory level; the wider roots are scanned one
+ * level deep so the weekly run stays bounded.
+ */
+export async function scanCommonsFiles(fetchImpl = fetch, brands = []) {
+  const categories = new Set();
+  for (const root of CATEGORY_ROOTS) {
+    categories.add(root);
+    const subcategories = await categoryMembers(fetchImpl, root, "subcat");
+    for (const category of subcategories) categories.add(category);
+    if (root === CATEGORY_ROOTS[0]) {
+      for (const category of subcategories) {
+        for (const nested of await categoryMembers(fetchImpl, category, "subcat")) {
+          categories.add(nested);
+        }
+      }
+    }
   }
   const byTitle = new Map();
+  const add = (file) => {
+    const existing = byTitle.get(file.title);
+    if (existing) existing.categories.push(...file.categories);
+    else byTitle.set(file.title, file);
+  };
   for (const category of categories) {
-    for (const file of await categoryFiles(fetchImpl, category)) {
-      const existing = byTitle.get(file.title);
-      if (existing) existing.categories.push(...file.categories);
-      else byTitle.set(file.title, file);
-    }
+    for (const file of await categoryFiles(fetchImpl, category)) add(file);
+  }
+  for (const brand of brands) {
+    for (const file of await brandSearchFiles(fetchImpl, brand)) add(file);
   }
   return [...byTitle.values()].filter((file) => commonsLicenceAllowed(file.licence));
 }
@@ -233,8 +300,13 @@ export async function runCommons(options = {}) {
     report.rejected.push({ id, error: `Reviewed and rejected: ${reason.join("|")}` });
   }
 
-  if (!apply) {
-    const files = options.files ?? (await scanCommonsFiles(fetchImpl));
+  if (!apply && !options.rejectOnly) {
+    const brands = [
+      ...new Set(
+        catalogue.filter((entry) => !photos[entry.id]?.path).map((entry) => entry.brand),
+      ),
+    ].sort();
+    const files = options.files ?? (await scanCommonsFiles(fetchImpl, brands));
     report.filesScanned = files.length;
     for (const entry of catalogue) {
       if (photos[entry.id]?.path) continue;
@@ -299,9 +371,10 @@ export async function runCommons(options = {}) {
 }
 
 function parseArgs(argv) {
-  const args = { root: null, apply: false, only: [], reject: [] };
+  const args = { root: null, apply: false, only: [], reject: [], rejectOnly: false };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--apply") args.apply = true;
+    else if (argv[i] === "--reject-only") args.rejectOnly = true;
     else if (argv[i] === "--root") args.root = argv[++i];
     else if (argv[i] === "--only") args.only.push(argv[++i]);
     else if (argv[i] === "--reject") args.reject.push(argv[++i]);
@@ -314,12 +387,18 @@ if (isMain) {
   const args = parseArgs(process.argv.slice(2));
   const root = args.root ?? join(dirname(fileURLToPath(import.meta.url)), "..", "..");
   try {
-    const report = await runCommons({ root, apply: args.apply, only: args.only, reject: args.reject });
+    const report = await runCommons({
+      root,
+      apply: args.apply,
+      only: args.only,
+      reject: args.reject,
+      rejectOnly: args.rejectOnly,
+    });
     console.log(
       `Wikimedia Commons: catalogue ${report.catalogueTotal}, photos ${report.withPhotoBefore} -> ` +
         `${report.withPhotoAfter} (${args.apply ? "applied" : "dry-run"})`,
     );
-    if (!args.apply) {
+    if (!args.apply && !args.rejectOnly) {
       console.log(`Licensed files scanned ${report.filesScanned}; candidates ${report.candidates.length}`);
       for (const candidate of report.candidates) {
         console.log(`  ? ${candidate.id} <- ${candidate.file} (${candidate.licence}, ${candidate.artist})`);

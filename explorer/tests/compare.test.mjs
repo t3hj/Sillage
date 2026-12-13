@@ -1,0 +1,101 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  compareHash, parseCompareHash, noteOverlap, compareSummary,
+  compareLeaders, rowDiffers, comparePickerResults,
+} from '../dist/compare.mjs';
+
+const scent = (id, over = {}) => ({
+  id, name: id, brand: 'Brand', family: 'Woody', subfamily: '',
+  topNotes: ['Bergamot'], middleNotes: ['Lavender'], baseNotes: ['Cedar'],
+  seasons: ['Spring'], occasions: ['Work'], weather: ['Cool'], vibes: [],
+  longevity: 'Moderate', sillage: 'Moderate', intensity: 'Moderate', ...over,
+});
+
+test('comparison links round-trip and drop unknown, repeated or extra ids', () => {
+  const catalogue = [scent('a-one'), scent('b-two'), scent('c-three'), scent('d-four')];
+  assert.equal(compareHash(['a-one', 'b-two']), '#compare=a-one,b-two');
+  assert.equal(compareHash([]), '#compare');
+  assert.deepEqual(parseCompareHash('#compare=a-one,b-two', catalogue),
+    { view: 'compare', ids: ['a-one', 'b-two'] });
+  assert.deepEqual(parseCompareHash('#compare=a-one,a-one,missing,b-two,c-three,d-four', catalogue).ids,
+    ['a-one', 'b-two', 'c-three']);
+  assert.deepEqual(parseCompareHash('#compare', catalogue), { view: 'compare', ids: [] });
+  assert.equal(parseCompareHash('#explore', catalogue), null);
+  assert.equal(parseCompareHash('#compare=<script>', catalogue), null);
+  assert.equal(parseCompareHash('', catalogue), null);
+});
+
+test('note overlap counts canonical notes once and marks shared and unique', () => {
+  const a = scent('a', { topNotes: ['Bergamot'], middleNotes: [], baseNotes: ['Ambrox'] });
+  const b = scent('b', { topNotes: ['Bergamot', 'Lemon'], middleNotes: [], baseNotes: ['Ambroxan'] });
+  const c = scent('c', { topNotes: ['Bergamot'], middleNotes: ['Rose'], baseNotes: [] });
+  const overlap = noteOverlap([a, b, c]);
+  assert.equal(overlap.distinct, 4);
+  assert.deepEqual(overlap.shared.map(row => [row.note, row.count, row.inAll]),
+    [['Bergamot', 3, true], ['Ambrox', 2, false]]);
+  assert.deepEqual(overlap.unique, [[], ['Lemon'], ['Rose']]);
+  assert.deepEqual(overlap.pairs.map(pair => [pair.a, pair.b, pair.shared, pair.overlap]),
+    [['a', 'b', 2, 67], ['a', 'c', 1, 33], ['b', 'c', 1, 25]]);
+  assert.deepEqual(noteOverlap([]), { shared: [], unique: [], pairs: [], distinct: 0 });
+});
+
+test('the summary only states what the profiles support', () => {
+  const a = scent('Alpha', { occasions: ['Work', 'Casual'], seasons: ['Spring', 'Summer'] });
+  const b = scent('Beta', { occasions: ['Work'], seasons: ['Spring'], baseNotes: ['Musk'] });
+  const summary = compareSummary([a, b]);
+  assert.match(summary, /share 2 of 4 distinct notes \(Bergamot, Lavender\)/);
+  assert.match(summary, /All suit Work\./);
+  assert.match(summary, /Shared seasons: Spring\./);
+  assert.equal(compareSummary([a]), '');
+  const apart = compareSummary([
+    scent('x', { topNotes: ['Fig'], middleNotes: [], baseNotes: [], occasions: [], seasons: [] }),
+    scent('y', { topNotes: ['Oud'], middleNotes: [], baseNotes: [], occasions: [], seasons: [] }),
+  ]);
+  assert.match(apart, /No notes in common across 2 distinct notes/);
+});
+
+test('leaders need a strict lead and a real rating; ties name nobody', () => {
+  const strong = scent('Strong One', { longevity: 'Very Strong', sillage: 'Strong' });
+  const mild = scent('Mild One', { longevity: 'Light', sillage: 'Strong' });
+  const leaders = Object.fromEntries(compareLeaders([strong, mild]).map(row => [row.label, row]));
+  assert.equal(leaders['Longest-lasting'].name, 'Strong One');
+  assert.equal(leaders['Biggest trail'].id, null);
+  assert.match(leaders['Biggest trail'].detail, /Level: Strong One and Mild One/);
+  const unrated = compareLeaders([
+    scent('a', { longevity: 'Not rated' }), scent('b', { longevity: 'Light' }),
+  ]);
+  assert.ok(!unrated.some(row => row.label === 'Longest-lasting'),
+    'one rated scent cannot lead an unrated one');
+  assert.deepEqual(compareLeaders([strong]), []);
+});
+
+test('only-differences rows compare plain values', () => {
+  assert.equal(rowDiffers(['Spring · Summer', 'spring · summer']), false);
+  assert.equal(rowDiffers(['Strong', 'Light']), true);
+  assert.equal(rowDiffers(['Strong']), false);
+});
+
+test('the picker ranks name matches over notes and excludes the selection', () => {
+  const catalogue = [
+    scent('cedar-wood', { name: 'Cedar Wood', brand: 'Acme', topNotes: ['Lemon'] }),
+    scent('plain', { name: 'Plain', brand: 'Acme', topNotes: ['Cedar'] }),
+    scent('cedar-selected', { name: 'Cedar Selected', brand: 'Acme' }),
+  ];
+  assert.deepEqual(comparePickerResults(catalogue, 'cedar', ['cedar-selected']).map(f => f.id),
+    ['cedar-wood', 'plain']);
+  assert.deepEqual(comparePickerResults(catalogue, 'c', []), []);
+  assert.deepEqual(comparePickerResults(catalogue, 'zzz', []), []);
+});
+
+test('the shipped comparison is wired for picker, sharing and differences', () => {
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  const sw = readFileSync(new URL('../dist/sw.js', import.meta.url), 'utf8');
+  assert.match(app, /import\('\.\/compare\.mjs'\)/);
+  assert.match(app, /id="compare-picker"/);
+  assert.match(app, /data-compare-diff/);
+  assert.match(app, /data-share-compare/);
+  assert.match(app, /parseCompareHash\(location\.hash,catalogue\)/);
+  assert.match(sw, /'compare\.mjs'/, 'the service worker precaches compare.mjs');
+});
