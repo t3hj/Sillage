@@ -12,13 +12,31 @@ const codeFiles = readdirSync(dist)
   .sort();
 const htmlPages = codeFiles.filter(name => name.endsWith('.html'));
 
-test('every page stays noindex,nofollow with a strict referrer policy', () => {
+test('every page is indexable with a canonical URL and strict referrer policy', () => {
   assert.deepEqual(htmlPages, ['data-notice.html', 'index.html', 'privacy.html']);
   for (const page of htmlPages) {
     const html = read(page);
-    assert.match(html, /<meta name="robots" content="noindex,nofollow">/, page);
+    assert.match(html, /<meta name="robots" content="index,follow">/, page);
+    assert.doesNotMatch(html, /noindex|nofollow/, page);
+    assert.match(html, /<link rel="canonical" href="https:\/\/t3hj\.github\.io\/Sillage\//, page);
+    assert.match(html, /<meta name="description" content="[^"]+">/, page);
     assert.match(html, /<meta name="referrer" content="strict-origin-when-cross-origin">/, page);
-    assert.doesNotMatch(html, /content="index|content="all"/, page);
+  }
+});
+
+test('robots.txt allows crawling and the sitemap lists every page', () => {
+  const robots = read('robots.txt');
+  assert.match(robots, /User-agent: \*/);
+  assert.match(robots, /Allow: \//);
+  assert.doesNotMatch(robots, /Disallow:/);
+  assert.match(robots, /Sitemap: https:\/\/t3hj\.github\.io\/Sillage\/sitemap\.xml/);
+  const sitemap = read('sitemap.xml');
+  for (const loc of [
+    'https://t3hj.github.io/Sillage/',
+    'https://t3hj.github.io/Sillage/privacy.html',
+    'https://t3hj.github.io/Sillage/data-notice.html',
+  ]) {
+    assert.ok(sitemap.includes(`<loc>${loc}</loc>`), loc);
   }
 });
 
@@ -60,7 +78,9 @@ test('external hosts in code are exactly the reviewed allowlist', () => {
 test('pages load no external scripts, styles or fonts', () => {
   for (const page of htmlPages) {
     const html = read(page);
-    assert.doesNotMatch(html, /<(script|link|img)[^>]+(src|href)="https?:\/\//, page);
+    // Canonical links are metadata, not a load; everything else stays local.
+    const loads = html.replace(/<link rel="canonical"[^>]*>/g, '');
+    assert.doesNotMatch(loads, /<(script|link|img)[^>]+(src|href)="https?:\/\//, page);
   }
   for (const file of codeFiles.filter(name => name.endsWith('.css'))) {
     assert.doesNotMatch(read(file), /@import|url\(\s*['"]?https?:\/\//, file);

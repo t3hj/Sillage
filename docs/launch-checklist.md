@@ -1,16 +1,16 @@
 # Sillage public-launch checklist
 
-Status as of 13 December 2026. Sillage is live for personal use at
-https://t3hj.github.io/Sillage/ but **not launched publicly**: every page
-still carries `noindex,nofollow`, there is no brand account, no
-monetisation and no alert channel. Those are deliberate decisions, not
-oversights — each one waits on an explicit go-ahead before it changes.
-This list records what is done, what is blocked on a decision, and what
-is still outstanding, so going public is a checklist rather than a leap.
+Status as of 13 December 2026. Sillage is **public** at
+https://t3hj.github.io/Sillage/ — going public was approved on
+13 December 2026 and every page is indexable (`index,follow`, canonical
+URLs, `robots.txt` and `sitemap.xml`). There is still no brand account,
+no monetisation and no alert channel; those remain separate decisions,
+each waiting on its own explicit go-ahead. This list records what is
+done, what is blocked on a decision, and what is still outstanding.
 
 ## Done
 
-- [x] **Privacy hardening sign-off** — `noindex,nofollow` and a
+- [x] **Privacy hardening sign-off** — a
   `strict-origin-when-cross-origin` referrer policy on every page; no
   analytics, advertising or trackers; system fonts instead of a font
   service; the sync client library loads only for a stored session, a
@@ -47,12 +47,19 @@ is still outstanding, so going public is a checklist rather than a leap.
   explorer/tests/*.test.mjs` and `npm run build:pages` run in the Pages
   workflow on every push to main.
 
+- [x] **Public launch switch** — `noindex,nofollow` removed on
+  13 December 2026 after approval; every page carries
+  `index,follow`, a canonical URL and a description, the home page has
+  Open Graph/Twitter metadata, and `robots.txt` + `sitemap.xml` ship
+  with the site. The privacy tests pin this indexable state.
+  Note: GitHub Pages project sites serve `robots.txt` under `/Sillage/`,
+  which crawlers do not read (only the domain root counts) — the
+  per-page robots meta and canonicals are what actually govern
+  indexing, and the sitemap can be submitted directly to search
+  consoles.
+
 ## Blocked on a decision
 
-- [ ] **Remove `noindex,nofollow`** — the launch switch itself. Blocked
-  until going public is approved; the privacy tests pin the current
-  state, so removing it is a deliberate, reviewed change (tests,
-  sitemap/robots and social-card metadata reviewed at the same time).
 - [ ] **Brand account** (e.g. an Instagram for Sillage) — not created;
   the personal account stays personal. Blocked on approval, handle and
   who posts what, how often.
@@ -87,11 +94,15 @@ is still outstanding, so going public is a checklist rather than a leap.
 - [ ] **Launch announcement copy** — nothing drafted; depends on the
   brand-account and monetisation decisions above.
 
-## Launch sequence, when approved
+## Launch sequence
 
-1. Mobile visual check signed off; photo coverage accepted or improved.
-2. Remove `noindex,nofollow`, update the privacy tests to pin the new
-   state, add robots/sitemap and social-card metadata.
-3. Create the brand account and announce.
+1. ~~Mobile visual check signed off; photo coverage accepted or
+   improved.~~ Photo coverage accepted as-is for launch; the mobile
+   visual check is still outstanding above.
+2. ~~Remove `noindex,nofollow`, update the privacy tests to pin the new
+   state, add robots/sitemap and social-card metadata.~~ Done
+   13 December 2026.
+3. Create the brand account and announce — still blocked on its own
+   decision.
 4. Only then consider monetisation surfaces and an alert channel, each
    as its own reviewed change.
