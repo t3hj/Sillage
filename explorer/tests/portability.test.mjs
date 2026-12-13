@@ -45,7 +45,7 @@ test('backup validation rejects wrong formats, malformed records, prototype keys
   const dangerous=JSON.stringify(valid).replace('"edits":{}','"edits":{"__proto__":{}}');assert.throws(()=>parseBackup(dangerous));
 });
 test('backup round trip preserves the wishlist and leaves it alone in older backups',()=>{
-  const entry={id:'wish-test',catalogueId:'tf-oud-wood',brand:'Tom Ford',name:'Oud Wood',concentration:'Eau de Parfum',retailer:'',retailerUrl:'',size:'',price:100,priceObserved:'2026-11-29',priceNote:'',gap:'',priority:'top',targetPrice:80,note:''};
+  const entry={id:'wish-test',catalogueId:'tf-oud-wood',brand:'Tom Ford',name:'Oud Wood',concentration:'Eau de Parfum',retailer:'',retailerUrl:'',size:'',price:100,priceObserved:'2026-11-29',priceNote:'',gap:'',priority:'top',targetPrice:80,note:'',priceHistory:[{retailer:'Test Retailer',url:'',sizeMl:50,price:100,currency:'GBP',observedAt:'2026-11-29',source:'feed'}]};
   const exported=makeBackup(emptyChanges(),[],prefs,new Date('2026-10-28T10:00:00Z'),undefined,[entry]);
   const restored=parseBackup(JSON.stringify(exported));
   assert.deepEqual(restored.wishlist,[entry]);
