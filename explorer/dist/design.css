@@ -468,7 +468,7 @@ html { scroll-behavior: smooth; }
 }
 .poll-option:focus-visible, .fragrance-card:focus-visible { outline-offset: 2px; }
 
-/* Long grids (Explore pages through 2,075 scents) skip rendering work
+/* Long grids (Explore pages through 2,096 scents) skip rendering work
    for off-screen cards. Intrinsic sizes match the card art heights so
    the scrollbar stays honest; print restores full rendering below. */
 .fragrance-card, .journal-entry {

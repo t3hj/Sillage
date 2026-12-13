@@ -8,7 +8,7 @@ import { DETAIL_FIELDS, splitCatalogue } from '../../scripts/build-unified-catal
 // Performance / SEO / PWA budgets, measured locally from the shipped files
 // (gzip level 9, the same compression GitHub Pages serves). Before the
 // catalogue split the critical path was ~291 KB gzipped at 1,515 entries;
-// at 2,075 entries the slim index keeps it near ~255 KB despite 37% more scents.
+// at 2,096 entries the slim index keeps it near ~255 KB despite 38% more scents.
 const dist = new URL('../dist/', import.meta.url);
 const read = name => readFileSync(new URL(name, dist), 'utf8');
 const gz = name => gzipSync(readFileSync(new URL(name, dist)), { level: 9 }).length;
