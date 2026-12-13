@@ -98,3 +98,14 @@ sign-in pages are never cached. Signing out clears the cached application copy.
 The original React app remains separate. Scanning, external database lookup
 and fuller Guide controls are outside this explorer. Physical GPS, Safari installation and a real two-device account session
 still need testing on those devices.
+
+## Photo-less tiles
+
+Most catalogue entries have no verified bottle photo. Those tiles are
+generated from the profile itself: the scent family sets the base colour,
+the dominant note group pulls it part-way toward that group's hue, and the
+brand initial is captioned with the headline note (`tileFor` in
+`dist/engine.mjs`). Nothing is stored or assigned per fragrance, so new
+catalogue entries get a tile automatically. Tile ink is held to WCAG AA
+contrast on its background for every catalogue entry by
+`tests/tile.test.mjs`; verified bottle photos render exactly as before.

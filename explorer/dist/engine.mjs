@@ -31,6 +31,80 @@ export function monogramFor(f) {
   const pick = value => { const m = String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[A-Za-z]/); return m ? m[0].toUpperCase() : ''; };
   return pick(f?.brand) || pick(f?.name) || 'S';
 }
+// Photo-less tile colours, derived from the profile itself: the family sets
+// the base hue, the dominant note group pulls it part-way toward that
+// group's hue, and a hash of the id adds a small fixed variation so a wall
+// of tiles in one family does not read as identical blocks. Nothing is
+// stored or assigned per fragrance, so entries the monthly refresh adds get
+// a deliberate tile with no manual step. Lightness is bounded so the ink
+// keeps WCAG AA contrast (>= 4.5:1) on the tile background for every
+// family/note combination; tile.test.mjs checks the whole catalogue.
+const TILE_FAMILY_HUES = {
+  Woody: 32, Chypre: 82, Aquatic: 196, Citrus: 50, Fresh: 138, Amber: 27,
+  Oriental: 16, Gourmand: 24, Floral: 334, Fruity: 348, 'Fougère': 152,
+  Leather: 21, Aromatic: 214, Musk: 268,
+};
+// Note groups as keyword stems matched against normalised note names, with
+// the hue each group pulls toward. Generic scent vocabulary only — never a
+// per-fragrance assignment.
+const TILE_NOTE_GROUPS = [
+  { hue: 50, stems: ['bergamot', 'lemon', 'lime', 'grapefruit', 'orange', 'mandarin', 'citrus', 'yuzu', 'neroli', 'petitgrain'] },
+  { hue: 128, stems: ['vetiver', 'green', 'fig leaf', 'tea', 'mint', 'basil', 'sage', 'galbanum', 'herbal', 'grass', 'fern', 'eucalyptus'] },
+  { hue: 196, stems: ['marine', 'sea salt', 'aquatic', 'salt', 'ozonic', 'calone'] },
+  { hue: 334, stems: ['rose', 'jasmine', 'tuberose', 'lily', 'iris', 'violet', 'peony', 'magnolia', 'orchid', 'freesia', 'gardenia', 'ylang', 'blossom', 'floral'] },
+  { hue: 258, stems: ['lavender', 'powder', 'musk', 'ambrette', 'cotton'] },
+  { hue: 348, stems: ['apple', 'pear', 'peach', 'plum', 'berry', 'currant', 'pineapple', 'mango', 'fig', 'cherry', 'raspberry', 'fruity'] },
+  { hue: 32, stems: ['cedar', 'sandalwood', 'patchouli', 'oak', 'wood', 'birch', 'guaiac', 'cashmere'] },
+  { hue: 16, stems: ['pepper', 'cardamom', 'cinnamon', 'clove', 'nutmeg', 'ginger', 'saffron', 'spice', 'anise', 'cumin', 'tobacco'] },
+  { hue: 36, stems: ['vanilla', 'tonka', 'caramel', 'honey', 'chocolate', 'coffee', 'cacao', 'praline', 'amber', 'benzoin', 'labdanum', 'sweet'] },
+  { hue: 21, stems: ['leather', 'oud', 'smoke', 'incense', 'suede', 'birch tar', 'styrax'] },
+];
+const tileHash = (value) => {
+  let hash = 0;
+  for (const ch of String(value ?? '')) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
+  return hash;
+};
+export function tileFor(f) {
+  const familyHue = TILE_FAMILY_HUES[f?.family] ?? TILE_FAMILY_HUES.Woody;
+  // Opening notes colour the first impression most, base notes least.
+  const tiers = [[f?.topNotes, 3], [f?.middleNotes, 2], [f?.baseNotes, 1]];
+  const scores = TILE_NOTE_GROUPS.map(() => 0);
+  let headlineNote = '';
+  for (const [notes, weight] of tiers) {
+    if (!Array.isArray(notes)) continue;
+    for (const note of notes) {
+      if (!headlineNote && typeof note === 'string' && note.trim()) headlineNote = note.trim();
+      const name = normalise(note);
+      TILE_NOTE_GROUPS.forEach((group, index) => {
+        if (group.stems.some((stem) => name.includes(stem))) scores[index] += weight;
+      });
+    }
+  }
+  const best = Math.max(...scores);
+  let hue = familyHue;
+  if (best > 0) {
+    const groupHue = TILE_NOTE_GROUPS[scores.indexOf(best)].hue;
+    // Move 35% of the shortest way around the colour wheel toward the
+    // dominant note group, so family identity survives the pull.
+    const delta = ((groupHue - familyHue + 540) % 360) - 180;
+    // Cap the pull: a distant group (spice in an aromatic, say) nudges the
+    // family hue rather than dragging it halfway round the wheel.
+    hue = familyHue + Math.max(-80, Math.min(80, delta)) * 0.35;
+  }
+  const hash = tileHash(f?.id || `${f?.brand ?? ''} ${f?.name ?? ''}`);
+  hue = Math.round((hue + (hash % 11) - 5 + 360) % 360);
+  const muted = f?.family === 'Leather' || f?.family === 'Musk';
+  const backgroundLightness = 89 + (hash % 4); // 89–92%
+  const inkLightness = 22 + (hash % 4); // 22–25%
+  return {
+    background: `hsl(${hue} ${muted ? 26 : 38}% ${backgroundLightness}%)`,
+    ink: `hsl(${hue} ${muted ? 30 : 44}% ${inkLightness}%)`,
+    accent: `hsl(${hue} ${muted ? 34 : 52}% 36%)`,
+    hue,
+    family: typeof f?.family === 'string' && f.family.trim() ? f.family.trim() : 'Woody',
+    note: headlineNote,
+  };
+}
 export function findProfile(catalogue=[], id) {
   if(typeof id!=='string'||!id) return undefined;
   return catalogue.find(f=>f.id===id||(Array.isArray(f.aliases)&&f.aliases.includes(id)));

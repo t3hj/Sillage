@@ -1,0 +1,239 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { samePerfume } from '../../scripts/explorer-scento.mjs';
+
+// Catalogue coverage / contract gate.
+//
+// The monthly Scento refresh and any hand curation land through a pull
+// request; this gate is what stops a refresh silently shrinking the
+// catalogue, dropping bottle photos, widening a known data gap or breaking
+// attribution. Everything below is computed from the shipped files — there
+// are no per-fragrance lists to maintain by hand.
+//
+// BASELINE is the state of main on 13 December 2026. Counts and photo
+// coverage may only grow; known gaps may only shrink. When a deliberate
+// catalogue change moves a number the "wrong" way (for example a refresh
+// that adds entries without concentrations), update BASELINE in the same
+// pull request so the change is reviewed rather than silent.
+const BASELINE = {
+  total: 1515,
+  core: 38,
+  extra: 52,
+  scento: 1425,
+  photos: 79,
+  // Known gaps at baseline: entries missing each optional field.
+  missing: {
+    concentration: 245,
+    subfamily: 463,
+    seasons: 13,
+    timeOfDay: 14,
+    vibes: 28,
+    topNotes: 100,
+    baseNotes: 100,
+    sourceUrl: 38,
+  },
+};
+
+const load = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url)));
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const core = load('../dist/catalogue.json');
+const extra = load('../dist/catalogue-extra.json');
+const scento = load('../dist/catalogue-scento.json');
+const catalogue = [...core, ...extra, ...scento];
+const photos = load('../dist/photos.json');
+const photoEntries = Object.entries(photos).filter(([, photo]) => photo?.path);
+
+const REQUIRED_STRINGS = ['id', 'name', 'brand', 'family', 'description', 'source'];
+const NOTE_FIELDS = ['topNotes', 'middleNotes', 'baseNotes'];
+const LIST_FIELDS = [...NOTE_FIELDS, 'seasons', 'weather', 'occasions', 'timeOfDay', 'vibes'];
+const ENUMS = {
+  seasons: ['Spring', 'Summer', 'Autumn', 'Winter'],
+  weather: ['Cold', 'Cool', 'Mild', 'Warm', 'Hot', 'Rainy', 'Humid', 'Dry'],
+  occasions: ['Work', 'University', 'Casual', 'Date', 'Date Night', 'Night Out', 'Formal', 'Gym', 'Outdoor', 'Home', 'Evening'],
+  timeOfDay: ['Morning', 'Day', 'Evening', 'Night'],
+  vibes: ['Fresh', 'Clean', 'Spicy', 'Professional', 'Elegant', 'Playful', 'Citrus', 'Dark', 'Woody', 'Sweet', 'Relaxed', 'Sexy'],
+  longevity: ['Light', 'Moderate', 'Strong', 'Very Strong', 'Not rated'],
+  sillage: ['Light', 'Moderate', 'Strong', 'Very Strong', 'Not rated'],
+  intensity: ['Light', 'Moderate', 'Strong', 'Very Strong', 'Not rated'],
+};
+// Every key an entry may carry. A new field is a deliberate schema change:
+// add it here (and validate it below) in the same pull request.
+const KNOWN_KEYS = new Set([
+  ...REQUIRED_STRINGS,
+  ...LIST_FIELDS,
+  'concentration', 'subfamily', 'sourceUrl', 'estimated', 'popularity',
+  'year', 'perfumer', 'profileOrigin', 'performance', 'gender',
+  'notesAreFlat', 'aliases', 'identitySourceUrl',
+  'longevity', 'sillage', 'intensity',
+]);
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const isHttpsUrl = (value) => {
+  try { return new URL(value).protocol === 'https:'; } catch { return false; }
+};
+
+test('gate: catalogue and photo coverage do not regress below baseline', () => {
+  assert.ok(core.length >= BASELINE.core, `core ${core.length} < ${BASELINE.core}`);
+  assert.ok(extra.length >= BASELINE.extra, `extra ${extra.length} < ${BASELINE.extra}`);
+  assert.ok(scento.length >= BASELINE.scento, `scento ${scento.length} < ${BASELINE.scento}`);
+  assert.ok(catalogue.length >= BASELINE.total, `total ${catalogue.length} < ${BASELINE.total}`);
+  assert.ok(
+    photoEntries.length >= BASELINE.photos,
+    `verified bottle photos ${photoEntries.length} < ${BASELINE.photos}`,
+  );
+});
+
+test('gate: known data gaps do not widen', () => {
+  const missing = {
+    concentration: catalogue.filter((f) => !f.concentration?.trim()).length,
+    subfamily: catalogue.filter((f) => !f.subfamily?.trim()).length,
+    seasons: catalogue.filter((f) => f.seasons.length === 0).length,
+    timeOfDay: catalogue.filter((f) => f.timeOfDay.length === 0).length,
+    vibes: catalogue.filter((f) => f.vibes.length === 0).length,
+    topNotes: catalogue.filter((f) => f.topNotes.length === 0).length,
+    baseNotes: catalogue.filter((f) => f.baseNotes.length === 0).length,
+    sourceUrl: catalogue.filter((f) => !f.sourceUrl).length,
+  };
+  for (const [field, count] of Object.entries(missing)) {
+    assert.ok(
+      count <= BASELINE.missing[field],
+      `${field} missing on ${count} entries, baseline allows ${BASELINE.missing[field]}`,
+    );
+  }
+});
+
+test('gate: every entry matches the catalogue schema', () => {
+  const problems = [];
+  for (const f of catalogue) {
+    const at = f?.id ?? '(no id)';
+    for (const key of Object.keys(f)) {
+      if (!KNOWN_KEYS.has(key)) problems.push(`${at}: unknown key ${key}`);
+    }
+    for (const field of REQUIRED_STRINGS) {
+      if (typeof f[field] !== 'string' || !f[field].trim()) problems.push(`${at}: ${field} must be a non-empty string`);
+    }
+    if (typeof f.id === 'string' && !SLUG.test(f.id)) problems.push(`${at}: id is not a slug`);
+    for (const field of LIST_FIELDS) {
+      if (!Array.isArray(f[field]) || f[field].some((v) => typeof v !== 'string' || !v.trim())) {
+        problems.push(`${at}: ${field} must be an array of non-empty strings`);
+      }
+    }
+    if (NOTE_FIELDS.every((field) => Array.isArray(f[field]))
+      && NOTE_FIELDS.reduce((sum, field) => sum + f[field].length, 0) === 0) {
+      problems.push(`${at}: carries no notes at all`);
+    }
+    for (const field of ['weather', 'occasions']) {
+      if (Array.isArray(f[field]) && f[field].length === 0) problems.push(`${at}: ${field} must not be empty`);
+    }
+    for (const [field, allowed] of Object.entries(ENUMS)) {
+      const values = Array.isArray(f[field]) ? f[field] : [f[field]];
+      for (const value of values) {
+        if (!allowed.includes(value)) problems.push(`${at}: ${field} value ${JSON.stringify(value)} is not in the enum`);
+      }
+    }
+    if (f.concentration !== undefined && (typeof f.concentration !== 'string' || !f.concentration.trim())) {
+      problems.push(`${at}: concentration must be a non-empty string when present`);
+    }
+    if (f.subfamily !== undefined && (typeof f.subfamily !== 'string' || !f.subfamily.trim())) {
+      problems.push(`${at}: subfamily must be a non-empty string when present`);
+    }
+    if (f.sourceUrl !== undefined && !isHttpsUrl(f.sourceUrl)) problems.push(`${at}: sourceUrl must be an https URL`);
+    if (f.identitySourceUrl !== undefined && !isHttpsUrl(f.identitySourceUrl)) {
+      problems.push(`${at}: identitySourceUrl must be an https URL`);
+    }
+    if (f.year !== undefined && (!Number.isInteger(f.year) || f.year < 1800 || f.year > 2100)) {
+      problems.push(`${at}: year must be a plausible integer`);
+    }
+    if (f.popularity !== undefined && !(typeof f.popularity === 'number' && f.popularity >= 0)) {
+      problems.push(`${at}: popularity must be a non-negative number`);
+    }
+    if (f.estimated !== undefined
+      && (!Array.isArray(f.estimated) || f.estimated.some((v) => typeof v !== 'string' || !v.trim()))) {
+      problems.push(`${at}: estimated must be an array of field names`);
+    }
+    if (f.aliases !== undefined
+      && (!Array.isArray(f.aliases) || f.aliases.some((v) => typeof v !== 'string' || !SLUG.test(v)))) {
+      problems.push(`${at}: aliases must be slugs`);
+    }
+  }
+  assert.deepEqual(problems.slice(0, 25), [], `${problems.length} schema problem(s)`);
+});
+
+test('gate: no duplicate ids, aliases or perfumes', () => {
+  const ids = catalogue.map((f) => f.id);
+  assert.equal(new Set(ids).size, ids.length, 'duplicate catalogue ids');
+  const aliases = catalogue.flatMap((f) => f.aliases ?? []);
+  assert.equal(new Set(aliases).size, aliases.length, 'duplicate aliases');
+  for (const alias of aliases) assert.ok(!ids.includes(alias), `alias ${alias} collides with a catalogue id`);
+
+  const byBrandName = new Map();
+  for (const f of catalogue) {
+    const key = `${f.brand.toLowerCase()}|${f.name.toLowerCase()}`;
+    if (!byBrandName.has(key)) byBrandName.set(key, []);
+    byBrandName.get(key).push(f);
+  }
+  const dupes = [];
+  for (const group of byBrandName.values()) {
+    for (let i = 0; i < group.length; i += 1) {
+      for (let j = i + 1; j < group.length; j += 1) {
+        if (samePerfume(group[i], group[j])) dupes.push([group[i].id, group[j].id]);
+      }
+    }
+  }
+  assert.deepEqual(dupes, [], 'same perfume listed twice');
+});
+
+test('gate: the explorer core stays in sync with the hand-written source', () => {
+  assert.deepEqual(core, load('../../catalogue/data/core.json'));
+});
+
+test('gate: Scento attribution is present wherever Scento data ships', () => {
+  // Generated entries link back to Scento itself. A few curated entries
+  // credit Scento for the notes but link the brand's own product page;
+  // those must still carry an https source and their estimated flags.
+  for (const f of scento) {
+    assert.equal(f.source, 'Scento', `${f.id}: generated entries credit Scento`);
+    assert.match(f.sourceUrl ?? '', /^https:\/\/www\.scento\.com\//, `${f.id}: Scento sourceUrl`);
+  }
+  for (const f of catalogue.filter((entry) => entry.source === 'Scento')) {
+    assert.ok(isHttpsUrl(f.sourceUrl), `${f.id}: Scento-sourced entries keep a source link`);
+    assert.ok(Array.isArray(f.estimated) && f.estimated.length > 0, `${f.id}: estimated flags`);
+  }
+  const notice = read('../../catalogue/NOTICE.md');
+  for (const fragment of ['Scento Perfume Database', 'CC BY 4.0', 'https://www.scento.com/perfume-database']) {
+    assert.ok(notice.includes(fragment), `catalogue/NOTICE.md must keep: ${fragment}`);
+  }
+  const snapshot = load('../../catalogue/imported/_scento-snapshot.json');
+  assert.equal(snapshot.license, 'CC BY 4.0');
+  assert.match(snapshot.url, /^https:\/\/www\.scento\.com\//);
+  const dataNotice = read('../dist/data-notice.html');
+  for (const fragment of ['Scento Perfume Database', 'Creative Commons Attribution 4.0']) {
+    assert.ok(dataNotice.includes(fragment), `data-notice.html must keep: ${fragment}`);
+  }
+});
+
+test('gate: every bottle photo is verified, credited and points at a real entry', () => {
+  const ids = new Set(catalogue.map((f) => f.id));
+  const paths = new Set();
+  for (const [id, photo] of Object.entries(photos)) {
+    assert.ok(ids.has(id), `photo for unknown catalogue id ${id}`);
+    if (!photo.path) {
+      assert.ok(photo.note?.trim(), `${id}: photo-less entry must say why`);
+      continue;
+    }
+    assert.match(photo.path, new RegExp(`^assets/bottles/${id}\\.(jpg|png|webp)$`), `${id}: photo path`);
+    assert.ok(!paths.has(photo.path), `${id}: photo path reused`);
+    paths.add(photo.path);
+    assert.match(photo.sha256 ?? '', /^[0-9a-f]{64}$/, `${id}: pinned sha256`);
+    assert.ok(photo.credit?.trim(), `${id}: photo credit`);
+    assert.ok(isHttpsUrl(photo.source), `${id}: photo source must be an https URL`);
+    assert.ok(isHttpsUrl(photo.url), `${id}: photo url must be an https URL`);
+    assert.ok(Number.isInteger(photo.width) && photo.width > 0, `${id}: photo width`);
+    assert.ok(Number.isInteger(photo.height) && photo.height > 0, `${id}: photo height`);
+  }
+});
+
+test('gate: the public collection and wishlist seeds stay empty', () => {
+  assert.deepEqual(load('../dist/collection.json').records, []);
+  assert.deepEqual(load('../dist/wishlist.json').items, []);
+});
