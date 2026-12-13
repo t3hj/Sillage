@@ -1,5 +1,5 @@
 import {cacheKind,cacheable,authenticationGate} from './offline-policy.mjs';
-const CACHE='sillage-offline-v16',scope=self.registration.scope;
+const CACHE='sillage-offline-v17',scope=self.registration.scope;
 // Everything the app needs offline, including the privacy and data pages
 // (previously only the shell was cached, so those links fell back to it)
 // and both halves of the split catalogue.

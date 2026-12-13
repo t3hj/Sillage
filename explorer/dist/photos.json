@@ -194,7 +194,7 @@
  "boss-bottled-absolu-intense": {
   "url": "https://drogariasp.vteximg.com.br/arquivos/ids/1253021-1000-1000/image-f2c687e54ed8449abbbedc4cd8a1072d.jpg?v=638877558888800000",
   "source": "https://www.drogariasaopaulo.com.br/hugo-boss-bottled-absolu-parfum-intense---perfume-masculino-50ml-935359474/p",
-  "credit": "Hugo Boss / Drogaria S\u00e3o Paulo",
+  "credit": "Hugo Boss / Drogaria São Paulo",
   "path": "assets/bottles/boss-bottled-absolu-intense.jpg",
   "width": 1000,
   "height": 1000,
@@ -221,6 +221,21 @@
   "sha256": "0f331dfd83ac5dcfbe0df1f50a99bec5c7a680b35bc388b032862cc293beab62",
   "retrieved": "2026-10-25"
  },
+ "calvin-klein-ck-one-toilette": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/3/31/CK_One.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:CK_One.jpg",
+  "credit": "Gonna Fly Now",
+  "path": "assets/bottles/calvin-klein-ck-one-toilette.jpg",
+  "width": 318,
+  "height": 594,
+  "format": "jpeg",
+  "sha256": "e310b92a80bc88ffbdfa5118bf392c03ff9ea4160f3b2a5cfb06a9d5fb97e15c",
+  "retrieved": "2026-12-13",
+  "sourceType": "wikimedia-commons",
+  "licence": "CC BY-SA 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "matchConfidence": "reviewed"
+ },
  "calvin-klein-eternity-for-men-toilette": {
   "url": "https://images.openbeautyfacts.org/images/products/008/830/060/5309/front_en.4.400.jpg",
   "source": "https://world.openbeautyfacts.org/product/0088300605309",
@@ -236,6 +251,21 @@
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "barcode": "0088300605309",
   "matchConfidence": "exact"
+ },
+ "calvin-klein-euphoria": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/CK_Euphoria_Bottle.jpg/960px-CK_Euphoria_Bottle.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:CK_Euphoria_Bottle.jpg",
+  "credit": "ggjsmith edit Bruce the Deus . Original uploader was Bruce The Deus at it.wikipedia",
+  "path": "assets/bottles/calvin-klein-euphoria.jpg",
+  "width": 960,
+  "height": 722,
+  "format": "jpeg",
+  "sha256": "e82dbce46fb410ddff1744de0e8ab1509c6c6737407f09c040b49cb5a16026ab",
+  "retrieved": "2026-12-13",
+  "sourceType": "wikimedia-commons",
+  "licence": "CC BY 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "matchConfidence": "reviewed"
  },
  "calvin-klein-euphoria-men": {
   "url": "https://images.openbeautyfacts.org/images/products/008/830/017/8278/front_es.5.400.jpg",
@@ -256,7 +286,7 @@
  "calvin-klein-man-edt": {
   "url": "https://arome.mx/cdn/shop/files/CALVINKLEIN-CalvinKleinManparaHombreEDT2_1000x.png?v=1778878087",
   "source": "https://arome.mx/collections/calvin-klein/products/calvin-klein-calvin-klein-man-para-hombre-edt-100ml",
-  "credit": "Arome M\u00e9xico / Calvin Klein",
+  "credit": "Arome México / Calvin Klein",
   "path": "assets/bottles/calvin-klein-man-edt.png",
   "width": 1000,
   "height": 1000,
@@ -409,6 +439,36 @@
   "sha256": "ea0137995f5ca9f5c56232ec217171c5ec4a97ae9996e5e4a7447b440aead89d",
   "retrieved": "2026-10-25"
  },
+ "dolce-gabbana-intenso": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Dolce-Intenso.png/960px-Dolce-Intenso.png",
+  "source": "https://commons.wikimedia.org/wiki/File:Dolce-Intenso.png",
+  "credit": "Sven Volkens",
+  "path": "assets/bottles/dolce-gabbana-intenso.png",
+  "width": 960,
+  "height": 1220,
+  "format": "png",
+  "sha256": "8aed7a91f1d3f4e86551a70a949e7749e48d800a8c5f411352c084a81ed2ff06",
+  "retrieved": "2026-12-13",
+  "sourceType": "wikimedia-commons",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "matchConfidence": "reviewed"
+ },
+ "dolce-gabbana-the-one": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/The_one%2C_D%26G.JPG/960px-The_one%2C_D%26G.JPG",
+  "source": "https://commons.wikimedia.org/wiki/File:The_one,_D%26G.JPG",
+  "credit": "Yanndelapenne",
+  "path": "assets/bottles/dolce-gabbana-the-one.jpg",
+  "width": 960,
+  "height": 720,
+  "format": "jpeg",
+  "sha256": "8c1c7d509befabed96bfec4372063e9fb26c960a61b77902b3cb7303c673f8cc",
+  "retrieved": "2026-12-13",
+  "sourceType": "wikimedia-commons",
+  "licence": "CC BY-SA 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "matchConfidence": "reviewed"
+ },
  "french-avenue-liquid-brun-edp": {
   "url": "https://cdn11.bigcommerce.com/s-d75m9rit2s/images/stencil/1280x1280/products/22585/4452533/6290360375694-1__75180.1774311869.jpg?c=1",
   "source": "https://www.yourdiscountchemist.com.au/liquid-brun-100ml-edp-by-french-avenue-men-s/",
@@ -455,6 +515,22 @@
   "barcode": "0737052339047",
   "matchConfidence": "name-only"
  },
+ "guerlain-aqua-allegoria-bergamote-calabria": {
+  "url": "https://images.openbeautyfacts.org/images/products/334/647/014/3845/front_nl.5.400.jpg",
+  "source": "https://world.openbeautyfacts.org/product/3346470143845",
+  "credit": "Guerlain / Open Beauty Facts contributors",
+  "path": "assets/bottles/guerlain-aqua-allegoria-bergamote-calabria.jpg",
+  "width": 300,
+  "height": 400,
+  "format": "jpeg",
+  "sha256": "3b65c84bbdfad7cfa6cf07665dca3fa8315ee30430183834ad54108a13750be6",
+  "retrieved": "2026-12-13",
+  "sourceType": "open-beauty-facts",
+  "licence": "CC BY-SA 3.0 (Open Beauty Facts contributors)",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "barcode": "3346470143845",
+  "matchConfidence": "exact"
+ },
  "guerlain-vetiver": {
   "url": "https://escentual.com/cdn/shop/files/guerlain_vetiver_eau_de_toilette_spray_100ml_1.png?v=1729190320&width=2200",
   "source": "https://escentual.com/products/guerlain-vetiver-eau-de-toilette-spray",
@@ -468,7 +544,7 @@
  "hermes-barenia": {
   "url": "https://images.openbeautyfacts.org/images/products/334/613/042/1344/front_nl.11.400.jpg",
   "source": "https://world.openbeautyfacts.org/product/3346130421344",
-  "credit": "Herm\u00e8s / Open Beauty Facts contributors",
+  "credit": "Hermès / Open Beauty Facts contributors",
   "path": "assets/bottles/hermes-barenia.jpg",
   "width": 400,
   "height": 306,
@@ -484,7 +560,7 @@
  "hermes-terre-dhermes": {
   "url": "https://media.sephora.eu/content/dam/gdam/europe/digital/massivpimupload/H/HERMS/172447/85798-media_swatch.jpg?scaleHeight=750&scaleMode=fit&scaleWidth=750",
   "source": "https://www.sephora.fr/p/terre-d-hermes---eau-de-toilette-172447.html",
-  "credit": "Herm\u00e8s / Sephora",
+  "credit": "Hermès / Sephora",
   "path": "assets/bottles/hermes-terre-dhermes.jpg",
   "width": 750,
   "height": 750,
@@ -494,12 +570,44 @@
  "hermes-terre-dhermes-parfum": {
   "url": "https://www.sephora.com/productimages/sku/s1231869-av-20-zoom.jpg",
   "source": "https://www.sephora.com/product/terre-d-hermes-pure-perfume-P416349",
-  "credit": "Sephora / Herm\u00e8s",
+  "credit": "Sephora / Hermès",
   "path": "assets/bottles/hermes-terre-dhermes-parfum.jpg",
   "width": 1500,
   "height": 1500,
   "sha256": "d79d86869023269ede8a5cc83e3a90251a7addbb79bc3ec08edb08f98b2f07fb",
   "retrieved": "2026-10-26"
+ },
+ "hermes-twilly-dhermes": {
+  "url": "https://images.openbeautyfacts.org/images/products/334/613/001/0364/6.jpg",
+  "source": "https://world.openbeautyfacts.org/product/3346130010364",
+  "credit": "Hermès / Open Beauty Facts contributors",
+  "path": "assets/bottles/hermes-twilly-dhermes.jpg",
+  "width": 600,
+  "height": 600,
+  "format": "jpeg",
+  "sha256": "beb4fb148d36e55a59247ab59c7c794bb9d0ae1fcea241dbef1b671522c94df4",
+  "retrieved": "2026-12-13",
+  "sourceType": "open-beauty-facts",
+  "licence": "CC BY-SA 3.0 (Open Beauty Facts contributors)",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "barcode": "3346130010364",
+  "imageId": "6",
+  "matchConfidence": "exact"
+ },
+ "hugo-boss-boss-alive": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/A_bottle_of_BOSS_ALIVE_Perfume_that_smells_sweet_and_of_jasmine_sambac.jpg/960px-A_bottle_of_BOSS_ALIVE_Perfume_that_smells_sweet_and_of_jasmine_sambac.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:A_bottle_of_BOSS_ALIVE_Perfume_that_smells_sweet_and_of_jasmine_sambac.jpg",
+  "credit": "Sleepytimecat",
+  "path": "assets/bottles/hugo-boss-boss-alive.jpg",
+  "width": 960,
+  "height": 1455,
+  "format": "jpeg",
+  "sha256": "f0c6ba9c55b15b9bdfabb2fcf413010b55f4762491cb63030c8167744e6cb4b7",
+  "retrieved": "2026-12-13",
+  "sourceType": "wikimedia-commons",
+  "licence": "CC BY 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+  "matchConfidence": "reviewed"
  },
  "hugo-boss-bottled": {
   "url": "https://respecthealth.com.au/cdn/shop/files/HugoBossBottledEaudeToiletteSpray100mLhighres2.jpg?v=1754876132",
@@ -521,6 +629,21 @@
   "sha256": "7db12ffa5dda2b54ced005348050ec84f33e5f6524dcea027be6dbab39b5306e",
   "retrieved": "2026-10-25"
  },
+ "jean-paul-gaultier-ultra-male": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Jean-Paul_Gaultier_Ultra_Male.jpg/960px-Jean-Paul_Gaultier_Ultra_Male.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Jean-Paul_Gaultier_Ultra_Male.jpg",
+  "credit": "Amin",
+  "path": "assets/bottles/jean-paul-gaultier-ultra-male.jpg",
+  "width": 960,
+  "height": 1413,
+  "format": "jpeg",
+  "sha256": "99df352c5e60dd6e9b9a1c6767a6f3bcc6437f618d96e52bafbd6aef1af12ef3",
+  "retrieved": "2026-12-13",
+  "sourceType": "wikimedia-commons",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "matchConfidence": "reviewed"
+ },
  "jimmy-choo-fever": {
   "url": "https://images.openbeautyfacts.org/images/products/338/646/009/7338/front_en.4.400.jpg",
   "source": "https://world.openbeautyfacts.org/product/3386460097338",
@@ -535,6 +658,22 @@
   "licence": "CC BY-SA 3.0 (Open Beauty Facts contributors)",
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "barcode": "3386460097338",
+  "matchConfidence": "exact"
+ },
+ "jimmy-choo-man-ice": {
+  "url": "https://images.openbeautyfacts.org/images/products/338/646/008/2181/front_nl.5.400.jpg",
+  "source": "https://world.openbeautyfacts.org/product/3386460082181",
+  "credit": "Jimmy Choo / Open Beauty Facts contributors",
+  "path": "assets/bottles/jimmy-choo-man-ice.jpg",
+  "width": 400,
+  "height": 390,
+  "format": "jpeg",
+  "sha256": "a3991d10f209caa7fa4cfd09bf5ce6737175da0e443e5731433deb8ddfac09d0",
+  "retrieved": "2026-12-13",
+  "sourceType": "open-beauty-facts",
+  "licence": "CC BY-SA 3.0 (Open Beauty Facts contributors)",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "barcode": "3386460082181",
   "matchConfidence": "exact"
  },
  "jomalone-wood-sage-sea-salt": {
@@ -580,7 +719,7 @@
  "khadlaj-island-extrait": {
   "url": "https://perfumeriasublime.com/cdn/shop/files/MISL_1200x1200.jpg?v=1774888916",
   "source": "https://perfumeriasublime.com/products/island-by-khadlaj-extrait-de-parfum-100ml-unisex",
-  "credit": "Khadlaj / Perfumer\u00eda Sublime",
+  "credit": "Khadlaj / Perfumería Sublime",
   "path": "assets/bottles/khadlaj-island-extrait.jpg",
   "width": 1200,
   "height": 1200,
@@ -596,6 +735,23 @@
   "height": 1080,
   "sha256": "7d484f5b25eb451634e690dade25f568658c2f13e343b3ecc8f23bba4422c016",
   "retrieved": "2026-10-25"
+ },
+ "lacoste-l-homme": {
+  "url": "https://images.openbeautyfacts.org/images/products/338/646/014/9341/1.jpg",
+  "source": "https://world.openbeautyfacts.org/product/3386460149341",
+  "credit": "Lacoste / Open Beauty Facts contributors",
+  "path": "assets/bottles/lacoste-l-homme.jpg",
+  "width": 750,
+  "height": 750,
+  "format": "jpeg",
+  "sha256": "a2f81060b11c533ed8a63a5154643172ac3ab1289db7f32b3ac450992d5ed16e",
+  "retrieved": "2026-12-13",
+  "sourceType": "open-beauty-facts",
+  "licence": "CC BY-SA 3.0 (Open Beauty Facts contributors)",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "barcode": "3386460149341",
+  "imageId": "1",
+  "matchConfidence": "name-only"
  },
  "lacoste-lacoste-essential-toilette": {
   "url": "https://images.openbeautyfacts.org/images/products/338/646/014/9297/front_en.4.400.jpg",
@@ -626,12 +782,27 @@
  "lancome-la-vie-est-belle": {
   "url": "https://perfumy.pl/hpeciai/a887db7f91ca43b0420cdf3201cc6c60/pol_pl_Lancome-La-Vie-Est-Belle-woda-perfumowana-100-ml-1343_1.jpg",
   "source": "https://perfumy.pl/Perfumy-o-zapachu-paczuli-blog-pol-1592996645.html",
-  "credit": "Lanc\u00f4me / Perfumy.pl",
+  "credit": "Lancôme / Perfumy.pl",
   "path": "assets/bottles/lancome-la-vie-est-belle.jpg",
   "width": 1000,
   "height": 1000,
   "sha256": "9cd0e3316d5963e5c84b2adf2c15c1ea9a5437de8eb6b7d4be391fc1b50d7a58",
   "retrieved": "2026-10-25"
+ },
+ "lancome-tresor-parfum": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/c/c7/Lancome_Tresor.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Lancome_Tresor.jpg",
+  "credit": "Gonna Fly Now",
+  "path": "assets/bottles/lancome-tresor-parfum.jpg",
+  "width": 500,
+  "height": 500,
+  "format": "jpeg",
+  "sha256": "e50518096a5b84d95d6571370103fd6400fbe0f325b6ee70508c9aae26bd1f11",
+  "retrieved": "2026-12-13",
+  "sourceType": "wikimedia-commons",
+  "licence": "CC BY-SA 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "matchConfidence": "reviewed"
  },
  "lattafa-khamrah": {
   "url": "https://www.perfumenz.co.nz/cdn/shop/files/lattafa-khamrah_903x903.png?v=1684105771",
@@ -729,6 +900,22 @@
   "sha256": "ae7e35749bcb560e757162be5dd54f942943adbb1f248068d325eb5d2a7ae8f1",
   "retrieved": "2026-10-25"
  },
+ "moschino-toy-2-bubble-gum": {
+  "url": "https://images.openbeautyfacts.org/images/products/801/100/386/4065/front_nl.5.400.jpg",
+  "source": "https://world.openbeautyfacts.org/product/8011003864065",
+  "credit": "Moschino / Open Beauty Facts contributors",
+  "path": "assets/bottles/moschino-toy-2-bubble-gum.jpg",
+  "width": 300,
+  "height": 400,
+  "format": "jpeg",
+  "sha256": "b7d5979747df8e3719e311d718f5fca092a5a206e170e6d2b9d7af250c77da8b",
+  "retrieved": "2026-12-13",
+  "sourceType": "open-beauty-facts",
+  "licence": "CC BY-SA 3.0 (Open Beauty Facts contributors)",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "barcode": "8011003864065",
+  "matchConfidence": "exact"
+ },
  "mugler-angel": {
   "url": "https://marionnaud.ma/cdn/shop/files/Captured_ecran2024-11-02a14.52.03_1080x.png?v=1730555530",
   "source": "https://marionnaud.ma/products/mugler-angel-edp",
@@ -772,7 +959,7 @@
  "penhaligons-sports-car-club-edp": {
   "url": "https://latelierdesparfums.jp/cdn/shop/files/PEN-SportsCarClub26-100mLwBox-2000x2000_1200x1200.jpg?v=1778216954",
   "source": "https://latelierdesparfums.jp/products/sports-car-club-edp-spray?variant=42081126645955",
-  "credit": "Penhaligon\u2019s / L\u2019Atelier des Parfums",
+  "credit": "Penhaligon’s / L’Atelier des Parfums",
   "path": "assets/bottles/penhaligons-sports-car-club-edp.jpg",
   "width": 1200,
   "height": 1200,
@@ -809,10 +996,40 @@
   "sha256": "edc5877a3203a879b0ad9f138fa5c6aa51cc1efed7cafd4c47287e36787bd717",
   "retrieved": "2026-10-26"
  },
+ "prada-paradoxe": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/2023_Woda_perfumowana_Prada_Paradoxe_%281%29.jpg/960px-2023_Woda_perfumowana_Prada_Paradoxe_%281%29.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:2023_Woda_perfumowana_Prada_Paradoxe_(1).jpg",
+  "credit": "Jacek Halicki",
+  "path": "assets/bottles/prada-paradoxe.jpg",
+  "width": 960,
+  "height": 837,
+  "format": "jpeg",
+  "sha256": "eba30ad5a9cf97f8207e5d43796c97a2ce7ff7ae58cc6134e21df558f357bf41",
+  "retrieved": "2026-12-13",
+  "sourceType": "wikimedia-commons",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "matchConfidence": "reviewed"
+ },
+ "rabanne-1-million-lucky": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Paco_Rabanne_1_Million_Lucky%2C_Eau_de_Toilette.jpg/960px-Paco_Rabanne_1_Million_Lucky%2C_Eau_de_Toilette.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Paco_Rabanne_1_Million_Lucky,_Eau_de_Toilette.jpg",
+  "credit": "DYVER",
+  "path": "assets/bottles/rabanne-1-million-lucky.jpg",
+  "width": 960,
+  "height": 640,
+  "format": "jpeg",
+  "sha256": "1aba00efa110715217401975b37b50152685c982cfa344cf3f8e319d840b8d63",
+  "retrieved": "2026-12-13",
+  "sourceType": "wikimedia-commons",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "matchConfidence": "reviewed"
+ },
  "rabanne-million-gold-intense": {
   "url": "https://www.passionbeaute.fr/media/catalog/product/cache/e6ed328efca5e1422e91b6cfcc0b0813/r/a/rabanne_3349668630332_v2.jpg",
   "source": "https://www.passionbeaute.fr/million-gold-738-17-42-mgedpi.html",
-  "credit": "Rabanne / Passion Beaut\u00e9",
+  "credit": "Rabanne / Passion Beauté",
   "path": "assets/bottles/rabanne-million-gold-intense.jpg",
   "width": 700,
   "height": 700,
@@ -822,7 +1039,7 @@
  "ralph-lauren-ralphs-club-edp": {
   "url": "https://media.kohlsimg.com/is/image/kohls/365ef138b91b05134eeeb8e9efc9e2a37212952e",
   "source": "https://www.kohls.com/product/prd-5567822/ralph-lauren-ralphs-club-eau-de-parfum.jsp",
-  "credit": "Kohl\u2019s / Ralph Lauren",
+  "credit": "Kohl’s / Ralph Lauren",
   "path": "assets/bottles/ralph-lauren-ralphs-club-edp.jpg",
   "width": 1500,
   "height": 1500,
@@ -882,7 +1099,7 @@
  "versace-dylan-blue-pour-homme": {
   "url": "https://hollywoodperfumeria.com/cdn/shop/files/PORTADA_9d5fc4f4-ae6e-45d2-8d3d-14f8af535eea.jpg?v=1692159656&width=1445",
   "source": "https://hollywoodperfumeria.com/products/dylan-blue-hombre",
-  "credit": "Hollywood Perfumer\u00eda / Versace",
+  "credit": "Hollywood Perfumería / Versace",
   "path": "assets/bottles/versace-dylan-blue-pour-homme.jpg",
   "width": 1445,
   "height": 1445,
@@ -925,10 +1142,25 @@
   "barcode": "8018365500020",
   "matchConfidence": "exact"
  },
+ "ysl-black-opium": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/e/e8/Black_opium.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Black_opium.jpg",
+  "credit": "Dsuarez04",
+  "path": "assets/bottles/ysl-black-opium.jpg",
+  "width": 734,
+  "height": 958,
+  "format": "jpeg",
+  "sha256": "0481fda176d0d371d450f566379b6326d4cdb3837401c6eadb2a7ab2a8fea844",
+  "retrieved": "2026-12-13",
+  "sourceType": "wikimedia-commons",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "matchConfidence": "reviewed"
+ },
  "ysl-la-nuit-de-lhomme-edt": {
   "url": "https://es-bp.iledebeaute.ru/catalog/products/86/7d/ThjZWIVZTgRm2emCzhyq.jpg",
   "source": "https://iledebeaute.ru/product/yves_saint_laurent-ysl-la-nuit-de-l-homme-tualetnaya-voda-100-ml-2/111563/",
-  "credit": "Ile de Beaut\u00e9 / YSL",
+  "credit": "Ile de Beauté / YSL",
   "path": "assets/bottles/ysl-la-nuit-de-lhomme-edt.jpg",
   "width": 1507,
   "height": 1507,
@@ -954,6 +1186,22 @@
   "height": 1000,
   "sha256": "51c422befb419057bd5d5b2dbf495056a0139f49c163a7e0edaeb2ba6bd72ace",
   "retrieved": "2026-10-25"
+ },
+ "ysl-y-eau-de-toilette": {
+  "url": "https://images.openbeautyfacts.org/images/products/336/544/004/3732/front_fr.4.400.jpg",
+  "source": "https://world.openbeautyfacts.org/product/3365440043732",
+  "credit": "Yves Saint Laurent / Open Beauty Facts contributors",
+  "path": "assets/bottles/ysl-y-eau-de-toilette.jpg",
+  "width": 400,
+  "height": 337,
+  "format": "jpeg",
+  "sha256": "9dcc7ac6707cf09c5197cccb0f12a923f50d19b06b33bb7e3a333b8fafd53f37",
+  "retrieved": "2026-12-13",
+  "sourceType": "open-beauty-facts",
+  "licence": "CC BY-SA 3.0 (Open Beauty Facts contributors)",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "barcode": "3365440043732",
+  "matchConfidence": "exact"
  },
  "ysl-y-edp": {
   "url": "https://beautyhouse.com/cdn/shop/files/01bdmtewnr.jpg?v=1771609989&width=1492",
