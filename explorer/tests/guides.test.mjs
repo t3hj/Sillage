@@ -36,10 +36,10 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   const names = kind => guides[kind].map(subject => subject.name);
   assert.equal(catalogue.count, 2096);
   const totalGuides = Object.values(guides).reduce((sum, subjects) => sum + subjects.length, 0);
-  assert.equal(totalGuides, 307);
-  assert.ok(totalGuides > 257, 'guide count stays past the 257-guide wave-4 set');
-  assert.equal(guides.notes.length, 109);
-  assert.equal(guides.brands.length, 70); // spelling variants merged, e.g. Hermes/Hermès
+  assert.equal(totalGuides, 371);
+  assert.ok(totalGuides > 307, 'guide count stays past the 307-guide wave-5 set');
+  assert.equal(guides.notes.length, 122);
+  assert.equal(guides.brands.length, 84); // spelling variants merged, e.g. Hermes/Hermès
   assert.equal(guides.families.length, 14);
   assert.equal(guides.subfamilies.length, 11);
   assert.deepEqual(
@@ -66,14 +66,16 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   assert.ok(!names('vibes').includes('Professional')); // 9 tagged
   assert.ok(!names('vibes').includes('Relaxed')); // 8 tagged
   assert.ok(!names('concentrations').includes('Parfum Intense')); // 1 listed
-  assert.equal(guides.pairings.length, 34);
-  assert.equal(guides.performance.length, 7);
+  assert.equal(guides.pairings.length, 45);
+  assert.equal(guides.performance.length, 12);
   for (const subject of guides.performance) {
     assert.ok(subject.count >= THRESHOLDS.performance, subject.name);
     assert.ok(subject.count <= catalogue.count * (2 / 3), subject.name);
   }
   assert.ok(!names('performance').some(name => name.startsWith('Not rated')));
-  assert.ok(!names('performance').includes('Light sillage')); // 17 rated, below the line
+  assert.ok(names('performance').includes('Light sillage')); // 17 rated
+  assert.ok(names('performance').includes('Strong intensity'));
+  assert.ok(names('performance').includes('Light intensity')); // 22 rated
   assert.ok(names('performance').includes('Very Strong longevity'));
   assert.deepEqual(
     guides.conditions.map(subject => subject.name).sort(),
@@ -85,9 +87,19 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   }
   assert.ok(!names('conditions').includes('Cool weather')); // near-universal
   assert.ok(!names('conditions').includes('Evening')); // near-universal
-  assert.equal(guides.comparisons.length, 19);
+  assert.equal(guides.comparisons.length, 31);
+  assert.equal(guides.seasonal.length, 9);
+  for (const subject of guides.seasonal) {
+    assert.ok(subject.count >= THRESHOLDS.seasonal, subject.name);
+    const share = subject.count / subject.familyCount;
+    assert.ok(share >= 0.2 && share <= 0.75, `${subject.name} ${share}`);
+  }
+  // Near-universal season tags duplicate the family, so no page.
+  assert.ok(!names('seasonal').includes('Citrus for Summer'));
+  assert.ok(!names('seasonal').includes('Gourmand for Autumn'));
+  assert.ok(names('seasonal').includes('Woody for Winter'));
   // Every season pairing is compared.
-  for (const slug of ['spring-vs-summer', 'spring-vs-winter', 'summer-vs-autumn', 'autumn-vs-winter', 'fresh-vs-sweet', 'work-vs-night-out', 'parfum-vs-eau-de-parfum']) {
+  for (const slug of ['spring-vs-summer', 'spring-vs-winter', 'summer-vs-autumn', 'autumn-vs-winter', 'fresh-vs-sweet', 'work-vs-night-out', 'parfum-vs-eau-de-parfum', 'woody-vs-gourmand', 'citrus-vs-woody', 'work-vs-gym', 'elixir-vs-eau-de-parfum']) {
     assert.ok(guides.comparisons.some(subject => subject.slug === slug), slug);
   }
   for (const subject of guides.pairings) assert.ok(subject.count >= THRESHOLDS.pairings, subject.name);
@@ -99,10 +111,10 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   }
   assert.ok(!names('subfamilies').includes('Aquatic')); // 6 recorded, below the line
   // Just below the line stays in Explore only.
-  assert.ok(names('notes').includes('Aldehydes')); // 29 fragrances
-  assert.ok(!names('notes').includes('Orris')); // 24 fragrances, below the line
-  assert.ok(names('brands').includes('Chanel')); // 11 listed
-  assert.ok(!names('brands').includes('Issey Miyake')); // 7 listed, below the line
+  assert.ok(names('notes').includes('Orris')); // 24 fragrances
+  assert.ok(!names('notes').includes('Cumin')); // 19 fragrances, below the line
+  assert.ok(names('brands').includes('Issey Miyake')); // 7 listed
+  assert.ok(!names('brands').includes('Cartier')); // 5 listed, below the line
   // Every family clears the line, so the taxonomy is complete.
   for (const family of ['Fresh', 'Chypre', 'Fougère']) assert.ok(names('families').includes(family), family);
   assert.equal(slugify('Frédéric Malle'), 'frederic-malle');
@@ -116,19 +128,23 @@ test('committed guide pages match the generator exactly', () => {
   for (const [path, html] of pages) {
     assert.equal(read(path), html, `${path} drifted; run npm run guides`);
   }
-  assert.equal(pages.size, 321); // 307 guides + 14 hubs
+  assert.equal(pages.size, 386); // 371 guides + 15 hubs
 });
 
 test('sitemap lists the app pages and every guide once', () => {
   const sitemap = read('sitemap.xml');
   assert.equal(sitemap, buildSitemap(pages));
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-  assert.equal(locs.length, 324);
+  assert.equal(locs.length, 389);
   assert.equal(new Set(locs).size, locs.length);
   for (const path of pages.keys()) {
     assert.ok(locs.includes(SITE + path.replace(/index\.html$/, '')), path);
   }
   assert.match(read('robots.txt'), /Sitemap: https:\/\/t3hj\.github\.io\/Sillage\/sitemap\.xml/);
+  assert.ok(sitemap.includes(`<loc>${SITE}guides/</loc><priority>0.9</priority>`));
+  assert.ok(sitemap.includes(`<loc>${SITE}guides/notes/</loc><priority>0.8</priority>`));
+  assert.ok(sitemap.includes(`<loc>${SITE}guides/notes/bergamot.html</loc><priority>0.6</priority>`));
+  assert.doesNotMatch(sitemap, /lastmod/);
 });
 
 test('every guide page is indexable, described and light', () => {
@@ -187,7 +203,7 @@ test('internal links resolve and every guide is reachable from its hub', () => {
       assert.ok(existsSync(new URL(target, dist)), `${path} links to missing ${href} (${target})`);
     }
   }
-  for (const kind of ['notes', 'brands', 'families', 'subfamilies', 'accords', 'seasons', 'occasions', 'vibes', 'concentrations', 'pairings', 'comparisons', 'performance', 'conditions']) {
+  for (const kind of ['notes', 'brands', 'families', 'subfamilies', 'accords', 'seasons', 'occasions', 'vibes', 'concentrations', 'pairings', 'comparisons', 'performance', 'conditions', 'seasonal']) {
     const hub = pages.get(`guides/${kind}/index.html`);
     for (const subject of guides[kind]) {
       assert.ok(hub.includes(`href="${subject.slug}.html"`), `${kind} hub misses ${subject.name}`);
@@ -203,6 +219,14 @@ test('internal links resolve and every guide is reachable from its hub', () => {
   assert.ok(pages.get('guides/families/woody.html').includes('href="../comparisons/woody-vs-citrus.html"'));
   assert.ok(pages.get('guides/vibes/fresh.html').includes('href="../comparisons/fresh-vs-sweet.html"'));
   assert.ok(pages.get('guides/seasons/summer.html').includes('href="../comparisons/summer-vs-winter.html"'));
+  assert.ok(pages.get('guides/families/woody.html').includes('href="../seasonal/woody-for-winter.html"'));
+  assert.ok(pages.get('guides/seasons/winter.html').includes('href="../seasonal/woody-for-winter.html"'));
+  assert.ok(pages.get('guides/seasonal/woody-for-winter.html').includes('href="../families/woody.html"'));
+  assert.ok(pages.get('guides/notes/bergamot.html').includes('href="../pairings/bergamot-and-musk.html"'));
+  assert.ok(
+    pages.get('guides/comparisons/woody-vs-gourmand.html').includes('href="floral-vs-woody.html"'),
+    'comparison cross-links share a side',
+  );
   assert.ok(pages.get('guides/notes/bergamot.html').includes('href="../performance/'));
   assert.ok(pages.get('guides/notes/bergamot.html').includes('href="../conditions/'));
   for (const page of ['privacy.html', 'data-notice.html']) {
@@ -230,7 +254,8 @@ test('figures on the pages are the catalogue counts', () => {
   const diorPage = pages.get('guides/brands/dior.html');
   assert.ok(diorPage.includes(`Sillage lists ${dior.length} Dior fragrances`));
   assert.ok(diorPage.includes(`All ${dior.length} listed`));
-  assert.equal((diorPage.match(/<li><b>/g) || []).length, dior.length);
+  assert.equal((diorPage.match(/#scent=/g) || []).length, dior.length);
+  for (const entry of dior) assert.ok(diorPage.includes(`#scent=${entry.id}"`), `${entry.id} opens from the guide`);
 
   const autumn = catalogue.fragrances.filter(entry => entry.seasons?.includes('Autumn'));
   const allFour = autumn.filter(entry => entry.seasons.length === 4).length;
@@ -295,6 +320,13 @@ test('figures on the pages are the catalogue counts', () => {
   const pairingPage = pages.get('guides/pairings/bergamot-and-musk.html');
   assert.ok(pairingPage.includes(`${bergamotMusk} fragrances (16.8% of the catalogue) list both bergamot and musk`));
 
+  const woodyWinter = catalogue.fragrances.filter(
+    entry => entry.family === 'Woody' && entry.seasons?.includes('Winter'),
+  );
+  const woodyWinterPage = pages.get('guides/seasonal/woody-for-winter.html');
+  assert.ok(woodyWinterPage.includes(`${woodyWinter.length} fragrances (6.5% of the catalogue) are classified as Woody and carry a winter tag`));
+  assert.match(woodyWinterPage, /narrows the family guide rather than duplicating it/);
+
   const summer = catalogue.fragrances.filter(entry => entry.seasons?.includes('Summer'));
   const winter = catalogue.fragrances.filter(entry => entry.seasons?.includes('Winter'));
   const bothSeasons = summer.filter(entry => entry.seasons.includes('Winter')).length;
@@ -320,10 +352,15 @@ test('figures on the pages are the catalogue counts', () => {
   // Large sets are labelled samples, capped for page weight.
   const musk = pages.get('guides/notes/musk.html');
   assert.match(musk, /evenly spaced A–Z sample of 72 from the 795 listed/);
+  const catalogueIds = new Set(catalogue.fragrances.map(entry => entry.id));
+  let scentLinks = 0;
   for (const [path, html] of pages) {
-    const rows = (html.match(/<li><b>/g) || []).length;
-    assert.ok(rows <= 72, `${path} lists ${rows} scents`);
+    const links = [...html.matchAll(/href="[^"]*#scent=([a-z0-9-]+)"/g)].map(match => match[1]);
+    scentLinks += links.length;
+    assert.ok(links.length <= 72, `${path} lists ${links.length} scents`);
+    for (const id of links) assert.ok(catalogueIds.has(id), `${path} links unknown scent ${id}`);
   }
+  assert.ok(scentLinks > 5000, `guide scent names open profiles (${scentLinks} links)`);
 });
 
 test('sampling is deterministic and slug collisions fail loudly', () => {

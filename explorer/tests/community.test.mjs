@@ -6,6 +6,7 @@ import {
   recordThisOrThatVote, thisOrThatStandings,
   listExport, listExportMarkdown, listExportCsv,
   buildVerdictCard, verdictCardText, drawVerdictCard, verdictCardSize,
+  scentHash, parseScentHash,
 } from '../dist/community.mjs';
 
 const profile = (over = {}) => ({
@@ -124,4 +125,33 @@ test('verdict card shares the call, never the private note', () => {
   };
   assert.deepEqual(drawVerdictCard(ctx, card), verdictCardSize);
   assert(texts.includes('Love it') && texts.includes('Woody One'));
+});
+
+test('a scent link round-trips, resolves aliases and forgives stale ids', () => {
+  const withAlias = [...catalogue, profile({ id: 'renamed', aliases: ['old-name'] })];
+  assert.equal(scentHash('woody'), '#scent=woody');
+  assert.equal(parseScentHash('#scent=woody', withAlias), 'woody');
+  assert.equal(parseScentHash('#scent=old-name', withAlias), 'renamed', 'an old alias lands on the current profile');
+  assert.equal(parseScentHash('#scent=gone', withAlias), null, 'a stale link resolves to nothing, not a guess');
+  for (const hash of ['', '#explore', '#scent', '#scent=', '#scent=woody,amber', '#scent=woody ', '#compare=woody']) {
+    assert.equal(parseScentHash(hash, withAlias), null, `${hash} is not a scent link`);
+  }
+  assert.equal(parseScentHash('#scent=woody', []), null);
+  assert.equal(parseScentHash(null, withAlias), null);
+});
+
+test('the app wires scent links through open, close, back and landing', async () => {
+  const { readFileSync } = await import('node:fs');
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.match(app, /data-share-scent=/, 'the profile offers a copy-link action');
+  assert.match(app, /history\[isScentHash\(\)\?'replaceState':'pushState'\]/,
+    'opening pushes once; an alias link is rewritten in place so Back cannot loop');
+  assert.match(app, /addEventListener\('close',\(\)=>\{if\(detailOpenId&&location\.hash===scentHash\(detailOpenId\)\)history\.replaceState/,
+    'closing returns the address bar to the view behind, with no extra history entry');
+  assert.match(app, /if\(isScentHash\(\)\)\{const id=parseScentHash\(location\.hash,catalogue\)/,
+    'back, forward and pasted links open the profile');
+  assert.match(app, /linkedScent=parseScentHash\(location\.hash,catalogue\)/,
+    'landing on a scent link opens it over Explore');
+  assert.match(app, /That scent link is no longer in the catalogue/,
+    'a stale link says so plainly instead of guessing');
 });
