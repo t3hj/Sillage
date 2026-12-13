@@ -3,8 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Sillage — a space to explore fragrances by notes, weather and occasion.">
+  <meta name="description" content="Sillage — your fragrance wardrobe, wear journal and daily pick. Explore scents by notes, weather and occasion; private, ad-free and offline after your first visit.">
   <meta name="robots" content="noindex,nofollow">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Sillage — Fragrance Explorer">
+  <meta property="og:description" content="Your wardrobe, not a forum: an explained daily pick, a wear journal and layering ideas computed from the bottles you own.">
+  <meta property="og:image" content="icon.svg">
   <meta name="theme-color" content="#070a12">
   <title>Sillage — Fragrance Explorer</title>
   <link rel="manifest" href="manifest.webmanifest">
@@ -25,7 +29,27 @@
     <span class="private"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Browser-local data</span>
   </header>
   <div id="connection-status" class="connection-status" role="status" hidden></div>
-  <main id="main" tabindex="-1"><div class="loading">Opening the scent library…</div></main>
+  <main id="main" tabindex="-1">
+    <!-- Static first-paint shell: meaningful before JavaScript loads, on slow
+         connections and in link previews. app.js replaces this with the live
+         view once the catalogue arrives. No counts or catalogue facts are
+         hard-coded here, so the monthly refresh cannot make it stale. -->
+    <div class="shell">
+      <p class="eyebrow">THE FRAGRANCE EXPLORER</p>
+      <h1>What will you wear today?</h1>
+      <p class="shell-promise">Sillage is your wardrobe, not a forum. Add the bottles you own and get an explained daily pick for the weather and your plans, a wear journal that shows what you actually reach for, and layering ideas computed from your own shelf first.</p>
+      <ul class="shell-chips">
+        <li>Daily pick</li>
+        <li>Wear journal</li>
+        <li>Layering</li>
+        <li>Private &amp; ad-free</li>
+        <li>Works offline</li>
+      </ul>
+      <p class="shell-status" role="status">Opening the scent library…</p>
+      <div class="shell-skeletons" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <noscript><p class="shell-noscript">Sillage needs JavaScript to open your collection and the catalogue. Your saved data stays on this device either way.</p></noscript>
+    </div>
+  </main>
   <footer><span class="footer-logo">Sillage</span><p>A little discovery. A lasting impression.</p><span id="sync-status" class="sync-footer" role="status">Saved on this device</span><button id="data-button">Data &amp; backup <span aria-hidden="true">↗</span></button><button id="about-button">About this explorer <span aria-hidden="true">↗</span></button><a href="privacy.html" id="privacy-link">Privacy <span aria-hidden="true">↗</span></a></footer>
   <div id="compare-tray" class="compare-tray" hidden></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

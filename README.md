@@ -14,6 +14,8 @@ Public explorer capture from 29 October 2026; catalogue demonstration only.
 ## Use the app
 
 - Add bottles from the catalogue or enter an unlisted fragrance manually.
+- A first-run checklist on My Collection walks through your first bottle,
+  wear and saved scent; it is computed from your data and dismissible.
 - Search notes, compare scents and choose daily picks for the weather and occasion.
 - Use your current location after permission, or select a town/manual weather.
 - Record wears, rate bottles and review your journal, with on-device wear
