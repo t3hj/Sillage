@@ -4,6 +4,7 @@
 // collection's pattern. The seed is a starting point, not a hard-coded list:
 // items can be added, edited or removed.
 import { normalise } from './engine.mjs';
+import { normalisePriceHistory } from './price.mjs';
 
 export const gapOptions = [
   ['tea', 'Tea'],
@@ -38,13 +39,20 @@ export function validWishlistItem(item) {
   if (item.gap !== '' && !gapLabels[item.gap]) return false;
   if (!priorityLabels[item.priority]) return false;
   if (!optionalText(item.note, 2000)) return false;
+  // Feed price history (Sprint 5): optional so older items and backups stay
+  // valid; when present it must be an array — entries are cleaned on
+  // normalise, and only feed sightings survive that cleaning.
+  if (item.priceHistory !== undefined && !Array.isArray(item.priceHistory)) return false;
   return true;
 }
 
 export function normaliseWishlist(value) {
   if (!Array.isArray(value)) return [];
   const seen = new Set();
-  return value.filter(item => validWishlistItem(item) && !seen.has(item.id) && seen.add(item.id)).slice(0, 500);
+  return value
+    .filter(item => validWishlistItem(item) && !seen.has(item.id) && seen.add(item.id))
+    .slice(0, 500)
+    .map(item => ({ ...item, priceHistory: normalisePriceHistory(item.priceHistory) }));
 }
 
 export function sortWishlist(items) {
@@ -83,6 +91,7 @@ export function wishlistItemFromProfile(profile, makeId) {
     priority: 'normal',
     targetPrice: null,
     note: '',
+    priceHistory: [],
   };
 }
 

@@ -110,6 +110,15 @@ python3 scripts/fetch-photos.py --verify-only
   (`tests/contrast.test.mjs`): text pairs at 4.5:1 or better, control
   boundaries and chart bars at 3:1 or better, including every monogram
   family ink on its tint.
+- Wishlist price intelligence, feed permitting: each wishlist scent can
+  carry a feed price history (retailer, size, price, date — machine-observed
+  only, never typed in; hand-typed snapshot prices stay separate). Cards show
+  the latest feed price, price per ml, the lowest seen and movement since the
+  first sighting, and the price-alerts panel fires in-app when a feed price
+  hits your target or drops 10%+. No retailer feed is connected yet
+  (Escentual / LOOKFANTASTIC / Cult Beauty approvals pending), so histories
+  are empty and alerts show as dormant rather than inventing prices. The
+  ingest seam is `applyFeedObservations` in `price.mjs`.
 - Export/restore versioned backups including wear history and ratings.
 
 The distribution starts with an empty collection. No personal seed, private notes,

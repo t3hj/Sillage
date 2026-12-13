@@ -1,0 +1,142 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  validPriceObservation,
+  normalisePriceHistory,
+  appendPriceObservation,
+  pricePerMl,
+  priceHistorySummary,
+  evaluatePriceAlert,
+  wishlistPriceAlerts,
+  applyFeedObservations,
+  PRICE_HISTORY_CAP,
+} from '../dist/price.mjs';
+
+// Synthetic feed sightings only — no real prices are ever committed.
+const obs = (overrides = {}) => ({
+  retailer: 'Test Retailer',
+  url: 'https://example.com/test-scent',
+  sizeMl: 100,
+  price: 100,
+  currency: 'GBP',
+  observedAt: '2027-02-08',
+  source: 'feed',
+  ...overrides,
+});
+
+test('validPriceObservation accepts a feed sighting and rejects hand-added or malformed ones', () => {
+  assert.equal(validPriceObservation(obs()), true);
+  assert.equal(validPriceObservation(obs({ sizeMl: null, url: '' })), true);
+  assert.equal(validPriceObservation(obs({ source: 'manual' })), false);
+  assert.equal(validPriceObservation(obs({ currency: 'USD' })), false);
+  assert.equal(validPriceObservation(obs({ price: 0 })), false);
+  assert.equal(validPriceObservation(obs({ price: -5 })), false);
+  assert.equal(validPriceObservation(obs({ observedAt: '08/02/2027' })), false);
+  assert.equal(validPriceObservation(obs({ url: 'http://example.com/x' })), false);
+  assert.equal(validPriceObservation(obs({ retailer: '  ' })), false);
+  assert.equal(validPriceObservation(null), false);
+});
+
+test('normalisePriceHistory sorts, dedupes, drops invalid rows and caps', () => {
+  const history = normalisePriceHistory([
+    obs({ observedAt: '2027-02-10', price: 90 }),
+    obs({ observedAt: '2027-02-08', price: 100 }),
+    obs({ observedAt: '2027-02-08', price: 100 }),
+    obs({ price: -1 }),
+    'junk',
+  ]);
+  assert.deepEqual(history.map(o => o.price), [100, 90]);
+  assert.deepEqual(normalisePriceHistory(null), []);
+  const many = Array.from({ length: PRICE_HISTORY_CAP + 20 }, (_, i) => obs({
+    price: 100 + i,
+    observedAt: `2027-${String(1 + Math.floor(i / 28)).padStart(2, '0')}-${String(1 + (i % 28)).padStart(2, '0')}`,
+  }));
+  assert.equal(normalisePriceHistory(many).length, PRICE_HISTORY_CAP);
+});
+
+test('appendPriceObservation records movement, not polling, and never mutates', () => {
+  const start = [obs()];
+  const unchanged = appendPriceObservation(start, obs({ observedAt: '2027-02-09' }));
+  assert.equal(unchanged.length, 1);
+  const moved = appendPriceObservation(start, obs({ observedAt: '2027-02-09', price: 85 }));
+  assert.deepEqual(moved.map(o => o.price), [100, 85]);
+  assert.equal(start.length, 1);
+  assert.equal(appendPriceObservation(start, obs({ source: 'manual', price: 1 })).length, 1);
+  // A different retailer at the same price is a new sighting.
+  assert.equal(appendPriceObservation(start, obs({ retailer: 'Other Retailer' })).length, 2);
+});
+
+test('pricePerMl needs a stated size', () => {
+  assert.equal(pricePerMl(obs({ price: 86, sizeMl: 100 })), 0.86);
+  assert.equal(pricePerMl(obs({ sizeMl: null })), null);
+  assert.equal(pricePerMl(null), null);
+});
+
+test('priceHistorySummary reports latest, low and movement; null without feed data', () => {
+  assert.equal(priceHistorySummary([]), null);
+  assert.equal(priceHistorySummary(undefined), null);
+  const summary = priceHistorySummary([
+    obs({ observedAt: '2027-02-08', price: 100 }),
+    obs({ observedAt: '2027-02-09', price: 120, retailer: 'Other Retailer' }),
+    obs({ observedAt: '2027-02-10', price: 90 }),
+  ]);
+  assert.equal(summary.count, 3);
+  assert.equal(summary.latest.price, 90);
+  assert.equal(summary.low.price, 90);
+  assert.equal(summary.isLowest, true);
+  assert.equal(summary.changeFromFirstPct, -10);
+  assert.equal(summary.changeFromPreviousPct, -25);
+  assert.deepEqual(summary.retailers.sort(), ['Other Retailer', 'Test Retailer']);
+});
+
+test('evaluatePriceAlert is dormant without feed data, whatever the target', () => {
+  assert.deepEqual(evaluatePriceAlert({ priceHistory: [], targetPrice: 50 }), { state: 'dormant', reason: 'no-feed-data' });
+  assert.equal(evaluatePriceAlert({}).state, 'dormant');
+  assert.equal(evaluatePriceAlert(null).state, 'dormant');
+});
+
+test('evaluatePriceAlert fires on target hit and on a sharp drop, else watches', () => {
+  const target = evaluatePriceAlert({ targetPrice: 90, priceHistory: [obs({ price: 88 })] });
+  assert.equal(target.state, 'triggered');
+  assert.equal(target.kind, 'target');
+  const drop = evaluatePriceAlert({
+    targetPrice: null,
+    priceHistory: [obs({ observedAt: '2027-02-08', price: 100 }), obs({ observedAt: '2027-02-09', price: 89 })],
+  });
+  assert.equal(drop.state, 'triggered');
+  assert.equal(drop.kind, 'drop');
+  assert.equal(drop.dropPct, 11);
+  const watching = evaluatePriceAlert({ targetPrice: 80, priceHistory: [obs({ price: 95 })] });
+  assert.equal(watching.state, 'watching');
+});
+
+test('wishlistPriceAlerts is dormant until any item has feed history', () => {
+  const empty = wishlistPriceAlerts([{ id: 'a', priceHistory: [] }, { id: 'b' }]);
+  assert.equal(empty.dormant, true);
+  assert.equal(empty.triggered.length, 0);
+  const live = wishlistPriceAlerts([
+    { id: 'a', targetPrice: 90, priceHistory: [obs({ price: 85 })] },
+    { id: 'b', priceHistory: [] },
+  ]);
+  assert.equal(live.dormant, false);
+  assert.equal(live.triggered.length, 1);
+  assert.equal(live.triggered[0].item.id, 'a');
+});
+
+test('applyFeedObservations only touches matched items and counts what it did', () => {
+  const items = [
+    { id: 'wish-a', catalogueId: 'scent-a', priceHistory: [] },
+    { id: 'wish-b', catalogueId: 'scent-b', priceHistory: [] },
+    { id: 'wish-c', catalogueId: null, priceHistory: [] },
+  ];
+  const result = applyFeedObservations(items, {
+    'scent-a': [obs(), obs({ observedAt: '2027-02-09' }), obs({ price: -1 })],
+    'unknown-scent': [obs()],
+  });
+  assert.equal(result.applied, 1);
+  assert.equal(result.ignored, 2);
+  assert.equal(result.items[0].priceHistory.length, 1);
+  assert.equal(result.items[1].priceHistory.length, 0);
+  assert.equal(items[0].priceHistory.length, 0, 'input items are not mutated');
+  assert.deepEqual(applyFeedObservations(null, null), { items: [], applied: 0, ignored: 0 });
+});
