@@ -65,3 +65,24 @@ test('form text is 16px on mobile so iOS does not zoom on focus', () => {
   const mobile = css.slice(css.indexOf('@media (max-width: 600px)'));
   assert.match(mobile, /input, select, textarea,[\s\S]*?font-size: 16px/);
 });
+
+test('community-lite sections share the design layer and keep 44px targets', () => {
+  for (const selector of ['.scent-of-day', '.poll-option', '.poll-standings li', '.verdict-share']) {
+    assert.ok(css.includes(selector), `${selector} is styled by the design layer`);
+  }
+  const poll = css.match(/\.poll-option \{([^}]*)\}/);
+  assert.match(poll[1], /min-height:\s*44px/, 'poll options keep a 44px target');
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.match(app, /renderScentOfDay\(\)/, 'Explore renders the scent of the day');
+  assert.match(app, /renderThisOrThat\(\)/, 'Journal renders this-or-that');
+  assert.match(sw, /'community\.mjs'/, 'the service worker precaches community.mjs');
+});
+
+test('focus ring, off-screen rendering skip and print layout stay pinned', () => {
+  assert.match(css, /:focus-visible \{\s*\n\s*outline: 2px solid var\(--lime\)/);
+  assert.match(css, /content-visibility:\s*auto/);
+  assert.match(css, /contain-intrinsic-size:/);
+  const print = css.slice(css.indexOf('@media print'));
+  assert.match(print, /content-visibility:\s*visible/, 'print renders every card');
+  assert.match(print, /\.header nav/, 'print drops the chrome');
+});

@@ -1,0 +1,127 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  scentOfTheDay, scentOfTheDayText, seasonForDate,
+  thisOrThatPool, thisOrThatPair, normaliseThisOrThat,
+  recordThisOrThatVote, thisOrThatStandings,
+  listExport, listExportMarkdown, listExportCsv,
+  buildVerdictCard, verdictCardText, drawVerdictCard, verdictCardSize,
+} from '../dist/community.mjs';
+
+const profile = (over = {}) => ({
+  id: 'a', name: 'Alpha', brand: 'Brand', concentration: 'Eau de Parfum',
+  family: 'Woody', topNotes: ['Bergamot'], middleNotes: [], baseNotes: ['Cedar'],
+  seasons: ['Winter'], ...over,
+});
+const catalogue = [
+  profile({ id: 'woody', name: 'Woody One' }),
+  profile({ id: 'citrus', name: 'Citrus One', family: 'Citrus', seasons: ['Summer'], baseNotes: ['Musk'] }),
+  profile({ id: 'amber', name: 'Amber One', family: 'Amber', baseNotes: ['Amber'] }),
+  profile({ id: 'bare', name: 'Bare One', topNotes: [], baseNotes: [], seasons: ['Winter'] }),
+];
+const record = (catalogueId, over = {}) => ({
+  id: `rec-${catalogueId}`, catalogueId, name: catalogueId, brand: 'Brand',
+  productType: 'fragrance', ...over,
+});
+
+test('scent of the day is deterministic, seasonal and honestly labelled', () => {
+  const day = new Date(2026, 11, 13); // 13 Dec, winter
+  const pick = scentOfTheDay(catalogue, day);
+  assert.deepEqual(scentOfTheDay([...catalogue].reverse(), day), pick, 'catalogue order cannot shift the pick');
+  assert.equal(pick.season, 'Winter');
+  assert.ok(pick.profile.seasons.includes('Winter'));
+  assert.ok(pick.headlineNotes.length > 0, 'note-less profiles are not picked while seasonal ones exist');
+  assert.match(pick.reason, /same pick for everyone today, not a popularity ranking/);
+  assert.match(scentOfTheDayText(pick), /Scent of the day — Brand/);
+  assert.equal(seasonForDate(new Date(2026, 6, 1)), 'Summer');
+  assert.equal(scentOfTheDay([], day), null);
+  // A different day is allowed a different scent; the pool stays seasonal.
+  for (let offset = 0; offset < 30; offset += 1) {
+    const next = scentOfTheDay(catalogue, new Date(2026, 11, 13 + offset));
+    assert.ok(next.profile.seasons.includes(next.season));
+  }
+});
+
+test('this-or-that pool is only scents the wearer has a stake in', () => {
+  const pool = thisOrThatPool({
+    catalogue,
+    collection: [record('woody'), record('citrus', { id: 'demo-citrus', demo: true })],
+    wishlist: [{ id: 'wish-amber', catalogueId: 'amber', brand: 'Brand', name: 'Amber One' }],
+    verdicts: { bare: { verdict: 'dislike', note: '' }, citrus: { verdict: 'love', note: '' } },
+  });
+  assert.deepEqual(pool.map(p => p.id), ['amber', 'citrus', 'woody'],
+    'demo bottles and disliked verdicts stay out; loved verdicts are in');
+});
+
+test('this-or-that pairs are deterministic, distinct and need two scents', () => {
+  const pool = thisOrThatPool({ catalogue, collection: [record('woody'), record('citrus'), record('amber')] });
+  const day = new Date(2026, 11, 13);
+  const pair = thisOrThatPair(pool, day, 0);
+  assert.deepEqual(thisOrThatPair(pool, day, 0), pair);
+  assert.notEqual(pair[0].id, pair[1].id);
+  for (let round = 0; round < 20; round += 1) {
+    const next = thisOrThatPair(pool, day, round);
+    assert.notEqual(next[0].id, next[1].id);
+  }
+  assert.equal(thisOrThatPair(pool.slice(0, 1), day), null);
+  assert.equal(thisOrThatPair([], day), null);
+});
+
+test('this-or-that tally is the wearer’s own score and survives junk input', () => {
+  let state = recordThisOrThatVote(null, 'woody');
+  state = recordThisOrThatVote(state, 'woody');
+  state = recordThisOrThatVote(state, 'amber');
+  assert.equal(state.played, 3);
+  const pool = thisOrThatPool({ catalogue, collection: [record('woody'), record('amber')] });
+  const standings = thisOrThatStandings(state, pool);
+  assert.equal(standings.played, 3);
+  assert.deepEqual(standings.rows.map(row => [row.profile.id, row.wins]), [['woody', 2], ['amber', 1]]);
+  assert.deepEqual(normaliseThisOrThat({ wins: { __proto__: 9, woody: -1, amber: 2.5 }, played: 'x' }),
+    { wins: {}, played: 0 });
+  // A scent no longer in the pool drops off the standings quietly.
+  assert.deepEqual(thisOrThatStandings(state, pool.slice(0, 1)).rows.map(row => row.profile.id), ['amber']);
+});
+
+test('list export carries owned, wishlist and verdicts — no ids or private notes', () => {
+  const lists = listExport({
+    catalogue,
+    collection: [record('woody', { name: 'Woody One', note: 'private shelf note' }),
+      record('citrus', { id: 'demo-citrus', demo: true, name: 'Demo Bottle' })],
+    wishlist: [{ id: 'wish-amber', catalogueId: 'amber', brand: 'Brand', name: 'Amber One', priority: 'top', note: 'private wish note' }],
+    verdicts: { citrus: { verdict: 'love', note: 'too sweet on skin' } },
+    journal: { ratings: { 'rec-woody': 4 } },
+  });
+  const markdown = listExportMarkdown(lists);
+  assert.match(markdown, /## On my shelf \(1\)/);
+  assert.match(markdown, /Woody One.*★★★★☆/);
+  assert.match(markdown, /## Wishlist \(1\)/);
+  assert.match(markdown, /Amber One.*top priority/);
+  assert.match(markdown, /## My verdicts \(1\)/);
+  assert.match(markdown, /Citrus One.*love it/);
+  for (const forbidden of ['Demo Bottle', 'private shelf note', 'private wish note', 'too sweet on skin', 'rec-woody']) {
+    assert(!markdown.includes(forbidden), `export leaked ${forbidden}`);
+  }
+  const csv = listExportCsv(lists);
+  assert.match(csv, /^list,brand,name,concentration,detail/);
+  assert.match(csv, /owned,Brand,Woody One,Eau de Parfum,4\/5/);
+  assert.match(listExportMarkdown(listExport({})), /Nothing here yet/);
+});
+
+test('verdict card shares the call, never the private note', () => {
+  const card = buildVerdictCard(catalogue[0], { verdict: 'love', note: 'too sweet on skin' });
+  assert.equal(card.verdict, 'Love it');
+  assert.deepEqual(card.notes, ['Bergamot', 'Cedar']);
+  assert(!JSON.stringify(card).includes('too sweet'));
+  assert.match(verdictCardText(card), /Brand Woody One — love it\./);
+  assert.equal(buildVerdictCard(catalogue[0], null), null);
+  assert.equal(buildVerdictCard(catalogue[0], { verdict: 'bogus' }), null);
+  const texts = [];
+  const ctx = {
+    fillStyle: '', strokeStyle: '', font: '', lineWidth: 0, textBaseline: '',
+    fillRect() {}, beginPath() {}, arc() {}, fill() {}, moveTo() {}, lineTo() {}, stroke() {},
+    measureText: text => ({ width: text.length * 10 }),
+    fillText: text => texts.push(text),
+  };
+  assert.deepEqual(drawVerdictCard(ctx, card), verdictCardSize);
+  assert(texts.includes('Love it') && texts.includes('Woody One'));
+});

@@ -151,6 +151,18 @@ python3 scripts/fetch-photos.py --verify-only
   are empty and alerts show as dormant rather than inventing prices. The
   ingest seam is `applyFeedObservations` in `price.mjs`.
 - Export/restore versioned backups including wear history, ratings and verdicts.
+- Community-lite (`dist/community.mjs`), honest by construction: there are
+  no other users, so nothing invents reviews, ratings or vote counts.
+  Scent of the day on Explore is computed from the date over the
+  season-appropriate catalogue pool — the same pick for everyone that
+  day, labelled as computed, shareable as text. This-or-that in the
+  Journal pairs scents from your own bottles, wishlist and loved/liked
+  verdicts; the tally is your own running score, kept on this device
+  only (not synced or backed up). Any verdict can be shared as a drawn
+  card (your private note never goes on it), and Data & backup exports
+  readable Markdown or CSV lists of your shelf, wishlist and verdicts
+  with private notes, prices and record ids left out. Demo bottles
+  never appear in any of it.
 
 The distribution starts with an empty collection. No personal seed, private notes,
 backups, production identifiers or credentials are included. Tests use synthetic
