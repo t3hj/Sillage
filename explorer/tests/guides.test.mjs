@@ -31,9 +31,9 @@ function walk(dir, prefix = '') {
 }
 
 test('guide coverage follows the thresholds, with no thin pages', () => {
-  assert.equal(catalogue.count, 2075);
-  assert.equal(guides.notes.length, 88);
-  assert.equal(guides.brands.length, 42);
+  assert.equal(catalogue.count, 2096);
+  assert.equal(guides.notes.length, 87);
+  assert.equal(guides.brands.length, 43);
   assert.equal(guides.families.length, 11);
   assert.deepEqual(
     guides.seasons.map(subject => subject.name),
@@ -143,7 +143,7 @@ test('figures on the pages are the catalogue counts', () => {
   const notesOf = entry => [...entry.topNotes, ...entry.middleNotes, ...entry.baseNotes];
   const bergamot = catalogue.fragrances.filter(entry => notesOf(entry).includes('Bergamot')).length;
   const bergamotPage = pages.get('guides/notes/bergamot.html');
-  assert.ok(bergamotPage.includes(`Bergamot appears in ${bergamot} of the 2,075 fragrances`));
+  assert.ok(bergamotPage.includes(`Bergamot appears in ${bergamot} of the 2,096 fragrances`));
   assert.ok(bergamotPage.includes('3rd most common note'));
 
   const dior = catalogue.fragrances.filter(entry => entry.brand === 'Dior');
@@ -155,7 +155,7 @@ test('figures on the pages are the catalogue counts', () => {
   const autumn = catalogue.fragrances.filter(entry => entry.seasons?.includes('Autumn'));
   const allFour = autumn.filter(entry => entry.seasons.length === 4).length;
   const autumnPage = pages.get('guides/seasons/autumn.html');
-  assert.ok(autumnPage.includes(`${autumn.length.toLocaleString('en-GB')} of the 2,075 fragrances`));
+  assert.ok(autumnPage.includes(`${autumn.length.toLocaleString('en-GB')} of the 2,096 fragrances`));
   assert.ok(autumnPage.includes('carry an autumn tag'));
   assert.ok(autumnPage.includes(`${allFour} of these are tagged for all four seasons`));
   const estimated = autumn.filter(entry => (entry.estimated || []).includes('seasons')).length;
