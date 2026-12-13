@@ -3,6 +3,7 @@ import {validRecord,mergeCollection} from './collection.mjs';
 import {validWishlistItem,normaliseWishlist} from './wishlist.mjs';
 import {findProfile} from './engine.mjs';
 import {validLocation} from './weather.mjs';
+import {withoutDemoChanges,withoutDemoJournal,withoutDemoRecords} from './demo-wardrobe.mjs';
 
 export const storageKeys={collection:'sillage-collection-v1',saved:'sillage-explorer-saved-v1',day:'sillage-day-v1',journal:'sillage-journal-v1',wishlist:'sillage-wishlist-v1'};
 const plain=value=>!!value&&typeof value==='object'&&!Array.isArray(value)&&Object.getPrototypeOf(value)===Object.prototype;
@@ -13,10 +14,10 @@ export function normaliseChanges(value) {
   for(const field of ['edits','bases'])if(plain(value[field]))for(const [id,record] of Object.entries(value[field]))if(validRecord(record)&&record.id===id&& !['__proto__','constructor','prototype'].includes(id))result[field][id]=record;
   result.removed=ids(value.removed)?[...new Set(value.removed)]:[];
   if(Array.isArray(value.added)){const seen=new Set();result.added=value.added.filter(record=>validRecord(record)&&!seen.has(record.id)&&seen.add(record.id));}
-  return result;
+  return withoutDemoChanges(result);
 }
 export function makeBackup(changes,saved,day,now=new Date(),journal=emptyJournal(),wishlist) {
-  const result={format:'sillage-explorer',version:2,journal:normaliseJournal(journal),exportedAt:now.toISOString(),collection:normaliseChanges(changes),saved:[...new Set(saved)],day:{weatherMode:day.weatherMode,locationMode:day.locationMode==='device'?'device':'place',location:day.location,weather:day.weather,occasion:day.occasion,note:day.note}};
+  const result={format:'sillage-explorer',version:2,journal:normaliseJournal(withoutDemoJournal(journal)),exportedAt:now.toISOString(),collection:normaliseChanges(changes),saved:[...new Set(saved)],day:{weatherMode:day.weatherMode,locationMode:day.locationMode==='device'?'device':'place',location:day.location,weather:day.weather,occasion:day.occasion,note:day.note}};
   if(wishlist!==undefined)result.wishlist=normaliseWishlist(wishlist);
   return result;
 }
@@ -47,4 +48,11 @@ export function restoreBackup(storage,backup) {
   const old=writes.map(([key])=>[key,storage.getItem(key)]);
   try{for(const [key,value] of writes)storage.setItem(key,JSON.stringify(value));}
   catch(error){for(const [key,value] of old){try{value===null?storage.removeItem(key):storage.setItem(key,value);}catch{}}throw Error('Browser storage could not save this backup. Existing data has been kept.');}
+}
+
+// The account-sync payload is built from real records only. Demo wardrobe
+// bottles live under their own storage key and are stripped here as well, so
+// they can never reach another device through sync.
+export function makeSyncPayload(records,saved,journal,wishlist) {
+  return {version:1,records:withoutDemoRecords(records).map(record=>({...record})).sort((a,b)=>a.id.localeCompare(b.id)),saved:[...saved].sort(),journal:structuredClone(withoutDemoJournal(journal)),wishlist:structuredClone(wishlist)};
 }
