@@ -61,7 +61,7 @@ editorial judgements.
 `explorer/tests/catalogue-contract.test.mjs` runs with the explorer suite
 (`node --test explorer/tests/*.test.mjs`, also in CI) and fails if a change
 regresses the shipped catalogue: entry counts or verified bottle-photo
-coverage below the recorded baseline (2,075 entries, 79 photos at
+coverage below the recorded baseline (2,096 entries, 90 photos at
 13 December 2026), a known data gap widening (for example more entries
 missing a concentration), a schema or enum violation, a duplicate id, alias
 or perfume, the explorer core drifting from `data/core.json`, Scento, Fragrance Hunter or
