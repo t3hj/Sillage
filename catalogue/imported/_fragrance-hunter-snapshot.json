@@ -5,12 +5,11 @@
   "attribution": "Source: Fragrance Hunter (fragrancehunter.ai), A Free Dataset of Sourced Note Lists for 1,064 Fragrances (Dec 2026), 2026-12-01",
   "snapshotDate": "2026-12-01",
   "canonicalRows": 1064,
-  "imported": 581,
+  "imported": 583,
   "skipped": {
-    "unusable-name": 8,
     "too-few-notes": 13,
-    "internal-duplicate": 34,
-    "existing-id": 309,
+    "internal-duplicate": 37,
+    "existing-id": 312,
     "existing-match": 119
   }
 }
