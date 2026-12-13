@@ -22,7 +22,7 @@ export const SITE = 'https://t3hj.github.io/Sillage/';
 // Minimum catalogue coverage for a guide. Below these counts a page would
 // be a stub with breakdown tables too small to mean anything, so thinner
 // notes, brands and families stay in the app's Explore view only. At the
-// current 2,075-fragrance catalogue these give 88 note guides, 42 brand
+// current 2,096-fragrance catalogue these give 87 note guides, 43 brand
 // guides and 11 family guides (Fresh, Chypre and Fougère fall short),
 // plus the four seasons.
 export const THRESHOLDS = { notes: 40, brands: 15, families: 9 };
