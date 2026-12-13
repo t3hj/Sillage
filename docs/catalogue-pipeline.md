@@ -1,0 +1,88 @@
+# Catalogue pipeline
+
+How the catalogue grows on its own: free sources only, no scraping
+against a site's terms, nothing added by hand. The registry in
+`scripts/catalogue-sources.mjs` is the record of what may feed the
+catalogue and why; every import checks it (and the licence the source
+itself declares) before writing anything.
+
+## Sources
+
+Checked live on 13 December 2026.
+
+| Source | Licence | Status | Notes |
+| --- | --- | --- | --- |
+| [Scento Perfume Database](https://www.scento.com/perfume-database) dataset snapshot ([GitHub](https://github.com/Scento-com/perfume-dataset)) | CC BY 4.0 | **Imported** | 1,479 perfumes in the 29 Oct 2026 snapshot; 1,425 reach the explorer after dedupe. The free Scento Perfume API (no key) is deliberately *not* bulk-harvested: its terms ask users not to copy it wholesale to rebuild a competing database, so the snapshot is the intended bulk route even though the live database is larger. |
+| [Fragrance Hunter notes dataset](https://fragrancehunter.ai/studies/fragrance-notes-dataset) | CC BY 4.0 | **Imported** | Dated snapshot (1 Dec 2026) of 1,064 fragrances with sourced note lists and accord families; 560 were new to Sillage (strong in Al Haramain, Lattafa, Mancera, Bond No. 9, Xerjoff, Armaf). Later versions carry their own date at the same URL. |
+| [Wikidata](https://www.wikidata.org/wiki/Wikidata:Data_access) | CC0 | Candidate only | Free SPARQL/API, but perfume coverage has no note pyramids; could only flag new-release leads. |
+| [Open Beauty Facts](https://world.openbeautyfacts.org/data) | ODbL 1.0 | Candidate only | Nightly exports are free, but ODbL is share-alike (a derivative database must be offered under ODbL) and records carry barcodes/ingredients, not notes. Its API must not be scraped (1 call = 1 real scan). |
+| Parfumo | Proprietary | Rejected | Off-limits as a source. |
+| Fragrantica | Proprietary | Rejected | No bulk reuse licence; datasets of unknown provenance that mirror it are rejected too. |
+| FragDB | CC BY-NC 4.0 samples, paid API | Rejected | Non-commercial licence, paid access, provenance inseparable from proprietary databases and user reviews. |
+
+Affiliate product feeds (Awin and similar) are price/retail data under
+affiliate terms, not a catalogue source; they belong to the price
+pipeline, not this one.
+
+## What runs without anyone
+
+`npm run catalogue:refresh` is the whole pipeline:
+
+1. `catalogue:import` — Scento snapshot → `catalogue/imported/scento.json`
+   (+ note descriptions).
+2. `catalogue:explorer` — explorer Scento file, deduped against the
+   hand-written core and curated extra.
+3. `catalogue:import:fragrance-hunter` — Fragrance Hunter snapshot →
+   `catalogue/imported/fragrance-hunter.json` and the explorer file,
+   deduped against core + extra + Scento (existing entries always win;
+   brand spellings like Paco Rabanne/Rabanne and YSL are reconciled).
+4. `catalogue:unified` — `explorer/dist/catalogue-all.json`, the single
+   file the app loads.
+
+Each import is defensive because it runs unattended:
+
+- **Licence gate** — aborts if the source stops declaring the licence
+  the registry approved.
+- **Shape gate** — aborts if the payload stops looking like the dataset
+  (e.g. far fewer canonical rows than expected).
+- **Shrink gate** — aborts if the importable set drops below 80% of the
+  previous snapshot, so a bad upstream change cannot quietly shrink the
+  catalogue.
+- **Validation** — every mapped entry must pass catalogue validation;
+  thin rows (fewer than three notes, no accords, no source URL, listing
+  titles that are not a fragrance name) are skipped, never guessed.
+- **Honest derivation** — fields a source does not carry (seasons,
+  occasions, weather, vibes, strength, and for Fragrance Hunter the
+  description) are estimated from what it does carry and listed in
+  `estimated`. Unknown year/concentration/gender stay empty.
+- **Diff reporting** — each import logs how many entries are new,
+  removed and updated, naming the new ones (and genuine new releases
+  when a launch year says so). Re-running on an unchanged snapshot
+  produces no diff.
+
+The catalogue contract gate (`explorer/tests/catalogue-contract.test.mjs`)
+then pins coverage, schema, dedupe and attribution, so a refresh that
+regresses any of them fails CI instead of shipping.
+
+## Scheduling
+
+`.github/workflows/refresh-catalogue.yml` currently re-imports Scento
+monthly and opens a pull request when the data changes. The updated
+workflow — weekly, both sources, diff summary in the PR body — is in
+`docs/refresh-catalogue-workflow.patch` because workflow files cannot be
+pushed through every route; apply it with:
+
+```sh
+git apply docs/refresh-catalogue-workflow.patch
+```
+
+then commit and push `.github/workflows/refresh-catalogue.yml` (or paste
+the patched file into github.com). One-time repo setting, if not already
+done: Settings → Actions → General → Workflow permissions → "Allow
+GitHub Actions to create and approve pull requests".
+
+Merging the weekly refresh PR is the only human step, and it is a review
+of a diff the tests already passed — new fragrances are never typed in
+by hand. If a refresh moves a contract baseline deliberately (for
+example more entries without a concentration), update `BASELINE` in the
+contract test in the same PR, as that test's header describes.

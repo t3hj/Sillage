@@ -1,15 +1,43 @@
 {
-  "id":"./",
-  "name":"Sillage — Your Fragrance Wardrobe",
-  "short_name":"Sillage",
-  "description":"Explore your fragrances, choose today's scent and keep a wear journal.",
-  "start_url":"./index.html#collection",
-  "scope":"./",
-  "display":"standalone",
-  "background_color":"#070a12",
-  "theme_color":"#070a12",
-  "icons":[
-    {"src":"app-icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
-    {"src":"app-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  "id": "./",
+  "name": "Sillage — Your Fragrance Wardrobe",
+  "short_name": "Sillage",
+  "description": "Explore your fragrances, choose today's scent and keep a wear journal.",
+  "lang": "en-GB",
+  "dir": "ltr",
+  "categories": ["lifestyle", "utilities"],
+  "start_url": "./index.html#collection",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#070a12",
+  "theme_color": "#070a12",
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "For your day",
+      "short_name": "Daily pick",
+      "description": "Today's explained fragrance pick for the weather and your plans",
+      "url": "./index.html#recommend",
+      "icons": [{ "src": "app-icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Explore the catalogue",
+      "short_name": "Explore",
+      "description": "Search scents by name, brand and notes",
+      "url": "./index.html#explore",
+      "icons": [{ "src": "app-icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Wear journal",
+      "short_name": "Journal",
+      "description": "Log what you wore and see what you actually reach for",
+      "url": "./index.html#journal",
+      "icons": [{ "src": "app-icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
   ]
 }

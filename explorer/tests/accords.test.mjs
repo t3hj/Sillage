@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { accordBars, accordSummary, accordForNote, accordLabels } from '../dist/accords.mjs';
+
+const catalogue = JSON.parse(
+  readFileSync(new URL('../dist/catalogue-all.json', import.meta.url))).fragrances;
+
+const profile = (over = {}) => ({
+  id: 'a', name: 'Alpha', brand: 'Brand', family: '', subfamily: '',
+  topNotes: [], middleNotes: [], baseNotes: [], vibes: [], ...over,
+});
+
+test('a note belongs to one accord, longest stem wins', () => {
+  assert.equal(accordForNote('Bergamot'), 'citrus');
+  assert.equal(accordForNote('Orange Blossom'), 'floral'); // not citrus orange
+  assert.equal(accordForNote('Birch Tar'), 'smoky'); // not woody birch
+  assert.equal(accordForNote('Fig Leaf'), 'green'); // not fruity fig
+  assert.equal(accordForNote('Ambrox'), 'musky'); // synonym of ambroxan
+  assert.equal(accordForNote('Unobtainium'), null);
+  assert.equal(accordForNote(''), null);
+});
+
+test('bars weigh pyramid depth and count a note once at its deepest tier', () => {
+  const bars = accordBars(profile({
+    topNotes: ['Bergamot', 'Musk'],
+    middleNotes: ['Rose'],
+    baseNotes: ['Musk', 'Cedarwood'],
+  }));
+  const byAccord = Object.fromEntries(bars.map(row => [row.accord, row]));
+  assert.equal(byAccord.citrus.score, 1); // opening
+  assert.equal(byAccord.floral.score, 2); // heart
+  assert.equal(byAccord.musky.score, 3); // base, not 1 + 3
+  assert.equal(byAccord.woody.score, 3);
+  assert.deepEqual(byAccord.musky.notes, ['Musk']);
+  const shareTotal = bars.reduce((sum, row) => sum + row.share, 0);
+  assert.ok(Math.abs(shareTotal - 1) < 0.01);
+  assert.equal(bars[0].share, Math.max(...bars.map(row => row.share)));
+});
+
+test('family, subfamily and accord vibes add signal; character vibes do not', () => {
+  const bars = accordBars(profile({
+    family: 'Woody', subfamily: 'Spicy', vibes: ['Sweet', 'Elegant', 'Sexy'],
+  }));
+  const byAccord = Object.fromEntries(bars.map(row => [row.accord, row.score]));
+  assert.deepEqual(byAccord, { woody: 3, spicy: 2, sweet: 1.5 });
+  assert.deepEqual(accordBars(profile()), []);
+  assert.deepEqual(accordBars(null), []);
+  assert.equal(accordSummary(profile()), '');
+});
+
+test('summary names the leading accords with shares', () => {
+  const summary = accordSummary(profile({
+    family: 'Gourmand', baseNotes: ['Vanilla', 'Tonka Bean'], topNotes: ['Bergamot'],
+  }));
+  assert.match(summary, /^Sweet & gourmand \d+% · Citrus \d+%$/);
+});
+
+test('every catalogue profile gets deterministic accord bars', () => {
+  for (const scent of catalogue) {
+    const bars = accordBars(scent);
+    assert.ok(bars.length >= 1 && bars.length <= 6, scent.id);
+    assert.ok(bars.every(row => accordLabels[row.accord] === row.label
+      && row.share > 0 && row.share <= 1), scent.id);
+    for (let i = 1; i < bars.length; i++) {
+      assert.ok(bars[i - 1].score >= bars[i].score, scent.id);
+    }
+  }
+  const sample = catalogue.slice(0, 50);
+  assert.deepEqual(sample.map(f => accordBars(f)), sample.map(f => accordBars(f)));
+});

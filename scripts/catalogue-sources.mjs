@@ -1,0 +1,142 @@
+// Registry of catalogue data sources: what may feed the catalogue, under
+// what licence, and what is deliberately kept out.
+//
+// The catalogue must stay self-sufficient: free sources only, no scraping
+// against a site's terms, nothing added by hand. Every automated import
+// checks its source against this registry (and the licence the source
+// itself declares) before writing anything, so a source that changes its
+// terms fails the refresh instead of silently landing in the catalogue.
+//
+// status:
+//   "import"    — bulk data may be imported into the catalogue.
+//   "candidate" — may be watched for new-release leads only; its data is
+//                 not merged (licence or quality reasons, see note).
+//   "rejected"  — must not be used as a source at all.
+
+export const CATALOGUE_SOURCES = [
+  {
+    id: "scento",
+    name: "Scento Perfume Database",
+    status: "import",
+    licence: "CC BY 4.0",
+    licenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+    url: "https://www.scento.com/perfume-database",
+    dataUrl: "https://raw.githubusercontent.com/Scento-com/perfume-dataset/main/perfumes.jsonl",
+    attribution: "Scento — https://www.scento.com/perfume-database",
+    note:
+      "Bulk import uses the CC BY 4.0 dataset snapshot on GitHub. The free " +
+      "Scento Perfume API is not bulk-harvested: its terms ask users not to " +
+      "copy it wholesale to rebuild a competing database, so the snapshot " +
+      "is the intended bulk route.",
+  },
+  {
+    id: "fragrance-hunter",
+    name: "Fragrance Hunter notes dataset",
+    status: "import",
+    licence: "CC BY 4.0",
+    licenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+    url: "https://fragrancehunter.ai/studies/fragrance-notes-dataset",
+    dataUrl: "https://fragrancehunter.ai/studies/data/fragrance-notes-dataset.json",
+    attribution:
+      "Fragrance Hunter (fragrancehunter.ai), A Free Dataset of Sourced " +
+      "Note Lists for 1,064 Fragrances (Dec 2026)",
+    note:
+      "Dated CC BY 4.0 snapshot of sourced note lists (house or retailer " +
+      "page cited per row). Later versions carry their own date at the " +
+      "same URL; the import aborts if the declared licence changes.",
+  },
+  {
+    id: "wikidata",
+    name: "Wikidata",
+    status: "candidate",
+    licence: "CC0",
+    licenceUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
+    url: "https://www.wikidata.org/wiki/Wikidata:Data_access",
+    note:
+      "Structured data is CC0 and the SPARQL endpoint is free, but perfume " +
+      "coverage is sparse (no note pyramids), so it can only ever flag " +
+      "new-release leads, never supply catalogue entries.",
+  },
+  {
+    id: "open-beauty-facts",
+    name: "Open Beauty Facts",
+    status: "candidate",
+    licence: "ODbL 1.0",
+    licenceUrl: "https://opendatacommons.org/licenses/odbl/1-0/",
+    url: "https://world.openbeautyfacts.org/data",
+    note:
+      "Nightly exports are free, but the database is ODbL share-alike: a " +
+      "derivative database would have to be offered under ODbL, and the " +
+      "records carry ingredients/barcodes rather than note pyramids. " +
+      "Lead detection only; the live API must not be scraped (1 call = " +
+      "1 real scan; bulk use goes through the exports).",
+  },
+  {
+    id: "parfumo",
+    name: "Parfumo",
+    status: "rejected",
+    licence: "Proprietary",
+    url: "https://www.parfumo.com/",
+    note: "Off-limits as a source. No scraping, no bulk reuse.",
+  },
+  {
+    id: "fragrantica",
+    name: "Fragrantica",
+    status: "rejected",
+    licence: "Proprietary",
+    url: "https://www.fragrantica.com/",
+    note:
+      "Proprietary database; no bulk reuse licence. Datasets of unknown " +
+      "provenance that mirror it are rejected for the same reason.",
+  },
+  {
+    id: "fragdb",
+    name: "FragDB",
+    status: "rejected",
+    licence: "CC BY-NC 4.0 (samples); paid API",
+    url: "https://github.com/FragDB/fragrance-database",
+    note:
+      "Non-commercial licence, paid API for real access, and provenance " +
+      "that cannot be separated from proprietary databases and user " +
+      "reviews. Not a free source for Sillage.",
+  },
+];
+
+const byId = new Map(CATALOGUE_SOURCES.map((s) => [s.id, s]));
+
+/** Look a source up; throws for anything not in the registry. */
+export function catalogueSource(id) {
+  const source = byId.get(id);
+  if (!source) throw new Error(`Unknown catalogue source: ${id}`);
+  return source;
+}
+
+/**
+ * Gate an automated import: the source must be registered for import and
+ * the licence it declares at fetch time must still match the registry.
+ * `declaredLicence` is whatever the payload itself states (a licence URL
+ * or name); pass undefined only when the source publishes no machine-
+ * readable licence and the registry entry is the record.
+ */
+export function assertImportable(id, declaredLicence) {
+  const source = catalogueSource(id);
+  if (source.status !== "import") {
+    throw new Error(
+      `${source.name} is registered as "${source.status}", not "import": ${source.note}`,
+    );
+  }
+  if (declaredLicence !== undefined) {
+    const declared = String(declaredLicence).trim().toLowerCase();
+    const matches =
+      declared === source.licence.toLowerCase() ||
+      declared === source.licenceUrl.toLowerCase() ||
+      declared.includes(source.licence.toLowerCase());
+    if (!matches) {
+      throw new Error(
+        `${source.name} now declares licence "${declaredLicence}", ` +
+          `registry expects ${source.licence}. Refusing to import.`,
+      );
+    }
+  }
+  return source;
+}

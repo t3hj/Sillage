@@ -1,0 +1,119 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { cacheKind } from '../dist/offline-policy.mjs';
+import { DETAIL_FIELDS, splitCatalogue } from '../../scripts/build-unified-catalogue.mjs';
+
+// Performance / SEO / PWA budgets, measured locally from the shipped files
+// (gzip level 9, the same compression GitHub Pages serves). Before the
+// catalogue split the critical path was ~291 KB gzipped at 1,515 entries;
+// at 2,075 entries the slim index keeps it near ~255 KB despite 37% more scents.
+const dist = new URL('../dist/', import.meta.url);
+const read = name => readFileSync(new URL(name, dist), 'utf8');
+const gz = name => gzipSync(readFileSync(new URL(name, dist)), { level: 9 }).length;
+const json = name => JSON.parse(read(name));
+
+test('catalogue split reconstructs the unified catalogue exactly', () => {
+  const all = json('catalogue-all.json');
+  const index = json('catalogue-index.json');
+  const details = json('catalogue-details.json');
+  assert.equal(index.version, all.version);
+  assert.equal(details.version, all.version);
+  assert.equal(index.count, all.count);
+  assert.equal(index.fragrances.length, all.count);
+  for (const entry of index.fragrances) {
+    for (const field of DETAIL_FIELDS) assert.ok(!(field in entry), `${entry.id} leaks ${field} into the index`);
+  }
+  const rebuilt = index.fragrances.map(entry => ({ ...entry, ...details.details[entry.id] }));
+  assert.deepEqual(rebuilt, all.fragrances);
+  // The generator and the committed files agree.
+  assert.deepEqual(splitCatalogue(all.fragrances).index, index.fragrances);
+});
+
+test('critical-path bytes stay inside budget', () => {
+  assert.ok(gz('catalogue-index.json') < 125_000, `catalogue index ${gz('catalogue-index.json')} gz`);
+  const app = read('app.js');
+  const imports = [...new Set([...app.matchAll(/from '\.\/([^']+)'/g)].map(match => match[1]))];
+  const initial = ['index.html', 'style.css', 'midnight.css', 'design.css', 'app.js', ...imports,
+    'catalogue-index.json', 'collection.json', 'wearing.json', 'wishlist.json', 'photos.json'];
+  const total = initial.reduce((sum, name) => sum + gz(name), 0);
+  assert.ok(total < 265_000, `initial payload ${total} gz over ${initial.length} files`);
+});
+
+test('app loads the slim index first, seeds in parallel, details lazily', () => {
+  const app = read('app.js');
+  assert.ok(app.indexOf('catalogue-index.json') < app.indexOf('catalogue-all.json'));
+  assert.match(app, /seedsPromise=Promise\.all/);
+  assert.match(app, /loadCatalogueDetails/);
+  assert.match(app, /saveData/);
+  const html = read('index.html');
+  assert.match(html, /<link rel="preload" href="catalogue-index\.json" as="fetch" type="application\/json" crossorigin>/);
+});
+
+test('service worker precaches the whole offline app and revalidates data', () => {
+  const sw = read('sw.js');
+  const files = [...sw.match(/const files=\[(.*?)\];/s)[1].matchAll(/'([^']+)'/g)].map(match => match[1]);
+  for (const required of ['index.html', 'privacy.html', 'data-notice.html', '404.html',
+    'catalogue-index.json', 'catalogue-details.json', 'manifest.webmanifest']) {
+    assert.ok(files.includes(required), `precache misses ${required}`);
+  }
+  assert.ok(!files.includes('catalogue-all.json'), 'full catalogue stays a fallback, not precache weight');
+  for (const file of files) assert.ok(existsSync(new URL(file, dist)), `precached ${file} does not exist`);
+  assert.match(sw, /Promise\.all\(files\.map/);
+  const scope = 'https://sillage.test/Sillage/';
+  const kind = path => cacheKind({ url: scope + path, method: 'GET', mode: 'cors' }, scope);
+  assert.equal(kind('catalogue-index.json'), 'data');
+  assert.equal(kind('catalogue-details.json'), 'data');
+  assert.equal(kind('wishlist.json'), 'data');
+  assert.equal(kind('photos.json'), 'data');
+  assert.equal(kind('app.js'), 'asset');
+  assert.equal(kind('assets/bottles/example.jpg'), 'image');
+});
+
+test('structured data is valid and makes no invented claims', () => {
+  const html = read('index.html');
+  const block = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1];
+  const data = JSON.parse(block);
+  assert.equal(data['@type'], 'WebApplication');
+  assert.equal(data.url, 'https://t3hj.github.io/Sillage/');
+  assert.equal(data.offers.price, '0');
+  assert.ok(!('aggregateRating' in data) && !('review' in data));
+  assert.match(html, /property="og:image:width" content="512"/);
+  assert.match(html, /property="og:image:alt"/);
+  assert.match(html, /name="twitter:image:alt"/);
+  for (const page of ['privacy.html', 'data-notice.html']) {
+    assert.match(read(page), /property="og:title"/, page);
+    assert.match(read(page), /name="theme-color"/, page);
+  }
+  const notFound = read('404.html');
+  assert.match(notFound, /name="robots" content="noindex,follow"/);
+  assert.match(notFound, /href="\/Sillage\/#collection"/);
+});
+
+test('manifest is installable with working shortcuts', () => {
+  const manifest = json('manifest.webmanifest');
+  assert.equal(manifest.lang, 'en-GB');
+  assert.ok(manifest.categories.includes('lifestyle'));
+  const views = ['collection', 'wishlist', 'explore', 'recommend', 'journal', 'compare'];
+  assert.ok(manifest.shortcuts.length >= 3);
+  for (const shortcut of manifest.shortcuts) {
+    const view = shortcut.url.split('#')[1];
+    assert.ok(views.includes(view), `shortcut ${shortcut.name} points at unknown view ${view}`);
+    for (const icon of shortcut.icons) assert.ok(existsSync(new URL(icon.src, dist)), icon.src);
+  }
+  const html = read('index.html');
+  assert.match(html, /name="mobile-web-app-capable" content="yes"/);
+  assert.match(html, /rel="apple-touch-icon"/);
+});
+
+test('accessibility basics stay pinned', () => {
+  const html = read('index.html');
+  assert.match(html, /data-view="collection" class="nav active" aria-current="page"/);
+  assert.match(html, /class="skip" href="#main"/);
+  assert.match(html, /<html lang="en-GB"/);
+  const app = read('app.js');
+  assert.match(app, /class="bottle-mono" aria-hidden="true"/);
+  assert.match(app, /removeAttribute\('aria-current'\)/);
+  assert.match(read('midnight.css'), /@media \(pointer: coarse\)/);
+});

@@ -46,3 +46,7 @@ Sillage-backup-*.json
 Sillage-collection-import*.json
 Sillage-recovery-backup*.json
 *.backup.json
+
+# Retailer feed downloads contain secret feed URLs in their request, and
+# the feed data itself is licensed for matching, not redistribution.
+scripts/photo-feed/feeds/

@@ -58,6 +58,16 @@ import { basename, dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const MAX_IMAGE_BYTES = 15_000_000;
+// A bottle shot must be legible on a card and in the detail view, and must
+// not be a banner, swatch or tracking pixel. Retailer packshots already
+// shipped are 386px+ on their short side, but a tall bottle in a 400px
+// derivative is legitimately ~240px wide, so the floor is set by the long
+// side (360px+, around the detail-view height) plus a short-side minimum that
+// still rejects pixels and slivers.
+export const MIN_IMAGE_SHORT_SIDE = 230;
+export const MIN_IMAGE_LONG_SIDE = 360;
+export const MIN_IMAGE_ASPECT = 0.4; // width / height
+export const MAX_IMAGE_ASPECT = 2.5;
 
 // Catalogue concentrations, longest phrases first so "Eau de Parfum" wins
 // over the bare word "Parfum".
@@ -217,6 +227,7 @@ export function matchEntryToRows(entry, rows) {
   const candidates = [];
   for (const row of rows) {
     if (!row.name || isExcludedRow(row.name)) continue;
+    if (!String(row.imageUrl ?? "").startsWith("https://")) continue;
     if (!brandMatches(row.brand, entry.brand)) continue;
     const rowConc = concentrationFromText(row.name);
     if (rowConc && entryConc && rowConc !== entryConc) continue;
@@ -381,6 +392,49 @@ export function imageDimensions(buffer) {
   return null;
 }
 
+/** Format sniffed from the bytes themselves, never from the URL or header. */
+export function sniffImageFormat(buffer) {
+  if (buffer.length > 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return "jpeg";
+  if (
+    buffer.length > 8 &&
+    buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47
+  ) return "png";
+  if (
+    buffer.length > 12 &&
+    buffer.toString("ascii", 0, 4) === "RIFF" &&
+    buffer.toString("ascii", 8, 12) === "WEBP"
+  ) return "webp";
+  return null;
+}
+
+const FORMAT_EXTENSION = { jpeg: ".jpg", png: ".png", webp: ".webp" };
+
+/**
+ * Validate downloaded bytes before they can enter photos.json.
+ * Returns { format, extension, width, height } or throws with the reason.
+ * A URL ending .jpg that serves HTML, a 1x1 pixel, or a wide banner is
+ * rejected here rather than shipped as a broken bottle tile.
+ */
+export function validateImageBytes(buffer) {
+  if (!buffer?.length) throw new Error("Image download was empty");
+  if (buffer.length > MAX_IMAGE_BYTES) throw new Error("Image exceeds 15 MB");
+  const format = sniffImageFormat(buffer);
+  if (!format) throw new Error("Image bytes are not JPEG, PNG or WebP");
+  const dimensions = imageDimensions(buffer);
+  if (!dimensions?.width || !dimensions?.height) {
+    throw new Error(`Could not read ${format} dimensions`);
+  }
+  const { width, height } = dimensions;
+  if (Math.min(width, height) < MIN_IMAGE_SHORT_SIDE || Math.max(width, height) < MIN_IMAGE_LONG_SIDE) {
+    throw new Error(`Image is too small (${width}x${height})`);
+  }
+  const aspect = width / height;
+  if (aspect < MIN_IMAGE_ASPECT || aspect > MAX_IMAGE_ASPECT) {
+    throw new Error(`Image aspect ratio ${aspect.toFixed(2)} is not a bottle shot`);
+  }
+  return { format, extension: FORMAT_EXTENSION[format], width, height };
+}
+
 function sha256Hex(data) {
   return createHash("sha256").update(data).digest("hex");
 }
@@ -412,7 +466,7 @@ function imageExtension(url) {
   return ".jpg";
 }
 
-async function downloadImage(url) {
+export async function downloadImage(url) {
   const parsed = new URL(url);
   if (parsed.protocol !== "https:") throw new Error("Only HTTPS image sources are accepted");
   const response = await fetch(url, {
@@ -596,20 +650,35 @@ export async function runMatcher(options) {
     }
     try {
       const buffer = await downloadImage(imageUrl);
-      const ext = imageExtension(imageUrl);
-      const relative = `assets/bottles/${entry.id}${ext}`;
+      const validated = validateImageBytes(buffer);
+      const sha256 = sha256Hex(buffer);
+      // The same bytes under two catalogue entries means one of them is
+      // the wrong bottle; never ship a duplicated packshot.
+      const duplicateOf = Object.entries(photos).find(
+        ([id, photo]) => id !== entry.id && photo?.sha256 === sha256,
+      );
+      if (duplicateOf) throw new Error(`Image duplicates the photo already used for ${duplicateOf[0]}`);
+      const relative = `assets/bottles/${entry.id}${validated.extension}`;
       const destination = join(explorerDir, relative);
       mkdirSync(dirname(destination), { recursive: true });
       writeFileSync(destination, buffer);
-      const dimensions = imageDimensions(buffer);
       photos[entry.id] = {
         url: imageUrl,
         source: row.deepLink || feed.slug,
         credit: `${entry.brand} / ${feed.name}`,
         path: relative,
-        ...(dimensions ?? {}),
-        sha256: sha256Hex(buffer),
+        width: validated.width,
+        height: validated.height,
+        format: validated.format,
+        sha256,
         retrieved: today,
+        // Provenance: why Sillage may use this image, recorded per photo
+        // so coverage can be audited without re-deriving it from the URL.
+        sourceType: "awin-feed",
+        retailer: feed.name,
+        licence: "Awin advertiser programme: product image from the accepted publisher datafeed",
+        licenceUrl: "https://success.awin.com/s/article/Can-I-use-any-images-from-the-advertiser-s-website",
+        matchConfidence: result.confidence,
       };
       report.matched++;
       report.matchedIds.push(entry.id);

@@ -8,7 +8,7 @@ test('the installed worker opens the cached shell offline, bypasses APIs and cle
     if(!stores.has(name))stores.set(name,new Map());const data=stores.get(name);
     return{put:async(request,response)=>data.set(key(request),response.clone()),match:async request=>data.get(key(request))?.clone(),keys:async()=>[...data.keys()].map(url=>({url})),delete:async request=>data.delete(key(request))};
   }};
-  globalThis.fetch=async request=>{const url=key(request);return new Response(url.endsWith('index.html')?'<html data-sillage-app>Saved Sillage</html>':'fixture',{headers:{'Content-Type':url.endsWith('index.html')?'text/html':url.endsWith('.png')?'image/png':url.endsWith('.svg')?'image/svg+xml':url.endsWith('.json')||url.endsWith('.webmanifest')?'application/json':url.endsWith('.css')?'text/css':'application/javascript'}});};
+  globalThis.fetch=async request=>{const url=key(request);return new Response(url.endsWith('.html')?'<html data-sillage-app>Saved Sillage</html>':'fixture',{headers:{'Content-Type':url.endsWith('.html')?'text/html':url.endsWith('.png')?'image/png':url.endsWith('.svg')?'image/svg+xml':url.endsWith('.json')||url.endsWith('.webmanifest')?'application/json':url.endsWith('.css')?'text/css':'application/javascript'}});};
   try{
     await import('../dist/sw.js?worker-test');let installing;handlers.install({waitUntil:p=>installing=p});await installing;
     globalThis.fetch=async()=>{throw Error('offline');};

@@ -23,6 +23,20 @@ Public explorer capture from 29 October 2026; catalogue demonstration only.
 - A first-run checklist on My Collection walks through your first bottle,
   wear and saved scent; it is computed from your data and dismissible.
 - Search notes, compare scents and choose daily picks for the weather and occasion.
+- Advanced filters on Explore: brand, family, concentration, season, time of
+  day, vibe, minimum longevity and trail, year range, shelf (owned, wishlist,
+  saved, not owned), your verdict and excluded notes, with any/all note
+  matching. Options are counted from the catalogue itself, and when few
+  scents carry your selected notes together, closest note matches name the
+  notes each near-miss has and misses.
+- Leave a verdict on any scent — love it, like it, meh, not for me or want
+  to try, with an optional note — so a sampled scent keeps your call even
+  when you do not own it. Verdicts tag Explore cards, count in the Journal,
+  and join backups and account sync like ratings do.
+- Every profile shows computed accord bars (citrus, floral, woody, sweet…)
+  derived from its listed notes, family and vibes, with the contributing
+  notes named; the comparison table summarises the main accords. They are
+  a summary of the profile, not an official breakdown.
 - Follow a note: the notes explorer counts every note in the catalogue from
   the profiles themselves and shows the scents built around it, with related
   notes from co-occurrence. Similar scents explain themselves — shared notes,

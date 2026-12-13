@@ -1,0 +1,453 @@
+/* Sillage design layer.
+   Loaded after style.css and midnight.css. It refines the established
+   midnight / cobalt / lime identity rather than replacing it: a fluid
+   type scale, a 4pt spacing rhythm, tonal surfaces, larger radii and a
+   small motion system. Everything here is presentation only — no data,
+   catalogue or behaviour changes — so the layer can be lifted out by
+   removing one <link> if it ever needs to be.
+
+   Principles, in short:
+   - Content first, chrome quiet. Fragrance pages elsewhere bury the
+     bottle under ads, walls of text and forum noise; here the bottle,
+     its name and its notes are the loudest things on the card.
+   - Hierarchy by size, weight and space, not by boxes everywhere.
+   - 44px minimum touch targets, labels at 11px or above (the wordmark
+     strapline aside), body copy at a comfortable reading size — the
+     old sheet ran 9-11px labels throughout.
+   - Motion is brief, purposeful and transform/opacity only, and it
+     stills completely for prefers-reduced-motion. */
+
+:root {
+  /* Spacing (4pt grid) and shape */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+  --radius-s: 10px; --radius-m: 14px; --radius-l: 20px; --radius-pill: 999px;
+
+  /* Tonal surfaces derived from the midnight palette */
+  --surface-1: color-mix(in srgb, var(--paper) 88%, var(--cobalt) 12%);
+  --surface-2: color-mix(in srgb, var(--paper) 76%, var(--cobalt) 24%);
+  --hairline: color-mix(in srgb, var(--line) 72%, transparent);
+  --shadow-card: 0 1px 2px #0006, 0 10px 30px -18px #000c;
+  --shadow-lift: 0 2px 4px #0007, 0 24px 48px -20px #000d;
+  --shadow-pop: 0 24px 64px -16px #000e;
+
+  /* Motion tokens: short for feedback, medium for view changes.
+     Emphasised-decelerate for things arriving, standard for the rest. */
+  --ease-out: cubic-bezier(.05, .7, .1, 1);
+  --ease-standard: cubic-bezier(.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(.34, 1.4, .64, 1);
+  --dur-feedback: 140ms;
+  --dur-enter: 320ms;
+  --dur-view: 380ms;
+}
+
+/* ---------- Typography ---------- */
+body {
+  font-size: 15px;
+  line-height: 1.55;
+  letter-spacing: .002em;
+  text-rendering: optimizeLegibility;
+}
+h1 {
+  font-size: clamp(2.35rem, 1.7rem + 3.2vw, 3.9rem);
+  line-height: 1.04;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+h2 { font-size: clamp(1.65rem, 1.35rem + 1.4vw, 2.15rem); letter-spacing: -.012em; text-wrap: balance; }
+.intro p:not(.eyebrow), .shell-promise { font-size: 15px; line-height: 1.75; max-width: 62ch; }
+.eyebrow { font-size: 11px; letter-spacing: .22em; font-weight: 650; }
+.catalogue-stamp, .data-note, .hint, .filter-note { font-size: 12px; line-height: 1.7; }
+.catalogue-stamp b, .collection-summary b, .journal-stats b,
+.results-heading b, .performance b { font-variant-numeric: tabular-nums; }
+.card-brand { font-size: 11px; letter-spacing: .14em; font-weight: 600; }
+.card-name { font-size: clamp(1.3rem, 1.15rem + .6vw, 1.55rem); line-height: 1.14; letter-spacing: -.01em; }
+.concentration, .card-context, .owned-status { font-size: 12px; }
+.card-notes { font-size: 12.5px; line-height: 1.65; }
+.detail-summary h2 { font-size: clamp(2rem, 1.6rem + 1.8vw, 2.6rem); }
+.detail-summary > p, .about p, .about li { font-size: 14.5px; line-height: 1.85; }
+.note-tier p { font-size: clamp(1.15rem, 1rem + .7vw, 1.4rem); line-height: 1.35; }
+.tags span, .note-tags button { font-size: 12px; }
+footer p, footer button, footer a, .sync-footer { font-size: 12px; }
+::selection { text-shadow: none; }
+
+/* ---------- Header and navigation ---------- */
+.header {
+  position: sticky; top: 0; z-index: 40;
+  height: 76px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  border-bottom: 1px solid var(--hairline);
+}
+.brand { gap: var(--space-3); border-radius: var(--radius-m); }
+.brand > svg { width: 26px; height: 32px; }
+.brand span { font-size: 30px; letter-spacing: -.01em; }
+.brand small { font-size: 9.5px; letter-spacing: .3em; margin-top: 5px; }
+.header nav { gap: 6px; height: auto; }
+.nav {
+  height: auto; min-height: 44px;
+  padding: 10px 14px;
+  font-size: 13.5px; font-weight: 550;
+  border-radius: var(--radius-pill);
+}
+.nav:hover { color: var(--ink); background: var(--surface-1); }
+.nav.active { color: var(--lime); background: color-mix(in srgb, var(--cobalt) 34%, transparent); }
+.nav.active:after { display: none; }
+#nav-count {
+  width: auto; min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: var(--radius-pill); font-size: 11px; font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.private { font-size: 12px; }
+main { padding-top: var(--space-10); padding-bottom: 88px; }
+.intro { margin-bottom: var(--space-8); gap: var(--space-6); }
+.category-row { gap: 4px; border-bottom: 1px solid var(--hairline); scrollbar-width: none; }
+.category-row::-webkit-scrollbar { display: none; }
+.category {
+  font-size: 13px; font-weight: 550; min-height: 44px;
+  padding: 10px 14px; border-radius: var(--radius-pill) var(--radius-pill) 0 0;
+}
+.category:hover { color: var(--ink); }
+.category.active { color: var(--lime); }
+.category.active:after { height: 3px; border-radius: 3px 3px 0 0; left: 14px; right: 14px; }
+
+/* ---------- Controls ---------- */
+.button {
+  min-height: 48px; padding: 13px 22px; gap: 18px;
+  font-size: 13.5px; font-weight: 600; letter-spacing: .01em;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 10px 24px -14px #2455eeb3;
+}
+.button.small { min-height: 44px; padding: 10px 18px; font-size: 12.5px; }
+.button.outline { box-shadow: none; }
+.button.light { box-shadow: 0 10px 24px -14px #d0ff2780; }
+.text-button, .owned-edit, .compare-toggle { font-size: 12.5px; min-height: 44px; }
+.chip {
+  min-height: 44px; padding: 9px 14px;
+  font-size: 12.5px; font-weight: 550;
+  border-radius: var(--radius-pill);
+}
+.chip.selected { font-weight: 700; }
+.search-wrap input {
+  height: 54px; font-size: 15px;
+  padding-left: 48px; border-radius: var(--radius-pill);
+  border-color: var(--hairline);
+}
+.search-wrap svg { left: 18px; top: 18px; width: 18px; height: 18px; }
+.search-wrap input:focus { border-color: var(--lime); box-shadow: 0 0 0 3px #d0ff2726; outline: none; }
+.search-clear { width: 44px; height: 44px; right: 4px; top: 5px; border-radius: 50%; }
+select, .form-field input, .form-field select, .form-field textarea,
+.filter-section select, .context-field select, .collection-sort select,
+.sort-wrap select, .wear-group-controls select, .city-form input,
+.journal-controls select, .journal-filters input, .journal-filters select,
+.checkin-field input, .checkin-field select, .bulk-row select {
+  border-radius: var(--radius-m); min-height: 48px; font-size: 14px;
+}
+.sort-wrap, .collection-sort { font-size: 12.5px; }
+.scope-button, .weather-mode button, .insights-period button {
+  min-height: 44px; border-radius: var(--radius-pill); font-size: 12.5px; font-weight: 600;
+}
+.recommend-scope, .weather-mode, .insights-period {
+  border-radius: var(--radius-pill); padding: 4px; border-color: var(--hairline);
+}
+.tags span, .owned-groups span { border-radius: var(--radius-pill); padding: 7px 12px; }
+.note-tags button { border-radius: var(--radius-pill); min-height: 44px; padding: 9px 14px; }
+
+/* ---------- Cards and grids ---------- */
+.grid { gap: var(--space-5); }
+.collection-grid { gap: var(--space-5); }
+.fragrance-card, .recommend-card, .journal-entry, .insights-card,
+.first-run, .notes-explorer, .context-panel, .checkin, .empty,
+.demo-wardrobe, .price-alerts, .bulk-row, .owned-source-note, .filter-note,
+.collection-review, .day-weather, .similar-card {
+  border-radius: var(--radius-l);
+  border: 1px solid var(--hairline);
+  background: linear-gradient(165deg, var(--surface-1), var(--paper) 55%);
+  box-shadow: var(--shadow-card);
+}
+.fragrance-card { padding: var(--space-3); display: flex; flex-direction: column; }
+.art-wrap, .detail-art, .compare-art, .similar-art {
+  border-radius: var(--radius-m);
+}
+.art-wrap { height: 232px; }
+.recommend-card { overflow: hidden; padding: 0; }
+.recommend-card .art-wrap { height: 252px; border-radius: 0; border: 0; }
+.card-copy { padding: var(--space-4) var(--space-2) var(--space-2); display: flex; flex-direction: column; flex: 1; }
+.card-bottom { margin-top: auto; padding-top: var(--space-3); border-top: 1px solid var(--hairline); }
+.family-tag, .rank-tag, .review-tag {
+  border-radius: var(--radius-pill); padding: 6px 10px;
+  font-size: 10.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.save-button { width: 44px; height: 44px; top: 10px; right: 10px; box-shadow: 0 6px 18px -8px #000a; }
+.save-button svg { width: 18px; height: 18px; }
+.compare-toggle:before { width: 18px; height: 18px; border-radius: 6px; font-size: 12px; }
+.scene-banner {
+  border-radius: var(--radius-l); padding: var(--space-8);
+  box-shadow: 0 30px 60px -30px #2455ee99;
+}
+.scene-banner h2 { font-size: clamp(1.7rem, 1.4rem + 1.2vw, 2.2rem); }
+.scene-banner p { font-size: 13.5px; line-height: 1.7; }
+.empty { padding: 72px var(--space-6); border-style: dashed; }
+.empty p { font-size: 14px; line-height: 1.8; max-width: 52ch; margin-inline: auto; }
+.first-run, .notes-explorer, .context-panel, .checkin { padding: var(--space-6); }
+.first-run-steps li { border-radius: var(--radius-m); padding: 14px 16px; }
+.first-run-copy b { font-size: 14px; }
+.first-run-copy small { font-size: 12.5px; }
+.insights-card h3, .detail-body h3, .comparison h3, .filter-section h3 {
+  font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; font-weight: 700;
+}
+.insights-bar { height: 10px; border-radius: var(--radius-pill); }
+.insights-bar-fill { border-radius: var(--radius-pill); }
+.journal-entry h2 { font-size: clamp(1.5rem, 1.3rem + .8vw, 1.9rem); }
+.collection-summary, .journal-stats, .results-heading { font-size: 13px; gap: var(--space-5); }
+.collection-summary b, .journal-stats b { font-size: 1.35em; }
+.detail-art { height: 340px; }
+.pyramid { gap: var(--space-5); }
+.note-tier { border-top: 2px solid var(--surface-2); padding-top: var(--space-4); }
+.performance { font-size: 12.5px; gap: var(--space-8); }
+.comparison th, .comparison td { font-size: 13px; line-height: 1.75; }
+dialog { border-radius: 24px; border-color: var(--hairline); box-shadow: var(--shadow-pop); }
+.dialog-head { padding: var(--space-4) var(--space-6); font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; }
+.close-dialog { width: 44px; height: 44px; border-radius: 50%; background: var(--surface-1); }
+.compare-tray, .toast { border-radius: var(--radius-pill); box-shadow: var(--shadow-pop); }
+.toast { padding: 14px 24px; font-size: 13.5px; font-weight: 550; }
+.shell-skeletons span { border-radius: var(--radius-l); }
+.shell-chips li { padding: 10px 16px; font-size: 12.5px; font-weight: 600; }
+footer { padding-top: var(--space-8); padding-bottom: var(--space-10); border-top: 1px solid var(--hairline); }
+.footer-logo { font-size: 28px; }
+
+/* ---------- Motion ----------
+   Transform and opacity only, so nothing here can jank scrolling or
+   shift layout. Arriving things decelerate; feedback is near-instant;
+   the one spring is reserved for confirmations (toast, saved heart).
+   All of it is removed wholesale under prefers-reduced-motion below,
+   on top of the global kill-switch already in style.css. */
+@media (prefers-reduced-motion: no-preference) {
+  .view-enter { animation: sillage-view var(--dur-view) var(--ease-out) both; }
+  @keyframes sillage-view {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* Cards settle in with a short stagger. Capped at twelve so a long
+     catalogue never feels like it is queueing up to appear. */
+  .grid > *, .recommend-grid > *, .similar-grid > *, .journal-list > * {
+    animation: sillage-card var(--dur-enter) var(--ease-out) both;
+  }
+  .grid > :nth-child(2), .recommend-grid > :nth-child(2) { animation-delay: 35ms; }
+  .grid > :nth-child(3), .recommend-grid > :nth-child(3) { animation-delay: 70ms; }
+  .grid > :nth-child(4) { animation-delay: 105ms; }
+  .grid > :nth-child(5) { animation-delay: 140ms; }
+  .grid > :nth-child(6) { animation-delay: 175ms; }
+  .grid > :nth-child(7) { animation-delay: 210ms; }
+  .grid > :nth-child(8) { animation-delay: 245ms; }
+  .grid > :nth-child(n+9) { animation-delay: 280ms; }
+  @keyframes sillage-card {
+    from { opacity: 0; transform: translateY(14px) scale(.985); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .fragrance-card, .recommend-card, .similar-card, .journal-entry,
+  .insights-card, .button, .chip, .nav, .category, .save-button,
+  .scope-button, .weather-mode button, .insights-period button,
+  .note-tags button, .close-dialog, .brand {
+    transition:
+      transform var(--dur-feedback) var(--ease-standard),
+      background-color var(--dur-feedback) var(--ease-standard),
+      border-color var(--dur-feedback) var(--ease-standard),
+      color var(--dur-feedback) var(--ease-standard),
+      box-shadow 220ms var(--ease-standard);
+  }
+  .bottle-photo, .bottle-art { transition: transform 420ms var(--ease-out); }
+  .button:active, .chip:active, .nav:active, .save-button:active,
+  .scope-button:active, .note-tags button:active { transform: scale(.965); }
+  .chip.selected { animation: sillage-pop 240ms var(--ease-spring); }
+  .save-button.saved svg { animation: sillage-pop 320ms var(--ease-spring); }
+  @keyframes sillage-pop {
+    0% { transform: scale(.82); }
+    60% { transform: scale(1.12); }
+    100% { transform: scale(1); }
+  }
+
+  .toast {
+    transition: opacity 220ms var(--ease-standard),
+      transform 340ms var(--ease-spring);
+  }
+  .compare-tray { animation: sillage-tray 360ms var(--ease-out) both; }
+  @keyframes sillage-tray {
+    from { opacity: 0; transform: translate(-50%, 18px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+
+  dialog[open] { animation: sillage-dialog 300ms var(--ease-out) both; }
+  dialog[open]::backdrop { animation: sillage-fade 240ms var(--ease-standard) both; }
+  @keyframes sillage-dialog {
+    from { opacity: 0; transform: translateY(16px) scale(.985); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes sillage-fade { from { opacity: 0; } to { opacity: 1; } }
+
+  /* Insight bars grow from the left; the inline width stays the truth. */
+  .insights-bar-fill {
+    transform-origin: left center;
+    animation: sillage-bar 560ms var(--ease-out) both;
+  }
+  @keyframes sillage-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+  /* The banner artwork drifts very slowly, like a trail dispersing. */
+  .scene-banner .scene-art { animation: sillage-drift 26s ease-in-out infinite alternate; }
+  @keyframes sillage-drift {
+    from { transform: translate3d(0, 0, 0) rotate(0deg); }
+    to { transform: translate3d(-14px, 10px, 0) rotate(-1.2deg); }
+  }
+  .shell-skeletons span {
+    background: linear-gradient(110deg, var(--pale) 30%, var(--surface-2) 50%, var(--pale) 70%);
+    background-size: 220% 100%;
+    animation: sillage-shimmer 1.5s ease-in-out infinite;
+  }
+  @keyframes sillage-shimmer {
+    from { background-position: 130% 0; }
+    to { background-position: -90% 0; }
+  }
+}
+
+/* Hover lift only where hover is real, so touch never sticks mid-state. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .fragrance-card:hover, .recommend-card:hover, .similar-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lift);
+    border-color: color-mix(in srgb, var(--cobalt) 55%, var(--line));
+  }
+  .card-open:hover .bottle-photo { transform: translateY(-4px) scale(1.035); }
+  .card-open:hover .bottle-art { transform: translateY(-5px) rotate(-1.6deg); }
+  .button:hover { transform: translateY(-1px); }
+  .button:active { transform: scale(.965); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-enter, .grid > *, .recommend-grid > *, .similar-grid > *,
+  .journal-list > *, .compare-tray, dialog[open], dialog[open]::backdrop,
+  .insights-bar-fill, .scene-banner .scene-art, .shell-skeletons span,
+  .chip.selected, .save-button.saved svg {
+    animation: none !important;
+  }
+  .fragrance-card, .recommend-card, .similar-card, .button, .chip,
+  .nav, .save-button, .bottle-photo, .bottle-art, .toast {
+    transition: none !important;
+  }
+  html { scroll-behavior: auto !important; }
+}
+html { scroll-behavior: smooth; }
+
+/* ---------- Mobile: thumb-first ---------- */
+@media (max-width: 850px) {
+  .header { height: 68px; padding-inline: 5%; }
+  .brand span { font-size: 26px; }
+  main { padding-top: var(--space-6); }
+}
+@media (max-width: 600px) {
+  body { font-size: 15px; padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  /* No backdrop-filter on the header here: it would become the
+     containing block for the fixed tab bar and pin it to the top. */
+  .header {
+    height: 62px; background: var(--bg);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  .scene-banner { flex-direction: column; align-items: flex-start; }
+  .scene-banner .scene-action { align-items: flex-start; }
+  .brand > svg { width: 22px; height: 27px; }
+  .brand span { font-size: 24px; }
+  .brand small { display: none; }
+  .private { font-size: 11px; }
+
+  /* Bottom tab bar: all six destinations on one row. The older sheets
+     declared four, then five, columns for six items, which wrapped the
+     last destination onto a clipped second row. */
+  .header nav {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    height: calc(64px + env(safe-area-inset-bottom));
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    gap: 2px;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    backdrop-filter: blur(18px) saturate(1.5);
+    border-top: 1px solid var(--hairline);
+  }
+  .header .nav {
+    height: 52px; min-height: 52px; padding: 6px 2px;
+    font-size: 10px; line-height: 1.25; font-weight: 600; letter-spacing: -.01em;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; border-radius: var(--radius-m);
+  }
+  .header .nav.active { background: color-mix(in srgb, var(--cobalt) 40%, transparent); color: var(--lime); }
+  #nav-count { min-width: 15px; height: 15px; font-size: 9.5px; margin-left: 2px; padding: 0 4px; }
+
+  main { padding: var(--space-5) 5% var(--space-10); }
+  .intro { margin-bottom: var(--space-6); }
+  .catalogue-stamp { text-align: left; }
+  .scene-banner { padding: var(--space-6) var(--space-5); }
+  .scene-banner p { max-width: 34ch; font-size: 13.5px; }
+  .grid, .collection-grid { gap: var(--space-3); }
+  .fragrance-card { padding: var(--space-2); border-radius: var(--radius-m); }
+  .art-wrap { height: 178px; }
+  .recommend-card .art-wrap { height: 224px; }
+  .card-copy { padding: var(--space-3) var(--space-1) var(--space-1); }
+  .card-name { font-size: 1.18rem; }
+  .card-notes { font-size: 12px; }
+  .save-button { width: 44px; height: 44px; top: 6px; right: 6px; }
+  .family-tag { left: 8px; top: 8px; }
+  .search-wrap input { height: 52px; }
+  /* 16px form text stops iOS Safari zooming the page on focus. */
+  input, select, textarea,
+  .search-wrap input, .form-field input, .form-field select,
+  .form-field textarea, .context-field select, .filters select,
+  .collection-sort select, .sort-wrap select { font-size: 16px; }
+  .button { min-height: 50px; }
+  .first-run, .notes-explorer, .context-panel, .checkin { padding: var(--space-5); }
+  dialog {
+    width: calc(100% - 16px); max-height: 92dvh;
+    border-radius: 24px; margin-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+  .detail-top { padding: var(--space-5); gap: var(--space-5); }
+  .detail-art { height: 260px; }
+  .detail-body { padding: 0 var(--space-5) var(--space-6); }
+  /* Floating layers sit above the tab bar, never under it. */
+  .compare-tray {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    min-width: 0; width: calc(100% - 24px);
+    padding: 10px 12px; gap: 10px; border-radius: var(--radius-l);
+  }
+  .toast { bottom: calc(88px + env(safe-area-inset-bottom)); width: max-content; max-width: calc(100% - 32px); text-align: center; }
+  .has-tray footer { padding-bottom: 150px; }
+  footer { padding-bottom: var(--space-8); }
+}
+@media (max-width: 380px) {
+  .private { display: none; }
+  .header .nav { font-size: 10px; }
+}
+
+/* ---------- User preferences beyond motion ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  .header, .header nav, .family-tag, .rank-tag, .review-tag {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    background: var(--bg);
+  }
+  .family-tag, .rank-tag, .review-tag { background: #0b1530; }
+}
+@media (prefers-contrast: more) {
+  :root { --hairline: var(--line); }
+  .fragrance-card, .recommend-card, .journal-entry, .insights-card,
+  .first-run, .notes-explorer, .context-panel, .checkin, .empty,
+  .button.outline, .chip, .search-wrap input { border-width: 2px; }
+  .nav.active, .category.active { text-decoration: underline; text-underline-offset: 4px; }
+}
+@media (forced-colors: active) {
+  .fragrance-card, .recommend-card, .journal-entry, .insights-card,
+  .first-run, .notes-explorer, .empty, dialog, .compare-tray, .toast {
+    border: 1px solid CanvasText; box-shadow: none;
+  }
+  .nav.active, .chip.selected, .scope-button.active { forced-color-adjust: none; }
+  .insights-bar-fill { background: Highlight; }
+}
