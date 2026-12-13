@@ -1,9 +1,6 @@
-// A generated demo wardrobe for first visits: twelve bottles picked from the
-// catalogue itself, so daily picks, layering and the collection view have
-// something to show before someone adds their own shelf. Nothing here is a
-// hand-maintained list — the shelf is recomputed from whatever the catalogue
-// contains, and it lives under its own storage key, outside the collection,
-// so it can never ride along in an account sync or a backup export.
+// Generated demo wardrobe: twelve bottles picked from the catalogue so
+// first visits have something to explore. Own storage key, never synced
+// or exported, and labelled as not your bottles wherever it appears.
 
 export const demoWardrobeKey = 'sillage-demo-wardrobe-v1';
 export const demoWardrobeSize = 12;

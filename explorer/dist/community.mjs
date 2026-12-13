@@ -1,9 +1,6 @@
-// Community-lite, the honest way: things worth sharing or comparing that
-// are computed on this device from the catalogue and the wearer's own
-// records. There are no other users here, so nothing in this module
-// invents any — no reviews, ratings, vote counts or popularity claims
-// from people who do not exist. Every figure traces back to the
-// catalogue itself or to records the wearer made.
+// Community-lite, honestly: shareable figures computed on device from the
+// catalogue and the wearer's own records. No other users exist here, so
+// nothing invents reviews, ratings or vote counts.
 import { verdictLabels, normaliseVerdicts } from './verdicts.mjs';
 import { withoutDemoRecords } from './demo-wardrobe.mjs';
 

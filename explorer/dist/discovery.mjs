@@ -1,8 +1,5 @@
-// Discovery: notes explorer and taste profile, computed on device from the
-// catalogue and the wearer's own records. Pure and deterministic — no DOM,
-// storage or network, and no hand-maintained note, pairing or taste lists:
-// every figure is derived from the fields the profiles actually carry, so
-// catalogue refreshes flow through with no manual step.
+// Discovery: notes explorer and taste profile, computed on device from
+// the catalogue and the wearer's records. No hand-maintained lists.
 import { normalise, noteKey, matchesSearch, findProfile } from './engine.mjs';
 import { isDemoId, isDemoRecord } from './demo-wardrobe.mjs';
 

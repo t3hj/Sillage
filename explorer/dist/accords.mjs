@@ -1,24 +1,6 @@
-// Computed accord bars: the shape of a scent at a glance — citrus up
-// top, woods underneath, a sweet dry-down — derived from the profile
-// itself, never hand-assigned per fragrance.
-//
-// How it works, deliberately simple enough to explain in the UI:
-//   - a fixed, generic accord vocabulary (citrus, floral, woody, …)
-//     matched against note names by keyword stem, the same approach
-//     the photo-less tile colours use. A note counts toward exactly
-//     one accord: the longest matching stem wins, so "orange blossom"
-//     is floral rather than citrus and "birch tar" is smoky rather
-//     than woody;
-//   - notes weigh by pyramid depth (opening 1, heart 2, dry-down 3),
-//     counted once at their deepest tier, like similarity scoring;
-//   - the family adds the weight of one base note to its accord, a
-//     subfamily that names an accord adds a heart note's weight, and
-//     accord-like vibes (fresh, sweet, woody, citrus, spicy, clean,
-//     dark) add a small nudge. Character vibes (elegant, sexy,
-//     playful) are not accords and add nothing;
-//   - shares are each accord's score over the total, so the bars read
-//     as proportions of the whole scent. They are a computed summary
-//     of the listed notes, not an official accord breakdown.
+// Computed accord bars, derived from the profile itself: one accord
+// per note (longest stem wins), notes weighed by pyramid depth, plus
+// family/subfamily/vibe nudges. A computed summary, never hand-assigned.
 import { noteKey } from './engine.mjs';
 
 const ACCORDS = [
