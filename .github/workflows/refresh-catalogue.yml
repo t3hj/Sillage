@@ -1,8 +1,16 @@
 name: Refresh catalogue
 
-# Monthly: re-import the open Scento dataset, match bottle photos from
-# approved retailer feeds, report Open Beauty Facts candidates for review,
-# regenerate photo coverage, and open a pull request if anything changed.
+# Weekly: re-import both open catalogue sources (Scento and Fragrance
+# Hunter, both CC BY 4.0), match bottle photos from approved retailer
+# feeds, report Open Beauty Facts candidates for review, regenerate
+# photo coverage, and open a pull request if anything changed. New
+# fragrances land automatically; nothing is added by hand. Each import
+# aborts without writing if its source's licence or shape changes, or
+# if the importable set shrinks sharply, so a bad upstream change fails
+# this job instead of reaching the catalogue.
+# catalogue:refresh also regenerates the static guides and sitemap
+# (npm run guides); both are in the diff/add lists below so the guides
+# never drift from the catalogue they count.
 # Awin feed URLs live in Actions secrets (AWIN_FEED_ESCENTUAL,
 # AWIN_FEED_LOOKFANTASTIC, AWIN_FEED_CULT_BEAUTY) and are only added once
 # that advertiser has accepted Sillage; a missing secret simply skips that
@@ -12,16 +20,21 @@ name: Refresh catalogue
 # "Allow GitHub Actions to create and approve pull requests".
 on:
   schedule:
-    - cron: "17 4 1 * *"
+    - cron: "17 4 * * 1"
   workflow_dispatch:
 
 permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: refresh-catalogue
+  cancel-in-progress: false
+
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,9 +42,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run catalogue:import
-      - run: npm run catalogue:explorer
-      - run: npm run catalogue:unified
+      # Scento import, explorer rebuild, Fragrance Hunter import (deduped
+      # against core + curated + Scento), then the unified catalogue the
+      # app loads. The log lines name the new fragrances each source
+      # brought in; they go into the pull request body below.
+      - name: Refresh catalogue from open sources
+        run: |
+          set -o pipefail
+          npm run catalogue:refresh 2>&1 | tee /tmp/refresh.log
+      # Bottle photos from approved retailer datafeeds. Feed files are
+      # downloaded from secret URLs into a gitignored directory; the
+      # matcher only adds a photo on an exact brand + name + concentration
+      # match and records licence provenance in photos.json.
       - name: Download approved retailer feeds
         env:
           AWIN_FEED_ESCENTUAL: ${{ secrets.AWIN_FEED_ESCENTUAL }}
@@ -49,31 +71,40 @@ jobs:
           done
       - name: Match bottle photos from retailer feeds
         run: npm run photos:match | tee /tmp/photo-match.txt
+      # Open Beauty Facts candidates are reported, never auto-applied:
+      # contributor front photos are often box-only, so a human reviews
+      # the candidates listed in the pull request before applying by id.
       - name: Report Open Beauty Facts photo candidates
         run: npm run photos:open | tee /tmp/photo-candidates.txt
         continue-on-error: true
       - name: Regenerate photo coverage
         run: npm run photos:coverage > /dev/null
+      # npm test runs the node:test suite (explorer/tests/*.test.mjs),
+      # including the catalogue contract gate.
       - run: npm test
       - name: Open pull request if the data changed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- catalogue explorer/dist/catalogue-scento.json explorer/dist/catalogue-all.json explorer/dist/catalogue-index.json explorer/dist/catalogue-details.json explorer/dist/catalogue-fragrance-hunter.json explorer/dist/photos.json scripts/photo-feed/state.json docs/photo-coverage.md; then
+          if git diff --quiet -- catalogue explorer/dist/catalogue-scento.json explorer/dist/catalogue-all.json explorer/dist/catalogue-index.json explorer/dist/catalogue-details.json explorer/dist/catalogue-fragrance-hunter.json explorer/dist/photos.json explorer/dist/guides explorer/dist/sitemap.xml scripts/photo-feed/state.json docs/photo-coverage.md && [ -z "$(git ls-files --others --exclude-standard -- explorer/dist/guides)" ]; then
             echo "Catalogue and photos unchanged."
             cat /tmp/photo-candidates.txt >> "$GITHUB_STEP_SUMMARY" || true
             exit 0
           fi
-          branch="catalogue-refresh-$(date +%Y%m%d)"
+          branch="catalogue-refresh-$(date +%Y%m%d)-${{ github.run_number }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
-          git add catalogue explorer/dist/catalogue-scento.json explorer/dist/catalogue-all.json explorer/dist/catalogue-index.json explorer/dist/catalogue-details.json explorer/dist/catalogue-fragrance-hunter.json explorer/dist/photos.json scripts/photo-feed/state.json docs/photo-coverage.md
+          git add catalogue explorer/dist/catalogue-scento.json explorer/dist/catalogue-all.json explorer/dist/catalogue-index.json explorer/dist/catalogue-details.json explorer/dist/catalogue-fragrance-hunter.json explorer/dist/photos.json explorer/dist/guides explorer/dist/sitemap.xml scripts/photo-feed/state.json docs/photo-coverage.md
           git commit -m "Refresh catalogue and bottle photos"
           git push origin "$branch"
           {
-            echo "Automated monthly refresh: Scento catalogue re-import, retailer-feed bottle-photo matching, and regenerated photo coverage (docs/photo-coverage.md). Tests pass; review the diff before merging."
+            echo "Automated weekly refresh: Scento and Fragrance Hunter catalogue re-import (both CC BY 4.0), retailer-feed bottle-photo matching, and regenerated photo coverage (docs/photo-coverage.md). Tests pass, including the catalogue contract gate; review the diff before merging. If a baseline number moved deliberately, update BASELINE in explorer/tests/catalogue-contract.test.mjs in this pull request."
             echo
+            echo "## Catalogue refresh"
+            echo '```'
+            grep -E "snapshot|Unified catalogue" /tmp/refresh.log || true
+            echo '```'
             echo "## Retailer feed matching"
             echo '```'
             cat /tmp/photo-match.txt
