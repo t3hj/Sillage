@@ -693,3 +693,72 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; flex: n
   .search-wrap input:focus { outline: 2px solid Highlight; outline-offset: 2px; }
   .note-link, .detail-meta span, .performance > span { border: 1px solid ButtonText; }
 }
+
+/* ---------- Focus, safe areas and short viewports ---------- */
+
+html { scroll-padding-top: 92px; }
+
+.search-wrap input:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--lime); }
+
+.skip {
+  min-height: 44px; display: inline-flex; align-items: center;
+  padding: 10px 18px; border-radius: var(--radius-pill);
+  font-size: 13.5px; font-weight: 650; text-decoration: none;
+  box-shadow: var(--shadow-pop);
+}
+.skip:focus { top: calc(10px + env(safe-area-inset-top)); }
+
+.card-name {
+  min-height: 44px; display: flex; align-items: center;
+  text-align: left; overflow-wrap: anywhere;
+}
+button.card-name { width: fit-content; max-width: 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .insights-grid > *, .scent-of-day, .this-or-that .poll-pair {
+    animation: sillage-card var(--dur-enter) var(--ease-out) both;
+  }
+  .insights-grid > :nth-child(2) { animation-delay: 35ms; }
+  .insights-grid > :nth-child(3) { animation-delay: 70ms; }
+  .insights-grid > :nth-child(n+4) { animation-delay: 105ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .insights-grid > *, .scent-of-day, .this-or-that .poll-pair {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+  html { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .header, main, footer {
+    padding-inline: max(5%, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  .header nav {
+    padding-inline: max(6px, env(safe-area-inset-left))
+      max(6px, env(safe-area-inset-right));
+  }
+  .compare-tray, .toast { max-width: calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)); }
+}
+
+/* Landscape phones: shrink the chrome, keep 44px targets. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .header { height: 56px; }
+  main { padding-top: var(--space-4); }
+  dialog { max-height: calc(100dvh - 16px); }
+}
+
+@media (prefers-contrast: more) {
+  :focus-visible { outline-width: 3px; }
+}
+@media (forced-colors: active) {
+  .skip { border: 1px solid ButtonText; }
+  .search-wrap input:focus-visible { outline: 2px solid Highlight; }
+}
+
+
+.shelf-balance .balance-family { margin-bottom: var(--space-4); font-size: 13px; }
+.shelf-balance .insights-gems li > span { min-width: 0; overflow-wrap: anywhere; }
