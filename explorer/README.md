@@ -80,6 +80,16 @@ python3 scripts/fetch-photos.py --verify-only
   before replacing device changes.
 - Install supported home-screen shortcuts and use the collection/manual picks
   offline after an initial online visit. Viewed bottle images are cached as you browse.
+- First visit: a static shell explains the app before JavaScript loads, and
+  My Collection shows a dismissible three-step checklist (first bottle, first
+  wear, first saved scent) whose progress is computed from your own data —
+  nothing extra is stored beyond the dismissal, and it never appears once
+  all three exist. Empty collection, wishlist, journal, search, daily-pick
+  and layering states each offer the next action.
+- The midnight theme is held to WCAG AA contrast by tests
+  (`tests/contrast.test.mjs`): text pairs at 4.5:1 or better, control
+  boundaries and chart bars at 3:1 or better, including every monogram
+  family ink on its tint.
 - Export/restore versioned backups including wear history and ratings.
 
 The distribution starts with an empty collection. No personal seed, private notes,
