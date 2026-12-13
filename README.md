@@ -16,7 +16,9 @@ Public explorer capture from 29 October 2026; catalogue demonstration only.
 - Add bottles from the catalogue or enter an unlisted fragrance manually.
 - Search notes, compare scents and choose daily picks for the weather and occasion.
 - Use your current location after permission, or select a town/manual weather.
-- Record wears, rate bottles and review your journal.
+- Record wears, rate bottles and review your journal, with on-device wear
+  insights (most worn, neglected favourites, occasion and weather patterns
+  over 30/90 days or all time).
 - Open **Data & backup** to download or restore a Sillage explorer JSON backup.
 - On iPhone, open in Safari and choose **Share → Add to Home Screen**.
 

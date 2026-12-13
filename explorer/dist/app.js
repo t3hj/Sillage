@@ -2,6 +2,7 @@ import {OfflineSupport} from './offline.mjs';
 import {AccountSync} from './sync.mjs';
 import {createSupabaseSync} from './supabase-sync.mjs';
 import {emptyJournal,normaliseJournal,logWear,personalProfiles,localDay,validJournal} from './journal.mjs';
+import {wearInsights} from './insights.mjs';
 import {filterFragrances, rankFragrances, notesOf, occasionsOf, applyWearingGuidance,matchesSearch,similarProfiles,layeringProfiles,findProfile,timeOfDayFor,concentrationText,subfamilyText,editionLine,monogramFor} from './engine.mjs';
 import {mergeCollection,eligibleOwnedProfiles,duplicateRecord,searchCollection,needsReview,createRecordId,wearGroupOptions,groupsForRecord,filterWearGroup,validRecord} from './collection.mjs';
 import {gapOptions,gapLabels,priorityOptions,priorityLabels,validWishlistItem,normaliseWishlist,sortWishlist,wishlistTotal,wishlistForProfile,createWishlistId,wishlistItemFromProfile,wishlistMatchesProfile} from './wishlist.mjs';
@@ -432,11 +433,40 @@ function wearToday(id) {
     if(storeJournal(result.journal)){toast(`${record.name} logged for today.`);if($('#detail').open){$('#detail').close();}render();}
   }catch(error){toast(error.message);}
 }
+
+let insightsPeriod='30';
+try{const saved=localStorage.getItem('sillage-insights-period-v1');if(['30','90','all'].includes(saved))insightsPeriod=saved;}catch{}
+function insightsBars(rows,total){
+  const max=Math.max(...rows.map(r=>r.count),1);
+  return `<ul class="insights-bars">${rows.map((r,i)=>`<li><span class="insights-bar-label">${esc(r.label)}</span><span class="insights-bar" aria-hidden="true"><span class="${i===0?'insights-bar-fill top':'insights-bar-fill'}" style="width:${Math.round(r.count/max*100)}%"></span></span><span class="insights-bar-count">${r.count} ${r.count===1?'wear':'wears'}${total?` · ${Math.round(r.count/total*100)}%`:''}</span></li>`).join('')}</ul>`;
+}
+function renderInsights(records){
+  const windowDays=insightsPeriod==='all'?null:Number(insightsPeriod);
+  const ins=wearInsights(journal,records,{windowDays});
+  const periodControl=`<div class="insights-period" role="group" aria-label="Insights period">${[['30','30 days'],['90','90 days'],['all','All time']].map(([value,label])=>`<button type="button" data-insights-period="${value}" aria-pressed="${insightsPeriod===value}" class="${insightsPeriod===value?'active':''}">${label}</button>`).join('')}</div>`;
+  const head=`<section class="insights" aria-labelledby="insights-title"><div class="insights-head"><div><p class="eyebrow">INSIGHTS</p><h2 id="insights-title">What you actually wear.</h2></div>${periodControl}</div>`;
+  const foot=`<p class="data-note">Insights are worked out on this device from your journal. Nothing is uploaded.${authSession?' Your journal syncs to your account; insights still run locally.':''}</p></section>`;
+  if(!ins.totalWears)
+    return `${head}<div class="empty"><h2>Insights grow from your journal.</h2><p>Log a few wears and Sillage will show your most-worn scents, neglected gems and when you reach for them.</p><button class="button outline small" data-go="collection">Log today's wear ↗</button></div>${foot}`;
+  if(!ins.wearsInWindow)
+    return `${head}<div class="empty"><h2>No wears in the last ${windowDays} days.</h2><p>Your last wear was ${esc(new Date(ins.lastWearAt).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}))}.</p><button class="button outline small" data-insights-period="all">See all time</button></div>${foot}`;
+  const summary=`<div class="journal-stats insights-summary"><span><b>${ins.wearsInWindow}</b> ${ins.wearsInWindow===1?'wear':'wears'} logged</span><span><b>${ins.daysWithScent}</b> ${ins.daysWithScent===1?'day':'days'} with a scent</span><span><b>${ins.distinctScents}</b> ${ins.distinctScents===1?'bottle':'bottles'} worn</span>${ins.currentStreakDays>1?`<span><b>${ins.currentStreakDays}</b> day streak</span>`:''}</div>`;
+  const mostWorn=`<div class="insights-card"><h3>Most worn</h3>${insightsBars(ins.mostWorn.map(m=>({label:`${m.name}${m.brand?' · '+m.brand:''}`,count:m.count})),ins.wearsInWindow)}</div>`;
+  const gems=ins.neglectedFavourites.length?`<div class="insights-card"><h3>Neglected gems</h3><p class="insights-sub">Owned, rated 4–5 stars, but not getting picked.</p><ul class="insights-gems">${ins.neglectedFavourites.map(g=>`<li><span><b>${esc(g.name)}</b>${g.brand?` <span class="insights-muted">${esc(g.brand)}</span>`:''}<br><span class="insights-muted">${g.daysSince===null?'Never worn yet':`Not worn in ${g.daysSince} ${g.daysSince===1?'day':'days'}`} · ${g.rating}★</span></span><button class="button outline small" data-log-wear="${esc(g.recordId)}">Wear today</button></li>`).join('')}</ul></div>`:'';
+  const nudge=ins.totalWears<3?`<p class="data-note">Log ${3-ins.totalWears} more ${3-ins.totalWears===1?'wear':'wears'} to unlock occasion and weather insights.</p>`:'';
+  const occasion=ins.totalWears>=3&&ins.byOccasion.length?`<div class="insights-card"><h3>When you wear</h3>${insightsBars(ins.byOccasion,ins.wearsInWindow)}</div>`:'';
+  const weather=ins.totalWears>=3&&ins.byWeather.length?`<div class="insights-card"><h3>Weather you reach for</h3>${insightsBars(ins.byWeather,ins.wearsInWindow)}</div>`:'';
+  const extras=[];
+  if(ins.compliments)extras.push(`${ins.compliments.total} ${ins.compliments.total===1?'compliment':'compliments'} recorded (${ins.compliments.perWear.toFixed(1)} per wear with data)`);
+  if(ins.sprays)extras.push(`${ins.sprays.perWear.toFixed(1)} sprays on average`);
+  if(ins.neverWorn.count)extras.push(`${ins.neverWorn.count} owned ${ins.neverWorn.count===1?'bottle':'bottles'} never worn yet${ins.neverWorn.names.length?`: ${ins.neverWorn.names.join(', ')}`:''}`);
+  const extraLine=extras.length?`<p class="data-note">${esc(extras.join(' · '))}</p>`:'';
+  return `${head}${summary}<div class="insights-grid">${mostWorn}${gems}${occasion}${weather}</div>${nudge}${extraLine}${foot}`;
+}
+
 function renderJournal() {
   const records=ownedRecords().filter(r=>r.productType==='fragrance'),wornIds=new Set(journal.entries.map(e=>e.recordId));
-  const counts=new Map();for(const e of journal.entries)counts.set(e.recordId,(counts.get(e.recordId)||0)+1);
-  const top=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([id,count])=>`${journal.entries.find(e=>e.recordId===id)?.name} · ${count}`).join(' / ');
-  $('#main').innerHTML=`<div class="view-enter">${intro('A wardrobe with a story.','Remember what you wore, discover your favourites, and keep your rotation moving.','YOUR JOURNAL')}<div class="journal-stats"><span><b>${journal.entries.length}</b> wears logged</span><span><b>${records.filter(r=>wornIds.has(r.id)).length}</b> bottles worn</span><span><b>${records.filter(r=>!wornIds.has(r.id)).length}</b> not worn yet</span><span><b>${records.filter(r=>journal.ratings[r.id]>=4).length}</b> rated 4–5 stars</span></div>${top?`<p class="data-note">Most worn: ${esc(top)}</p>`:''}<div class="journal-filters"><label>Find a wear<input id="journal-search" type="search" placeholder="Bottle, brand or note" value="${esc(journalQuery)}"></label><label>Occasion<select id="journal-occasion">${selectOptions(occasions,journalOccasion,'Any occasion')}</select></label><label>Date<input id="journal-date" type="date" value="${esc(journalDate)}"></label><button class="button outline small" data-reset-journal>Reset filters</button></div><div id="journal-results"></div><p class="data-note">Log a wear from My Collection or an owned fragrance profile. Ratings and recent wears gently influence daily picks after weather and occasion fit. Your journal and ratings are included in backups.</p></div>`;
+  $('#main').innerHTML=`<div class="view-enter">${intro('A wardrobe with a story.','Remember what you wore, discover your favourites, and keep your rotation moving.','YOUR JOURNAL')}<div class="journal-stats"><span><b>${journal.entries.length}</b> wears logged</span><span><b>${records.filter(r=>wornIds.has(r.id)).length}</b> bottles worn</span><span><b>${records.filter(r=>!wornIds.has(r.id)).length}</b> not worn yet</span><span><b>${records.filter(r=>journal.ratings[r.id]>=4).length}</b> rated 4–5 stars</span></div>${renderInsights(records)}<div class="journal-filters"><label>Find a wear<input id="journal-search" type="search" placeholder="Bottle, brand or note" value="${esc(journalQuery)}"></label><label>Occasion<select id="journal-occasion">${selectOptions(occasions,journalOccasion,'Any occasion')}</select></label><label>Date<input id="journal-date" type="date" value="${esc(journalDate)}"></label><button class="button outline small" data-reset-journal>Reset filters</button></div><div id="journal-results"></div><p class="data-note">Log a wear from My Collection or an owned fragrance profile. Ratings and recent wears gently influence daily picks after weather and occasion fit. Your journal and ratings are included in backups.</p></div>`;
   $('#journal-search').addEventListener('input',e=>{journalQuery=e.target.value;renderJournalResults();});
   $('#journal-occasion').addEventListener('change',e=>{journalOccasion=e.target.value;renderJournalResults();});
   $('#journal-date').addEventListener('change',e=>{journalDate=e.target.value;renderJournalResults();});
@@ -531,6 +561,7 @@ document.addEventListener('click',e=>{
   else if(b.hasAttribute('data-auth-signout'))signOutAccount();
   else if(b.dataset.syncChoice)accountSync?.resolve(b.dataset.syncChoice);
   else if(b.hasAttribute('data-recovery-backup'))downloadRecovery();
+  else if(b.dataset.insightsPeriod) {insightsPeriod=b.dataset.insightsPeriod;try{localStorage.setItem('sillage-insights-period-v1',insightsPeriod);}catch{}renderJournal();}
   else if(b.dataset.logWear) wearToday(b.dataset.logWear);
   else if(b.dataset.editWear) editWear(b.dataset.editWear);
   else if(b.dataset.removeWear) {const next={...journal,entries:journal.entries.filter(e=>e.id!==b.dataset.removeWear)};const before=journal;if(storeJournal(next)){journalUndo=before;renderJournal();toast('Wear removed.');const undo=document.createElement('button');undo.textContent='Undo';undo.dataset.undoWear='';$('#toast').append(undo);}}
