@@ -150,3 +150,10 @@ test('shelf balance renders in the journal with its honest labels', () => {
   assert.match(app, /demo wardrobe is not counted/);
   assert.ok(css.includes('.shelf-balance .balance-family'), 'the section shares the design layer');
 });
+
+test('scripted scrolling stills for reduced-motion users', () => {
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(app, /scrollIntoView\(\{behavior:'smooth'/,
+    'an explicit smooth behaviour would override the reduced-motion sheet');
+  assert.match(app, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches\?'auto':'smooth'/);
+});

@@ -70,6 +70,14 @@ python3 scripts/fetch-photos.py --verify-only
   mini-bars, weather, occasions, seasons, time of day and vibes, with an
   "only differences" view. A comparison is shareable as
   `#compare=id,id,id`; unknown or extra ids in a stale link drop out.
+- Shareable scent links: opening any profile puts `#scent=<id>` in the
+  address bar, and **Copy scent link** on the profile shares it (system
+  share sheet where available, clipboard otherwise). The link opens that
+  profile over Explore; Back returns to the view behind it, closing the
+  profile restores that view's address, an old alias resolves to the
+  current profile, and a stale link lands on Explore with a plain
+  message rather than a guess. Every scent named in the static guides
+  links to its profile the same way.
 - Advanced search (`dist/search.mjs`): one filter/sort engine behind Explore.
   Included notes match any or all; excluded notes hide a scent; brand,
   family/subfamily, concentration, season, occasion, weather, time of day

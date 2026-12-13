@@ -4,12 +4,18 @@ The explorer is a single-page app, so without help a search engine only
 ever sees one URL. The guides give the catalogue crawlable pages under
 `guides/` — one per well-covered note, brand, family, subfamily, accord,
 season, occasion, vibe, concentration, performance rating, wearing
-condition, note pairing and side-by-side comparison, plus hub pages
+condition, note pairing, seasonal family and side-by-side comparison,
+plus hub pages
 that link to all of them. Guide pages also link across kinds (a note
 guide reaches its top subfamily, vibe, performance and condition
 guides, and subject guides link to the comparisons they take part in)
 and to their neighbours within a kind, so the set is crawlable
-without going back through a hub each time. The app footer and the
+without going back through a hub each time. Note guides link to the
+pairing guides they take part in, family and season guides link to
+their seasonal guides, and comparison pages cross-link to comparisons
+that share a side. The sitemap carries structural priorities (app,
+guides hub, kind hubs, guides) and no lastmod, because the catalogue
+has a version hash rather than a change date. The app footer and the
 privacy and data pages link to the hub, and
 `sitemap.xml` lists every guide alongside the app, privacy and data
 pages.
@@ -32,7 +38,7 @@ saying so, because the counts need their caveats:
 - Breakdowns show the catalogue-wide share next to the share within
   the guide, so a pairing that is merely common everywhere does not
   look characteristic.
-- Longevity and sillage ratings are mostly estimated, so performance
+- Longevity, sillage and intensity ratings are mostly estimated, so performance
   guides group scents by their recorded rating, carry the estimated
   share in the lead, and never present the rating as measured wear.
   "Not rated" gets no guide. Occasion tags are also mostly estimated,
@@ -59,9 +65,15 @@ saying so, because the counts need their caveats:
   that this is a computed summary, not an official breakdown.
 - Concentration guides count only profiles where a source lists a
   concentration; the unlisted remainder is excluded, never inferred.
-- Pairing guides cover two notes listed together by at least 150
+- Pairing guides cover two notes listed together by at least 120
   fragrances, read against each note's own frequency so two common
   notes meeting by chance does not look like a signature combination.
+- Seasonal family guides (woody for winter, citrus for winter) are
+  only published where at least 50 fragrances sit in the overlap and
+  the season tag covers between a fifth and three-quarters of the
+  family, so the page narrows the family guide instead of duplicating
+  it. Almost every citrus scent is tagged for summer, so there is no
+  citrus-for-summer page.
 - Comparison pages (concentration against concentration, every season
   pairing, family against family, occasion against occasion and vibe
   against vibe) compare how each set is composed and where they
@@ -71,10 +83,10 @@ saying so, because the counts need their caveats:
 ## Coverage thresholds
 
 A guide is only published where the catalogue can support real
-breakdowns: notes in at least 25 fragrances, brands with at least 8
+breakdowns: notes in at least 20 fragrances, brands with at least 6
 listed scents, families with at least 5, subfamilies recorded for at
 least 20, and the four seasons. At the 2,096-fragrance catalogue that
-is 109 note guides, 70 brand guides (catalogue spelling variants —
+is 122 note guides, 84 brand guides (catalogue spelling variants —
 Dolce & Gabbana/Dolce&Gabbana, Hermes/Hermès and the like — are counted
 as one house, so houses such as Chanel are covered), all 14 family
 guides (the family line is set so the whole taxonomy is covered;
@@ -84,13 +96,14 @@ subfamily descriptions stay in Explore), 11 accord guides (prominent
 in at least 40 fragrances; Aquatic & marine, at 15, falls short), 4
 season guides, 7 occasion guides, 10 vibe guides (at least 40 tagged
 and at most two-thirds of the catalogue; Professional and Relaxed fall
-short), 6 concentration guides (at least 5 listed), 7 performance
-guides (a longevity or sillage rating listed for at least 30
-fragrances and at most two-thirds of the catalogue; Light sillage, at
-17, falls short), 5 condition guides, 34 note-pairing guides and 19
-comparison pages — 307 guides plus 14 hubs, 321 pages in all. The
-sitemap lists those 321 pages alongside the app, privacy and data
-pages (324 URLs), each page canonicalising to its sitemap URL with
+short), 6 concentration guides (at least 5 listed), 12 performance
+guides (a longevity, sillage or intensity rating listed for at least
+15 fragrances and at most two-thirds of the catalogue, so Light
+sillage at 17 and Light intensity at 22 are covered), 5 condition
+guides, 45 note-pairing guides, 31 comparison pages and 9 seasonal
+family guides — 371 guides plus 15 hubs, 386 pages in all. The
+sitemap lists those 386 pages alongside the app, privacy and data
+pages (389 URLs), each page canonicalising to its sitemap URL with
 matching Open Graph tags.
 Thinner subjects stay in Explore rather than becoming stub pages.
 
