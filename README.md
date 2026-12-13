@@ -14,6 +14,9 @@ Public explorer capture from 29 October 2026; catalogue demonstration only.
 ## Use the app
 
 - Add bottles from the catalogue or enter an unlisted fragrance manually.
+- New here? Try the demo wardrobe: twelve bottles generated from the
+  catalogue, clearly labelled as not yours, one tap to clear, and never
+  synced or included in backups.
 - Search notes, compare scents and choose daily picks for the weather and occasion.
 - Use your current location after permission, or select a town/manual weather.
 - Record wears, rate bottles and review your journal, with on-device wear
