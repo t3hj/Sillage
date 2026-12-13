@@ -63,6 +63,12 @@ device; with sign-in it syncs between devices.
 An initial online visit prepares offline collection browsing and manual daily
 picks; live weather needs a connection.
 
+Beyond the app, [static fragrance guides](https://t3hj.github.io/Sillage/guides/)
+open the catalogue up by note, brand, family and season. Every figure on a
+guide page is counted from the catalogue itself — no invented reviews, ratings
+or prices — and pages are only published where coverage is deep enough to say
+something real. See [docs/seo-guides.md](docs/seo-guides.md).
+
 ## Repository layout
 
 | Path | Purpose |
