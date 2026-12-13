@@ -79,7 +79,13 @@ UTC) and on demand: it re-imports both sources, matches bottle photos
 from any approved retailer feeds, reports Open Beauty Facts candidates,
 regenerates photo coverage, runs the full test suite, and opens one
 pull request — with the refresh diff summary in the body — when the
-data changes. One-time repo setting, if not already done: Settings →
+data changes. Workflow files cannot be pushed through every route, so
+the same change is also kept as `docs/refresh-catalogue-workflow.patch`:
+if the workflow in the repository still shows the monthly Scento-only
+schedule, apply the patch (`git apply
+docs/refresh-catalogue-workflow.patch`) and commit the workflow, or
+paste the patched file into github.com. One-time repo setting, if not
+already done: Settings →
 Actions → General → Workflow permissions → "Allow GitHub Actions to
 create and approve pull requests".
 
