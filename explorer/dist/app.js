@@ -2,7 +2,7 @@ import {OfflineSupport} from './offline.mjs';
 import {AccountSync} from './sync.mjs';
 import {createSupabaseSync} from './supabase-sync.mjs';
 import {emptyJournal,normaliseJournal,logWear,localDay,validJournal,checkInFor,updateWearDetails} from './journal.mjs';
-import {rotationProfiles,wardrobeRotation} from './wardrobe.mjs';
+import {rotationProfiles,shelfBalance,wardrobeRotation} from './wardrobe.mjs';
 import {matchPastedList,recordsFromSelection} from './bulk-import.mjs';
 import {wearInsights} from './insights.mjs';
 import {noteCatalogue,scentsWithNote,relatedNotes,tasteProfile} from './discovery.mjs';
@@ -31,8 +31,6 @@ const icon = (name) => {
   const paths = {search:'<circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/>',bookmark:'<path d="M6 3h12v18l-6-4-6 4Z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>',sliders:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="currentColor"/><circle cx="15" cy="17" r="2.5" fill="currentColor"/>',leaf:'<path d="M20 3C5 1 0 13 9 19c7 4 13-5 11-16Z"/><path d="M4 22 16 9"/>'};
   return `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[name]||''}</svg>`;
 };
-// Filled from the catalogue once it loads (the ten most common notes) —
-// never a hand-maintained list, so refreshes update the chips themselves.
 let popularNotes = [];
 const weathers = ['Cold','Cool','Mild','Warm','Hot','Rainy','Humid','Dry'];
 const occasions = ['Work','University','Casual','Date Night','Night Out','Formal','Gym','Outdoor','Home','Evening'];
@@ -137,13 +135,6 @@ const theme=f=>themes[f.family]||themes.Woody;
 function bottle(f,eager=false) {
   const photo=photos[f.id];
   const conc=concentrationText(f);
-  // Generated tile for entries with no verified bottle photo: the brand's
-  // initial on a colour derived from the family and dominant notes
-  // (tileFor in engine.mjs), captioned with the headline note. It is
-  // computed from the profile itself, so entries the monthly refresh adds
-  // get a tile with no manual step and no hand-written photo data anywhere.
-  // Verified photos render exactly as before; the tile only shows when a
-  // photo is absent or fails to load.
   const tile=tileFor(f);
   const caption=tile.note||(tile.family==='Oriental'?'Amber':tile.family);
   const mono=`<span class="bottle-mono" aria-hidden="true" style="--mono-bg:${tile.background};--mono-ink:${tile.ink};--mono-accent:${tile.accent}"><span aria-hidden="true">${esc(monogramFor(f))}</span><small class="bottle-mono-note">${esc(caption)}</small><small>Bottle photo unavailable</small></span>`;
@@ -400,9 +391,6 @@ function renderBulkPreview() {
 }
 
 
-// Notes explorer: browse every note in the catalogue, then the scents that
-// carry it. Counts, tier splits and related notes are computed per render
-// in discovery.mjs — nothing here is a hand-maintained list.
 let noteQuery='', selectedNote='', noteLimit=12;
 const tierLabels={top:'in the opening',middle:'in the heart',base:'in the dry-down'};
 function renderNotesExplorer() {
@@ -497,8 +485,6 @@ function orderedResults() {
 }
 function closestSection(values) {
   if(state.notes.length<2||values.length>=6)return '';
-  // The pool respects every other active filter; only the note rule is
-  // relaxed, so a near-miss still fits the setting you asked for.
   const pool=searchCatalogue(catalogue,searchFiltersFromState({notes:[],noteMode:'any',sort:'curated'}),searchContext());
   const closest=closestNoteMatches(pool,state.notes,{limit:6,excludeIds:values.map(f=>f.id)});
   if(!closest.length)return '';
@@ -704,9 +690,6 @@ function renderInsights(records){
 }
 
 
-// Taste profile: computed on device from the real collection, journal and
-// wishlist (discovery.mjs). Demo bottles never count, and the profile
-// itself is not stored or synced — it is rebuilt from those records.
 function tasteBars(rows){
   const max=Math.max(...rows.map(r=>r.share),0.01);
   return `<ul class="insights-bars">${rows.map((r,i)=>`<li><span class="insights-bar-label">${esc(r.label)}</span><span class="insights-bar" aria-hidden="true"><span class="${i===0?'insights-bar-fill top':'insights-bar-fill'}" style="width:${Math.round(r.share/max*100)}%"></span></span><span class="insights-bar-count">${Math.round(r.share*100)}% · ${r.count} ${r.count===1?'scent':'scents'}</span></li>`).join('')}</ul>`;
@@ -726,8 +709,19 @@ function renderTasteProfile(){
   return `${head}<p class="taste-basis" role="status">From ${esc(basis)}${taste.counts.rated?` · ${taste.counts.rated} rated`:''}.</p><div class="insights-grid">${notes}${families}${seasons}${gaps}</div>${unlinked}${foot}`;
 }
 
-// Share card: drawn locally to a PNG, then handed to the share sheet where
-// the browser supports file sharing, or downloaded. Nothing is uploaded.
+
+function renderShelfBalance(records){
+  const balance=shelfBalance(records,journal,{profiles:ownedProfiles()});
+  if(!balance.hasData)return '';
+  const nameOf=r=>`<b>${esc(r.name)}</b>${r.brand?` <span class="insights-muted">${esc(r.brand)}</span>`:''}`;
+  const workhorses=balance.workhorses.length?`<div class="insights-card"><h3>Workhorses</h3><p class="insights-sub">Widest listed spread of occasions and seasons.</p><ul class="insights-gems">${balance.workhorses.map(r=>`<li><span>${nameOf(r)}<br><span class="insights-muted">${esc(r.reason)}</span></span></li>`).join('')}</ul></div>`:'';
+  const sole=balance.soleCover.length?`<div class="insights-card"><h3>Only cover</h3><p class="insights-sub">Your shelf's only answer here.</p><ul class="insights-gems">${balance.soleCover.map(r=>`<li><span><b>${esc(r.label)}</b><br><span class="insights-muted">Only ${esc(r.name)}${r.brand?` by ${esc(r.brand)}`:''} is listed for ${esc(r.label.toLowerCase())}.</span></span></li>`).join('')}</ul></div>`:'';
+  const neighbours=balance.closeNeighbours.length?`<div class="insights-card"><h3>Close neighbours</h3><p class="insights-sub">A deep overlap of listed notes.</p><ul class="insights-gems">${balance.closeNeighbours.map(pair=>`<li><span>${nameOf(pair.a)} <span class="insights-muted">×</span> ${nameOf(pair.b)}<br><span class="insights-muted">Share ${pair.sharedCount} listed ${pair.sharedCount===1?'note':'notes'} (${esc(pair.sharedNotes.join(', '))})${pair.family?` · both ${esc(pair.family==='Oriental'?'Amber':pair.family)}`:''} · ${Math.round(pair.overlap*100)}% of their listed notes overlap</span></span></li>`).join('')}</ul></div>`:'';
+  const family=balance.topFamily?`<p class="insights-sub balance-family">${balance.topFamily.count} of ${balance.shelf} linked bottles (${Math.round(balance.topFamily.share*100)}%) are ${esc(balance.topFamily.label==='Oriental'?'Amber':balance.topFamily.label)} — your shelf leans that way.</p>`:'';
+  if(!workhorses&&!sole&&!neighbours&&!family)return '';
+  return `<section class="insights shelf-balance" aria-labelledby="shelf-balance-title"><div class="insights-head"><div><p class="eyebrow">SHELF BALANCE · FROM YOUR SHELF</p><h2 id="shelf-balance-title">Where your shelf is deep or thin.</h2></div></div><p class="taste-basis" role="status">From ${balance.shelf} linked owned ${balance.shelf===1?'bottle':'bottles'}${balance.unlinked?` · ${balance.unlinked} not linked yet, so not counted`:''}.</p>${family}<div class="insights-grid">${workhorses}${sole}${neighbours}</div><p class="data-note">Computed on this device from your bottles' profiles and journal. “Listed for” is guidance, not a promise; close neighbours share listed notes on paper — it does not mean they smell the same. Your demo wardrobe is not counted; nothing extra is stored.</p></section>`;
+}
+
 async function shareTasteCard() {
   const card=buildShareCard({catalogue,collection:ownedRecords(),journal,wishlist});
   if(!card.hasData){toast('Add a bottle or log a wear first — your share card grows from your shelf.');return;}
@@ -814,7 +808,7 @@ function downloadListExport(format){
 
 function renderJournal() {
   const records=ownedRecords().filter(r=>r.productType==='fragrance'),wornIds=new Set(journal.entries.map(e=>e.recordId));
-  $('#main').innerHTML=`<div class="view-enter">${intro('A wardrobe with a story.','Remember what you wore, discover your favourites, and keep your rotation moving.','YOUR JOURNAL')}<div class="journal-stats"><span><b>${journal.entries.length}</b> wears logged</span><span><b>${records.filter(r=>wornIds.has(r.id)).length}</b> bottles worn</span><span><b>${records.filter(r=>!wornIds.has(r.id)).length}</b> not worn yet</span><span><b>${records.filter(r=>journal.ratings[r.id]>=4).length}</b> rated 4–5 stars</span>${verdictTotal(verdicts)?`<span><b>${verdictTotal(verdicts)}</b> verdicts · ${verdictOptions.filter(([id])=>verdictCounts(verdicts)[id]).map(([id,label])=>`${verdictCounts(verdicts)[id]} ${label.toLowerCase()}`).join(' · ')}</span>`:''}</div>${checkInCard()}${renderInsights(records)}${renderTasteProfile()}${renderThisOrThat()}<div class="journal-filters"><label>Find a wear<input id="journal-search" type="search" placeholder="Bottle, brand or note" value="${esc(journalQuery)}"></label><label>Occasion<select id="journal-occasion">${selectOptions(occasions,journalOccasion,'Any occasion')}</select></label><label>Date<input id="journal-date" type="date" value="${esc(journalDate)}"></label><button class="button outline small" data-reset-journal>Reset filters</button></div><div id="journal-results"></div><p class="data-note">Log a wear from My Collection or an owned fragrance profile. Ratings and recent wears gently influence daily picks after weather and occasion fit. Your journal and ratings are included in backups.</p></div>`;
+  $('#main').innerHTML=`<div class="view-enter">${intro('A wardrobe with a story.','Remember what you wore, discover your favourites, and keep your rotation moving.','YOUR JOURNAL')}<div class="journal-stats"><span><b>${journal.entries.length}</b> wears logged</span><span><b>${records.filter(r=>wornIds.has(r.id)).length}</b> bottles worn</span><span><b>${records.filter(r=>!wornIds.has(r.id)).length}</b> not worn yet</span><span><b>${records.filter(r=>journal.ratings[r.id]>=4).length}</b> rated 4–5 stars</span>${verdictTotal(verdicts)?`<span><b>${verdictTotal(verdicts)}</b> verdicts · ${verdictOptions.filter(([id])=>verdictCounts(verdicts)[id]).map(([id,label])=>`${verdictCounts(verdicts)[id]} ${label.toLowerCase()}`).join(' · ')}</span>`:''}</div>${checkInCard()}${renderInsights(records)}${renderTasteProfile()}${renderShelfBalance(records)}${renderThisOrThat()}<div class="journal-filters"><label>Find a wear<input id="journal-search" type="search" placeholder="Bottle, brand or note" value="${esc(journalQuery)}"></label><label>Occasion<select id="journal-occasion">${selectOptions(occasions,journalOccasion,'Any occasion')}</select></label><label>Date<input id="journal-date" type="date" value="${esc(journalDate)}"></label><button class="button outline small" data-reset-journal>Reset filters</button></div><div id="journal-results"></div><p class="data-note">Log a wear from My Collection or an owned fragrance profile. Ratings and recent wears gently influence daily picks after weather and occasion fit. Your journal and ratings are included in backups.</p></div>`;
   $('#journal-search').addEventListener('input',e=>{journalQuery=e.target.value;renderJournalResults();});
   $('#journal-occasion').addEventListener('change',e=>{journalOccasion=e.target.value;renderJournalResults();});
   $('#journal-date').addEventListener('change',e=>{journalDate=e.target.value;renderJournalResults();});
@@ -996,11 +990,6 @@ $('#detail').addEventListener('click',e=>{if(e.target===$('#detail')){const r=$(
 $('.brand').addEventListener('click',e=>{e.preventDefault();go('collection');});
 window.addEventListener('hashchange',()=>{const view=location.hash.slice(1);if(views.includes(view)){state.view=view;render();window.scrollTo({top:0,behavior:'instant'});}});
 let catalogueComplete=false,catalogueDetailsPromise=null,detailOpenId='',catalogueVersion='';
-// Detail-only fields (description, source link, year, estimate flags) live
-// in catalogue-details.json so first render does not wait for them. They
-// merge into the loaded profiles once, on first detail view or when the
-// browser is idle after first render — whichever comes first. A failed
-// fetch clears the promise so opening a profile can retry.
 function loadCatalogueDetails(){
   if(catalogueComplete)return Promise.resolve();
   if(!catalogueDetailsPromise)catalogueDetailsPromise=(async()=>{
@@ -1010,9 +999,6 @@ function loadCatalogueDetails(){
       const data=await response.json();
       if(!data||typeof data.details!=='object'||!data.details)throw Error('Catalogue details unavailable');
       for(const f of catalogue){const detail=data.details[f.id];if(!detail)continue;const estimated=f.estimated;Object.assign(f,detail);if(estimated?.length)f.estimated=[...new Set([...(detail.estimated||[]),...estimated])];}
-      // A details file from the previous catalogue version still merges
-      // by id, but stays incomplete so the next profile view retries
-      // once the revalidated copy lands.
       catalogueComplete=!catalogueVersion||data.version===catalogueVersion;
       if(!catalogueComplete)catalogueDetailsPromise=null;
     }catch{catalogueDetailsPromise=null;}
@@ -1021,15 +1007,10 @@ function loadCatalogueDetails(){
 }
 function prefetchCatalogueDetails(){
   if(catalogueComplete||navigator.connection?.saveData)return;
-  // Delayed so the service worker precache (which includes the details
-  // file) usually wins the race and this fetch is served from cache.
   if(globalThis.requestIdleCallback)requestIdleCallback(()=>loadCatalogueDetails(),{timeout:5000});
   else setTimeout(()=>loadCatalogueDetails(),3000);
 }
 async function loadCatalogue(){
-  // One delivery path: the slim unified index, validated before use. The
-  // full unified file and the three source files remain only as fallbacks
-  // for an older cached copy.
   for(const file of ['./catalogue-index.json','./catalogue-all.json']){
     try{
       const response=await fetch(file);
@@ -1045,8 +1026,6 @@ async function loadCatalogue(){
   return merged;
 }
 try {
-  // Seeds and photos download alongside the catalogue, not after it:
-  // first render used to wait for three sequential round trips.
   const cataloguePromise=loadCatalogue();
   const seedsPromise=Promise.all(['./collection.json','./wearing.json','./wishlist.json','./photos.json'].map(file=>fetch(file).catch(()=>null)));
   catalogue=await cataloguePromise;

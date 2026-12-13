@@ -1,12 +1,6 @@
-// Wardrobe intelligence: rotation, compliment and coverage signals worked
-// out on device from the wearer's own collection and journal. Pure and
-// deterministic — no DOM, storage or network, and nothing here is stored:
-// the signals are rebuilt from records that already exist, so backups and
-// sync payloads are untouched. Demo wardrobe records and demo journal
-// entries never count; the demo shelf is not your wardrobe.
 import {localDay} from './journal.mjs';
 import {isDemoId,isDemoRecord} from './demo-wardrobe.mjs';
-import {occasionsOf} from './engine.mjs';
+import {noteKey,notesOf,occasionsOf} from './engine.mjs';
 
 const DAY=86400000;
 const text=x=>typeof x==='string'?x.trim():'';
@@ -21,9 +15,6 @@ const realEntries=journal=>(Array.isArray(journal?.entries)?journal.entries:[])
 const ratingsOf=journal=>journal?.ratings&&typeof journal.ratings==='object'&&!Array.isArray(journal.ratings)?journal.ratings:{};
 const ratingValue=x=>Number.isInteger(x)&&x>=1&&x<=5?x:0;
 
-// One row per owned bottle (duplicate records of one catalogue profile
-// merge into a single row). `occasion` scopes the occasion-history fields
-// to the plans being ranked for; without it they stay zeroed.
 function rotationRows(records,journal,{now=new Date(),occasion=''}={}) {
   const owned=realRecords(records);
   const entries=realEntries(journal);
@@ -75,9 +66,6 @@ function rotationRows(records,journal,{now=new Date(),occasion=''}={}) {
   return [...rows.values()];
 }
 
-// The per-profile signals the daily pick ranks with, keyed by catalogue id
-// (the shape engine.mjs reads as `personal`). Bottles without a catalogue
-// profile cannot be picked, so they are not keyed here.
 export function rotationProfiles(records,journal,{now=new Date(),occasion=''}={}) {
   const result={};
   for(const row of rotationRows(records,journal,{now,occasion})){
@@ -93,11 +81,6 @@ export function rotationProfiles(records,journal,{now=new Date(),occasion=''}={}
   return result;
 }
 
-// The shelf-level picture for Journal insights: which bottles are due a
-// turn, which are being overplayed, which draw compliments, and where the
-// shelf has no answer at all. `profiles` are the owned catalogue profiles
-// (for occasion/season coverage); anything not owned is ignored, so a
-// caller passing the whole catalogue cannot inflate coverage.
 export function wardrobeRotation(records,journal,{now=new Date(),profiles=[]}={}) {
   const rows=rotationRows(records,journal,{now});
   const byName=(a,b)=>a.name.localeCompare(b.name)||a.brand.localeCompare(b.brand);
@@ -119,8 +102,6 @@ export function wardrobeRotation(records,journal,{now=new Date(),profiles=[]}={}
       ?`Worn ${r.wearsLast7} times in the last week`
       :`${r.wearsLast30} of your last month's wears`}));
 
-  // Two recorded wears minimum: one complimented outing is an anecdote,
-  // a rate over several wears is a signal worth ranking on.
   const complimentLeaders=rows
     .filter(r=>r.wearsWithComplimentData>=2&&r.compliments>0)
     .sort((a,b)=>b.complimentPerWear-a.complimentPerWear
@@ -150,4 +131,83 @@ export function wardrobeRotation(records,journal,{now=new Date(),profiles=[]}={}
       thinSeasons:seasonCounts.filter(s=>s.count<thinAt).map(s=>s.label),
     }:null,
   };
+}
+
+
+export function shelfBalance(records,journal,{now=new Date(),profiles=[]}={}) {
+  const rows=rotationRows(records,journal,{now});
+  const rowById=new Map(rows.filter(r=>r.catalogueId).map(r=>[r.catalogueId,r]));
+  const seen=new Set();
+  const shelf=[];
+  for(const profile of Array.isArray(profiles)?profiles:[]){
+    if(!profile||typeof profile!=='object'||!rowById.has(profile.id)||seen.has(profile.id))continue;
+    seen.add(profile.id);
+    const row=rowById.get(profile.id);
+    const occasions=occasionsOf({occasions:Array.isArray(profile.occasions)?profile.occasions:[]})
+      .filter(label=>wardrobeOccasions.includes(label));
+    const seasons=wardrobeSeasons.filter(label=>
+      Array.isArray(profile.seasons)&&profile.seasons.includes(label));
+    const notes=new Map();
+    for(const note of notesOf({
+      topNotes:Array.isArray(profile.topNotes)?profile.topNotes:[],
+      middleNotes:Array.isArray(profile.middleNotes)?profile.middleNotes:[],
+      baseNotes:Array.isArray(profile.baseNotes)?profile.baseNotes:[],
+    })){
+      const label=text(note),key=noteKey(label);
+      if(label&&key&&!notes.has(key))notes.set(key,label);
+    }
+    shelf.push({...row,family:text(profile.family),occasions,seasons,notes,
+      versatility:occasions.length+seasons.length});
+  }
+  const byName=(a,b)=>a.name.localeCompare(b.name)||a.brand.localeCompare(b.brand);
+  const base={shelf:shelf.length,bottles:rows.length,
+    unlinked:Math.max(0,rows.length-shelf.length)};
+  if(shelf.length<2)return {...base,hasData:false,workhorses:[],
+    soleCover:[],closeNeighbours:[],topFamily:null};
+
+  const workhorses=[...shelf]
+    .filter(r=>r.occasions.length>=4)
+    .sort((a,b)=>b.versatility-a.versatility||b.wears-a.wears||b.rating-a.rating||byName(a,b))
+    .slice(0,3)
+    .map(r=>({recordId:r.recordId,name:r.name,brand:r.brand,
+      occasions:r.occasions.length,seasons:r.seasons.length,wears:r.wears,
+      reason:`Listed for ${r.occasions.length} of ${wardrobeOccasions.length} occasions and ${r.seasons.length} of ${wardrobeSeasons.length} seasons${r.wears?` · worn ${r.wears} ${r.wears===1?'time':'times'}`:' · not worn yet'}`}));
+
+  const soleCover=[];
+  for(const [kind,labels,of] of [['occasion',wardrobeOccasions,r=>r.occasions],
+      ['season',wardrobeSeasons,r=>r.seasons]])
+    for(const label of labels){
+      const covering=shelf.filter(r=>of(r).includes(label));
+      if(covering.length===1){
+        const [only]=covering;
+        soleCover.push({kind,label,recordId:only.recordId,name:only.name,brand:only.brand});
+      }
+    }
+
+  const closeNeighbours=[];
+  for(let i=0;i<shelf.length;i++)for(let j=i+1;j<shelf.length;j++){
+    const a=shelf[i],b=shelf[j];
+    const shared=[...a.notes].filter(([key])=>b.notes.has(key)).map(([,label])=>label);
+    const union=new Set([...a.notes.keys(),...b.notes.keys()]).size;
+    const overlap=union?shared.length/union:0;
+    const sameFamily=!!a.family&&a.family===b.family;
+    if(!(shared.length>=3&&overlap>=0.35)&&!(sameFamily&&shared.length>=2&&overlap>=0.5))continue;
+    closeNeighbours.push({
+      a:{recordId:a.recordId,name:a.name,brand:a.brand},
+      b:{recordId:b.recordId,name:b.name,brand:b.brand},
+      sharedNotes:shared.slice(0,4),sharedCount:shared.length,
+      overlap:Math.round(overlap*100)/100,family:sameFamily?a.family:'',
+    });
+  }
+  closeNeighbours.sort((x,y)=>y.overlap-x.overlap||y.sharedCount-x.sharedCount
+    ||x.a.name.localeCompare(y.a.name)||x.b.name.localeCompare(y.b.name));
+
+  const families=new Map();
+  for(const r of shelf)if(r.family)families.set(r.family,(families.get(r.family)||0)+1);
+  const [topLabel,topCount]=[...families].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0]||['',0];
+  const topFamily=topCount>=3&&topCount/shelf.length>=0.4
+    ?{label:topLabel,count:topCount,share:Math.round(topCount/shelf.length*100)/100}:null;
+
+  return {...base,hasData:true,workhorses,soleCover:soleCover.slice(0,6),
+    closeNeighbours:closeNeighbours.slice(0,3),topFamily};
 }

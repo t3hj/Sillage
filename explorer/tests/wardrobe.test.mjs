@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {rotationProfiles,wardrobeRotation} from '../dist/wardrobe.mjs';
+import {rotationProfiles,shelfBalance,wardrobeRotation} from '../dist/wardrobe.mjs';
 import {rankFragrances} from '../dist/engine.mjs';
 
 const now=new Date('2026-12-13T12:00:00');
@@ -115,4 +115,79 @@ test('deterministic and non-mutating',()=>{
   const snapshot=JSON.stringify({records,journal});
   assert.deepEqual(wardrobeRotation(records,journal,{now}),wardrobeRotation(records,journal,{now}));
   assert.equal(JSON.stringify({records,journal}),snapshot);
+});
+
+
+test('shelf balance is zeroed for empty, malformed and single-bottle shelves',()=>{
+  for(const [records,journal,profiles] of [[null,null,null],[undefined,undefined,'bad'],
+      [[record()],{entries:[],ratings:{}},[profile()]]]){
+    const b=shelfBalance(records,journal,{now,profiles});
+    assert.equal(b.hasData,false);
+    assert.deepEqual(b.workhorses,[]);assert.deepEqual(b.soleCover,[]);
+    assert.deepEqual(b.closeNeighbours,[]);assert.equal(b.topFamily,null);
+  }
+});
+
+test('shelf balance names workhorses, sole cover and a dominant family',()=>{
+  const records=[record(),record({id:'b',catalogueId:'cat-b',name:'Beta'}),
+    record({id:'c',catalogueId:'cat-c',name:'Gamma'}),record({id:'d',catalogueId:'cat-d',name:'Delta'})];
+  const profiles=[
+    profile({occasions:['Work','Casual','Date Night','Formal','Evening','Home'],
+      seasons:['Spring','Summer','Autumn','Winter'],
+      topNotes:['Bergamot'],middleNotes:['Iris'],baseNotes:['Musk']}),
+    profile({id:'cat-b',occasions:['Work','Casual'],seasons:['Winter'],
+      topNotes:['Bergamot'],middleNotes:['Iris'],baseNotes:['Musk','Cedarwood']}),
+    profile({id:'cat-c',occasions:['Work','Gym'],seasons:['Summer'],
+      topNotes:['Lemon'],middleNotes:['Mint'],baseNotes:['Vetiver']}),
+    profile({id:'cat-d',occasions:['Casual'],seasons:['Autumn'],
+      topNotes:['Apple'],middleNotes:['Rose'],baseNotes:['Amber']}),
+  ];
+  const journal={ratings:{a:5},entries:[entry(),entry({when:'2026-12-10T09:00:00'})]};
+  const b=shelfBalance(records,journal,{now,profiles});
+  assert.equal(b.hasData,true);assert.equal(b.shelf,4);assert.equal(b.unlinked,0);
+  assert.equal(b.workhorses[0].name,'Alpha');
+  assert.match(b.workhorses[0].reason,/Listed for 6 of 10 occasions and 4 of 4 seasons · worn 2 times/);
+  // Only Gamma is listed for the gym; only Alpha for formal and evenings.
+  assert.deepEqual(b.soleCover.filter(x=>x.kind==='occasion').map(x=>[x.label,x.name]),
+    [['Date Night','Alpha'],['Formal','Alpha'],['Gym','Gamma'],['Home','Alpha'],['Evening','Alpha']]);
+  // Alpha and Beta share three of four listed notes in one family.
+  assert.equal(b.closeNeighbours.length,1);
+  assert.deepEqual([b.closeNeighbours[0].a.name,b.closeNeighbours[0].b.name],['Alpha','Beta']);
+  assert.equal(b.closeNeighbours[0].sharedCount,3);
+  assert.equal(b.closeNeighbours[0].overlap,0.75);
+  assert.equal(b.topFamily.label,'Woody');assert.equal(b.topFamily.count,4);
+});
+
+test('close neighbours need a deep note overlap, not a passing resemblance',()=>{
+  const records=[record(),record({id:'b',catalogueId:'cat-b',name:'Beta'})];
+  const profiles=[
+    profile({topNotes:['Bergamot','Lemon'],middleNotes:['Iris','Rose'],baseNotes:['Musk','Amber']}),
+    // Two shared notes of ten, same family: normal, not neighbours.
+    profile({id:'cat-b',topNotes:['Bergamot','Apple'],middleNotes:['Jasmine','Peony'],
+      baseNotes:['Musk','Vanilla','Tonka','Sandalwood']}),
+  ];
+  const b=shelfBalance(records,{entries:[],ratings:{}},{now,profiles});
+  assert.deepEqual(b.closeNeighbours,[]);
+});
+
+test('shelf balance ignores demo and unowned profiles and counts duplicates once',()=>{
+  const records=[record(),record({id:'a2',name:'Alpha again'}),
+    record({id:'demo-cat-b',catalogueId:'cat-b',name:'Demo',demo:true})];
+  const profiles=[profile(),profile(),
+    profile({id:'cat-b',occasions:['Gym'],seasons:['Summer']}),
+    profile({id:'cat-z',name:'Not owned',occasions:['Gym'],seasons:['Summer']})];
+  const b=shelfBalance(records,{entries:[],ratings:{}},{now,profiles});
+  assert.equal(b.shelf,1,'one owned profile, however many records or copies');
+  assert.equal(b.hasData,false);
+});
+
+test('shelf balance is deterministic and non-mutating',()=>{
+  const records=[record(),record({id:'b',catalogueId:'cat-b',name:'Beta'})];
+  const profiles=[profile({occasions:['Work','Casual','Formal','Evening']}),
+    profile({id:'cat-b',occasions:['Gym'],seasons:['Summer']})];
+  const journal={ratings:{},entries:[entry()]};
+  const snapshot=JSON.stringify({records,journal,profiles});
+  assert.deepEqual(shelfBalance(records,journal,{now,profiles}),
+    shelfBalance(records,journal,{now,profiles}));
+  assert.equal(JSON.stringify({records,journal,profiles}),snapshot);
 });

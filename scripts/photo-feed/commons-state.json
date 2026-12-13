@@ -1,0 +1,161 @@
+{
+ "version": 1,
+ "rejected": {
+  "armani-acqua-di-gio|File:Acqua di giò Bottles.jpg": {
+   "id": "armani-acqua-di-gio",
+   "file": "File:Acqua di giò Bottles.jpg",
+   "reason": "classic Pour Homme bottles, entry is the Eau de Parfum",
+   "reviewed": "2026-12-13"
+  },
+  "armani-acqua-di-gio|File:Acqua di gio.jpg": {
+   "id": "armani-acqua-di-gio",
+   "file": "File:Acqua di gio.jpg",
+   "reason": "classic Pour Homme bottle, entry is the Eau de Parfum",
+   "reviewed": "2026-12-13"
+  },
+  "armani-acqua-di-gio|File:Acqua di Gio.jpg": {
+   "id": "armani-acqua-di-gio",
+   "file": "File:Acqua di Gio.jpg",
+   "reason": "classic Pour Homme bottle, entry is the Eau de Parfum",
+   "reviewed": "2026-12-13"
+  },
+  "armani-acqua-di-gio|File:Armani acqua di Gio F.jpg": {
+   "id": "armani-acqua-di-gio",
+   "file": "File:Armani acqua di Gio F.jpg",
+   "reason": "women's bottle, entry is the men's Eau de Parfum",
+   "reviewed": "2026-12-13"
+  },
+  "armani-acqua-di-gio|File:Armani acqua di Gio M.jpg": {
+   "id": "armani-acqua-di-gio",
+   "file": "File:Armani acqua di Gio M.jpg",
+   "reason": "classic Pour Homme bottle, entry is the Eau de Parfum",
+   "reviewed": "2026-12-13"
+  },
+  "calvin-klein-ck-one-toilette|File:CK One confezione.jpg": {
+   "id": "calvin-klein-ck-one-toilette",
+   "file": "File:CK One confezione.jpg",
+   "reason": "box only, no bottle",
+   "reviewed": "2026-12-13"
+  },
+  "calvin-klein-ck-one-toilette|File:CK One Summer.jpg": {
+   "id": "calvin-klein-ck-one-toilette",
+   "file": "File:CK One Summer.jpg",
+   "reason": "CK One Summer flanker, not the catalogue entry",
+   "reviewed": "2026-12-13"
+  },
+  "calvin-klein-eternity-parfum|File:Ck-Eternity Men.jpg": {
+   "id": "calvin-klein-eternity-parfum",
+   "file": "File:Ck-Eternity Men.jpg",
+   "reason": "Eternity for Men bottle, entry is the women's Eau de Parfum",
+   "reviewed": "2026-12-13"
+  },
+  "calvin-klein-euphoria|File:Ck-Euphoria Men.jpg": {
+   "id": "calvin-klein-euphoria",
+   "file": "File:Ck-Euphoria Men.jpg",
+   "reason": "Euphoria Men bottle, entry is the women's Eau de Parfum",
+   "reviewed": "2026-12-13"
+  },
+  "calvin-klein-obsession|File:Obsession.png": {
+   "id": "calvin-klein-obsession",
+   "file": "File:Obsession.png",
+   "reason": "two bottles in one image (women's and for men)",
+   "reviewed": "2026-12-13"
+  },
+  "carolina-herrera-212-sexy|File:212 Sexy Men.jpg": {
+   "id": "carolina-herrera-212-sexy",
+   "file": "File:212 Sexy Men.jpg",
+   "reason": "multiple men's bottles and boxes in one image",
+   "reviewed": "2026-12-13"
+  },
+  "carolina-herrera-chic|File:Carolina herrera chic for men.jpg": {
+   "id": "carolina-herrera-chic",
+   "file": "File:Carolina herrera chic for men.jpg",
+   "reason": "men's bottle, catalogue entry does not state which Chic it is",
+   "reviewed": "2026-12-13"
+  },
+  "dolce-gabbana-dolce|File:Dolce & Gabbana light blue summer tour, Düsseldorf, Joachim-Erwin-Platz, Juni 2025 (1).jpg": {
+   "id": "dolce-gabbana-dolce",
+   "file": "File:Dolce & Gabbana light blue summer tour, Düsseldorf, Joachim-Erwin-Platz, Juni 2025 (1).jpg",
+   "reason": "event photo, no bottle",
+   "reviewed": "2026-12-13"
+  },
+  "dolce-gabbana-dolce|File:Dolce & Gabbana light blue summer tour, Düsseldorf, Joachim-Erwin-Platz, Juni 2025 (1a).jpg": {
+   "id": "dolce-gabbana-dolce",
+   "file": "File:Dolce & Gabbana light blue summer tour, Düsseldorf, Joachim-Erwin-Platz, Juni 2025 (1a).jpg",
+   "reason": "event photo, no bottle",
+   "reviewed": "2026-12-13"
+  },
+  "dolce-gabbana-dolce|File:Dolce & Gabbana light blue summer tour, Düsseldorf, Joachim-Erwin-Platz, Juni 2025 (2).jpg": {
+   "id": "dolce-gabbana-dolce",
+   "file": "File:Dolce & Gabbana light blue summer tour, Düsseldorf, Joachim-Erwin-Platz, Juni 2025 (2).jpg",
+   "reason": "event photo, no bottle",
+   "reviewed": "2026-12-13"
+  },
+  "dolce-gabbana-dolce|File:Dolce-Intenso.png": {
+   "id": "dolce-gabbana-dolce",
+   "file": "File:Dolce-Intenso.png",
+   "reason": "Intenso bottle, not Dolce",
+   "reviewed": "2026-12-13"
+  },
+  "dolce-gabbana-dolce|File:Parfum dolce gabbana.jpg": {
+   "id": "dolce-gabbana-dolce",
+   "file": "File:Parfum dolce gabbana.jpg",
+   "reason": "The One style bottle beside a candle and vial, not Dolce",
+   "reviewed": "2026-12-13"
+  },
+  "dolce-gabbana-light-blue-toilette|File:Dolce & Gabbana light blue summer tour, Düsseldorf, Joachim-Erwin-Platz, Juni 2025 (1).jpg": {
+   "id": "dolce-gabbana-light-blue-toilette",
+   "file": "File:Dolce & Gabbana light blue summer tour, Düsseldorf, Joachim-Erwin-Platz, Juni 2025 (1).jpg",
+   "reason": "event photo, no bottle",
+   "reviewed": "2026-12-13"
+  },
+  "dolce-gabbana-light-blue-toilette|File:Dolce & Gabbana light blue summer tour, Düsseldorf, Joachim-Erwin-Platz, Juni 2025 (1a).jpg": {
+   "id": "dolce-gabbana-light-blue-toilette",
+   "file": "File:Dolce & Gabbana light blue summer tour, Düsseldorf, Joachim-Erwin-Platz, Juni 2025 (1a).jpg",
+   "reason": "event photo, no bottle",
+   "reviewed": "2026-12-13"
+  },
+  "dolce-gabbana-light-blue-toilette|File:Dolce & Gabbana light blue summer tour, Düsseldorf, Joachim-Erwin-Platz, Juni 2025 (2).jpg": {
+   "id": "dolce-gabbana-light-blue-toilette",
+   "file": "File:Dolce & Gabbana light blue summer tour, Düsseldorf, Joachim-Erwin-Platz, Juni 2025 (2).jpg",
+   "reason": "event photo, no bottle",
+   "reviewed": "2026-12-13"
+  },
+  "dolce-gabbana-light-blue-toilette|File:Light blue.jpg": {
+   "id": "dolce-gabbana-light-blue-toilette",
+   "file": "File:Light blue.jpg",
+   "reason": "two bottles in one image (women's and Pour Homme)",
+   "reviewed": "2026-12-13"
+  },
+  "dolce-gabbana-pour-homme|File:Opium pour Homme.jpg": {
+   "id": "dolce-gabbana-pour-homme",
+   "file": "File:Opium pour Homme.jpg",
+   "reason": "Yves Saint Laurent bottle, wrong house",
+   "reviewed": "2026-12-13"
+  },
+  "giorgio-armani-emporio-armani-diamonds|File:Emporio Armani Diamonds.JPG": {
+   "id": "giorgio-armani-emporio-armani-diamonds",
+   "file": "File:Emporio Armani Diamonds.JPG",
+   "reason": "dark box-and-bottle shot, bottle not clear",
+   "reviewed": "2026-12-13"
+  },
+  "nina-ricci-nina-toilette|File:Nina Ricci 2007.jpg": {
+   "id": "nina-ricci-nina-toilette",
+   "file": "File:Nina Ricci 2007.jpg",
+   "reason": "250px image, below the size floor",
+   "reviewed": "2026-12-13"
+  },
+  "nina-ricci-nina-toilette|File:Nina Ricci.jpg": {
+   "id": "nina-ricci-nina-toilette",
+   "file": "File:Nina Ricci.jpg",
+   "reason": "gift set with keyring, bottle not clear",
+   "reviewed": "2026-12-13"
+  },
+  "prada-infusion-d-iris|File:Prada Infusion d'Iris Cedre.jpg": {
+   "id": "prada-infusion-d-iris",
+   "file": "File:Prada Infusion d'Iris Cedre.jpg",
+   "reason": "Infusion d'Iris Cèdre flanker, not the catalogue entry",
+   "reviewed": "2026-12-13"
+  }
+ }
+}

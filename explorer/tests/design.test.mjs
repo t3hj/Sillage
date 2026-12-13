@@ -112,3 +112,41 @@ test('daily-pick reasons and profile facts are set to read', () => {
   assert.match(app, /wardrobe\.mjs/, 'the app loads wardrobe intelligence');
   assert.match(sw, /'wardrobe\.mjs'/, 'the service worker precaches wardrobe.mjs');
 });
+
+test('keyboard focus is never suppressed or hidden under the chrome', () => {
+  assert.match(css, /\.search-wrap input:focus-visible \{[\s\S]*?outline: 2px solid var\(--lime\)/,
+    'the search field gets the same focus ring as every other control');
+  assert.match(css, /html \{ scroll-padding-top: 92px; \}/,
+    'focused content clears the sticky header');
+  assert.match(css, /@media \(max-width: 600px\) \{\s*html \{ scroll-padding-bottom: calc\(84px \+ env\(safe-area-inset-bottom\)\)/,
+    'focused content clears the mobile tab bar');
+  assert.match(css, /\.skip \{[\s\S]*?min-height: 44px/, 'the skip link is a full target');
+  assert.match(css, /\.card-name \{[\s\S]*?min-height: 44px/,
+    'a card name is a button, so it keeps a 44px target');
+});
+
+test('landscape phones clear the notch and keep their height for content', () => {
+  assert.match(css, /padding-inline: max\(5%, env\(safe-area-inset-left\), env\(safe-area-inset-right\)\)/);
+  const landscape = css.slice(css.indexOf('@media (max-height: 500px) and (orientation: landscape)'));
+  assert.match(landscape, /\.header \{ height: 56px; \}/);
+  assert.match(landscape, /dialog \{ max-height: calc\(100dvh - 16px\); \}/);
+});
+
+test('insight cards settle in, and still completely on request', () => {
+  const optIn = css.slice(css.indexOf('@media (prefers-reduced-motion: no-preference)'));
+  assert.match(optIn, /\.insights-grid > \*, \.scent-of-day[\s\S]*?animation: sillage-card/);
+  const reduced = css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
+  assert.match(reduced, /\.insights-grid > \*[\s\S]*?animation: none !important/);
+  assert.match(css, /transition: none !important/, 'transitions still under reduced motion');
+});
+
+
+test('shelf balance renders in the journal with its honest labels', () => {
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.match(app, /renderShelfBalance\(records\)/, 'the journal renders shelf balance');
+  assert.match(app, /SHELF BALANCE · FROM YOUR SHELF/);
+  assert.match(app, /does not mean they smell the same/,
+    'close neighbours are labelled as shared notes, not sameness');
+  assert.match(app, /demo wardrobe is not counted/);
+  assert.ok(css.includes('.shelf-balance .balance-family'), 'the section shares the design layer');
+});

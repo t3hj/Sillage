@@ -317,3 +317,133 @@ test("elixir and eau fraiche flankers never match the plain fragrance photo", ()
     "exact",
   );
 });
+
+test("Open Beauty Facts brand is derived only from a catalogue house prefix", () => {
+  const brands = ["Guerlain", "Marc Jacobs", "Jimmy Choo"];
+  const derived = obfProductToRow(
+    {
+      code: "3346470143845",
+      product_name: "Guerlain Aqua Allegoria Bergamote Calabria - Eau de Toilette 75 ml",
+      image_front_url: "https://images.openbeautyfacts.org/x/front.400.jpg",
+    },
+    brands,
+  );
+  assert.equal(derived.brand, "Guerlain");
+  assert.equal(derived.derivedBrand, true);
+  // No house prefix, no row: the brand is never guessed from the name body.
+  assert.equal(
+    obfProductToRow(
+      {
+        code: "1",
+        product_name: "Bergamote Calabria by Guerlain - Eau de Toilette",
+        image_front_url: "https://images.openbeautyfacts.org/x/front.400.jpg",
+      },
+      brands,
+    ),
+    null,
+  );
+  // Longest house wins where one house name prefixes another.
+  const longest = obfProductToRow(
+    {
+      code: "2",
+      product_name: "Marc Jacobs Daisy - Eau de Toilette",
+      image_front_url: "https://images.openbeautyfacts.org/x/front.400.jpg",
+    },
+    ["Marc", "Marc Jacobs"],
+  );
+  assert.equal(longest.brand, "Marc Jacobs");
+});
+
+test("Open Beauty Facts category tags state the concentration the name omits", () => {
+  const yEdt = { id: "ysl-y-eau-de-toilette", brand: "Yves Saint Laurent", name: "Y Eau de Toilette", concentration: "Eau de Toilette" };
+  const yEdp = { id: "ysl-y-eau-de-parfum", brand: "Yves Saint Laurent", name: "Y", concentration: "Eau de Parfum" };
+  const row = obfProductToRow({
+    code: "3365440043732",
+    product_name: "Y",
+    brands: "Yves Saint Laurent",
+    image_front_url: "https://images.openbeautyfacts.org/x/front.400.jpg",
+    categories_tags: ["en:perfumes", "en:eau-de-toilette"],
+  });
+  assert.equal(matchOpenSourceEntry(yEdt, [row])?.confidence, "exact");
+  assert.equal(matchOpenSourceEntry(yEdp, [row]), null);
+  // A concentration in the product name itself is never overridden.
+  const named = obfProductToRow({
+    code: "3",
+    product_name: "Y Eau de Parfum",
+    brands: "Yves Saint Laurent",
+    image_front_url: "https://images.openbeautyfacts.org/x/front.400.jpg",
+    categories_tags: ["en:eau-de-toilette"],
+  });
+  assert.equal(named.matchName, "Y Eau de Parfum");
+});
+
+test("Open Beauty Facts uploaded images are listed as reviewable alternates", () => {
+  const row = obfProductToRow({
+    code: "3346130010364",
+    product_name: "Hermes Twilly D'Hermes - Eau de Parfum 85 ml",
+    brands: "Hermes",
+    image_front_url: "https://images.openbeautyfacts.org/x/front.400.jpg",
+    images: { uploaded: { 1: {}, 6: {} }, selected: { front: { en: { imgid: "1" } } } },
+  });
+  assert.deepEqual(
+    row.alternateImages.map((image) => image.id),
+    ["1", "6"],
+  );
+  assert.equal(
+    row.alternateImages[1].url,
+    "https://images.openbeautyfacts.org/images/products/334/613/001/0364/6.jpg",
+  );
+  assert.match(row.alternateImages[1].previewUrl, /\/6\.400\.jpg$/);
+});
+
+import {
+  commonsCandidateFor,
+  commonsLicenceAllowed,
+  parseCommonsApplySpec,
+  runCommons,
+} from "../../scripts/photo-feed/commons.mjs";
+
+test("Commons licences are limited to reusable attribution licences", () => {
+  for (const licence of ["CC0", "Public domain", "CC BY 4.0", "CC BY-SA 3.0", "CC BY 2.0"]) {
+    assert.equal(commonsLicenceAllowed(licence), true, licence);
+  }
+  for (const licence of ["CC BY-NC 4.0", "CC BY-ND 4.0", "CC BY-NC-SA 3.0", "Fair use", ""]) {
+    assert.equal(commonsLicenceAllowed(licence), false, licence);
+  }
+});
+
+test("Commons candidates need the name in the title and the brand to agree", () => {
+  const paradoxe = { id: "prada-paradoxe", brand: "Prada", name: "Paradoxe" };
+  assert.equal(
+    commonsCandidateFor(paradoxe, "File:2023 Woda perfumowana Prada Paradoxe (1).jpg", [
+      "Category:Prada perfumes and colognes",
+    ]),
+    true,
+  );
+  const gold = { id: "amouage-gold", brand: "Amouage", name: "Gold" };
+  // A building that happens to contain the word Gold is not a candidate:
+  // the brand agrees nowhere.
+  assert.equal(
+    commonsCandidateFor(gold, "File:Blau-Gold-Haus bei Nacht.jpg", ["Category:Blau-Gold-Haus"]),
+    false,
+  );
+  const alive = { id: "hugo-boss-boss-alive", brand: "Hugo Boss", name: "Boss Alive" };
+  assert.equal(
+    commonsCandidateFor(alive, "File:A bottle of BOSS ALIVE Perfume.jpg", [
+      "Category:Hugo Boss perfumes and colognes",
+    ]),
+    true,
+  );
+});
+
+test("Commons apply specs pin one reviewed file per entry", async () => {
+  assert.deepEqual(parseCommonsApplySpec("prada-paradoxe=File:Prada Paradoxe.jpg"), {
+    id: "prada-paradoxe",
+    file: "File:Prada Paradoxe.jpg",
+  });
+  assert.throws(() => parseCommonsApplySpec("prada-paradoxe"), /--only needs/);
+  await assert.rejects(
+    () => runCommons({ root: "/nonexistent", apply: true }),
+    /visually reviewed/,
+  );
+});
