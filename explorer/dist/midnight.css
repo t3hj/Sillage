@@ -260,3 +260,31 @@ footer .footer-logo { color: var(--ink); }
 /* The monogram caption inherits the family ink, darkened to AA on its tint;
    the light-theme grey it replaces was about 3:1. */
 .bottle-mono small{color:var(--mono-ink,#364b6c)}
+
+/* Notes explorer (Explore) and taste profile (Journal) */
+.notes-explorer{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:24px;margin:0 0 34px}
+.notes-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:18px}
+.notes-head h2{font-size:32px;margin:0 0 8px}
+.notes-head p:not(.eyebrow){color:var(--muted);font-size:12px;line-height:1.7;margin:0;max-width:560px}
+.notes-search{flex:0 1 320px;min-width:min(320px,100%)}
+.note-explorer-chips{display:flex;flex-wrap:wrap;gap:8px}
+.note-explorer-chips .chip{min-height:44px;font-size:12px;padding:10px 12px}
+.note-count{color:var(--muted);font-size:11px;margin-left:4px}
+.chip.selected .note-count{color:var(--bg)}
+.note-detail{border-top:1px solid var(--line);margin-top:22px;padding-top:20px}
+.note-detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap}
+.note-detail-head h3{font:30px/1.15 var(--serif);margin:0 0 6px;text-transform:none;letter-spacing:0}
+.note-detail-head p{color:var(--muted);font-size:12px;line-height:1.7;margin:0}
+.note-detail-head .text-button{min-height:44px;padding:10px 4px}
+.note-related-label{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin:18px 0 10px}
+.note-scents{margin-top:20px}
+.note-link{font:inherit;color:inherit;padding:0;text-decoration:underline;text-decoration-color:#5973aa;text-underline-offset:4px}
+.note-link:hover{color:var(--lime)}
+.note-tags button{background:#18294e;border-radius:3px;padding:8px 11px;font-size:11px;color:#cfdeff;min-height:36px}
+.note-tags button:hover{color:var(--lime)}
+@media(max-width:600px){.notes-explorer{padding:18px}.notes-head h2{font-size:27px}.notes-search{flex-basis:100%}}
+.taste-basis{color:var(--muted);font-size:12px;line-height:1.7;margin:0 0 18px}
+.taste-note-hint{margin:14px 0 0}
+.taste-gaps{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:12px}
+.taste-gaps li{display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.6}
+.taste-gaps span{color:var(--muted);font-size:12px}

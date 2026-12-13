@@ -23,6 +23,13 @@ Public explorer capture from 29 October 2026; catalogue demonstration only.
 - A first-run checklist on My Collection walks through your first bottle,
   wear and saved scent; it is computed from your data and dismissible.
 - Search notes, compare scents and choose daily picks for the weather and occasion.
+- Follow a note: the notes explorer counts every note in the catalogue from
+  the profiles themselves and shows the scents built around it, with related
+  notes from co-occurrence. Similar scents explain themselves — shared notes,
+  family and seasons — with no hand-written links.
+- A taste profile in the Journal shows your top notes, families, seasons and
+  gaps, computed on your device from your collection, wears, ratings and
+  wishlist. Demo bottles never count and the profile is never synced.
 - Use your current location after permission, or select a town/manual weather.
 - Record wears in one tap from a daily pick or your collection, rate bottles
   and review your journal, with on-device wear insights (most worn, neglected
