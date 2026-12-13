@@ -35,15 +35,20 @@ function walk(dir, prefix = '') {
 test('guide coverage follows the thresholds, with no thin pages', () => {
   const names = kind => guides[kind].map(subject => subject.name);
   assert.equal(catalogue.count, 2096);
+  const totalGuides = Object.values(guides).reduce((sum, subjects) => sum + subjects.length, 0);
+  assert.equal(totalGuides, 257);
+  assert.ok(totalGuides > 242, 'guide count stays past the 242-page wave-3 set');
   assert.equal(guides.notes.length, 102);
   assert.equal(guides.brands.length, 56); // spelling variants merged, e.g. Hermes/Hermès
   assert.equal(guides.families.length, 14);
+  assert.equal(guides.subfamilies.length, 11);
   assert.deepEqual(
     guides.seasons.map(subject => subject.name),
     ['Spring', 'Summer', 'Autumn', 'Winter'],
   );
   assert.equal(guides.accords.length, 11);
   assert.equal(guides.occasions.length, 7);
+  assert.equal(guides.vibes.length, 10);
   assert.equal(guides.concentrations.length, 6);
   for (const subject of guides.accords) assert.ok(subject.count >= THRESHOLDS.accords, subject.name);
   for (const subject of guides.concentrations) {
@@ -54,13 +59,27 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
     assert.ok(!names('occasions').includes(universal), universal);
   }
   assert.ok(!names('accords').includes('Aquatic & marine')); // prominent in 15
+  for (const subject of guides.vibes) {
+    assert.ok(subject.count >= THRESHOLDS.vibes, subject.name);
+    assert.ok(subject.count <= catalogue.count * (2 / 3), subject.name);
+  }
+  assert.ok(!names('vibes').includes('Professional')); // 9 tagged
+  assert.ok(!names('vibes').includes('Relaxed')); // 8 tagged
   assert.ok(!names('concentrations').includes('Parfum Intense')); // 1 listed
   assert.equal(guides.pairings.length, 24);
-  assert.equal(guides.comparisons.length, 8);
+  assert.equal(guides.comparisons.length, 12);
+  // Every season pairing is compared.
+  for (const slug of ['spring-vs-summer', 'spring-vs-winter', 'summer-vs-autumn', 'autumn-vs-winter']) {
+    assert.ok(guides.comparisons.some(subject => subject.slug === slug), slug);
+  }
   for (const subject of guides.pairings) assert.ok(subject.count >= THRESHOLDS.pairings, subject.name);
   for (const subject of guides.notes) assert.ok(subject.count >= THRESHOLDS.notes, subject.name);
   for (const subject of guides.brands) assert.ok(subject.count >= THRESHOLDS.brands, subject.name);
   for (const subject of guides.families) assert.ok(subject.count >= THRESHOLDS.families, subject.name);
+  for (const subject of guides.subfamilies) {
+    assert.ok(subject.count >= THRESHOLDS.subfamilies, subject.name);
+  }
+  assert.ok(!names('subfamilies').includes('Aquatic')); // 6 recorded, below the line
   // Just below the line stays in Explore only.
   assert.ok(!names('notes').includes('Aldehydes')); // 29 fragrances
   assert.ok(!names('brands').includes('Chanel')); // 11 listed
@@ -77,14 +96,14 @@ test('committed guide pages match the generator exactly', () => {
   for (const [path, html] of pages) {
     assert.equal(read(path), html, `${path} drifted; run npm run guides`);
   }
-  assert.equal(pages.size, 242); // 232 guides + 10 hubs
+  assert.equal(pages.size, 269); // 257 guides + 12 hubs
 });
 
 test('sitemap lists the app pages and every guide once', () => {
   const sitemap = read('sitemap.xml');
   assert.equal(sitemap, buildSitemap(pages));
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-  assert.equal(locs.length, 245);
+  assert.equal(locs.length, 272);
   assert.equal(new Set(locs).size, locs.length);
   for (const path of pages.keys()) {
     assert.ok(locs.includes(SITE + path.replace(/index\.html$/, '')), path);
@@ -148,7 +167,7 @@ test('internal links resolve and every guide is reachable from its hub', () => {
       assert.ok(existsSync(new URL(target, dist)), `${path} links to missing ${href} (${target})`);
     }
   }
-  for (const kind of ['notes', 'brands', 'families', 'accords', 'seasons', 'occasions', 'concentrations', 'pairings', 'comparisons']) {
+  for (const kind of ['notes', 'brands', 'families', 'subfamilies', 'accords', 'seasons', 'occasions', 'vibes', 'concentrations', 'pairings', 'comparisons']) {
     const hub = pages.get(`guides/${kind}/index.html`);
     for (const subject of guides[kind]) {
       assert.ok(hub.includes(`href="${subject.slug}.html"`), `${kind} hub misses ${subject.name}`);
@@ -156,6 +175,18 @@ test('internal links resolve and every guide is reachable from its hub', () => {
     assert.ok(pages.get('guides/index.html').includes(`href="${kind}/"`), `main hub misses ${kind}`);
   }
   assert.match(read('index.html'), /<a href="guides\/" id="guides-link">Fragrance guides/);
+  // Cross-kind and neighbour linking: a note guide reaches its top
+  // subfamily and vibe guides, and every guide chains to a neighbour
+  // in its own kind as well as back to its hub.
+  const bergamot = pages.get('guides/notes/bergamot.html');
+  assert.ok(bergamot.includes('href="../subfamilies/floral.html"'));
+  assert.ok(bergamot.includes('href="../vibes/citrus.html"'));
+  for (const kind of Object.keys(guides)) {
+    if (kind === 'comparisons') continue;
+    const [first, second] = guides[kind];
+    const secondPage = pages.get(`guides/${kind}/${second.slug}.html`);
+    assert.ok(secondPage.includes(`href="${first.slug}.html"`), `${kind} neighbour link missing`);
+  }
 });
 
 test('figures on the pages are the catalogue counts', () => {
@@ -188,11 +219,24 @@ test('figures on the pages are the catalogue counts', () => {
   assert.match(woodyPage, /computed accord profile/);
   assert.match(woodyPage, /not an official accord breakdown/);
 
+  const floralSub = catalogue.fragrances.filter(entry => entry.subfamily === 'Floral');
+  const floralSubPage = pages.get('guides/subfamilies/floral.html');
+  assert.ok(floralSubPage.includes(`${floralSub.length} fragrances (15.5% of the catalogue) carry Floral as their subfamily`));
+  assert.match(floralSubPage, /cross-cuts rather than repeats/);
+  assert.ok(floralSubPage.includes('Primary families, against the whole catalogue'));
+
   const gym = catalogue.fragrances.filter(entry => entry.occasions?.includes('Gym'));
   const gymEstimated = gym.filter(entry => (entry.estimated || []).includes('occasions')).length;
   const gymPage = pages.get('guides/occasions/gym.html');
   assert.ok(gymPage.includes(`${gym.length} of the 2,096 fragrances`));
   assert.ok(gymPage.includes(`estimated for ${gymEstimated} of these ${gym.length} profiles`));
+
+  const dark = catalogue.fragrances.filter(entry => entry.vibes?.includes('Dark'));
+  const darkEstimated = dark.filter(entry => (entry.estimated || []).includes('vibes')).length;
+  const darkPage = pages.get('guides/vibes/dark.html');
+  assert.ok(darkPage.includes(`${dark.length} of the 2,096 fragrances`));
+  assert.ok(darkPage.includes(`for ${darkEstimated} of these ${dark.length} profiles the tags were estimated`));
+  assert.match(darkPage, /not a measured character/);
 
   const elixir = catalogue.fragrances.filter(entry => entry.concentration === 'Elixir');
   const elixirPage = pages.get('guides/concentrations/elixir.html');
@@ -213,6 +257,10 @@ test('figures on the pages are the catalogue counts', () => {
   assert.ok(seasonComparison.includes(`${summer.length.toLocaleString('en-GB')} fragrances tagged summer`));
   assert.ok(seasonComparison.includes(`${winter.length.toLocaleString('en-GB')} tagged winter`));
   assert.ok(seasonComparison.includes(`with ${bothSeasons} carrying both tags`));
+  const spring = catalogue.fragrances.filter(entry => entry.seasons?.includes('Spring'));
+  const springSummer = spring.filter(entry => entry.seasons.includes('Summer')).length;
+  const springSummerPage = pages.get('guides/comparisons/spring-vs-summer.html');
+  assert.ok(springSummerPage.includes(`with ${springSummer.toLocaleString('en-GB')} carrying both tags`));
   const concentrationComparison = pages.get('guides/comparisons/eau-de-parfum-vs-eau-de-toilette.html');
   assert.match(concentrationComparison, /No scent sits in both sets/);
   assert.match(concentrationComparison, /makes no claim that any scent smells like another/);

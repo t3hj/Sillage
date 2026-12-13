@@ -205,7 +205,10 @@ export function comparableName(entry) {
 
 /** Comparable name of a feed row: brand, concentration, size removed. */
 export function comparableRowName(row) {
-  let text = normaliseText(row.name ?? "");
+  // matchName carries evidence the listing title omits (for example a
+  // concentration stated in Open Beauty Facts category tags); the shipped
+  // product name stays in row.name for reporting.
+  let text = normaliseText(row.matchName ?? row.name ?? "");
   if (row.brand) {
     // Feed names often use the short brand ("BDK …") while the feed's brand
     // column carries the full house name ("BDK Parfums"). Try the full
@@ -236,10 +239,11 @@ export function matchEntryToRows(entry, rows) {
   if (!entryName) return null;
   const candidates = [];
   for (const row of rows) {
-    if (!row.name || isExcludedRow(row.name)) continue;
+    const rowName = row.matchName ?? row.name;
+    if (!rowName || isExcludedRow(rowName)) continue;
     if (!String(row.imageUrl ?? "").startsWith("https://")) continue;
     if (!brandMatches(row.brand, entry.brand)) continue;
-    const rowConc = concentrationFromText(row.name);
+    const rowConc = concentrationFromText(rowName);
     if (rowConc && entryConc && rowConc !== entryConc) continue;
     if (comparableRowName(row) !== entryName) continue;
     candidates.push({ row, confidence: rowConc && entryConc ? "exact" : "name-only" });
@@ -248,7 +252,7 @@ export function matchEntryToRows(entry, rows) {
   // Prefer concentration agreement, then the plain 100 ml bottle, then the
   // largest standard size. A tie on different images is ambiguous: skip.
   const rank = (c) => {
-    const size = sizeMlFromText(c.row.name);
+    const size = sizeMlFromText(c.row.matchName ?? c.row.name);
     return [
       c.confidence === "exact" ? 0 : 1,
       size === 100 ? 0 : 1,

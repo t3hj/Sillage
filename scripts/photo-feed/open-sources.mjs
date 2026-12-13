@@ -9,7 +9,15 @@
 //
 // Matching is deliberately stricter than the retailer-feed matcher because
 // contributor product names are noisy:
-// - the brand field must be present and agree with the catalogue brand;
+// - the brand must agree with the catalogue brand. The contributor brand
+//   field is often empty (108 of 465 perfume products at 13 Dec 2026);
+//   then the brand is derived only when the product name starts with a
+//   catalogue house name, longest first, and the strict name match below
+//   still has to agree - a derived brand never relaxes the name check;
+// - a concentration stated in the product's category tags
+//   (en:eau-de-toilette and friends) counts as stated evidence when the
+//   product name omits it, so "Y" filed under eau-de-toilette can match
+//   the Eau de Toilette entry and never the Eau de Parfum one;
 // - brand + name must agree exactly after stripping concentration/size;
 // - when the catalogue entry states a concentration, the product name must
 //   state the same one ("exact" confidence) - a name-only match is skipped
@@ -32,36 +40,117 @@
 //   node scripts/photo-feed/open-sources.mjs [--root <repo>]
 //     [--apply --only <id,id,...>] [--limit <n>]
 //
-// Dry-run is the default. --apply requires --only (the visually reviewed
-// ids). Reviewed rejections are recorded in open-state.json under
-// "rejected" (id -> barcode + reason) and are skipped while the same
-// barcode is the match, so a box-only photo is not re-proposed monthly.
+// Dry-run is the default and lists every uploaded image for a candidate,
+// because the selected "front" image is often the box while a later
+// upload shows the bottle. --apply requires --only (the visually
+// reviewed ids); "id@<imageId>" applies that uploaded image instead of
+// the front image. Reviewed rejections are recorded with
+// --reject <id>=<reason> in open-state.json under "rejected"
+// (id -> barcode + reason) and are skipped while the same barcode is the
+// match, so a box-only photo is not re-proposed monthly; applying a
+// reviewed alternate image for a rejected id clears its rejection.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadCatalogue } from "./coverage.mjs";
-import { downloadImage, matchEntryToRows, validateImageBytes } from "./match-photos.mjs";
+import {
+  concentrationFromText,
+  downloadImage,
+  matchEntryToRows,
+  normaliseText,
+  validateImageBytes,
+} from "./match-photos.mjs";
 
 export const OBF_LICENCE = "CC BY-SA 3.0 (Open Beauty Facts contributors)";
 export const OBF_LICENCE_URL = "https://creativecommons.org/licenses/by-sa/3.0/";
 const OBF_CATEGORY_URL =
   "https://world.openbeautyfacts.org/facets/categories/perfumes.json";
-const OBF_FIELDS = "code,product_name,brands,image_front_url,quantity";
+const OBF_FIELDS = "code,product_name,brands,image_front_url,quantity,categories_tags,images";
 const USER_AGENT = "Sillage-photo-ingest/1.0 (https://t3hj.github.io/Sillage/)";
 
-/** Map one Open Beauty Facts product to a matcher row, or null. */
-export function obfProductToRow(product) {
+const CATEGORY_CONCENTRATIONS = new Map([
+  ["en:eau-de-parfum", "Eau de Parfum"],
+  ["en:eau-de-toilette", "Eau de Toilette"],
+  ["en:eau-de-cologne", "Eau de Cologne"],
+  ["en:extrait-de-parfum", "Extrait de Parfum"],
+]);
+
+/** Open Beauty Facts image directory for a barcode. */
+export function obfImagePath(code) {
+  const digits = String(code).replace(/\D/g, "");
+  return digits.length > 8
+    ? `${digits.slice(0, 3)}/${digits.slice(3, 6)}/${digits.slice(6, 9)}/${digits.slice(9)}`
+    : digits;
+}
+
+/**
+ * Every uploaded image for a product, as reviewable alternates. The
+ * category API nests them under images.uploaded; the product API lists
+ * them as numeric keys. URLs are the full-size original and its 400px
+ * preview derivative.
+ */
+export function obfAlternateImages(product) {
+  const code = String(product?.code ?? "").trim();
+  if (!code) return [];
+  const images = product?.images ?? {};
+  const uploaded = images.uploaded ?? images;
+  return Object.keys(uploaded)
+    .filter((id) => /^\d+$/.test(id))
+    .sort((a, b) => Number(a) - Number(b))
+    .map((id) => ({
+      id,
+      url: `https://images.openbeautyfacts.org/images/products/${obfImagePath(code)}/${id}.jpg`,
+      previewUrl: `https://images.openbeautyfacts.org/images/products/${obfImagePath(code)}/${id}.400.jpg`,
+    }));
+}
+
+/**
+ * Map one Open Beauty Facts product to a matcher row, or null.
+ * `catalogueBrands` enables the derived-brand route for products whose
+ * contributor brand field is empty.
+ */
+export function obfProductToRow(product, catalogueBrands = []) {
   const name = String(product?.product_name ?? "").trim();
-  const brand = String(product?.brands ?? "").split(",")[0].trim();
   const imageUrl = String(product?.image_front_url ?? "").trim();
   const code = String(product?.code ?? "").trim();
-  if (!name || !brand || !code || !imageUrl.startsWith("https://")) return null;
+  if (!name || !code || !imageUrl.startsWith("https://")) return null;
+  let brand = String(product?.brands ?? "").split(",")[0].trim();
+  let derivedBrand = false;
+  if (!brand) {
+    const normalisedName = normaliseText(name);
+    brand =
+      [...catalogueBrands]
+        .sort((a, b) => normaliseText(b).length - normaliseText(a).length)
+        .find((candidate) => {
+          const normalisedBrand = normaliseText(candidate);
+          return normalisedBrand && normalisedName.startsWith(`${normalisedBrand} `);
+        }) ?? "";
+    derivedBrand = Boolean(brand);
+  }
+  if (!brand) return null;
+  // Category tags are contributor-filed evidence of concentration; use
+  // them only when they name exactly one concentration and the product
+  // name does not already state one.
+  let matchName = name;
+  const categoryConcentrations = [
+    ...new Set(
+      (product?.categories_tags ?? [])
+        .map((tag) => CATEGORY_CONCENTRATIONS.get(String(tag).toLowerCase()))
+        .filter(Boolean),
+    ),
+  ];
+  if (categoryConcentrations.length === 1 && !concentrationFromText(name)) {
+    matchName = `${name} - ${categoryConcentrations[0]}`;
+  }
   return {
     name,
+    matchName,
     brand,
+    derivedBrand,
     ean: code,
     imageUrl,
+    alternateImages: obfAlternateImages(product),
     deepLink: `https://world.openbeautyfacts.org/product/${code}`,
     price: "",
   };
@@ -83,7 +172,7 @@ function sha256Hex(data) {
   return createHash("sha256").update(data).digest("hex");
 }
 
-async function fetchObfRows(fetchImpl) {
+async function fetchObfRows(fetchImpl, catalogueBrands = []) {
   const rows = [];
   for (let page = 1; page <= 20; page++) {
     const url = `${OBF_CATEGORY_URL}?page_size=100&page=${page}&fields=${OBF_FIELDS}`;
@@ -92,7 +181,7 @@ async function fetchObfRows(fetchImpl) {
     const data = await response.json();
     const products = data.products ?? [];
     for (const product of products) {
-      const row = obfProductToRow(product);
+      const row = obfProductToRow(product, catalogueBrands);
       if (row) rows.push(row);
     }
     if (products.length < 100) break;
@@ -105,7 +194,16 @@ async function fetchObfRows(fetchImpl) {
 export async function runOpenSources(options = {}) {
   const root = options.root;
   const apply = options.apply ?? false;
-  const only = options.only ? new Set(options.only) : null;
+  // Reviewed ids, optionally pinned to one uploaded image: "id@6".
+  const only = options.only
+    ? new Map(
+        options.only.map((spec) => {
+          const [id, imageId] = String(spec).split("@");
+          return [id.trim(), imageId?.trim() || null];
+        }),
+      )
+    : null;
+  const reject = options.reject ?? {};
   if (apply && !only) {
     throw new Error("--apply needs --only <id,...>: Open Beauty Facts candidates must be visually reviewed first");
   }
@@ -122,8 +220,13 @@ export async function runOpenSources(options = {}) {
   const rejected = state.rejected ?? {};
   const today = options.today ?? new Date().toISOString().slice(0, 10);
 
-  const rows = options.rows ?? (await fetchObfRows(fetchImpl));
-  const snapshotSha256 = sha256Hex(JSON.stringify(rows.map((row) => [row.ean, row.imageUrl])));
+  const catalogueBrands = [...new Set(catalogue.map((entry) => entry.brand))];
+  const rows = options.rows ?? (await fetchObfRows(fetchImpl, catalogueBrands));
+  const snapshotSha256 = sha256Hex(
+    JSON.stringify(
+      rows.map((row) => [row.ean, row.imageUrl, (row.alternateImages ?? []).map((image) => image.id)]),
+    ),
+  );
   const unchanged = state.snapshotSha256 === snapshotSha256;
   const previouslyUnmatched = new Set(unchanged ? state.unmatched ?? [] : []);
 
@@ -145,7 +248,7 @@ export async function runOpenSources(options = {}) {
 
   for (const entry of catalogue) {
     if (photos[entry.id]?.path) continue;
-    if (previouslyUnmatched.has(entry.id)) {
+    if (previouslyUnmatched.has(entry.id) && !only?.has(entry.id) && !reject[entry.id]) {
       report.skippedUnchanged++;
       unmatched.push(entry.id);
       continue;
@@ -162,21 +265,43 @@ export async function runOpenSources(options = {}) {
       continue;
     }
     const { row } = result;
-    if (rejected[entry.id]?.barcode === row.ean) {
+    const candidate = {
+      id: entry.id,
+      product: row.name,
+      barcode: row.ean,
+      imageUrl: row.imageUrl,
+      derivedBrand: Boolean(row.derivedBrand),
+      alternateImages: row.alternateImages ?? [],
+    };
+    if (reject[entry.id]) {
+      rejected[entry.id] = { barcode: row.ean, reason: reject[entry.id], reviewed: today };
+      report.rejected.push({ id: entry.id, error: `Reviewed and rejected: ${reject[entry.id]}` });
+      continue;
+    }
+    const reviewedImageId = only?.get(entry.id) ?? null;
+    if (rejected[entry.id]?.barcode === row.ean && !reviewedImageId) {
       report.rejected.push({ id: entry.id, error: `Reviewed and rejected: ${rejected[entry.id].reason}` });
       continue;
     }
     if (only && !only.has(entry.id)) {
       report.candidates ??= [];
-      report.candidates.push({ id: entry.id, product: row.name, barcode: row.ean, imageUrl: row.imageUrl });
+      report.candidates.push(candidate);
       continue;
     }
     if (!apply) {
-      report.matched.push({ id: entry.id, product: row.name, barcode: row.ean, imageUrl: row.imageUrl });
+      report.matched.push(candidate);
       continue;
     }
     try {
-      const buffer = await downloadImage(row.imageUrl);
+      let imageUrl = row.imageUrl;
+      if (reviewedImageId) {
+        const alternate = (row.alternateImages ?? []).find((image) => image.id === reviewedImageId);
+        if (!alternate) {
+          throw new Error(`No uploaded image ${reviewedImageId} for barcode ${row.ean}`);
+        }
+        imageUrl = alternate.url;
+      }
+      const buffer = await downloadImage(imageUrl);
       const validated = validateImageBytes(buffer);
       const sha256 = sha256Hex(buffer);
       const duplicateOf = Object.entries(photos).find(
@@ -188,7 +313,7 @@ export async function runOpenSources(options = {}) {
       mkdirSync(dirname(destination), { recursive: true });
       writeFileSync(destination, buffer);
       photos[entry.id] = {
-        url: row.imageUrl,
+        url: imageUrl,
         source: row.deepLink,
         credit: `${entry.brand} / Open Beauty Facts contributors`,
         path: relative,
@@ -201,18 +326,22 @@ export async function runOpenSources(options = {}) {
         licence: OBF_LICENCE,
         licenceUrl: OBF_LICENCE_URL,
         barcode: row.ean,
+        ...(reviewedImageId ? { imageId: reviewedImageId } : {}),
         matchConfidence: result.confidence,
       };
-      report.matched.push({ id: entry.id, product: row.name, barcode: row.ean, imageUrl: row.imageUrl });
+      delete rejected[entry.id];
+      report.matched.push({ ...candidate, imageUrl });
     } catch (error) {
       report.rejected.push({ id: entry.id, error: String(error?.message ?? error) });
     }
   }
 
   report.withPhotoAfter = catalogue.filter((entry) => photos[entry.id]?.path).length;
-  if (apply) {
-    const sorted = Object.fromEntries(Object.entries(photos).sort(([a], [b]) => a.localeCompare(b)));
-    writeFileSync(photosPath, JSON.stringify(sorted, null, 1) + "\n");
+  if (apply || Object.keys(reject).length) {
+    if (apply) {
+      const sorted = Object.fromEntries(Object.entries(photos).sort(([a], [b]) => a.localeCompare(b)));
+      writeFileSync(photosPath, JSON.stringify(sorted, null, 1) + "\n");
+    }
     writeFileSync(
       statePath,
       JSON.stringify(
@@ -226,12 +355,18 @@ export async function runOpenSources(options = {}) {
 }
 
 function parseArgs(argv) {
-  const args = { root: null, apply: false, limit: null, only: null };
+  const args = { root: null, apply: false, limit: null, only: null, reject: {} };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--apply") args.apply = true;
     else if (argv[i] === "--root") args.root = argv[++i];
     else if (argv[i] === "--limit") args.limit = Number(argv[++i]);
     else if (argv[i] === "--only") args.only = argv[++i].split(",").map((id) => id.trim()).filter(Boolean);
+    else if (argv[i] === "--reject") {
+      const spec = argv[++i] ?? "";
+      const eq = spec.indexOf("=");
+      if (eq < 1) throw new Error("--reject needs <id>=<reason>");
+      args.reject[spec.slice(0, eq).trim()] = spec.slice(eq + 1).trim();
+    }
   }
   return args;
 }
@@ -241,7 +376,13 @@ if (isMain) {
   const args = parseArgs(process.argv.slice(2));
   const root = args.root ?? join(dirname(fileURLToPath(import.meta.url)), "..", "..");
   try {
-    const report = await runOpenSources({ root, apply: args.apply, limit: args.limit ?? Infinity, only: args.only });
+    const report = await runOpenSources({
+      root,
+      apply: args.apply,
+      limit: args.limit ?? Infinity,
+      only: args.only,
+      reject: args.reject,
+    });
     console.log(
       `Open Beauty Facts: ${report.rows} usable perfume products; catalogue ${report.catalogueTotal}, ` +
         `photos ${report.withPhotoBefore} -> ${report.withPhotoAfter} (${args.apply ? "applied" : "dry-run"})`,
@@ -250,7 +391,12 @@ if (isMain) {
       `Checked ${report.checked}; matched ${report.matched.length}; ambiguous ${report.ambiguous.length}; ` +
         `rejected ${report.rejected.length}; skipped unchanged ${report.skippedUnchanged}`,
     );
-    for (const match of report.matched) console.log(`  + ${match.id} <- ${match.product} (${match.barcode})`);
+    for (const match of report.matched) {
+      console.log(`  + ${match.id} <- ${match.product} (${match.barcode})${match.derivedBrand ? " [brand derived from name]" : ""}`);
+      for (const image of match.alternateImages ?? []) {
+        console.log(`      alternate @${image.id}: ${image.previewUrl}`);
+      }
+    }
     for (const rejection of report.rejected) console.log(`  ! ${rejection.id}: ${rejection.error}`);
   } catch (error) {
     console.error(`Open-source photo ingest failed: ${error?.message ?? error}`);

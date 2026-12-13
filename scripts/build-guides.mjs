@@ -2,8 +2,8 @@
 //
 // Sillage is a single-page app, so search engines and link previews only
 // ever see one URL. These guides give the catalogue crawlable pages — one
-// per well-covered note, brand, family, accord, season, occasion and
-// concentration — without inventing
+// per well-covered note, brand, family, subfamily, accord, season,
+// occasion, vibe and concentration — without inventing
 // editorial copy: every figure on a page is counted from
 // explorer/dist/catalogue-all.json at build time, and the methodology box
 // on each page says so. Counts describe what the catalogue sources cover,
@@ -26,9 +26,21 @@ export const SITE = 'https://t3hj.github.io/Sillage/';
 // notes and brands stay in the app's Explore view only. The family line
 // sits at five so the whole family taxonomy is covered — Fresh, Chypre
 // and Fougère are small but complete, with every listed scent named.
-// At the current 2,096-fragrance catalogue these give 102 note guides,
-// 56 brand guides (spelling variants such as Dolce & Gabbana / Dolce&Gabbana counted as one house) and all 14 family guides, plus the four seasons.
-export const THRESHOLDS = { notes: 30, brands: 12, families: 5, accords: 40, concentrations: 5, pairings: 200 };
+// At the current 2,096-fragrance catalogue these give 257 guides: 102
+// notes, 56 brands (spelling variants such as Dolce & Gabbana /
+// Dolce&Gabbana counted as one house), all 14 families, 11 subfamilies,
+// 11 accords, the four seasons, 7 occasions, 10 vibes, 6 concentrations,
+// 24 note pairings and 12 comparisons, plus 12 hub pages.
+export const THRESHOLDS = {
+  notes: 30,
+  brands: 12,
+  families: 5,
+  subfamilies: 20,
+  accords: 40,
+  concentrations: 5,
+  pairings: 200,
+  vibes: 40,
+};
 // An accord guide covers scents where that accord makes up at least a
 // fifth of the computed accord profile (the same bars the app shows).
 export const ACCORD_MIN_SHARE = 0.2;
@@ -37,6 +49,9 @@ export const ACCORD_MIN_SHARE = 0.2;
 // duplicate pages. Only occasions tagged on at most two-thirds of the
 // catalogue — where the tag actually discriminates — get a guide.
 export const OCCASION_MAX_SHARE = 2 / 3;
+// Vibe tags follow the same rule as occasions: a tag covering most of
+// the catalogue would duplicate it, and thinner tags stay in Explore.
+export const VIBE_MAX_SHARE = 2 / 3;
 // Side-by-side comparisons, chosen where readers actually weigh the two
 // against each other. Every figure is counted from the catalogue; the
 // pages compare composition, never smell-alike or substitute claims.
@@ -44,8 +59,13 @@ export const COMPARISONS = [
   ['concentrations', 'Eau de Parfum', 'Eau de Toilette'],
   ['concentrations', 'Extrait de Parfum', 'Eau de Parfum'],
   ['concentrations', 'Eau de Toilette', 'Eau de Cologne'],
-  ['seasons', 'Summer', 'Winter'],
+  // Every season pairing, so no season comparison is missing.
+  ['seasons', 'Spring', 'Summer'],
   ['seasons', 'Spring', 'Autumn'],
+  ['seasons', 'Spring', 'Winter'],
+  ['seasons', 'Summer', 'Autumn'],
+  ['seasons', 'Summer', 'Winter'],
+  ['seasons', 'Autumn', 'Winter'],
   ['families', 'Floral', 'Woody'],
   ['families', 'Citrus', 'Gourmand'],
   ['occasions', 'Date', 'Date Night'],
@@ -60,9 +80,11 @@ const KIND_LABEL = {
   notes: 'Notes',
   brands: 'Brands',
   families: 'Families',
+  subfamilies: 'Subfamilies',
   accords: 'Accords',
   seasons: 'Seasons',
   occasions: 'Occasions',
+  vibes: 'Vibes',
   concentrations: 'Concentrations',
   pairings: 'Note pairings',
   comparisons: 'Comparisons',
@@ -71,9 +93,11 @@ const KIND_SINGULAR = {
   notes: 'note',
   brands: 'brand',
   families: 'family',
+  subfamilies: 'subfamily',
   accords: 'accord',
   seasons: 'season',
   occasions: 'occasion',
+  vibes: 'vibe',
   concentrations: 'concentration',
   pairings: 'pairing',
   comparisons: 'comparison',
@@ -160,6 +184,12 @@ export function collectGuides(fragrances) {
   for (const subject of occasions) {
     subject.rank = 1 + occasions.filter(other => other.count > subject.count).length;
   }
+  const vibes = group(entry => entry.vibes || [], THRESHOLDS.vibes).filter(
+    subject => subject.count <= fragrances.length * VIBE_MAX_SHARE,
+  );
+  for (const subject of vibes) {
+    subject.rank = 1 + vibes.filter(other => other.count > subject.count).length;
+  }
   const pairBuckets = new Map();
   for (const entry of fragrances) {
     const notes = [...notesOf(entry)].sort((a, b) => a.localeCompare(b, 'en-GB'));
@@ -212,6 +242,11 @@ export function collectGuides(fragrances) {
     notes: group(notesOf, THRESHOLDS.notes),
     brands: group(entry => [entry.brand], THRESHOLDS.brands, { mergeSlugAliases: true }),
     families: group(entry => [entry.family], THRESHOLDS.families),
+    // Subfamily is the secondary character recorded alongside the primary
+    // family, and the two cross-cut: most Floral-subfamily scents sit in
+    // other families. Only the recurring values clear the line; the long
+    // tail of one-off descriptions stays in Explore.
+    subfamilies: group(entry => [entry.subfamily], THRESHOLDS.subfamilies),
     accords: group(
       entry =>
         accordBars(entry, { limit: 12 })
@@ -221,6 +256,7 @@ export function collectGuides(fragrances) {
     ),
     seasons,
     occasions,
+    vibes,
     concentrations: group(entry => [entry.concentration], THRESHOLDS.concentrations),
     pairings,
     comparisons,
@@ -427,7 +463,7 @@ function overallCounts(fragrances, valuesOf) {
 
 function relatedChips(path, links) {
   const seen = new Set();
-  const unique = links.filter(link => link && !seen.has(link.path) && seen.add(link.path)).slice(0, 14);
+  const unique = links.filter(link => link && !seen.has(link.path) && seen.add(link.path)).slice(0, 18);
   if (!unique.length) return '';
   return `<section><h2>Keep exploring</h2><ul class="chips">${unique
     .map(link => `<li><a href="${href(path, link.path)}">${esc(link.label)}</a></li>`)
@@ -596,7 +632,12 @@ export function buildGuidePages(catalogue) {
         total: subject.count,
         overall: overallFamilies,
         linkFor: name => linkTo(path, 'families', name),
-      })}${breakdown({ title: 'Concentrations', rows: concentrations, total: subject.count })}</div>`;
+      })}${breakdown({
+          title: 'Concentrations',
+          rows: concentrations,
+          total: subject.count,
+          linkFor: name => linkTo(path, 'concentrations', name),
+        })}</div>`;
       sections += breakdown({
         title: 'Notes used most',
         rows: notes,
@@ -626,7 +667,12 @@ export function buildGuidePages(catalogue) {
         total: subject.count,
         limit: 10,
         linkFor: name => linkTo(path, 'brands', name),
-      })}${breakdown({ title: 'Concentrations', rows: concentrations, total: subject.count })}</div>`;
+      })}${breakdown({
+          title: 'Concentrations',
+          rows: concentrations,
+          total: subject.count,
+          linkFor: name => linkTo(path, 'concentrations', name),
+        })}</div>`;
     } else if (kind === 'accords') {
       lead = `In ${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}), ${subject.name.toLowerCase()} makes up at least a fifth of the computed accord profile — the summary Sillage works out from the listed notes, family and vibes, with dry-down notes weighing most. It is a computed reading of the profile, not an official accord breakdown from the house. The family these scents fall into most is ${topFamily.name} (${fmt(topFamily.count)} scents), and ${topNote.name} is their most common note (${fmt(topNote.count)}).`;
       cards = [
@@ -756,6 +802,72 @@ export function buildGuidePages(catalogue) {
         limit: 10,
         linkFor: name => linkTo(path, 'brands', name),
       });
+    } else if (kind === 'vibes') {
+      const estimated = entries.filter(entry => (entry.estimated || []).includes('vibes')).length;
+      const alsoTagged = countBy(entries, entry => entry.vibes || []).filter(row => row.name !== subject.name);
+      lead = `${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}) carry a ${subject.name.toLowerCase()} vibe tag, the ${ordinal(subject.rank)} most listed vibe guide. Vibe tags overlap — most scents carry several — and for ${fmt(estimated)} of these ${fmt(subject.count)} profiles the tags were estimated where the source did not carry them, so treat this as a way into the catalogue rather than a measured character. Within it, ${topFamily.name} is the largest family (${fmt(topFamily.count)} scents) and ${topNote.name} the most common note (${fmt(topNote.count)}).`;
+      cards = [
+        [fmt(subject.count), `fragrances tagged ${subject.name.toLowerCase()}`],
+        [share, 'of the catalogue'],
+        [ordinal(subject.rank), 'most listed vibe guide'],
+        [fmt(brandCount), 'brands represented'],
+        [pctText(estimated, subject.count), 'with the tags estimated'],
+      ];
+      sections += breakdown({
+        title: 'Families, against the whole catalogue',
+        rows: families,
+        total: subject.count,
+        overall: overallFamilies,
+        linkFor: name => linkTo(path, 'families', name),
+        note: `Where “share here” runs ahead of “share overall”, that family is over-represented among ${esc(subject.name.toLowerCase())}-tagged scents.`,
+      });
+      sections += breakdown({
+        title: 'Notes used most',
+        rows: notes,
+        total: subject.count,
+        overall: overallNotes,
+        linkFor: name => linkTo(path, 'notes', name),
+      });
+      sections += breakdown({
+        title: 'Also tagged',
+        rows: alsoTagged,
+        total: subject.count,
+        limit: 10,
+        linkFor: name => linkTo(path, 'vibes', name),
+        note: 'Vibe tags below the coverage line, such as Professional and Relaxed, appear here unlinked.',
+      });
+    } else if (kind === 'subfamilies') {
+      const listedTotal = fragrances.filter(entry => entry.subfamily).length;
+      lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) carry ${subject.name} as their subfamily — the secondary character recorded alongside the primary family, which it cross-cuts rather than repeats. It is the ${ordinal(subject.rank)} most listed subfamily among the ${fmt(listedTotal)} profiles that record one; the other ${fmt(total - listedTotal)} leave the field unspecified rather than guessed. These scents fall into ${fmt(familyCount)} ${familyCount === 1 ? 'family' : 'families'}, most often ${topFamily.name} (${fmt(topFamily.count)} scents), and ${topNote.name} is their most common note (${fmt(topNote.count)}).`;
+      cards = [
+        [fmt(subject.count), 'fragrances with this subfamily'],
+        [share, 'of the catalogue'],
+        [pctText(subject.count, listedTotal), 'of subfamily-listed scents'],
+        [ordinal(subject.rank), 'most listed subfamily'],
+        [fmt(brandCount), 'brands represented'],
+      ];
+      sections += breakdown({
+        title: 'Primary families, against the whole catalogue',
+        rows: families,
+        total: subject.count,
+        overall: overallFamilies,
+        linkFor: name => linkTo(path, 'families', name),
+        note: 'The subfamily cross-cuts the family taxonomy, so the largest family here is rarely the one with the same name.',
+      });
+      sections += breakdown({
+        title: 'Notes used most',
+        rows: notes,
+        total: subject.count,
+        overall: overallNotes,
+        linkFor: name => linkTo(path, 'notes', name),
+      });
+      sections += breakdown({
+        title: 'Brands with the most listed scents',
+        rows: brands,
+        total: subject.count,
+        limit: 10,
+        linkFor: name => linkTo(path, 'brands', name),
+      });
     } else {
       const tagCounts = [1, 2, 3, 4]
         .map(n => ({
@@ -834,27 +946,53 @@ export function buildGuidePages(catalogue) {
     const topOccasion = countBy(entries, entry => entry.occasions || []).find(row =>
       lookup.occasions.has(row.name),
     );
+    const topSubfamily = countBy(entries, entry => [entry.subfamily]).find(row =>
+      lookup.subfamilies.has(row.name),
+    );
+    const topVibe = countBy(entries, entry => entry.vibes || []).find(row => lookup.vibes.has(row.name));
+    // Neighbours in this kind's own order, so guides chain to each other
+    // as well as back to their hub.
+    const siblings = guides[kind];
+    const position = siblings.indexOf(subject);
+    const neighbours = [siblings[position - 1], siblings[position + 1]]
+      .filter(Boolean)
+      .map(sibling => ({
+        path: guidePath(kind, sibling.slug),
+        label: `${sibling.name} ${KIND_SINGULAR[kind]} guide`,
+      }));
     const related = [
       ...(kind === 'pairings' ? subject.pair.map(note => chip('notes', note)) : []),
-      ...notes.slice(0, kind === 'pairings' ? 3 : 5).map(row => chip('notes', row.name)),
+      ...notes.slice(0, kind === 'pairings' ? 3 : 4).map(row => chip('notes', row.name)),
       ...families.slice(0, 2).map(row => chip('families', row.name)),
       ...brands.slice(0, 2).map(row => chip('brands', row.name)),
       ...seasons.slice(0, 1).map(row => chip('seasons', row.name)),
       topAccord ? chip('accords', topAccord.name) : null,
       topOccasion ? chip('occasions', topOccasion.name) : null,
       concentrations[0] ? chip('concentrations', concentrations[0].name) : null,
+      topSubfamily ? chip('subfamilies', topSubfamily.name) : null,
+      topVibe ? chip('vibes', topVibe.name) : null,
+      ...neighbours,
       { path: hubPath(kind), label: `All ${KIND_LABEL[kind].toLowerCase()} guides` },
     ].filter(link => link && link.path !== path);
 
-    const heading = `${subject.name} fragrances`;
+    const heading =
+      kind === 'subfamilies'
+        ? `${subject.name} subfamily fragrances`
+        : kind === 'vibes'
+          ? `${subject.name} vibe fragrances`
+          : `${subject.name} fragrances`;
     const title =
-      kind === 'seasons' || kind === 'occasions'
-        ? `${subject.name} fragrances (${fmt(subject.count)} tagged) | Sillage`
-        : kind === 'pairings'
-          ? `${subject.name} fragrances (${fmt(subject.count)} list both notes) | Sillage`
-          : kind === 'accords'
-            ? `${subject.name} accord fragrances (${fmt(subject.count)} in the catalogue) | Sillage`
-          : `${subject.name} fragrances (${fmt(subject.count)} in the catalogue) | Sillage`;
+      kind === 'vibes'
+        ? `${subject.name} vibe fragrances (${fmt(subject.count)} tagged) | Sillage`
+        : kind === 'seasons' || kind === 'occasions'
+          ? `${subject.name} fragrances (${fmt(subject.count)} tagged) | Sillage`
+          : kind === 'pairings'
+            ? `${subject.name} fragrances (${fmt(subject.count)} list both notes) | Sillage`
+            : kind === 'subfamilies'
+              ? `${subject.name} subfamily fragrances (${fmt(subject.count)} in the catalogue) | Sillage`
+              : kind === 'accords'
+                ? `${subject.name} accord fragrances (${fmt(subject.count)} in the catalogue) | Sillage`
+                : `${subject.name} fragrances (${fmt(subject.count)} in the catalogue) | Sillage`;
     const description =
       kind === 'notes'
         ? `${fmt(subject.count)} fragrances list ${subject.name} in the Sillage catalogue (${share}). Where it sits in the pyramid, the notes it pairs with, and the brands and families that use it most.`
@@ -862,10 +1000,14 @@ export function buildGuidePages(catalogue) {
           ? `The ${fmt(subject.count)} ${subject.name} fragrances in the Sillage catalogue: families, concentrations, most-used notes and season tags, counted from the catalogue itself.`
           : kind === 'families'
             ? `${fmt(subject.count)} ${subject.name} fragrances in the Sillage catalogue (${share}): most-used notes, brands with the most listed scents, concentrations and season tags.`
-            : kind === 'accords'
+            : kind === 'subfamilies'
+              ? `${fmt(subject.count)} fragrances carry ${subject.name} as their subfamily in the Sillage catalogue (${share}). The primary families it cross-cuts, most-used notes and brands, counted directly.`
+              : kind === 'accords'
               ? `${fmt(subject.count)} fragrances have a prominent ${subject.name.toLowerCase()} accord in their computed Sillage profile (${share}). Families, most-used notes and brands, counted from the catalogue.`
-              : kind === 'occasions'
-                ? `${fmt(subject.count)} fragrances carry a ${subject.name.toLowerCase()} occasion tag in Sillage (${share}). Estimated wearing guidance, with the families and notes that run ahead of average.`
+              : kind === 'vibes'
+                ? `${fmt(subject.count)} fragrances carry a ${subject.name.toLowerCase()} vibe tag in Sillage (${share}). How the tags overlap, and the families and notes that run ahead of the catalogue average.`
+                : kind === 'occasions'
+                  ? `${fmt(subject.count)} fragrances carry a ${subject.name.toLowerCase()} occasion tag in Sillage (${share}). Estimated wearing guidance, with the families and notes that run ahead of average.`
                 : kind === 'pairings'
                 ? `${fmt(subject.count)} fragrances list both ${subject.pair[0].toLowerCase()} and ${subject.pair[1].toLowerCase()} in the Sillage catalogue (${share}). Families, third notes and brands, counted directly.`
                 : kind === 'concentrations'
@@ -894,8 +1036,12 @@ export function buildGuidePages(catalogue) {
           extra:
             kind === 'accords'
               ? ' Accord shares are computed from the listed notes, family and vibes — a summary of each profile, not an official breakdown from the house.'
-              : kind === 'occasions'
-                ? ' Occasion tags are estimated wearing guidance for most profiles, so the counts show how the guidance is distributed, not measured suitability.'
+              : kind === 'vibes'
+                ? ' Vibe tags are estimated for some profiles, so the counts show how the tagging is distributed, not a measured character for any scent.'
+                : kind === 'occasions'
+                  ? ' Occasion tags are estimated wearing guidance for most profiles, so the counts show how the guidance is distributed, not measured suitability.'
+                : kind === 'subfamilies'
+                ? ' Subfamilies are counted only where a source records one; profiles without a subfamily are excluded rather than inferred from the family or notes.'
                 : kind === 'concentrations'
                   ? ' Concentrations are counted only where a source lists one; unlisted scents are excluded rather than inferred from the name.'
                   : '',
@@ -1044,9 +1190,11 @@ export function buildGuidePages(catalogue) {
     notes: `Notes listed by at least ${THRESHOLDS.notes} fragrances get a guide. Each one counts where the note sits in the pyramid, what it is paired with, and which brands and families use it most.`,
     brands: `Brands with at least ${THRESHOLDS.brands} listed fragrances get a guide. Counts describe catalogue coverage, not the size of a house's range.`,
     families: `Families with at least ${THRESHOLDS.families} listed fragrances get a guide; thinner families stay in Explore rather than becoming stub pages.`,
+    subfamilies: `Subfamilies recorded for at least ${THRESHOLDS.subfamilies} fragrances get a guide. The subfamily is the secondary character alongside the primary family and cross-cuts it, so these pages show which families each subfamily actually sits in. One-off subfamily descriptions stay in Explore.`,
     seasons: 'Season tags overlap — every profile carries at least two — so these guides explain the overlap and show which families and notes run ahead of the catalogue average.',
     accords: `An accord guide covers scents where that accord makes up at least a fifth of the computed accord profile, and only accords prominent in at least ${THRESHOLDS.accords} fragrances get one. The profile is worked out from the listed notes, family and vibes — a summary, not an official breakdown.`,
     occasions: 'Occasion tags are estimated wearing guidance and overlap heavily. Near-universal tags (Evening, Casual, Date and Date Night each cover most of the catalogue) get no guide, because the page would duplicate the catalogue; the seven tags that actually discriminate do.',
+    vibes: `Vibe tags listed for at least ${THRESHOLDS.vibes} fragrances and at most two-thirds of the catalogue get a guide, so a tag that covers nearly everything does not duplicate it. Tags overlap and are estimated for some profiles; each page shows that share.`,
     concentrations: `Concentrations with at least ${THRESHOLDS.concentrations} listed fragrances get a guide. Many profiles leave the field unspecified, so these pages describe the listed set only.`,
     pairings: `Note pairings listed together by at least ${THRESHOLDS.pairings} fragrances get a guide. Each one reads the pairing against how common the two notes are on their own, so two frequent notes meeting by chance does not look like a signature combination.`,
     comparisons: 'Side-by-side comparisons counted from the catalogue: how each set is composed, where they overlap, and how their families and notes differ. No page here claims one scent smells like another or can stand in for it.',
@@ -1065,9 +1213,7 @@ export function buildGuidePages(catalogue) {
       const highlight =
         kind === 'notes'
           ? countBy(entries, entry => [entry.family])[0]
-          : countBy(entries, notesOf).filter(
-              row => row.name !== subject.name && !(subject.pair || []).includes(row.name),
-            )[0];
+          : countBy(entries, notesOf).filter(row => !(subject.pair || []).includes(row.name))[0];
       return `<tr><td><a href="${href(path, guidePath(kind, subject.slug))}">${esc(subject.name)}</a></td><td class="num">${fmt(subject.count)}</td><td class="num">${pctText(subject.count, total)}</td><td>${esc(highlight.name)} (${fmt(highlight.count)})</td></tr>`;
     });
     const title = `Fragrance ${kind} guides | Sillage`;
@@ -1112,17 +1258,17 @@ export function buildGuidePages(catalogue) {
     path,
     pageShell({
       path,
-      title: 'Fragrance guides: notes, brands, families, accords and seasons | Sillage',
-      description: `${fmt(totalGuides)} guides counted from the ${fmt(total)}-fragrance Sillage catalogue — notes, brands, families, accords, seasons, occasions and concentrations, every figure computed directly.`,
+      title: 'Fragrance guides: notes, brands, families, subfamilies and vibes | Sillage',
+      description: `${fmt(totalGuides)} guides counted from the ${fmt(total)}-fragrance Sillage catalogue — notes, brands, families, subfamilies, accords, seasons, occasions, vibes and concentrations, every figure computed directly.`,
       heading: 'Fragrance guides',
       eyebrow: 'SILLAGE GUIDES',
       crumbs: [
         { label: 'Sillage', path: 'index.html' },
         { label: 'Guides', path },
       ],
-      body: `<p class="lead">Sillage's catalogue holds ${fmt(total)} fragrances. These ${fmt(totalGuides)} guides open it up by note, brand, family, accord, season, occasion, concentration, note pairing and side-by-side comparison — every figure counted from the catalogue itself, with no invented reviews, ratings or prices.</p>${statCards(
+      body: `<p class="lead">Sillage's catalogue holds ${fmt(total)} fragrances. These ${fmt(totalGuides)} guides open it up by note, brand, family, subfamily, accord, season, occasion, vibe, concentration, note pairing and side-by-side comparison — every figure counted from the catalogue itself, with no invented reviews, ratings or prices.</p>${statCards(
         Object.keys(guides).map(kind => [fmt(guides[kind].length), `${KIND_SINGULAR[kind]} guides`]),
-      )}<p class="note">A guide is only published where the catalogue has enough coverage to say something real: notes in at least ${THRESHOLDS.notes} fragrances, brands with at least ${THRESHOLDS.brands} listed scents, families with at least ${THRESHOLDS.families}, accords prominent in at least ${THRESHOLDS.accords}, concentrations listed for at least ${THRESHOLDS.concentrations}, and occasion tags that cover at most two-thirds of the catalogue so the page is not a duplicate of it, and note pairings listed together by at least ${THRESHOLDS.pairings} fragrances. Everything else is still searchable in the app.</p>${Object.keys(guides)
+      )}<p class="note">A guide is only published where the catalogue has enough coverage to say something real: notes in at least ${THRESHOLDS.notes} fragrances, brands with at least ${THRESHOLDS.brands} listed scents, families with at least ${THRESHOLDS.families}, subfamilies recorded for at least ${THRESHOLDS.subfamilies}, accords prominent in at least ${THRESHOLDS.accords}, concentrations listed for at least ${THRESHOLDS.concentrations}, occasion and vibe tags that cover at most two-thirds of the catalogue so the page is not a duplicate of it (vibes also need at least ${THRESHOLDS.vibes} tagged fragrances), and note pairings listed together by at least ${THRESHOLDS.pairings} fragrances. Everything else is still searchable in the app.</p>${Object.keys(guides)
         .map(kind => topList(kind))
         .join('')}<a class="cta" href="${href(path, 'index.html')}#explore">Explore the full catalogue ↗</a>${methodBox({ path, total, version: catalogue.version })}`,
     }),
