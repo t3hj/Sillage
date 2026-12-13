@@ -17,11 +17,16 @@ Public explorer capture from 29 October 2026; catalogue demonstration only.
 - New here? Try the demo wardrobe: twelve bottles generated from the
   catalogue, clearly labelled as not yours, one tap to clear, and never
   synced or included in backups.
+- Add bottles from the catalogue, enter an unlisted fragrance manually, or
+  paste a list of names (for example copied from your own shelf elsewhere)
+  and confirm the on-device matches before anything is added.
 - Search notes, compare scents and choose daily picks for the weather and occasion.
 - Use your current location after permission, or select a town/manual weather.
-- Record wears, rate bottles and review your journal, with on-device wear
-  insights (most worn, neglected favourites, occasion and weather patterns
-  over 30/90 days or all time).
+- Record wears in one tap from a daily pick or your collection, rate bottles
+  and review your journal, with on-device wear insights (most worn, neglected
+  favourites, occasion and weather patterns over 30/90 days or all time). An
+  optional evening check-in captures compliments, sprays and how long the
+  scent lasted; dismiss it and it stays away for the day.
 - Open **Data & backup** to download or restore a Sillage explorer JSON backup.
 - On iPhone, open in Safari and choose **Share → Add to Home Screen**.
 

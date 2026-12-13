@@ -1,0 +1,206 @@
+// Paste-a-list bulk import: pure parsing and fuzzy matching against the
+// catalogue already on the device. Nothing is fetched from anywhere — the
+// user pastes names (for example copied from their own Fragrantica or
+// Parfumo shelf), reviews every match, and confirms before anything is
+// added. Unmatched lines are reported as unmatched, never guessed into
+// the collection.
+import {createRecordId, duplicateRecord, validRecord} from './collection.mjs';
+
+export const MAX_PASTED_LINES = 300;
+
+const CONCENTRATION_TOKENS = new Map([
+  ['edt', 'eau de toilette'], ['edp', 'eau de parfum'],
+  ['edc', 'eau de cologne'], ['extrait', 'extrait de parfum'],
+]);
+// Only concentration/format filler is dropped. Words like "eau", "de",
+// "man" and "her" stay: they are what separates Eau Sauvage from
+// Sauvage, and Club de Nuit Intense Man from the Woman edition.
+const CONCENTRATION_WORDS = new Set([
+  'toilette', 'parfum', 'cologne', 'extrait', 'perfume', 'fragrance',
+  'spray', 'for', 'by', 'the',
+]);
+
+export function normaliseName(value) {
+  return String(value ?? '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/['’`]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+const tokensOf = value => normaliseName(value).split(' ').filter(Boolean);
+
+// Name tokens with concentration/gender filler removed, so "Sauvage EDT
+// for men" and the catalogue's "Sauvage" compare on the words that matter.
+function coreTokens(value) {
+  return tokensOf(value).filter(t => !CONCENTRATION_TOKENS.has(t) && !CONCENTRATION_WORDS.has(t));
+}
+
+function concentrationOf(value) {
+  const text = ' ' + normaliseName(value) + ' ';
+  for (const [abbr, full] of CONCENTRATION_TOKENS)
+    if (text.includes(' ' + abbr + ' ')) return full;
+  for (const full of ['extrait de parfum', 'eau de toilette', 'eau de parfum', 'eau de cologne'])
+    if (text.includes(' ' + full + ' ')) return full;
+  if (text.includes(' parfum ')) return 'parfum';
+  return '';
+}
+
+// One fragrance per line (semicolons also split, for lists pasted as a
+// single row). Bullets, numbering and trailing years are shelf-copy noise.
+export function parsePastedList(text) {
+  if (typeof text !== 'string') return [];
+  const lines = [];
+  for (const part of text.split(/[\r\n;]+/)) {
+    const cleaned = part
+      .replace(/^\s*(?:[-*•·▪◦]|\d+\s*[.)])\s*/, '')
+      .replace(/\s*\(\s*(?:19|20)\d{2}\s*\)\s*$/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (cleaned && cleaned.length <= 160) lines.push(cleaned);
+    if (lines.length >= MAX_PASTED_LINES) break;
+  }
+  return lines;
+}
+
+function editDistance(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return 2;
+  let prev = Array.from({length: b.length + 1}, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++)
+      row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = row;
+  }
+  return prev[b.length];
+}
+
+// A pasted token matches a catalogue token exactly, as a prefix of it
+// ("sauv" style abbreviations aside, this covers plurals), or with one
+// typo in a longer word.
+function tokenMatches(pasted, catalogueToken) {
+  if (pasted === catalogueToken) return true;
+  if (pasted.length >= 4 && catalogueToken.startsWith(pasted)) return true;
+  if (catalogueToken.length >= 4 && pasted.startsWith(catalogueToken)) return true;
+  return pasted.length >= 5 && catalogueToken.length >= 5
+    && pasted[0] === catalogueToken[0] && editDistance(pasted, catalogueToken) <= 1;
+}
+
+function scoreProfile(lineTokens, lineConcentration, profile) {
+  const brandTokens = coreTokens(profile.brand);
+  const nameTokens = coreTokens(profile.name);
+  const profileTokens = [...brandTokens, ...nameTokens];
+  if (!profileTokens.length || !lineTokens.length) return 0;
+  const matched = profileTokens.filter(t => lineTokens.some(p => tokenMatches(p, t)));
+  const nameMatched = nameTokens.filter(t => lineTokens.some(p => tokenMatches(p, t)));
+  if (!nameMatched.length) return 0; // a brand alone never identifies a bottle
+  const coverage = matched.length / profileTokens.length;
+  const precision = lineTokens.filter(p => profileTokens.some(t => tokenMatches(p, t))).length / lineTokens.length;
+  let score = Math.round(100 * (0.65 * coverage + 0.35 * precision));
+  const profileConcentration = concentrationOf(profile.concentration || '');
+  if (lineConcentration && profileConcentration)
+    score += lineConcentration === profileConcentration ? 4 : -12;
+  const exact = normaliseName(`${profile.brand} ${profile.name}`) === normaliseName(lineTokens.join(' '))
+    || normaliseName(`${profile.name} ${profile.brand}`) === normaliseName(lineTokens.join(' '));
+  const concentrationConflict = lineConcentration && profileConcentration && lineConcentration !== profileConcentration;
+  if (exact && coverage === 1 && !concentrationConflict) score = Math.max(score, 98);
+  return Math.max(0, Math.min(100, score));
+}
+
+// Returns one preview row per pasted line. Nothing here mutates the
+// collection: the caller shows the rows, the user confirms, and only
+// then are records built with recordsFromSelection.
+export function matchPastedList(text, catalogue = [], ownedRecords = []) {
+  const lines = parsePastedList(text);
+  const ownedIds = new Set(ownedRecords.map(r => r.catalogueId).filter(Boolean));
+  const claimed = new Set();
+  return lines.map((line, index) => {
+    const lineTokens = coreTokens(line);
+    const lineConcentration = concentrationOf(line);
+    const alternatives = catalogue
+      .map(profile => ({profile, confidence: scoreProfile(lineTokens, lineConcentration, profile)}))
+      .filter(a => a.confidence >= 45)
+      .sort((a, b) => b.confidence - a.confidence
+        || a.profile.brand.localeCompare(b.profile.brand)
+        || a.profile.name.localeCompare(b.profile.name))
+      .slice(0, 3);
+    const best = alternatives[0] || null;
+    let status = 'unmatched';
+    // Two near-equal top matches (usually concentration variants) are a
+    // question for the user, not a pre-ticked strong match.
+    const ambiguous = alternatives.length > 1
+      && alternatives[1].confidence >= best.confidence - 3;
+    if (best && best.confidence >= 80) status = ambiguous ? 'check' : 'strong';
+    else if (best && best.confidence >= 60) status = 'check';
+    else if (best) status = 'weak';
+    let duplicate = false;
+    if (best && status !== 'unmatched' && status !== 'weak') {
+      duplicate = ownedIds.has(best.profile.id) || claimed.has(best.profile.id);
+      if (!duplicate) claimed.add(best.profile.id);
+    }
+    return {
+      index,
+      line,
+      status: duplicate ? 'duplicate' : status,
+      confidence: best ? best.confidence : 0,
+      profileId: best && status !== 'weak' ? best.profile.id : null,
+      alternatives: alternatives.map(a => ({
+        profileId: a.profile.id,
+        label: `${a.profile.brand} — ${a.profile.name}${a.profile.concentration ? ' · ' + a.profile.concentration : ''}`,
+        confidence: a.confidence,
+      })),
+      // Only strong, non-duplicate matches start ticked. Everything else
+      // needs the user's explicit say-so in the preview.
+      selectedByDefault: status === 'strong' && !duplicate,
+    };
+  });
+}
+
+// "Brand - Name" / "Name by Brand" guesses for a personal entry the user
+// explicitly chooses to keep without a catalogue match.
+export function personalEntryParts(line) {
+  const by = line.match(/^(.+?)\s+by\s+(.+)$/i);
+  if (by) return {name: by[1].trim(), brand: by[2].trim()};
+  const dash = line.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+  if (dash) return {brand: dash[1].trim(), name: dash[2].trim()};
+  return {brand: 'Not recorded', name: line.trim()};
+}
+
+// selections: [{row, choice}] where choice is a catalogue profile id,
+// 'personal', or 'skip'. Builds valid collection records for the chosen
+// rows only, skipping anything that duplicates an owned record or an
+// earlier selection.
+export function recordsFromSelection(selections, catalogue = [], ownedRecords = []) {
+  const byId = new Map(catalogue.map(p => [p.id, p]));
+  const records = [];
+  const skipped = [];
+  for (const {row, choice} of selections) {
+    if (!choice || choice === 'skip') { skipped.push(row.line); continue; }
+    let record;
+    if (choice === 'personal') {
+      const parts = personalEntryParts(row.line);
+      record = {
+        id: createRecordId(), name: parts.name.slice(0, 120), brand: parts.brand.slice(0, 120),
+        concentration: '', productType: 'fragrance', variantStatus: 'unconfirmed',
+        catalogueId: null, note: '', sourceLabel: 'Added from a pasted list, without a catalogue match.',
+      };
+    } else {
+      const profile = byId.get(choice);
+      if (!profile) { skipped.push(row.line); continue; }
+      record = {
+        id: createRecordId(), name: profile.name, brand: profile.brand,
+        concentration: typeof profile.concentration === 'string' ? profile.concentration : '',
+        productType: 'fragrance', variantStatus: 'confirmed', catalogueId: profile.id,
+        note: '', sourceLabel: 'Added from a pasted list.',
+      };
+    }
+    if (!validRecord(record) || duplicateRecord(record, [...ownedRecords, ...records])) {
+      skipped.push(row.line);
+      continue;
+    }
+    records.push(record);
+  }
+  return {records, skipped};
+}

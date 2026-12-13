@@ -48,3 +48,45 @@ test('backup round trip includes ratings and journal while legacy restores prese
   const data=new Map([[storageKeys.journal,JSON.stringify(j)]]),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
   const legacy={...backup,version:1};delete legacy.journal;restoreBackup(storage,parseBackup(JSON.stringify(legacy)));assert.deepEqual(JSON.parse(data.get(storageKeys.journal)),j);
 });
+
+import {checkInFor, updateWearDetails} from '../dist/journal.mjs';
+import {wearInsights} from '../dist/insights.mjs';
+test('longevity is an optional wear detail, validated like compliments',()=>{
+  const j=logWear(emptyJournal(),record,{longevityHours:7.5},new Date('2026-10-28T10:00:00Z')).journal;
+  assert.equal(j.entries[0].longevityHours,7.5);assert(validJournal(j));
+  const legacy=logWear(emptyJournal(),record,{},new Date('2026-10-28T10:00:00Z')).journal;
+  assert.equal(legacy.entries[0].longevityHours,undefined);assert(validJournal(legacy));
+  for(const bad of [0,-1,49,'eight',NaN])
+    assert(!validJournal({...j,entries:[{...j.entries[0],longevityHours:bad}]}));
+});
+test('evening check-in offers only today\'s wear with missing details',()=>{
+  const now=new Date('2026-10-28T19:00:00Z');
+  assert.equal(checkInFor(emptyJournal(),now),null);
+  let j=logWear(emptyJournal(),record,{},new Date('2026-10-28T09:00:00Z')).journal;
+  const offer=checkInFor(j,now);
+  assert.equal(offer.entry.recordId,record.id);
+  assert.deepEqual(offer.missing,['compliments','sprays','longevityHours']);
+  j=updateWearDetails(j,offer.entry.id,{compliments:2,sprays:3,longevityHours:8});
+  assert.equal(checkInFor(j,now),null);
+  assert(validJournal(j));
+  // Yesterday's incomplete wear is never chased.
+  const old=logWear(emptyJournal(),record,{},new Date('2026-10-27T09:00:00Z')).journal;
+  assert.equal(checkInFor(old,now),null);
+});
+test('check-in updates reject invalid values and can clear back to unrecorded',()=>{
+  let j=logWear(emptyJournal(),record,{compliments:1},new Date('2026-10-28T09:00:00Z')).journal;
+  const id=j.entries[0].id;
+  assert.throws(()=>updateWearDetails(j,id,{compliments:-1}));
+  assert.throws(()=>updateWearDetails(j,id,{longevityHours:100}));
+  assert.throws(()=>updateWearDetails(j,'missing-id',{sprays:2}));
+  j=updateWearDetails(j,id,{compliments:undefined});
+  assert.equal(j.entries[0].compliments,undefined);
+});
+test('insights average longevity only over wears that recorded it',()=>{
+  let j=logWear(emptyJournal(),record,{longevityHours:8},new Date('2026-10-27T09:00:00Z')).journal;
+  j=logWear(j,record,{},new Date('2026-10-28T09:00:00Z')).journal;
+  const ins=wearInsights(j,[record],{now:new Date('2026-10-28T20:00:00Z'),windowDays:30});
+  assert.deepEqual(ins.longevity,{total:8,wearsWithData:1,perWear:8});
+  const none=wearInsights(logWear(emptyJournal(),record,{},new Date()).journal,[record],{});
+  assert.equal(none.longevity,null);
+});

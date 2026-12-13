@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {matchPastedList, parsePastedList, personalEntryParts, recordsFromSelection} from '../dist/bulk-import.mjs';
+import {validRecord} from '../dist/collection.mjs';
+
+// Synthetic catalogue only — no real shelf, no scraped list.
+const catalogue = [
+  {id: 'example-cedar-edt', name: 'Cedar', brand: 'Example', concentration: 'Eau de Toilette'},
+  {id: 'example-cedar-parfum', name: 'Cedar', brand: 'Example', concentration: 'Parfum'},
+  {id: 'example-eau-cedar', name: 'Eau Cedar', brand: 'Example', concentration: 'Eau de Toilette'},
+  {id: 'sample-amber-wood', name: 'Amber Wood', brand: 'Sample House', concentration: 'Eau de Parfum'},
+  {id: 'sample-amber-wood-her', name: 'Amber Wood for Her', brand: 'Sample House', concentration: 'Eau de Parfum'},
+  {id: 'fixture-vetiver-noir', name: 'Vétiver Noir', brand: 'Fixture', concentration: 'Eau de Parfum'},
+];
+
+test('parsing strips bullets, numbering, years and blank lines', () => {
+  assert.deepEqual(
+    parsePastedList('- Example Cedar\n2. Sample House Amber Wood (2019)\n\n• Fixture Vetiver Noir;\n'),
+    ['Example Cedar', 'Sample House Amber Wood', 'Fixture Vetiver Noir']);
+  assert.deepEqual(parsePastedList(''), []);
+  assert.deepEqual(parsePastedList(null), []);
+});
+
+test('exact and reordered names match strongly and start ticked', () => {
+  const [exact, reordered, accented] = matchPastedList(
+    'Sample House Amber Wood\nAmber Wood by Sample House\nFixture Vetiver Noir', catalogue);
+  // "Amber Wood" alone is ambiguous with the "for Her" edition only if
+  // scores tie; here the plain edition wins outright.
+  assert.equal(exact.status, 'strong');
+  assert.equal(exact.profileId, 'sample-amber-wood');
+  assert.equal(exact.selectedByDefault, true);
+  assert.equal(reordered.status, 'duplicate'); // same bottle as line one
+  assert.equal(accented.profileId, 'fixture-vetiver-noir');
+  assert.equal(accented.selectedByDefault, true);
+});
+
+test('concentration variants are a question, not a pre-ticked guess', () => {
+  const [ambiguous] = matchPastedList('Example Cedar', catalogue);
+  assert.equal(ambiguous.status, 'check');
+  assert.equal(ambiguous.selectedByDefault, false);
+  assert.ok(ambiguous.alternatives.length >= 2);
+  const [edt] = matchPastedList('Example Cedar EDT', catalogue);
+  assert.equal(edt.profileId, 'example-cedar-edt');
+  assert.equal(edt.status, 'strong');
+  const [eau] = matchPastedList('Example Eau Cedar', catalogue);
+  assert.equal(eau.profileId, 'example-eau-cedar');
+});
+
+test('typos still match, invented names are honestly unmatched', () => {
+  const [typo, invented, brandOnly] = matchPastedList(
+    'Sample House Amber Wod\nNonexistent Moonlight Zebra\nExample', catalogue);
+  assert.equal(typo.profileId, 'sample-amber-wood');
+  assert.equal(invented.status, 'unmatched');
+  assert.equal(invented.profileId, null);
+  assert.equal(invented.selectedByDefault, false);
+  assert.equal(brandOnly.status, 'unmatched');
+});
+
+test('bottles already owned are flagged duplicate and not ticked', () => {
+  const owned = [{id: 'owned-1', catalogueId: 'sample-amber-wood', name: 'Amber Wood', brand: 'Sample House', concentration: 'Eau de Parfum', productType: 'fragrance', variantStatus: 'confirmed'}];
+  const [row] = matchPastedList('Sample House Amber Wood', catalogue, owned);
+  assert.equal(row.status, 'duplicate');
+  assert.equal(row.selectedByDefault, false);
+});
+
+test('records are built only from confirmed selections', () => {
+  const rows = matchPastedList('Sample House Amber Wood\nExample Cedar\nNonexistent Moonlight Zebra', catalogue);
+  const {records, skipped} = recordsFromSelection([
+    {row: rows[0], choice: rows[0].profileId},
+    {row: rows[1], choice: 'skip'},
+    {row: rows[2], choice: 'personal'},
+  ], catalogue, []);
+  assert.equal(records.length, 2);
+  assert.ok(records.every(validRecord));
+  assert.equal(records[0].catalogueId, 'sample-amber-wood');
+  assert.equal(records[0].variantStatus, 'confirmed');
+  assert.equal(records[1].catalogueId, null);
+  assert.equal(records[1].variantStatus, 'unconfirmed');
+  assert.deepEqual(skipped, ['Example Cedar']);
+});
+
+test('selection cannot add the same bottle twice', () => {
+  const rows = matchPastedList('Sample House Amber Wood\nAmber Wood by Sample House', catalogue);
+  const {records, skipped} = recordsFromSelection(
+    rows.map(row => ({row, choice: 'sample-amber-wood'})), catalogue, []);
+  assert.equal(records.length, 1);
+  assert.equal(skipped.length, 1);
+});
+
+test('personal entry parts split common shelf formats', () => {
+  assert.deepEqual(personalEntryParts('Moonlight Zebra by Nobody'), {name: 'Moonlight Zebra', brand: 'Nobody'});
+  assert.deepEqual(personalEntryParts('Nobody - Moonlight Zebra'), {brand: 'Nobody', name: 'Moonlight Zebra'});
+  assert.deepEqual(personalEntryParts('Moonlight Zebra'), {brand: 'Not recorded', name: 'Moonlight Zebra'});
+});

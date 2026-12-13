@@ -190,3 +190,22 @@ footer .footer-logo { color: var(--ink); }
 .insights-gems .button{min-height:48px;white-space:nowrap}
 .insights-muted{color:var(--muted);font-size:12px}
 @media(max-width:600px){.insights-head h2{font-size:27px}.insights-bars li{grid-template-columns:minmax(0,1fr) 64px auto}.insights-card{padding:16px}}
+.collection-actions{display:flex;gap:10px;flex-wrap:wrap}
+.bulk-preview-head{margin:26px 0 14px}.bulk-preview-head h3{font-size:22px;margin:0 0 8px}.bulk-preview-head p{color:var(--muted);font-size:12px;line-height:1.7}
+.bulk-rows{display:grid;gap:10px}
+.bulk-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:14px}
+.bulk-check{display:flex;gap:11px;align-items:flex-start;min-width:0;cursor:pointer}
+.bulk-check input{width:18px;height:18px;margin-top:2px;accent-color:var(--lime);flex:none}
+.bulk-check b{display:block;font-size:14px;overflow-wrap:anywhere}
+.bulk-status{display:block;font-size:11px;margin-top:4px;color:var(--muted)}
+.bulk-status-strong{color:var(--lime)}.bulk-status-check{color:#e7d4ae}
+.bulk-row select{width:100%;background:var(--field);color:var(--ink);border:1px solid #425574;border-radius:3px;padding:10px;min-height:44px;max-width:100%}
+@media(max-width:600px){.bulk-row{grid-template-columns:1fr}.bulk-row select{font-size:16px}.collection-actions .button{flex:1}}
+.checkin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:22px;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:22px;margin:0 0 24px}
+.checkin h2{font-size:26px;margin:6px 0 8px}.checkin p{color:var(--muted);font-size:12px;line-height:1.7}
+#checkin-form{display:flex;gap:14px;flex-wrap:wrap;align-items:end}
+.checkin-field{display:flex;flex-direction:column;gap:8px;font-size:11px;font-weight:500}
+.checkin-field input,.checkin-field select{background:var(--field);color:var(--ink);border:1px solid #425574;border-radius:3px;padding:10px;min-height:44px;width:130px;max-width:100%}
+.checkin-actions{display:flex;gap:14px;align-items:center}
+.log-wear-pick{min-height:44px}
+@media(max-width:600px){.checkin{grid-template-columns:1fr;padding:18px}.checkin-field input,.checkin-field select{font-size:16px}}

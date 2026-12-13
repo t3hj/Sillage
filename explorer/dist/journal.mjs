@@ -4,8 +4,11 @@ const plain=x=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.getPrototypeO
 const safeKey=x=>typeof x==='string'&&x.length>0&&x.length<=120&&!['__proto__','constructor','prototype'].includes(x);
 const text=(x,max)=>typeof x==='string'&&x.length<=max;
 const countField=x=>x===undefined||(Number.isInteger(x)&&x>=0&&x<=999);
+// How long the scent lasted on skin, in hours, as the wearer judged it.
+// Optional like compliments/sprays: absent means "not recorded", never 0.
+const longevityField=x=>x===undefined||(typeof x==='number'&&Number.isFinite(x)&&x>0&&x<=48);
 export const localDay=(value=new Date())=>{const d=new Date(value);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
-export function validWear(x){return plain(x)&&safeKey(x.id)&&safeKey(x.recordId)&&(x.catalogueId===null||safeKey(x.catalogueId))&&text(x.name,120)&&x.name.trim()&&text(x.brand,120)&&text(x.when,40)&&/^\d{4}-\d\d-\d\dT/.test(x.when)&&Number.isFinite(Date.parse(x.when))&&text(x.occasion,80)&&text(x.weather,80)&&text(x.note,3000)&&countField(x.compliments)&&countField(x.sprays);}
+export function validWear(x){return plain(x)&&safeKey(x.id)&&safeKey(x.recordId)&&(x.catalogueId===null||safeKey(x.catalogueId))&&text(x.name,120)&&x.name.trim()&&text(x.brand,120)&&text(x.when,40)&&/^\d{4}-\d\d-\d\dT/.test(x.when)&&Number.isFinite(Date.parse(x.when))&&text(x.occasion,80)&&text(x.weather,80)&&text(x.note,3000)&&countField(x.compliments)&&countField(x.sprays)&&longevityField(x.longevityHours);}
 export function validJournal(x){return plain(x)&&x.version===1&&plain(x.ratings)&&Object.keys(x.ratings).length<=5000&&Object.entries(x.ratings).every(([id,rating])=>safeKey(id)&&Number.isInteger(rating)&&rating>=1&&rating<=5)&&Array.isArray(x.entries)&&x.entries.length<=10000&&x.entries.every(validWear)&&new Set(x.entries.map(e=>e.id)).size===x.entries.length;}
 export function normaliseJournal(x){return validJournal(x)?structuredClone(x):emptyJournal();}
 export function logWear(journal,record,context={},now=new Date()) {
@@ -15,6 +18,7 @@ export function logWear(journal,record,context={},now=new Date()) {
   const entry={id:createRecordId(),recordId:record.id,catalogueId:record.catalogueId||null,name:record.name,brand:record.brand,when:now.toISOString(),occasion:context.occasion||'Casual',weather:context.weather||'Not recorded',note:''};
   if(countField(context.compliments)&&context.compliments!==undefined) entry.compliments=context.compliments;
   if(countField(context.sprays)&&context.sprays!==undefined) entry.sprays=context.sprays;
+  if(longevityField(context.longevityHours)&&context.longevityHours!==undefined) entry.longevityHours=context.longevityHours;
   if(!validWear(entry))throw Error('This wear could not be saved.');
   return {journal:{...journal,entries:[entry,...journal.entries]},added:true};
 }
@@ -26,4 +30,34 @@ export function personalProfiles(records,journal,now=new Date()) {
     result[record.catalogueId]={rating:journal.ratings[record.id]||0,wornToday:wears.some(e=>localDay(e.when)===localDay(now)),daysSince};
   }
   return result;
+}
+
+// Evening check-in: today's wear(s) still missing optional details.
+// Pure and dismissible by the caller — Sillage offers, never nags. A
+// wear with every detail recorded, or no wear today, needs no check-in.
+export function checkInFor(journal,now=new Date()) {
+  const today=localDay(now);
+  const missingOf=e=>['compliments','sprays','longevityHours'].filter(f=>e[f]===undefined);
+  const entry=(journal?.entries||[]).find(e=>localDay(e.when)===today&&missingOf(e).length);
+  return entry?{entry,missing:missingOf(entry)}:null;
+}
+// Apply check-in details to one wear. Undefined clears a field back to
+// "not recorded"; invalid values are rejected, never stored.
+export function updateWearDetails(journal,entryId,details={}) {
+  const entry=journal.entries.find(e=>e.id===entryId);
+  if(!entry)throw Error('This wear could not be found.');
+  const updated={...entry};
+  for(const field of ['compliments','sprays']) {
+    if(!(field in details))continue;
+    if(details[field]===undefined)delete updated[field];
+    else if(countField(details[field]))updated[field]=details[field];
+    else throw Error('Compliments and sprays must be whole numbers between 0 and 999.');
+  }
+  if('longevityHours' in details) {
+    if(details.longevityHours===undefined)delete updated.longevityHours;
+    else if(longevityField(details.longevityHours))updated.longevityHours=details.longevityHours;
+    else throw Error('Longevity must be between 0 and 48 hours.');
+  }
+  if(!validWear(updated))throw Error('This wear could not be saved.');
+  return {...journal,entries:journal.entries.map(e=>e.id===entryId?updated:e)};
 }
