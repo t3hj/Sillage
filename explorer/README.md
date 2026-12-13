@@ -49,6 +49,16 @@ python3 scripts/fetch-photos.py --verify-only
 - Search names, brands and notes, filter by setting, and compare three scents.
 - See layering suggestions on any scent profile — your own bottles first, then the wider catalogue. Pairs share a base note that holds them together while the second scent adds something fresh up top; nothing is hand-paired, every suggestion is computed from the catalogue's own notes.
 - Manage bottles independently of saved discoveries, with duplicate prevention.
+- Try a demo wardrobe from the empty collection, daily picks or **Data &
+  backup**: twelve bottles generated on device from the catalogue for family,
+  season, weather and occasion spread (no hand-maintained list, so catalogue
+  refreshes flow through automatically). It is labelled "Demo wardrobe — not
+  your bottles", lives under its own storage key outside the collection, and
+  never syncs or appears in backup exports. Daily picks and layering use it;
+  the journal, ratings and first-run progress do not. Adding a real bottle
+  removes its demo twin, replacing the shelf through paste-a-list works the
+  same way, and clearing is permanent until re-offered in **Data & backup**
+  or the empty-collection state.
 - Paste a list of fragrance names to rebuild a wardrobe: matches are worked
   out on device against the catalogue, shown with confidence for review, and
   only confirmed rows are added. Unmatched lines are reported as unmatched

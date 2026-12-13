@@ -13,6 +13,10 @@ Public explorer capture from 29 October 2026; catalogue demonstration only.
 
 ## Use the app
 
+- Add bottles from the catalogue or enter an unlisted fragrance manually.
+- New here? Try the demo wardrobe: twelve bottles generated from the
+  catalogue, clearly labelled as not yours, one tap to clear, and never
+  synced or included in backups.
 - Add bottles from the catalogue, enter an unlisted fragrance manually, or
   paste a list of names (for example copied from your own shelf elsewhere)
   and confirm the on-device matches before anything is added.
