@@ -194,7 +194,7 @@
  "boss-bottled-absolu-intense": {
   "url": "https://drogariasp.vteximg.com.br/arquivos/ids/1253021-1000-1000/image-f2c687e54ed8449abbbedc4cd8a1072d.jpg?v=638877558888800000",
   "source": "https://www.drogariasaopaulo.com.br/hugo-boss-bottled-absolu-parfum-intense---perfume-masculino-50ml-935359474/p",
-  "credit": "Hugo Boss / Drogaria São Paulo",
+  "credit": "Hugo Boss / Drogaria S\u00e3o Paulo",
   "path": "assets/bottles/boss-bottled-absolu-intense.jpg",
   "width": 1000,
   "height": 1000,
@@ -256,7 +256,7 @@
  "calvin-klein-man-edt": {
   "url": "https://arome.mx/cdn/shop/files/CALVINKLEIN-CalvinKleinManparaHombreEDT2_1000x.png?v=1778878087",
   "source": "https://arome.mx/collections/calvin-klein/products/calvin-klein-calvin-klein-man-para-hombre-edt-100ml",
-  "credit": "Arome México / Calvin Klein",
+  "credit": "Arome M\u00e9xico / Calvin Klein",
   "path": "assets/bottles/calvin-klein-man-edt.png",
   "width": 1000,
   "height": 1000,
@@ -439,6 +439,22 @@
   "sha256": "0432b2c7c9dc9520245af1e1098e1b3c6dcb59409c4fc8b6a7c92b08ec31bc71",
   "retrieved": "2026-10-28"
  },
+ "gucci-guilty-pour-homme": {
+  "url": "https://images.openbeautyfacts.org/images/products/073/705/233/9047/front_ar.8.400.jpg",
+  "source": "https://world.openbeautyfacts.org/product/0737052339047",
+  "credit": "Gucci / Open Beauty Facts contributors",
+  "path": "assets/bottles/gucci-guilty-pour-homme.jpg",
+  "width": 400,
+  "height": 366,
+  "format": "jpeg",
+  "sha256": "3fbc9d0ab09195bed0feec13b8f6a867393b10a7d80d293795a1ba918783616c",
+  "retrieved": "2026-12-13",
+  "sourceType": "open-beauty-facts",
+  "licence": "CC BY-SA 3.0 (Open Beauty Facts contributors)",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "barcode": "0737052339047",
+  "matchConfidence": "name-only"
+ },
  "guerlain-vetiver": {
   "url": "https://escentual.com/cdn/shop/files/guerlain_vetiver_eau_de_toilette_spray_100ml_1.png?v=1729190320&width=2200",
   "source": "https://escentual.com/products/guerlain-vetiver-eau-de-toilette-spray",
@@ -452,7 +468,7 @@
  "hermes-barenia": {
   "url": "https://images.openbeautyfacts.org/images/products/334/613/042/1344/front_nl.11.400.jpg",
   "source": "https://world.openbeautyfacts.org/product/3346130421344",
-  "credit": "Hermès / Open Beauty Facts contributors",
+  "credit": "Herm\u00e8s / Open Beauty Facts contributors",
   "path": "assets/bottles/hermes-barenia.jpg",
   "width": 400,
   "height": 306,
@@ -468,7 +484,7 @@
  "hermes-terre-dhermes": {
   "url": "https://media.sephora.eu/content/dam/gdam/europe/digital/massivpimupload/H/HERMS/172447/85798-media_swatch.jpg?scaleHeight=750&scaleMode=fit&scaleWidth=750",
   "source": "https://www.sephora.fr/p/terre-d-hermes---eau-de-toilette-172447.html",
-  "credit": "Hermès / Sephora",
+  "credit": "Herm\u00e8s / Sephora",
   "path": "assets/bottles/hermes-terre-dhermes.jpg",
   "width": 750,
   "height": 750,
@@ -478,7 +494,7 @@
  "hermes-terre-dhermes-parfum": {
   "url": "https://www.sephora.com/productimages/sku/s1231869-av-20-zoom.jpg",
   "source": "https://www.sephora.com/product/terre-d-hermes-pure-perfume-P416349",
-  "credit": "Sephora / Hermès",
+  "credit": "Sephora / Herm\u00e8s",
   "path": "assets/bottles/hermes-terre-dhermes-parfum.jpg",
   "width": 1500,
   "height": 1500,
@@ -564,7 +580,7 @@
  "khadlaj-island-extrait": {
   "url": "https://perfumeriasublime.com/cdn/shop/files/MISL_1200x1200.jpg?v=1774888916",
   "source": "https://perfumeriasublime.com/products/island-by-khadlaj-extrait-de-parfum-100ml-unisex",
-  "credit": "Khadlaj / Perfumería Sublime",
+  "credit": "Khadlaj / Perfumer\u00eda Sublime",
   "path": "assets/bottles/khadlaj-island-extrait.jpg",
   "width": 1200,
   "height": 1200,
@@ -581,6 +597,22 @@
   "sha256": "7d484f5b25eb451634e690dade25f568658c2f13e343b3ecc8f23bba4422c016",
   "retrieved": "2026-10-25"
  },
+ "lacoste-lacoste-essential-toilette": {
+  "url": "https://images.openbeautyfacts.org/images/products/338/646/014/9297/front_en.4.400.jpg",
+  "source": "https://world.openbeautyfacts.org/product/3386460149297",
+  "credit": "Lacoste / Open Beauty Facts contributors",
+  "path": "assets/bottles/lacoste-lacoste-essential-toilette.jpg",
+  "width": 400,
+  "height": 238,
+  "format": "jpeg",
+  "sha256": "a7555e6f32e31f61a606d2f13e8015ecd61a86acae29bfef7afa13cb82801b40",
+  "retrieved": "2026-12-13",
+  "sourceType": "open-beauty-facts",
+  "licence": "CC BY-SA 3.0 (Open Beauty Facts contributors)",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "barcode": "3386460149297",
+  "matchConfidence": "name-only"
+ },
  "lacoste-red-edt": {
   "url": "https://image1.lacoste.com/dw/image/v2/AAQM_PRD/on/demandware.static/Sites-GB-Site/Sites-master/en/dwce740975/LC012A01_000_24.jpg",
   "source": "https://www.lacoste.com/gb/lacoste/men/accessories/fragrance/LC012A01-000.html",
@@ -594,7 +626,7 @@
  "lancome-la-vie-est-belle": {
   "url": "https://perfumy.pl/hpeciai/a887db7f91ca43b0420cdf3201cc6c60/pol_pl_Lancome-La-Vie-Est-Belle-woda-perfumowana-100-ml-1343_1.jpg",
   "source": "https://perfumy.pl/Perfumy-o-zapachu-paczuli-blog-pol-1592996645.html",
-  "credit": "Lancôme / Perfumy.pl",
+  "credit": "Lanc\u00f4me / Perfumy.pl",
   "path": "assets/bottles/lancome-la-vie-est-belle.jpg",
   "width": 1000,
   "height": 1000,
@@ -740,7 +772,7 @@
  "penhaligons-sports-car-club-edp": {
   "url": "https://latelierdesparfums.jp/cdn/shop/files/PEN-SportsCarClub26-100mLwBox-2000x2000_1200x1200.jpg?v=1778216954",
   "source": "https://latelierdesparfums.jp/products/sports-car-club-edp-spray?variant=42081126645955",
-  "credit": "Penhaligon’s / L’Atelier des Parfums",
+  "credit": "Penhaligon\u2019s / L\u2019Atelier des Parfums",
   "path": "assets/bottles/penhaligons-sports-car-club-edp.jpg",
   "width": 1200,
   "height": 1200,
@@ -780,7 +812,7 @@
  "rabanne-million-gold-intense": {
   "url": "https://www.passionbeaute.fr/media/catalog/product/cache/e6ed328efca5e1422e91b6cfcc0b0813/r/a/rabanne_3349668630332_v2.jpg",
   "source": "https://www.passionbeaute.fr/million-gold-738-17-42-mgedpi.html",
-  "credit": "Rabanne / Passion Beauté",
+  "credit": "Rabanne / Passion Beaut\u00e9",
   "path": "assets/bottles/rabanne-million-gold-intense.jpg",
   "width": 700,
   "height": 700,
@@ -790,7 +822,7 @@
  "ralph-lauren-ralphs-club-edp": {
   "url": "https://media.kohlsimg.com/is/image/kohls/365ef138b91b05134eeeb8e9efc9e2a37212952e",
   "source": "https://www.kohls.com/product/prd-5567822/ralph-lauren-ralphs-club-eau-de-parfum.jsp",
-  "credit": "Kohl’s / Ralph Lauren",
+  "credit": "Kohl\u2019s / Ralph Lauren",
   "path": "assets/bottles/ralph-lauren-ralphs-club-edp.jpg",
   "width": 1500,
   "height": 1500,
@@ -850,7 +882,7 @@
  "versace-dylan-blue-pour-homme": {
   "url": "https://hollywoodperfumeria.com/cdn/shop/files/PORTADA_9d5fc4f4-ae6e-45d2-8d3d-14f8af535eea.jpg?v=1692159656&width=1445",
   "source": "https://hollywoodperfumeria.com/products/dylan-blue-hombre",
-  "credit": "Hollywood Perfumería / Versace",
+  "credit": "Hollywood Perfumer\u00eda / Versace",
   "path": "assets/bottles/versace-dylan-blue-pour-homme.jpg",
   "width": 1445,
   "height": 1445,
@@ -896,7 +928,7 @@
  "ysl-la-nuit-de-lhomme-edt": {
   "url": "https://es-bp.iledebeaute.ru/catalog/products/86/7d/ThjZWIVZTgRm2emCzhyq.jpg",
   "source": "https://iledebeaute.ru/product/yves_saint_laurent-ysl-la-nuit-de-l-homme-tualetnaya-voda-100-ml-2/111563/",
-  "credit": "Ile de Beauté / YSL",
+  "credit": "Ile de Beaut\u00e9 / YSL",
   "path": "assets/bottles/ysl-la-nuit-de-lhomme-edt.jpg",
   "width": 1507,
   "height": 1507,

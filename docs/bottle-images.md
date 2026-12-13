@@ -1,7 +1,7 @@
 # Bottle images: sources, rights and pipeline
 
 Coverage is generated in [photo-coverage.md](photo-coverage.md). At
-13 December 2026: **88 of 1,515 entries (5.8%)** have a verified bottle
+13 December 2026: **90 of 2,096 entries (4.3%)** have a verified bottle
 photo; the rest show the designed monogram tile (brand initial on a
 family/note-derived colour, WCAG AA ink, generated per entry so new
 catalogue entries need no manual step).
@@ -26,14 +26,16 @@ catalogue entries need no manual step).
   (`explorer/scripts/fetch-photos.py`), so a changed source image fails
   verification instead of silently shipping a different bottle.
 - Nothing is hand-added in a way that will not live automatically: every
-  route below is a script the monthly workflow runs or reports from.
+  route below is a script the weekly workflow runs or reports from.
 
 ## Sources in use
 
 | Source | Rights basis | Automation |
 | --- | --- | --- |
-| Awin retailer datafeeds (Escentual, LOOKFANTASTIC, Cult Beauty — applications pending at 13 Dec 2026) | Awin: once an advertiser accepts a publisher, product images in the datafeed may be used. Images from the advertiser's website outside the feed are not covered. | Fully automatic in the monthly refresh once the advertiser accepts and its feed URL is stored as an Actions secret (`AWIN_FEED_*`). Retailer packshots, so no visual review needed. |
-| Open Beauty Facts contributor photos | CC BY-SA 3.0 for product photos (database is ODbL). Attribution + licence link rendered in the detail view; images used unmodified. | Candidate finder only. The monthly workflow lists exact matches in the refresh pull request; a human visually reviews (contributor "front" photos are often box-only — 8 of the first 17 exact matches) and applies reviewed ids with `node scripts/photo-feed/open-sources.mjs --apply --only <id,...>`. Reviewed rejections persist in `scripts/photo-feed/open-state.json`. First reviewed batch added 9 photos (79 → 88). |
+| Awin retailer datafeeds (Escentual, LOOKFANTASTIC, Cult Beauty — applications pending at 13 Dec 2026) | Awin: once an advertiser accepts a publisher, product images in the datafeed may be used. Images from the advertiser's website outside the feed are not covered. | Fully automatic in the weekly refresh once the advertiser accepts and its feed URL is stored as an Actions secret (`AWIN_FEED_*`). Retailer packshots, so no visual review needed. |
+| Open Beauty Facts contributor photos | CC BY-SA 3.0 for product photos (database is ODbL). Attribution + licence link rendered in the detail view; images used unmodified. | Candidate finder only. The weekly workflow lists exact matches in the refresh pull request; a human visually reviews (contributor "front" photos are often box-only — 8 of the first 17 exact matches) and applies reviewed ids with `node scripts/photo-feed/open-sources.mjs --apply --only <id,...>`. Reviewed rejections persist in `scripts/photo-feed/open-state.json`. First reviewed batch added 9 photos (79 → 88); a second review over the
+full catalogue added 2 more (88 → 90), rejecting box-only shots and a
+flanker bottle that did not match its entry. |
 | Legacy photos (79) | Credited per entry (`credit` + `source` product page) with pinned checksums; they predate licence provenance fields, which the coverage report counts explicitly. | Restored and checksum-verified at deploy. If a source image changes, verification fails and the entry needs re-verification rather than a silent swap. |
 
 ## Sources reviewed and not automated
@@ -59,10 +61,10 @@ catalogue entries need no manual step).
   1 Dec 2026). Their feeds must not be used unless a later application is
   accepted. Parfumdreams is left alone entirely (no appeal).
 
-## Monthly schedule
+## Weekly schedule
 
-`.github/workflows/refresh-catalogue.yml` runs on the 1st at 04:17 UTC
-(next: 1 January 2027) and on demand. It re-imports Scento, downloads any
+`.github/workflows/refresh-catalogue.yml` runs on Mondays at 04:17 UTC
+and on demand. It re-imports both catalogue sources, downloads any
 approved Awin feeds from secrets, matches retailer photos, reports Open
 Beauty Facts candidates, regenerates coverage, runs the full test suite,
 and opens one pull request if anything changed. A missing feed secret
@@ -75,7 +77,7 @@ skips that retailer without failing the run.
    secret. This is the only route to hundreds of packshots, and it needs
    no code change — the matcher, validation, provenance and workflow are
    already in place.
-2. Reviewing the Open Beauty Facts candidates each month (a few minutes;
+2. Reviewing the Open Beauty Facts candidates each week (a few minutes;
    expect single-digit additions per run — the whole perfumes category
    is only a few hundred products, 322 usable at 13 Dec 2026).
 3. The biggest gaps (Armaf, Afnan, Creed, Acqua di Parma, Parfums de

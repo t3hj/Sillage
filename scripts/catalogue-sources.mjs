@@ -54,7 +54,9 @@ export const CATALOGUE_SOURCES = [
     url: "https://www.wikidata.org/wiki/Wikidata:Data_access",
     note:
       "Structured data is CC0 and the SPARQL endpoint is free, but perfume " +
-      "coverage is sparse (no note pyramids), so it can only ever flag " +
+      "coverage is sparse (414 perfume items at 13 December 2026, no note " +
+      "pyramids, and creator fields that name bottle designers and " +
+      "companies as often as perfumers), so it can only ever flag " +
       "new-release leads, never supply catalogue entries.",
   },
   {
@@ -70,6 +72,54 @@ export const CATALOGUE_SOURCES = [
       "records carry ingredients/barcodes rather than note pyramids. " +
       "Lead detection only; the live API must not be scraped (1 call = " +
       "1 real scan; bulk use goes through the exports).",
+  },
+  {
+    id: "scento-fragrance-index",
+    name: "Scento Fragrance Index",
+    status: "candidate",
+    licence: "CC BY 4.0",
+    licenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+    url: "https://www.scento.com/perfume-industry-statistics",
+    note:
+      "CC BY 4.0 demand shares and ranks from Scento decant orders. It " +
+      "carries no note pyramids, so it cannot add catalogue entries; it " +
+      "could only enrich popularity for perfumes already carried.",
+  },
+  {
+    id: "wikimedia-commons",
+    name: "Wikimedia Commons",
+    status: "candidate",
+    licence: "Per-file (CC0, public domain, CC BY or CC BY-SA)",
+    url: "https://commons.wikimedia.org/",
+    note:
+      "Bottle photos only, never catalogue data, and only after human " +
+      "review of the individual file: each file carries its own licence " +
+      "and author, which must be recorded in photos.json. File titles " +
+      "rarely state brand, name and concentration unambiguously, so " +
+      "Commons is never auto-matched by title.",
+  },
+  {
+    id: "kaggle-fragrantica-mirror",
+    name: "Kaggle Fragrantica perfumes dataset",
+    status: "rejected",
+    licence: "CC BY-NC-SA 4.0 (as labelled by the uploader)",
+    url: "https://www.kaggle.com/datasets/ledecanteur/fragrantica-perfumes",
+    note:
+      "A mirror of Fragrantica's proprietary catalogue. The uploader " +
+      "cannot licence data they do not own, and the label is " +
+      "non-commercial share-alike in any case. Rejected on provenance " +
+      "and licence, like every Fragrantica mirror.",
+  },
+  {
+    id: "parfumdb",
+    name: "ParfumDB",
+    status: "rejected",
+    licence: "Paid API",
+    url: "https://prfmdb.net/api",
+    note:
+      "Metered paid access with a minimum top-up, and provenance that " +
+      "cannot be separated from proprietary databases. Sillage only " +
+      "uses completely free sources.",
   },
   {
     id: "parfumo",

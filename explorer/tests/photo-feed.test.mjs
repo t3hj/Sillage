@@ -265,3 +265,55 @@ test("open-source apply refuses to run without reviewed ids", async () => {
     /visually reviewed/,
   );
 });
+
+import { readFileSync } from "node:fs";
+import { loadCatalogue } from "../../scripts/photo-feed/coverage.mjs";
+
+test("photo pipeline reads the whole shipped catalogue, every source", () => {
+  const root = new URL("../../", import.meta.url).pathname;
+  const catalogue = loadCatalogue(root);
+  const unified = JSON.parse(
+    readFileSync(new URL("../dist/catalogue-all.json", import.meta.url), "utf8"),
+  );
+  assert.equal(catalogue.length, unified.count);
+  assert.deepEqual(
+    catalogue.map((f) => f.id).sort(),
+    unified.fragrances.map((f) => f.id).sort(),
+  );
+  const fragranceHunter = JSON.parse(
+    readFileSync(new URL("../dist/catalogue-fragrance-hunter.json", import.meta.url), "utf8"),
+  );
+  const ids = new Set(catalogue.map((f) => f.id));
+  for (const entry of fragranceHunter) {
+    assert.ok(ids.has(entry.id), `photo pipeline cannot see ${entry.id}`);
+  }
+});
+
+test("elixir and eau fraiche flankers never match the plain fragrance photo", () => {
+  const perfectElixir = { id: "marc-jacobs-perfect-elixir", brand: "Marc Jacobs", name: "Perfect Elixir", concentration: "Eau de Parfum" };
+  assert.equal(
+    matchEntryToRows(perfectElixir, [row("Perfect Eau de Parfum", "Marc Jacobs")]),
+    null,
+  );
+  const millionElixir = { id: "paco-rabanne-1-million-elixir", brand: "Paco Rabanne", name: "1 Million Elixir", concentration: null };
+  assert.equal(
+    matchEntryToRows(millionElixir, [row("1 Million Eau de Toilette 100 ml", "Paco Rabanne")]),
+    null,
+  );
+  const versaceMan = { id: "versace-man", brand: "Versace", name: "Man", concentration: null };
+  assert.equal(
+    matchEntryToRows(versaceMan, [row("Versace Man Eau Fraiche - Eau de Toilette 50ml", "Versace")]),
+    null,
+  );
+  // The flankers themselves still match their own bottle.
+  const sauvageElixir = { id: "dior-sauvage-elixir", brand: "Dior", name: "Sauvage Elixir", concentration: "Elixir" };
+  assert.equal(
+    matchEntryToRows(sauvageElixir, [row("Dior Sauvage Elixir 60ml", "Dior")])?.confidence,
+    "exact",
+  );
+  const manEauFraiche = { id: "versace-man-eau-fraiche-toilette", brand: "Versace", name: "Man Eau Fraiche", concentration: "Eau de Toilette" };
+  assert.equal(
+    matchEntryToRows(manEauFraiche, [row("Versace Man Eau Fraiche - Eau de Toilette 50ml", "Versace")])?.confidence,
+    "exact",
+  );
+});
