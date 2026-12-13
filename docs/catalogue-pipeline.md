@@ -13,12 +13,16 @@ Checked live on 13 December 2026.
 | Source | Licence | Status | Notes |
 | --- | --- | --- | --- |
 | [Scento Perfume Database](https://www.scento.com/perfume-database) dataset snapshot ([GitHub](https://github.com/Scento-com/perfume-dataset)) | CC BY 4.0 | **Imported** | 1,479 perfumes in the 29 Oct 2026 snapshot; 1,425 reach the explorer after dedupe. The free Scento Perfume API (no key) is deliberately *not* bulk-harvested: its terms ask users not to copy it wholesale to rebuild a competing database, so the snapshot is the intended bulk route even though the live database is larger. |
-| [Fragrance Hunter notes dataset](https://fragrancehunter.ai/studies/fragrance-notes-dataset) | CC BY 4.0 | **Imported** | Dated snapshot (1 Dec 2026) of 1,064 fragrances with sourced note lists and accord families; 560 were new to Sillage (strong in Al Haramain, Lattafa, Mancera, Bond No. 9, Xerjoff, Armaf). Later versions carry their own date at the same URL. |
-| [Wikidata](https://www.wikidata.org/wiki/Wikidata:Data_access) | CC0 | Candidate only | Free SPARQL/API, but perfume coverage has no note pyramids; could only flag new-release leads. |
+| [Fragrance Hunter notes dataset](https://fragrancehunter.ai/studies/fragrance-notes-dataset) | CC BY 4.0 | **Imported** | Dated snapshot (1 Dec 2026) of 1,064 fragrances with sourced note lists and accord families; 581 are new to Sillage (strong in Al Haramain, Lattafa, Mancera, Bond No. 9, Xerjoff, Armaf). Later versions carry their own date at the same URL. |
+| [Wikidata](https://www.wikidata.org/wiki/Wikidata:Data_access) | CC0 | Candidate only | Free SPARQL/API, but only 414 perfume items (checked 13 Dec 2026), no note pyramids, and creator fields that name bottle designers and companies as often as perfumers; strict brand+name matching would fill about a dozen year/perfumer fields. Lead detection only. |
+| [Scento Fragrance Index](https://www.scento.com/perfume-industry-statistics) | CC BY 4.0 | Candidate only | Demand shares/ranks from decant orders; no notes, so it cannot add entries, only enrich popularity. |
+| [Wikimedia Commons](https://commons.wikimedia.org/) | Per-file CC0/PD/CC BY/CC BY-SA | Candidate only | Bottle photos after human review of each file's licence and author; never auto-matched by title. See `docs/bottle-images.md`. |
 | [Open Beauty Facts](https://world.openbeautyfacts.org/data) | ODbL 1.0 | Candidate only | Nightly exports are free, but ODbL is share-alike (a derivative database must be offered under ODbL) and records carry barcodes/ingredients, not notes. Its API must not be scraped (1 call = 1 real scan). |
 | Parfumo | Proprietary | Rejected | Off-limits as a source. |
 | Fragrantica | Proprietary | Rejected | No bulk reuse licence; datasets of unknown provenance that mirror it are rejected too. |
 | FragDB | CC BY-NC 4.0 samples, paid API | Rejected | Non-commercial licence, paid access, provenance inseparable from proprietary databases and user reviews. |
+| Kaggle Fragrantica mirror | CC BY-NC-SA 4.0 as labelled | Rejected | A mirror of Fragrantica's proprietary catalogue; the uploader cannot licence data they do not own. |
+| ParfumDB | Paid API | Rejected | Metered paid access; Sillage only uses completely free sources. |
 
 Affiliate product feeds (Awin and similar) are price/retail data under
 affiliate terms, not a catalogue source; they belong to the price
@@ -49,8 +53,12 @@ Each import is defensive because it runs unattended:
   previous snapshot, so a bad upstream change cannot quietly shrink the
   catalogue.
 - **Validation** — every mapped entry must pass catalogue validation;
-  thin rows (fewer than three notes, no accords, no source URL, listing
-  titles that are not a fragrance name) are skipped, never guessed.
+  thin rows (a single note, no accords, no source URL, listing titles
+  that are not a fragrance name) are skipped, never guessed. Two-note
+  headline listings import: the house's key notes plus accord families
+  and a sourced page are a real profile, where one note is not.
+  Duplicate detection ignores a leading house name or house initials,
+  so "Lacoste Essential" and "Essential" are one perfume, not two.
 - **Honest derivation** — fields a source does not carry (seasons,
   occasions, weather, vibes, strength, and for Fragrance Hunter the
   description) are estimated from what it does carry and listed in
@@ -66,20 +74,14 @@ regresses any of them fails CI instead of shipping.
 
 ## Scheduling
 
-`.github/workflows/refresh-catalogue.yml` currently re-imports Scento
-monthly and opens a pull request when the data changes. The updated
-workflow — weekly, both sources, diff summary in the PR body — is in
-`docs/refresh-catalogue-workflow.patch` because workflow files cannot be
-pushed through every route; apply it with:
-
-```sh
-git apply docs/refresh-catalogue-workflow.patch
-```
-
-then commit and push `.github/workflows/refresh-catalogue.yml` (or paste
-the patched file into github.com). One-time repo setting, if not already
-done: Settings → Actions → General → Workflow permissions → "Allow
-GitHub Actions to create and approve pull requests".
+`.github/workflows/refresh-catalogue.yml` runs weekly (Mondays 04:17
+UTC) and on demand: it re-imports both sources, matches bottle photos
+from any approved retailer feeds, reports Open Beauty Facts candidates,
+regenerates photo coverage, runs the full test suite, and opens one
+pull request — with the refresh diff summary in the body — when the
+data changes. One-time repo setting, if not already done: Settings →
+Actions → General → Workflow permissions → "Allow GitHub Actions to
+create and approve pull requests".
 
 Merging the weekly refresh PR is the only human step, and it is a review
 of a diff the tests already passed — new fragrances are never typed in
