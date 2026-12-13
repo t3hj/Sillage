@@ -1,3 +1,16 @@
+// Cache kinds decide the service worker strategy:
+//   navigation / asset (code, styles, icons) — network-first, so a deploy
+//     is never mixed with stale code; cache is the offline fallback.
+//   data (catalogue and seed JSON) / image — stale-while-revalidate, so
+//     repeat visits render from cache immediately and refresh behind the
+//     scenes. Catalogue files are versioned and merged by id, so serving
+//     the previous copy for one visit is safe.
+//   bypass — never intercepted (APIs, auth, other origins, writes).
+const DATA_FILES = [
+  'catalogue-index.json', 'catalogue-details.json', 'catalogue-all.json',
+  'catalogue.json', 'catalogue-extra.json', 'catalogue-scento.json',
+  'collection.json', 'wearing.json', 'wishlist.json', 'photos.json',
+];
 export function cacheKind(request,scope) {
   const base=new URL(scope),url=new URL(request.url);
   if(request.method!=='GET'||url.origin!==base.origin||!url.pathname.startsWith(base.pathname))return 'bypass';
@@ -5,7 +18,8 @@ export function cacheKind(request,scope) {
   if(/^(api(?:\/|$)|signin-with-chatgpt|signout-with-chatgpt|callback)/.test(path))return 'bypass';
   if(request.mode==='navigate')return 'navigation';
   if(path.startsWith('assets/bottles/'))return 'image';
-  if(/^[a-z0-9-]+\.(mjs|js|css|svg|webmanifest)$/.test(path)||['catalogue-all.json','catalogue.json','catalogue-extra.json','catalogue-scento.json','collection.json','wearing.json','photos.json','app-icon-192.png','app-icon-512.png'].includes(path))return 'asset';
+  if(DATA_FILES.includes(path))return 'data';
+  if(/^[a-z0-9-]+\.(mjs|js|css|svg|webmanifest)$/.test(path)||['app-icon-192.png','app-icon-512.png'].includes(path))return 'asset';
   return 'bypass';
 }
 export async function cacheable(response,kind){

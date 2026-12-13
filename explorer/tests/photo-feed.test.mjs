@@ -11,6 +11,8 @@ import {
   parseFeedCsv,
   sizeMlFromText,
   stripConcentration,
+  sniffImageFormat,
+  validateImageBytes,
 } from "../../scripts/photo-feed/match-photos.mjs";
 
 const sauvageEdp = { id: "dior-sauvage-eau-de-parfum", brand: "Dior", name: "Sauvage Eau de Parfum", concentration: "Eau de Parfum" };
@@ -161,4 +163,105 @@ test("an Awin-style feed maps its columns to rows", () => {
 
 test("a feed without name and image columns yields no rows", () => {
   assert.deepEqual(parseFeedCsv("foo,bar\n1,2\n"), []);
+});
+
+// Minimal headers carrying real dimensions: PNG IHDR and JPEG SOF0.
+const pngHeader = (width, height) => {
+  const buffer = Buffer.alloc(33);
+  buffer.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+  buffer.writeUInt32BE(13, 8);
+  buffer.write("IHDR", 12, "ascii");
+  buffer.writeUInt32BE(width, 16);
+  buffer.writeUInt32BE(height, 20);
+  return buffer;
+};
+const jpegHeader = (width, height) => {
+  const buffer = Buffer.alloc(32);
+  buffer.set([0xff, 0xd8, 0xff, 0xc0], 0);
+  buffer.writeUInt16BE(17, 4);
+  buffer[6] = 8;
+  buffer.writeUInt16BE(height, 7);
+  buffer.writeUInt16BE(width, 9);
+  return buffer;
+};
+
+test("image validation sniffs format from bytes, not the URL", () => {
+  assert.equal(sniffImageFormat(pngHeader(800, 1000)), "png");
+  assert.equal(sniffImageFormat(jpegHeader(800, 1000)), "jpeg");
+  assert.equal(sniffImageFormat(Buffer.from("<html>not an image</html>")), null);
+  assert.deepEqual(validateImageBytes(pngHeader(800, 1000)), {
+    format: "png", extension: ".png", width: 800, height: 1000,
+  });
+});
+
+test("image validation rejects pixels, banners and non-images", () => {
+  assert.throws(() => validateImageBytes(pngHeader(1, 1)), /too small/);
+  assert.throws(() => validateImageBytes(pngHeader(2000, 400)), /aspect/);
+  assert.throws(() => validateImageBytes(Buffer.from("GIF89a......")), /not JPEG, PNG or WebP/);
+  assert.throws(() => validateImageBytes(Buffer.alloc(0)), /empty/);
+});
+
+test("a feed row with a non-HTTPS image never matches", () => {
+  const rows = [row("Dior Sauvage Eau de Parfum 100ml", "Dior", "http://example.test/a.jpg")];
+  assert.equal(matchEntryToRows(sauvageEdp, rows), null);
+});
+
+import { buildCoverage, renderCoverageMarkdown } from "../../scripts/photo-feed/coverage.mjs";
+
+test("coverage is computed from catalogue and manifest, with provenance gaps", () => {
+  const catalogue = [
+    { id: "a", brand: "Armaf", name: "One" },
+    { id: "b", brand: "Armaf", name: "Two" },
+    { id: "c", brand: "Dior", name: "Three" },
+  ];
+  const photos = {
+    a: {
+      url: "https://example.test/a.jpg", source: "https://example.test/p", credit: "Armaf / Shop",
+      path: "assets/bottles/a.jpg", width: 800, height: 1000, sha256: "x".repeat(64),
+      retrieved: "2026-12-01", sourceType: "awin-feed", licence: "Awin advertiser programme",
+    },
+    c: { status: "unavailable", note: "No verified photo." },
+    ghost: { path: "assets/bottles/ghost.jpg", sha256: "x".repeat(64) },
+  };
+  const coverage = buildCoverage({ catalogue, photos, retailers: [], today: "2026-12-13" });
+  assert.equal(coverage.catalogueTotal, 3);
+  assert.equal(coverage.withPhoto, 1);
+  assert.equal(coverage.coveragePercent, 33.3);
+  assert.equal(coverage.unavailableNotes, 1);
+  assert.deepEqual(coverage.orphanPhotos, ["ghost"]);
+  assert.equal(coverage.duplicateHashes.length, 1);
+  assert.deepEqual(coverage.topMissingBrands[0], { key: "Armaf", count: 1 });
+  assert.match(renderCoverageMarkdown(coverage), /With a verified bottle photo: \*\*1\*\*/);
+});
+
+import { matchOpenSourceEntry, obfProductToRow } from "../../scripts/photo-feed/open-sources.mjs";
+
+test("Open Beauty Facts products map to rows only with brand and HTTPS image", () => {
+  const row = obfProductToRow({
+    code: "6291108737194", product_name: "Lattafa Khamrah - Eau de Parfum 100ml",
+    brands: "Lattafa", image_front_url: "https://images.openbeautyfacts.org/x/front.400.jpg",
+  });
+  assert.equal(row.brand, "Lattafa");
+  assert.equal(row.deepLink, "https://world.openbeautyfacts.org/product/6291108737194");
+  assert.equal(obfProductToRow({ code: "1", product_name: "X", image_front_url: "https://e.test/x.jpg" }), null);
+  assert.equal(obfProductToRow({ code: "1", product_name: "X", brands: "Y", image_front_url: "http://e.test/x.jpg" }), null);
+});
+
+test("open-source matching requires exact concentration when the entry states one", () => {
+  const khamrah = { id: "lattafa-khamrah", brand: "Lattafa", name: "Khamrah", concentration: "Eau de Parfum" };
+  const exact = [row("Lattafa Khamrah Eau de Parfum 100ml", "Lattafa")];
+  const nameOnly = [row("Lattafa Khamrah 100ml", "Lattafa")];
+  const wrongVariant = [row("Lattafa Khamrah Qahwa Eau de Parfum 100ml", "Lattafa")];
+  assert.equal(matchOpenSourceEntry(khamrah, exact)?.confidence, "exact");
+  assert.equal(matchOpenSourceEntry(khamrah, nameOnly), null);
+  assert.equal(matchOpenSourceEntry(khamrah, wrongVariant), null);
+});
+
+import { runOpenSources } from "../../scripts/photo-feed/open-sources.mjs";
+
+test("open-source apply refuses to run without reviewed ids", async () => {
+  await assert.rejects(
+    () => runOpenSources({ root: "/nonexistent", apply: true, rows: [] }),
+    /visually reviewed/,
+  );
 });

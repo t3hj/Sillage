@@ -11,10 +11,13 @@ const codeFiles = readdirSync(dist)
   .filter(name => /\.(html|js|mjs|css|webmanifest)$/.test(name))
   .sort();
 const htmlPages = codeFiles.filter(name => name.endsWith('.html'));
+// The 404 page is the one deliberate exception: reachable, never indexed.
+const indexablePages = htmlPages.filter(name => name !== '404.html');
 
 test('every page is indexable with a canonical URL and strict referrer policy', () => {
-  assert.deepEqual(htmlPages, ['data-notice.html', 'index.html', 'privacy.html']);
-  for (const page of htmlPages) {
+  assert.deepEqual(htmlPages, ['404.html', 'data-notice.html', 'index.html', 'privacy.html']);
+  assert.match(read('404.html'), /<meta name="robots" content="noindex,follow">/);
+  for (const page of indexablePages) {
     const html = read(page);
     assert.match(html, /<meta name="robots" content="index,follow">/, page);
     assert.doesNotMatch(html, /noindex|nofollow/, page);
@@ -53,7 +56,8 @@ test('external hosts in code are exactly the reviewed allowlist', () => {
   //   weather + geocoding (Open-Meteo), area naming (BigDataCloud),
   //   the sync backend and its client library (Supabase, jsDelivr — both
   //   loaded only for a session or sign-in), the site's own origin for
-  //   sign-in redirects, and credit links (GitHub, Scento, licences).
+  //   sign-in redirects, and credit links (GitHub, Scento, Fragrance
+  //   Hunter, licences).
   const allowed = new Set([
     'api.open-meteo.com',
     'geocoding-api.open-meteo.com',
@@ -64,7 +68,10 @@ test('external hosts in code are exactly the reviewed allowlist', () => {
     't3hj.github.io',
     'github.com',
     'www.scento.com',
+    'fragrancehunter.ai',
     'creativecommons.org',
+    // JSON-LD @context identifier in index.html; never fetched.
+    'schema.org',
   ]);
   const found = new Set();
   for (const file of codeFiles) {

@@ -36,7 +36,7 @@ test('backup round trip preserves edits, removals, additions, bookmarks and manu
   const records=mergeCollection(seed,restored.collection);
   assert.equal(records.length,seed.length);assert(!records.some(r=>r.id===seed[1].id));assert.equal(records[0].note,'Personal note');
   assert(records.some(r=>r.id==='local-backup-test'));assert.deepEqual(restored.saved,['tf-oud-wood']);assert.equal(restored.day.weather,'Warm');assert.equal(restored.day.occasion,'University');assert(!('snapshot' in restored.day));
-  assert.deepEqual(backupSummary(restored,seed,catalogue),{records:seed.length,fragrances:seed.length,saved:1,wishlist:0});
+  assert.deepEqual(backupSummary(restored,seed,catalogue),{records:seed.length,fragrances:seed.length,saved:1,wishlist:0,verdicts:0});
   const storage=memory();restoreBackup(storage,restored);assert.deepEqual(JSON.parse(storage.getItem(storageKeys.collection)),changes);
 });
 test('backup validation rejects wrong formats, malformed records, prototype keys and invalid cities',()=>{

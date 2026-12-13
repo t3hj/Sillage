@@ -6,11 +6,13 @@
 // Entries that duplicate a hand-written entry in catalogue/data (same id, or same
 // brand + name) are skipped — the hand-written one wins. Output is deterministic,
 // so re-running on an unchanged snapshot produces no diff.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadCatalogueFiles, DATA_DIR } from "./catalogue-lib.mjs";
 import { mapConcentration, mapMaterial, mapPerfume, normalise, parseCsv } from "./scento-map.mjs";
+import { assertImportable } from "./catalogue-sources.mjs";
+import { diffCatalogue, summariseDiff } from "./catalogue-diff.mjs";
 
 const RAW = "https://raw.githubusercontent.com/Scento-com/perfume-dataset/main";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "catalogue");
@@ -30,6 +32,9 @@ const perfumeRows = (await read("perfumes.jsonl"))
   .map((l) => JSON.parse(l));
 const materialRows = parseCsv(await read("materials.csv"));
 const readme = await read("README.md");
+// Unattended refresh: stop if the dataset stops declaring the licence
+// the registry approved, instead of importing under changed terms.
+assertImportable("scento", /CC BY 4\.0/.test(readme) ? "CC BY 4.0" : "undeclared");
 const snapshotDate = /snapshot \(([^)]+)\)/.exec(readme)?.[1] ?? "unknown";
 
 const hand = loadCatalogueFiles(DATA_DIR).map((i) => i.entry);
@@ -62,6 +67,16 @@ for (const row of perfumeRows) {
 fragrances.sort((a, b) => a.id.localeCompare(b.id));
 const notes = materialRows.map(mapMaterial).sort((a, b) => a.name.localeCompare(b.name));
 
+const previousPath = join(root, "imported", "scento.json");
+const previous = existsSync(previousPath) ? JSON.parse(readFileSync(previousPath, "utf8")) : [];
+if (previous.length && fragrances.length < previous.length * 0.8) {
+  throw new Error(
+    `Importable set shrank from ${previous.length} to ${fragrances.length}; ` +
+      "refusing to shrink the catalogue without a human looking.",
+  );
+}
+const diff = diffCatalogue(previous, fragrances);
+
 const lines = (xs) => "[\n" + xs.map((x) => JSON.stringify(x)).join(",\n") + "\n]\n";
 mkdirSync(join(root, "imported"), { recursive: true });
 mkdirSync(join(root, "notes"), { recursive: true });
@@ -84,5 +99,5 @@ writeFileSync(
   ) + "\n",
 );
 console.log(
-  `Scento snapshot ${snapshotDate}: ${fragrances.length} imported, ${skipped.length} skipped (hand-written), ${notes.length} notes`,
+  `Scento snapshot ${snapshotDate}: ${fragrances.length} imported, ${skipped.length} skipped (hand-written), ${notes.length} notes — ${summariseDiff(diff)}`,
 );

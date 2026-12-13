@@ -11,26 +11,31 @@ import { samePerfume } from '../../scripts/explorer-scento.mjs';
 // attribution. Everything below is computed from the shipped files — there
 // are no per-fragrance lists to maintain by hand.
 //
-// BASELINE is the state of main on 13 December 2026. Counts and photo
+// BASELINE is the state of main on 13 December 2026, plus the Fragrance
+// Hunter import that landed the same day (560 entries; its note lists
+// are mostly not tied to a concentration and some are untiered, which
+// is why the concentration/top/base gaps moved — reviewed, not silent).
+// Counts and photo
 // coverage may only grow; known gaps may only shrink. When a deliberate
 // catalogue change moves a number the "wrong" way (for example a refresh
 // that adds entries without concentrations), update BASELINE in the same
 // pull request so the change is reviewed rather than silent.
 const BASELINE = {
-  total: 1515,
+  total: 2075,
   core: 38,
   extra: 52,
   scento: 1425,
-  photos: 79,
+  fragranceHunter: 560,
+  photos: 88,
   // Known gaps at baseline: entries missing each optional field.
   missing: {
-    concentration: 245,
-    subfamily: 463,
+    concentration: 778,
+    subfamily: 466,
     seasons: 13,
     timeOfDay: 14,
     vibes: 28,
-    topNotes: 100,
-    baseNotes: 100,
+    topNotes: 188,
+    baseNotes: 180,
     sourceUrl: 38,
   },
 };
@@ -40,7 +45,8 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const core = load('../dist/catalogue.json');
 const extra = load('../dist/catalogue-extra.json');
 const scento = load('../dist/catalogue-scento.json');
-const catalogue = [...core, ...extra, ...scento];
+const fragranceHunter = load('../dist/catalogue-fragrance-hunter.json');
+const catalogue = [...core, ...extra, ...scento, ...fragranceHunter];
 const photos = load('../dist/photos.json');
 const photoEntries = Object.entries(photos).filter(([, photo]) => photo?.path);
 
@@ -76,6 +82,10 @@ test('gate: catalogue and photo coverage do not regress below baseline', () => {
   assert.ok(core.length >= BASELINE.core, `core ${core.length} < ${BASELINE.core}`);
   assert.ok(extra.length >= BASELINE.extra, `extra ${extra.length} < ${BASELINE.extra}`);
   assert.ok(scento.length >= BASELINE.scento, `scento ${scento.length} < ${BASELINE.scento}`);
+  assert.ok(
+    fragranceHunter.length >= BASELINE.fragranceHunter,
+    `fragranceHunter ${fragranceHunter.length} < ${BASELINE.fragranceHunter}`,
+  );
   assert.ok(catalogue.length >= BASELINE.total, `total ${catalogue.length} < ${BASELINE.total}`);
   assert.ok(
     photoEntries.length >= BASELINE.photos,
@@ -212,6 +222,23 @@ test('gate: Scento attribution is present wherever Scento data ships', () => {
   }
 });
 
+test('gate: Fragrance Hunter attribution is present wherever its data ships', () => {
+  for (const f of fragranceHunter) {
+    assert.equal(f.source, 'Fragrance Hunter', `${f.id}: generated entries credit Fragrance Hunter`);
+    assert.ok(isHttpsUrl(f.sourceUrl), `${f.id}: sourced note-list link`);
+    assert.ok(Array.isArray(f.estimated) && f.estimated.length > 0, `${f.id}: estimated flags`);
+  }
+  const notice = read('../../catalogue/NOTICE.md');
+  for (const fragment of ['Fragrance Hunter', 'CC BY 4.0', 'https://fragrancehunter.ai/studies/fragrance-notes-dataset']) {
+    assert.ok(notice.includes(fragment), `catalogue/NOTICE.md must keep: ${fragment}`);
+  }
+  const snapshot = load('../../catalogue/imported/_fragrance-hunter-snapshot.json');
+  assert.equal(snapshot.license, 'CC BY 4.0');
+  assert.match(snapshot.url, /^https:\/\/fragrancehunter\.ai\//);
+  const dataNotice = read('../dist/data-notice.html');
+  assert.ok(dataNotice.includes('Fragrance Hunter'), 'data-notice.html must credit Fragrance Hunter');
+});
+
 test('gate: every bottle photo is verified, credited and points at a real entry', () => {
   const ids = new Set(catalogue.map((f) => f.id));
   const paths = new Set();
@@ -242,7 +269,9 @@ import { buildUnifiedCatalogue } from '../../scripts/build-unified-catalogue.mjs
 
 test('unified catalogue is the one delivery path: every entry once, in source order', () => {
   const unified = load('../dist/catalogue-all.json');
-  const expected = buildUnifiedCatalogue([['core', core], ['extra', extra], ['scento', scento]]);
+  const expected = buildUnifiedCatalogue([
+    ['core', core], ['extra', extra], ['scento', scento], ['fragrance-hunter', fragranceHunter],
+  ]);
   assert.equal(unified.count, unified.fragrances.length);
   assert.equal(unified.count, expected.count);
   assert.equal(unified.version, expected.version);

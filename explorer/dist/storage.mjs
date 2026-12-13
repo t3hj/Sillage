@@ -4,8 +4,9 @@ import {validWishlistItem,normaliseWishlist} from './wishlist.mjs';
 import {findProfile} from './engine.mjs';
 import {validLocation} from './weather.mjs';
 import {withoutDemoChanges,withoutDemoJournal,withoutDemoRecords} from './demo-wardrobe.mjs';
+import {validVerdicts,normaliseVerdicts} from './verdicts.mjs';
 
-export const storageKeys={collection:'sillage-collection-v1',saved:'sillage-explorer-saved-v1',day:'sillage-day-v1',journal:'sillage-journal-v1',wishlist:'sillage-wishlist-v1'};
+export const storageKeys={collection:'sillage-collection-v1',saved:'sillage-explorer-saved-v1',day:'sillage-day-v1',journal:'sillage-journal-v1',wishlist:'sillage-wishlist-v1',verdicts:'sillage-verdicts-v1'};
 const plain=value=>!!value&&typeof value==='object'&&!Array.isArray(value)&&Object.getPrototypeOf(value)===Object.prototype;
 const ids=value=>Array.isArray(value)&&value.length<=5000&&value.every(x=>typeof x==='string'&&x.length>0&&x.length<=120);
 export function emptyChanges(){return {edits:{},bases:{},removed:[],added:[]};}
@@ -28,9 +29,10 @@ export function backupChecksum(backup) {
   for(let i=0;i<text.length;i++){hash^=text.charCodeAt(i);hash=Math.imul(hash,0x01000193)>>>0;}
   return hash.toString(16).padStart(8,'0');
 }
-export function makeBackup(changes,saved,day,now=new Date(),journal=emptyJournal(),wishlist) {
+export function makeBackup(changes,saved,day,now=new Date(),journal=emptyJournal(),wishlist,verdicts) {
   const result={format:'sillage-explorer',version:2,journal:normaliseJournal(withoutDemoJournal(journal)),exportedAt:now.toISOString(),collection:normaliseChanges(changes),saved:[...new Set(saved)],day:{weatherMode:day.weatherMode,locationMode:day.locationMode==='device'?'device':'place',location:day.location,weather:day.weather,occasion:day.occasion,note:day.note}};
   if(wishlist!==undefined)result.wishlist=normaliseWishlist(wishlist);
+  if(verdicts!==undefined)result.verdicts=normaliseVerdicts(verdicts);
   result.checksum=backupChecksum(result);
   return result;
 }
@@ -49,16 +51,18 @@ export function parseBackup(text) {
   if(value.day.location!==undefined&&!validLocation(value.day.location))throw Error('The backup city is invalid.');
   if(value.version===2&&!validJournal(value.journal))throw Error('The backup journal is invalid.');
   if(value.wishlist!==undefined&&(!Array.isArray(value.wishlist)||value.wishlist.length>500||value.wishlist.some(record=>!validWishlistItem(record))||new Set(value.wishlist.map(r=>r.id)).size!==value.wishlist.length))throw Error('The backup wishlist is invalid.');
-  const result=makeBackup(changes,value.saved,value.day,new Date(),value.journal,value.wishlist);if(value.version===1){result.version=1;delete result.journal;result.checksum=backupChecksum(result);}return result;
+  if(value.verdicts!==undefined&&!validVerdicts(value.verdicts))throw Error('The backup verdicts are invalid.');
+  const result=makeBackup(changes,value.saved,value.day,new Date(),value.journal,value.wishlist,value.verdicts);if(value.version===1){result.version=1;delete result.journal;result.checksum=backupChecksum(result);}return result;
 }
 export function backupSummary(backup,seed,catalogue) {
   const records=mergeCollection(seed,backup.collection);
-  return {records:records.length,fragrances:records.filter(r=>r.productType==='fragrance').length,saved:backup.saved.filter(id=>findProfile(catalogue,id)).length,wishlist:backup.wishlist?backup.wishlist.length:0};
+  return {records:records.length,fragrances:records.filter(r=>r.productType==='fragrance').length,saved:backup.saved.filter(id=>findProfile(catalogue,id)).length,wishlist:backup.wishlist?backup.wishlist.length:0,verdicts:backup.verdicts?Object.keys(backup.verdicts).length:0};
 }
 export function restoreBackup(storage,backup) {
   const writes=[[storageKeys.collection,backup.collection],[storageKeys.saved,backup.saved],[storageKeys.day,backup.day]];
   if(backup.journal!==undefined)writes.push([storageKeys.journal,backup.journal]);
   if(backup.wishlist!==undefined)writes.push([storageKeys.wishlist,backup.wishlist]);
+  if(backup.verdicts!==undefined)writes.push([storageKeys.verdicts,backup.verdicts]);
   const old=writes.map(([key])=>[key,storage.getItem(key)]);
   try{for(const [key,value] of writes)storage.setItem(key,JSON.stringify(value));}
   catch(error){for(const [key,value] of old){try{value===null?storage.removeItem(key):storage.setItem(key,value);}catch{}}throw Error('Browser storage could not save this backup. Existing data has been kept.');}
@@ -67,8 +71,10 @@ export function restoreBackup(storage,backup) {
 // The account-sync payload is built from real records only. Demo wardrobe
 // bottles live under their own storage key and are stripped here as well, so
 // they can never reach another device through sync.
-export function makeSyncPayload(records,saved,journal,wishlist) {
-  return {version:1,records:withoutDemoRecords(records).map(record=>({...record})).sort((a,b)=>a.id.localeCompare(b.id)),saved:[...saved].sort(),journal:structuredClone(withoutDemoJournal(journal)),wishlist:structuredClone(wishlist)};
+export function makeSyncPayload(records,saved,journal,wishlist,verdicts) {
+  const payload={version:1,records:withoutDemoRecords(records).map(record=>({...record})).sort((a,b)=>a.id.localeCompare(b.id)),saved:[...saved].sort(),journal:structuredClone(withoutDemoJournal(journal)),wishlist:structuredClone(wishlist)};
+  if(verdicts!==undefined)payload.verdicts=normaliseVerdicts(verdicts);
+  return payload;
 }
 
 // One validator for the account-sync payload, used before writing it and
@@ -82,5 +88,6 @@ export function validSyncPayload(payload) {
     &&ids(payload.saved)&&validJournal(payload.journal)
     &&(payload.wishlist===undefined||(Array.isArray(payload.wishlist)&&payload.wishlist.length<=500
       &&payload.wishlist.every(validWishlistItem)
-      &&new Set(payload.wishlist.map(r=>r.id)).size===payload.wishlist.length));
+      &&new Set(payload.wishlist.map(r=>r.id)).size===payload.wishlist.length))
+    &&(payload.verdicts===undefined||validVerdicts(payload.verdicts));
 }
