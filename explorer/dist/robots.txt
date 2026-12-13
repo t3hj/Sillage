@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://t3hj.github.io/Sillage/sitemap.xml

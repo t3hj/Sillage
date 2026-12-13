@@ -16,8 +16,8 @@ test('first paint is a meaningful static shell, not a loading line',()=>{
   assert.match(html,/shell-skeletons" aria-hidden="true"/);
 });
 
-test('the shell keeps the site unindexed and hard-codes no catalogue counts',()=>{
-  assert.match(html,/name="robots" content="noindex,nofollow"/);
+test('the shell is indexable and hard-codes no catalogue counts',()=>{
+  assert.match(html,/name="robots" content="index,follow"/);
   const shell=html.slice(html.indexOf('class="shell"'),html.indexOf('</main>'));
   assert.doesNotMatch(shell,/\d[\d,]*\s+(scents|fragrances|bottles)/i);
 });
