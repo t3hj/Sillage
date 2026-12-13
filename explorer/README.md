@@ -52,6 +52,9 @@ python3 scripts/fetch-photos.py --verify-only
 - Use current-location weather after permission, or choose a town/manual scenario.
 - Daily picks also weigh the season (from today's date) and the time of day, each as a small +2 tiebreaker on top of weather and occasion fit.
 - Log today's wear, edit its date/occasion/note, filter the Journal and rate bottles.
+- Journal insights: most worn, neglected favourites, occasion/weather split,
+  streaks and compliment/spray averages over 30/90 days or all time, computed
+  on device from your journal — nothing uploaded.
 - Rank suitable daily picks using scent character, weather, plans, ratings and rotation.
 - Sign in with an email link or Google to sync your collection, wishlist,
   journal and ratings across devices; signing in is optional and the app

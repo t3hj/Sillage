@@ -1,0 +1,125 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {wearInsights} from '../dist/insights.mjs';
+
+const now=new Date('2026-12-13T12:00:00');
+const entry=(over={})=>({id:Math.random().toString(36).slice(2),recordId:'a',catalogueId:'cat-a',name:'Alpha',brand:'Brand',when:'2026-12-13T09:00:00',occasion:'Work',weather:'Cold',note:'',...over});
+
+test('empty or malformed input is zeroed and never throws',()=>{
+  for(const [journal,records] of [[null,null],[undefined,undefined],[{},[]],[{entries:'bad',ratings:[]},'bad']]){
+    const r=wearInsights(journal,records,{now});
+    assert.equal(r.totalWears,0);assert.equal(r.wearsInWindow,0);
+    assert.equal(r.daysWithScent,0);assert.equal(r.distinctScents,0);
+    assert.equal(r.currentStreakDays,0);assert.equal(r.lastWearAt,null);
+    assert.deepEqual(r.mostWorn,[]);assert.deepEqual(r.byOccasion,[]);
+    assert.equal(r.compliments,null);assert.equal(r.sprays,null);
+    assert.deepEqual(r.neverWorn,{count:0,names:[]});
+  }
+});
+
+test('period figures cover the window; all time covers everything',()=>{
+  const journal={entries:[
+    entry(),
+    entry({when:'2026-12-01T09:00:00'}),
+    entry({recordId:'b',catalogueId:'cat-b',name:'Beta',when:'2026-10-01T09:00:00'}),
+    entry({recordId:'b',catalogueId:'cat-b',name:'Beta',when:'2026-01-01T09:00:00'}),
+    entry({when:'not-a-date'}),
+  ],ratings:{}};
+  const month=wearInsights(journal,[],{now,windowDays:30});
+  assert.equal(month.totalWears,4);
+  assert.equal(month.wearsInWindow,2);
+  assert.equal(month.daysWithScent,2);
+  assert.equal(month.distinctScents,1);
+  const quarter=wearInsights(journal,[],{now,windowDays:90});
+  assert.equal(quarter.wearsInWindow,3);
+  const all=wearInsights(journal,[],{now,windowDays:null});
+  assert.equal(all.wearsInWindow,4);
+  assert.equal(all.distinctScents,2);
+  assert.equal(all.lastWearAt,Date.parse('2026-12-13T09:00:00'));
+});
+
+test('most worn ordering uses count, then recency, then name',()=>{
+  const journal={entries:[
+    entry({recordId:'b',name:'Beta',when:'2026-12-10T09:00:00'}),
+    entry({recordId:'b',name:'Beta',when:'2026-12-11T09:00:00'}),
+    entry({when:'2026-12-12T09:00:00'}),
+    entry({}),
+    entry({recordId:'c',name:'Gamma',when:'2026-12-13T10:00:00'}),
+  ],ratings:{}};
+  const r=wearInsights(journal,[],{now,windowDays:null});
+  assert.deepEqual(r.mostWorn.map(x=>[x.name,x.count]),[['Alpha',2],['Beta',2],['Gamma',1]]);
+});
+
+test('streak counts consecutive days ending today or yesterday',()=>{
+  const wears=dates=>({entries:dates.map(when=>entry({when})),ratings:{}});
+  assert.equal(wearInsights(wears(['2026-12-13T09:00:00','2026-12-12T09:00:00','2026-12-11T09:00:00']),[],{now}).currentStreakDays,3);
+  assert.equal(wearInsights(wears(['2026-12-13T09:00:00','2026-12-11T09:00:00']),[],{now}).currentStreakDays,1);
+  assert.equal(wearInsights(wears(['2026-12-12T09:00:00','2026-12-11T09:00:00']),[],{now}).currentStreakDays,2);
+  assert.equal(wearInsights(wears(['2026-12-10T09:00:00']),[],{now}).currentStreakDays,0);
+  // Two wears on one day still count as one streak day.
+  assert.equal(wearInsights(wears(['2026-12-13T08:00:00','2026-12-13T20:00:00','2026-12-12T09:00:00']),[],{now}).currentStreakDays,2);
+});
+
+test('occasion and weather tallies skip blanks and unrecorded weather',()=>{
+  const journal={entries:[
+    entry({occasion:'Work',weather:'Cold'}),
+    entry({occasion:'Work',weather:'Not recorded',when:'2026-12-12T09:00:00'}),
+    entry({occasion:' Evening ',weather:'',when:'2026-12-11T09:00:00'}),
+    entry({occasion:'',weather:'Cold',when:'2026-12-10T09:00:00'}),
+  ],ratings:{}};
+  const r=wearInsights(journal,[],{now});
+  assert.deepEqual(r.byOccasion,[{label:'Work',count:2},{label:'Evening',count:1}]);
+  assert.deepEqual(r.byWeather,[{label:'Cold',count:2}]);
+});
+
+test('compliments and sprays average only over wears that recorded them',()=>{
+  const journal={entries:[
+    entry({compliments:2,sprays:4}),
+    entry({when:'2026-12-12T09:00:00'}),
+    entry({compliments:4,sprays:6,when:'2026-12-11T09:00:00'}),
+    entry({compliments:'many',sprays:-1,when:'2026-12-10T09:00:00'}),
+  ],ratings:{}};
+  const r=wearInsights(journal,[],{now});
+  assert.deepEqual(r.compliments,{total:6,wearsWithData:2,perWear:3});
+  assert.deepEqual(r.sprays,{total:10,wearsWithData:2,perWear:5});
+  const none=wearInsights({entries:[entry()],ratings:{}},[],{now});
+  assert.equal(none.compliments,null);assert.equal(none.sprays,null);
+});
+
+test('neglected favourites need a 4+ rating and 30+ unworn days',()=>{
+  const records=[
+    {id:'a',catalogueId:'cat-a',name:'Alpha',brand:'Brand',productType:'fragrance'},
+    {id:'b',catalogueId:'cat-b',name:'Beta',brand:'Brand',productType:'fragrance'},
+    {id:'c',catalogueId:'cat-c',name:'Gamma',brand:'Brand',productType:'fragrance'},
+    {id:'d',catalogueId:'cat-d',name:'Delta',brand:'Brand',productType:'fragrance'},
+    {id:'e',catalogueId:'cat-e',name:'Epsilon',brand:'Brand',productType:'body_spray'},
+  ];
+  const journal={entries:[
+    entry({when:'2026-10-01T09:00:00'}),
+    entry({recordId:'b',catalogueId:'cat-b',name:'Beta',when:'2026-12-12T09:00:00'}),
+  ],ratings:{a:5,b:5,c:4,d:3,e:5}};
+  const r=wearInsights(journal,records,{now});
+  assert.deepEqual(r.neglectedFavourites.map(x=>x.name),['Alpha','Gamma']);
+  assert.equal(r.neglectedFavourites[0].daysSince,73);
+  assert.equal(r.neglectedFavourites[1].daysSince,null);
+});
+
+test('never worn lists owned fragrances only',()=>{
+  const records=[
+    {id:'a',catalogueId:'cat-a',name:'Alpha',productType:'fragrance'},
+    {id:'c',catalogueId:'cat-c',name:'Gamma',productType:'fragrance'},
+    {id:'d',catalogueId:'cat-d',name:'Delta',productType:'aftershave'},
+    {id:'e',name:'Epsilon'},
+  ];
+  const journal={entries:[entry()],ratings:{}};
+  const r=wearInsights(journal,records,{now});
+  assert.deepEqual(r.neverWorn,{count:2,names:['Gamma','Epsilon']});
+});
+
+test('deterministic and non-mutating',()=>{
+  const journal={entries:[entry({compliments:1})],ratings:{a:5}};
+  const records=[{id:'a',name:'Alpha',productType:'fragrance'}];
+  const snapshot=JSON.stringify({journal,records});
+  assert.deepEqual(wearInsights(journal,records,{now}),wearInsights(journal,records,{now}));
+  assert.equal(JSON.stringify({journal,records}),snapshot);
+});
