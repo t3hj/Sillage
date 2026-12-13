@@ -4,16 +4,20 @@ The explorer is a single-page app, so without help a search engine only
 ever sees one URL. The guides give the catalogue crawlable pages under
 `guides/` — one per well-covered note, brand, family, subfamily, accord,
 season, occasion, vibe, concentration, performance rating, wearing
-condition, note pairing, seasonal family and side-by-side comparison,
+condition, note pairing, seasonal family, note position (a note in one
+tier of the pyramid), family-for-occasion overlap and side-by-side
+comparison,
 plus hub pages
 that link to all of them. Guide pages also link across kinds (a note
 guide reaches its top subfamily, vibe, performance and condition
 guides, and subject guides link to the comparisons they take part in)
 and to their neighbours within a kind, so the set is crawlable
 without going back through a hub each time. Note guides link to the
-pairing guides they take part in, family and season guides link to
-their seasonal guides, and comparison pages cross-link to comparisons
-that share a side. The sitemap carries structural priorities (app,
+pairing and note-position guides they take part in, family and season
+guides link to their seasonal guides, family and occasion guides link
+to their family-for-occasion guides, and comparison pages cross-link
+to comparisons that share a side and link their overlap scents to
+their profiles. The sitemap carries structural priorities (app,
 guides hub, kind hubs, guides) and no lastmod, because the catalogue
 has a version hash rather than a change date. The app footer and the
 privacy and data pages link to the hub, and
@@ -74,9 +78,23 @@ saying so, because the counts need their caveats:
   family, so the page narrows the family guide instead of duplicating
   it. Almost every citrus scent is tagged for summer, so there is no
   citrus-for-summer page.
+- Note-position guides (patchouli in the base, vanilla in the heart)
+  are only published where at least 50 fragrances list the note in that
+  tier and the tier holds at most four-fifths of the note's scents, so
+  the page narrows the note guide instead of duplicating it — there is
+  no bergamot-top-note page, because nearly every bergamot scent lists
+  it on top. A scent can list a note in more than one tier, and each
+  page shows that overlap.
+- Family-for-occasion guides (woody for work, aromatic for the gym)
+  follow the seasonal rule: at least 50 fragrances in the overlap and
+  the occasion tag covering between a fifth and three-quarters of the
+  family, using only the occasion tags that already discriminate
+  enough for their own guide. The estimated-tag share is in the lead.
 - Comparison pages (concentration against concentration, every season
-  pairing, family against family, occasion against occasion and vibe
-  against vibe) compare how each set is composed and where they
+  pairing, family against family, occasion against occasion, vibe
+  against vibe, accord against accord, condition against condition,
+  performance rating against rating, note against note and subfamily
+  against subfamily) compare how each set is composed and where they
   overlap. They never claim one scent smells like another or can
   stand in for it.
 
@@ -100,10 +118,14 @@ short), 6 concentration guides (at least 5 listed), 12 performance
 guides (a longevity, sillage or intensity rating listed for at least
 15 fragrances and at most two-thirds of the catalogue, so Light
 sillage at 17 and Light intensity at 22 are covered), 5 condition
-guides, 45 note-pairing guides, 31 comparison pages and 9 seasonal
-family guides — 371 guides plus 15 hubs, 386 pages in all. The
-sitemap lists those 386 pages alongside the app, privacy and data
-pages (389 URLs), each page canonicalising to its sitemap URL with
+guides, 45 note-pairing guides, 48 comparison pages, 9 seasonal
+family guides, 47 note-position guides (at least 50 fragrances in the
+tier and at most four-fifths of the note's scents) and 30
+family-for-occasion guides (at least 50 in the overlap, the tag
+covering a fifth to three-quarters of the family) — 465 guides plus
+17 hubs, 482 pages in all. The
+sitemap lists those 482 pages alongside the app, privacy and data
+pages (485 URLs), each page canonicalising to its sitemap URL with
 matching Open Graph tags.
 Thinner subjects stay in Explore rather than becoming stub pages.
 
