@@ -76,6 +76,18 @@ export function scentOfTheDayText(pick) {
   ].filter(Boolean).join('\n');
 }
 
+// A scent profile is shareable as #scent=<id>, like a comparison.
+// Parsing forgives a stale link: an unknown id resolves to null, and an
+// old alias resolves to the profile's current id.
+export const scentHash = id => `#scent=${id}`;
+export function parseScentHash(hash, catalogue = []) {
+  const match = /^#scent=([a-z0-9][a-z0-9-]*)$/i.exec(String(hash || ''));
+  if (!match) return null;
+  const found = (Array.isArray(catalogue) ? catalogue : [])
+    .find(f => f?.id === match[1] || (Array.isArray(f?.aliases) && f.aliases.includes(match[1])));
+  return found ? found.id : null;
+}
+
 // This or that: a head-to-head drawn only from scents the wearer has a
 // stake in — owned bottles, wishlist scents and verdicts they loved or
 // liked. The tally is their own running score, kept on this device;
