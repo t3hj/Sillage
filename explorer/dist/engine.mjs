@@ -403,15 +403,38 @@ export function rankFragrances(data, {weather='Cool', occasion='Work', note='', 
     if(hot&&strong){score-=f.sillage==='Very Strong'?10:6;caution='A rich, strong trail may feel heavy in this heat.';}
     const preference=personal[f.id],personalReasons=[];
     if(preference){
+      // Personal signals only order bottles that already suit the day:
+      // weather, occasion and strength decide suitability first, so a
+      // compliment magnet can never rescue a scent that does not fit.
+      const suitable=!caution&&weatherMatch&&occasionMatch;
       if(preference.wornToday){score-=3;personalReasons.push('Already worn today · giving another bottle a turn');}
-      else if(!caution&&weatherMatch&&occasionMatch){
+      else if(suitable){
+        if(preference.wearsWithComplimentData>=2&&preference.complimentPerWear>0){
+          score+=Math.min(1.5,preference.complimentPerWear*.75);
+          const rate=Number(preference.complimentPerWear.toFixed(1));
+          personalReasons.push(`Draws compliments · ${rate} per wear you recorded`);
+        }
+        if(preference.occasionWears>=2){
+          score+=.75;
+          personalReasons.push(preference.occasionCompliments>0
+            ?`Complimented when you wore it for ${occasion.toLowerCase()}`
+            :`You have reached for it for ${occasion.toLowerCase()} ${preference.occasionWears} times`);
+        }
         if(preference.daysSince===null){score+=.75;personalReasons.push('Not worn yet');}
+        else if(preference.daysSince>=45){score+=1.75;personalReasons.push(`Not worn for ${preference.daysSince} days · due a turn`);}
         else if(preference.daysSince>=14){score+=1.25;personalReasons.push(`Not worn for ${preference.daysSince} days`);}
+        else if(preference.daysSince>=7){score+=.5;}
       }
-      if(!caution&&weatherMatch&&occasionMatch&&preference.rating){score+=(preference.rating-3)*.75;personalReasons.push(`Your rating: ${preference.rating} / 5`);}
+      if(suitable&&preference.rating){score+=(preference.rating-3)*.75;personalReasons.push(`Your rating: ${preference.rating} / 5`);}
+      // Rotation rest applies even to a cautioned bottle: it only ever
+      // demotes, so it cannot promote anything unsuitable.
+      if(!preference.wornToday&&preference.wearsLast7>=3){
+        score-=1.5;
+        personalReasons.push(`Worn ${preference.wearsLast7} times this week · resting it keeps the rotation fresh`);
+      }
     }
     if(!reasons.length) reasons.push('An alternative to explore beyond this setting');
     const label = caution ? 'Use with care' : weatherMatch && occasionMatch && (!note || noteMatch) ? 'Strong match' : (weatherMatch && occasionMatch ? 'Good match' : 'Alternative');
-    return {f, score, reasons:reasons.slice(0,3), personalReasons, caution, label, weatherMatch, occasionMatch, noteMatch:!!noteMatch};
+    return {f, score, reasons:reasons.slice(0,3), personalReasons:personalReasons.slice(0,3), caution, label, weatherMatch, occasionMatch, noteMatch:!!noteMatch};
   }).sort((a,b) => b.score - a.score || (dayKey?dailyOrder(a.f.id)-dailyOrder(b.f.id):0) || a.f.name.localeCompare(b.f.name));
 }
