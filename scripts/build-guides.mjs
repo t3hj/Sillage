@@ -142,7 +142,7 @@ function href(fromPath, toPath) {
   while (shared < fromDir.length && shared < toParts.length - 1 && fromDir[shared] === toParts[shared]) shared += 1;
   const ups = fromDir.length - shared;
   const rest = toParts.slice(shared).join('/').replace(/index\.html$/, '');
-  return '../'.repeat(ups) + (rest || './');
+  return '../'.repeat(ups) + rest || './';
 }
 
 const CSS = `:root{color-scheme:dark;--bg:#070a12;--paper:#101725;--ink:#f2f5ff;--muted:#a6b2ca;--line:#2a3851;--lime:#d0ff27;--cobalt:#2455ee}
@@ -622,7 +622,7 @@ export function buildGuidePages(catalogue) {
       return `<tr><td><a href="${href(path, guidePath(kind, subject.slug))}">${esc(subject.name)}</a></td><td class="num">${fmt(subject.count)}</td><td class="num">${pctText(subject.count, total)}</td><td>${esc(highlight.name)} (${fmt(highlight.count)})</td></tr>`;
     });
     const title = `Fragrance ${kind} guides | Sillage`;
-    const description = `${subjects.length} ${kind} guides counted from the ${fmt(total)}-fragrance Sillage catalogue. ${hubIntro[kind]}`;
+    const description = `${subjects.length} ${kind} guides counted from the ${fmt(total)}-fragrance Sillage catalogue, each with breakdowns computed from the catalogue itself.`;
     addPage(
       path,
       pageShell({
