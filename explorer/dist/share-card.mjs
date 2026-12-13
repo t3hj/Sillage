@@ -1,10 +1,5 @@
-// Share card: a taste-profile summary the wearer can save or send as an
-// image. The model is pure and deterministic — built on device from the
-// collection, journal and wishlist the wearer already sees, with demo
-// wardrobe records stripped first. It carries no account details, record
-// ids, dates, places or journal notes: only scent names, brands and counts.
-// Nothing is uploaded; the PNG is drawn locally and handed to the browser's
-// share sheet or a plain download, at the wearer's tap.
+// Share cards drawn on device from the wearer's own records, demo bottles
+// stripped first. No account details, ids, dates or journal notes on them.
 import { tasteProfile } from './discovery.mjs';
 import { wearInsights } from './insights.mjs';
 import { withoutDemoJournal, withoutDemoRecords } from './demo-wardrobe.mjs';

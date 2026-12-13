@@ -1,7 +1,7 @@
 # Bottle images: sources, rights and pipeline
 
 Coverage is generated in [photo-coverage.md](photo-coverage.md). At
-13 December 2026: **106 of 2,096 entries (5.1%)** have a verified bottle
+13 December 2026: **115 of 2,096 entries (5.5%)** have a verified bottle
 photo; the rest show the designed monogram tile (brand initial on a
 family/note-derived colour, WCAG AA ink, generated per entry so new
 catalogue entries need no manual step).
@@ -33,8 +33,8 @@ catalogue entries need no manual step).
 | Source | Rights basis | Automation |
 | --- | --- | --- |
 | Awin retailer datafeeds (Escentual, LOOKFANTASTIC, Cult Beauty — applications pending at 13 Dec 2026) | Awin: once an advertiser accepts a publisher, product images in the datafeed may be used. Images from the advertiser's website outside the feed are not covered. | Fully automatic in the weekly refresh once the advertiser accepts and its feed URL is stored as an Actions secret (`AWIN_FEED_*`). Retailer packshots, so no visual review needed. |
-| Open Beauty Facts contributor photos | CC BY-SA 3.0 for product photos (database is ODbL). Attribution + licence link rendered in the detail view; images used unmodified. | Candidate finder only. The weekly workflow lists exact matches in the refresh pull request; a human visually reviews (contributor "front" photos are often box-only — 8 of the first 17 exact matches) and applies reviewed ids with `node scripts/photo-feed/open-sources.mjs --apply --only <id,...>`. Reviewed rejections persist in `scripts/photo-feed/open-state.json` (`--reject <id>=<reason>`). Products with an empty contributor brand field are included when the product name starts with a catalogue house name (322 → 372 usable products), a concentration filed in the product's category tags counts as stated evidence, and every uploaded image is listed for review because a later upload sometimes shows the bottle the front image hides: `--only <id>@<imageId>` applies that upload. Reviewed batches: 79 → 88 → 90 → 96. |
-| Wikimedia Commons | Per-file CC0, public domain, CC BY or CC BY-SA; the file's own licence and author are recorded and rendered as credit. Non-commercial and no-derivatives licences are refused by the ingest. | Candidate finder only (`npm run photos:commons`): scans the "Perfumes and colognes by brand" category tree, reports licensed files whose title names a photo-less catalogue entry with the brand agreeing in title or category, and applies visually reviewed files with `--apply --only <id>=<File:Title>`. Reviewed rejections persist in `scripts/photo-feed/commons-state.json`. First scan: 1,137 licensed files, 37 candidates, 10 bottles applied (96 → 106) and the rest rejected on review (wrong variant, box-only, multi-bottle and event shots). |
+| Open Beauty Facts contributor photos | CC BY-SA 3.0 for product photos (database is ODbL). Attribution + licence link rendered in the detail view; images used unmodified. | Candidate finder only. The weekly workflow lists exact matches in the refresh pull request; a human visually reviews (contributor "front" photos are often box-only — 8 of the first 17 exact matches) and applies reviewed ids with `node scripts/photo-feed/open-sources.mjs --apply --only <id,...>`. Reviewed rejections persist in `scripts/photo-feed/open-state.json` (`--reject <id>=<reason>`). Products with an empty contributor brand field are included when the product name starts with a catalogue house name (322 → 372 usable products), a concentration filed in the product's category tags counts as stated evidence, and every uploaded image is listed for review because a later upload sometimes shows the bottle the front image hides: `--only <id>@<imageId>` applies that upload. Reviewed batches: 79 → 88 → 90 → 96 → 109. The brand field is a comma list that often leads with the parent company ("L'Oréal, L'Oreal Luxe, Giorgio Armani"), so the catalogue house in the list is picked over the parent — that alone surfaced nine candidates on 13 Dec 2026, three of them clear bottles — and the eau-de-parfum facet is scanned alongside perfumes (374 usable products) for the few products filed only there. |
+| Wikimedia Commons | Per-file CC0, public domain, CC BY or CC BY-SA; the file's own licence and author are recorded and rendered as credit. Non-commercial and no-derivatives licences are refused by the ingest. | Candidate finder only (`npm run photos:commons`): scans the "Perfumes and colognes by brand", "Perfumes", "Colognes", "Fragrances", "Scent bottles" and "Eau de toilette" category trees and runs one Commons search per photo-less brand for each of perfume and parfum, because many bottle files sit outside the brand tree (Daisy by Marc Jacobs is filed only under "Perfumes"). It reports licensed files whose title names a photo-less catalogue entry with the brand agreeing in title or category, and applies visually reviewed files with `--apply --only <id>=<File:Title>`; `--reject-only` records a review batch without another full scan. Reviewed rejections persist in `scripts/photo-feed/commons-state.json`. First scan: 1,137 licensed files, 37 candidates, 10 bottles applied (96 → 106). Wider scan 13 Dec 2026: 3,031 licensed files before the last two trees were added, 6 more bottles applied (109 → 115) and the rest rejected on review — wrong concentration is the commonest reason (the L'Air du Temps bottle reads Eau de Toilette against an Eau de Parfum entry; the Guerlain classics' museum and vintage bottles state no concentration, so they are not used for Eau de Parfum entries). Commons rate-limited the scan with HTTP 429 once on 13 Dec 2026, so the weekly step is report-only and `continue-on-error`. |
 | Legacy photos (79) | Credited per entry (`credit` + `source` product page) with pinned checksums; they predate licence provenance fields, which the coverage report counts explicitly. | Restored and checksum-verified at deploy. If a source image changes, verification fails and the entry needs re-verification rather than a silent swap. |
 
 ## Sources reviewed and not automated
@@ -48,6 +48,14 @@ catalogue entries need no manual step).
   image-search APIs are either paid or licence-grey. Not used.
 - **Parfumo / Fragrantica** — proprietary databases; off-limits for data
   and images.
+- **Openverse** — checked 13 Dec 2026. The API is free and
+  licence-filterable, but it aggregates other sites: titles are generic
+  ("Perfume Bottles", "Chanel Perfume"), brand + name + concentration
+  are rarely stated, licence metadata is copied from the origin rather
+  than verified there, and much of the usable stock duplicates Commons
+  files already scanned directly. Identity and licence cannot be
+  verified from Openverse alone, so it is registered as rejected in
+  `scripts/catalogue-sources.mjs` and not automated.
 - **Space NK and Parfumdreams** — both rejected Sillage (11 Dec and
   1 Dec 2026). Their feeds must not be used unless a later application is
   accepted. Parfumdreams is left alone entirely (no appeal).
@@ -59,7 +67,11 @@ and on demand. It re-imports both catalogue sources, downloads any
 approved Awin feeds from secrets, matches retailer photos, reports Open
 Beauty Facts candidates, regenerates coverage, runs the full test suite,
 and opens one pull request if anything changed. A missing feed secret
-skips that retailer without failing the run.
+skips that retailer without failing the run. Adding the Wikimedia
+Commons candidate report to the same workflow is written up as exact
+browser edits in [weekly-workflow-patch.md](weekly-workflow-patch.md);
+until that is applied, Commons candidates are found by running
+`npm run photos:commons` by hand.
 
 ## What unblocks the next jump
 
@@ -71,7 +83,7 @@ skips that retailer without failing the run.
 2. Reviewing the Open Beauty Facts and Wikimedia Commons candidates each
    week (a few minutes; expect single-digit additions per run — the whole
    Open Beauty Facts perfumes category is only a few hundred products,
-   372 usable at 13 Dec 2026, and Commons coverage of current bottles is
+   374 usable at 13 Dec 2026, and Commons coverage of current bottles is
    sparse).
 3. The biggest gaps (Armaf, Afnan, Creed, Acqua di Parma, Parfums de
    Marly) will mostly stay on monogram tiles until a retailer carrying

@@ -1,15 +1,6 @@
-// Verdicts: your own call on any catalogue scent, owned or not — the
-// one-tap answer to "have I tried this, and what did I think?" A verdict
-// is deliberately separate from the 1–5 star rating (owned bottles, in
-// the journal) and from saved discoveries / the wishlist (things you
-// want to come back to): a scent you sampled once and disliked still
-// deserves a record, so you do not sample it again.
-//
-// Stored as a map of catalogue id -> {verdict, note, updatedAt}. The
-// note is a short free-text reminder ("too sweet on skin"), optional.
-// Verdicts are personal data like ratings: they live in localStorage,
-// join backups, and sync with the account when signed in. Nothing is
-// pre-filled — a new user starts with no verdicts.
+// Verdicts: your own call on any catalogue scent, separate from star
+// ratings and the wishlist. Stored as id -> {verdict, note, updatedAt}
+// in localStorage, backups and account sync. Nothing is pre-filled.
 
 export const verdictOptions = [
   ['love', 'Love it'],

@@ -22,7 +22,7 @@ test('pipeline: every importable source is free-licensed with attribution', () =
 });
 
 test('pipeline: off-limits and share-alike sources cannot be imported', () => {
-  for (const id of ['parfumo', 'fragrantica', 'fragdb', 'open-beauty-facts', 'wikidata', 'scento-fragrance-index', 'wikimedia-commons', 'kaggle-fragrantica-mirror', 'parfumdb']) {
+  for (const id of ['parfumo', 'fragrantica', 'fragdb', 'open-beauty-facts', 'wikidata', 'scento-fragrance-index', 'wikimedia-commons', 'kaggle-fragrantica-mirror', 'parfumdb', 'openverse']) {
     assert.throws(() => assertImportable(id), /not "import"/, id);
   }
   assert.throws(() => catalogueSource('some-random-scrape'), /Unknown catalogue source/);

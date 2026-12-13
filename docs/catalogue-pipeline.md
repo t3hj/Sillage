@@ -16,17 +16,26 @@ Checked live on 13 December 2026.
 | [Fragrance Hunter notes dataset](https://fragrancehunter.ai/studies/fragrance-notes-dataset) | CC BY 4.0 | **Imported** | Dated snapshot (1 Dec 2026) of 1,064 fragrances with sourced note lists and accord families; 581 are new to Sillage (strong in Al Haramain, Lattafa, Mancera, Bond No. 9, Xerjoff, Armaf). Later versions carry their own date at the same URL. |
 | [Wikidata](https://www.wikidata.org/wiki/Wikidata:Data_access) | CC0 | Candidate only | Free SPARQL/API, but only 414 perfume items (checked 13 Dec 2026), no note pyramids, and creator fields that name bottle designers and companies as often as perfumers; strict brand+name matching would fill about a dozen year/perfumer fields. Lead detection only. |
 | [Scento Fragrance Index](https://www.scento.com/perfume-industry-statistics) | CC BY 4.0 | Candidate only | Demand shares/ranks from decant orders; no notes, so it cannot add entries, only enrich popularity. |
-| [Wikimedia Commons](https://commons.wikimedia.org/) | Per-file CC0/PD/CC BY/CC BY-SA | Candidate only | Bottle photos via `npm run photos:commons`: licensed candidates from the brand category tree, applied only after human review of the image, licence and author; never auto-matched by title. See `docs/bottle-images.md`. |
+| [Wikimedia Commons](https://commons.wikimedia.org/) | Per-file CC0/PD/CC BY/CC BY-SA | Candidate only | Bottle photos via `npm run photos:commons`: licensed candidates from the perfume category trees plus one search per photo-less brand, applied only after human review of the image, licence and author; never auto-matched by title. See `docs/bottle-images.md`. |
 | [Open Beauty Facts](https://world.openbeautyfacts.org/data) | ODbL 1.0 | Candidate only | Nightly exports are free, but ODbL is share-alike (a derivative database must be offered under ODbL) and records carry barcodes/ingredients, not notes. Its API must not be scraped (1 call = 1 real scan). |
 | Parfumo | Proprietary | Rejected | Off-limits as a source. |
 | Fragrantica | Proprietary | Rejected | No bulk reuse licence; datasets of unknown provenance that mirror it are rejected too. |
 | FragDB | CC BY-NC 4.0 samples, paid API | Rejected | Non-commercial licence, paid access, provenance inseparable from proprietary databases and user reviews. |
 | Kaggle Fragrantica mirror | CC BY-NC-SA 4.0 as labelled | Rejected | A mirror of Fragrantica's proprietary catalogue; the uploader cannot licence data they do not own. |
 | ParfumDB | Paid API | Rejected | Metered paid access; Sillage only uses completely free sources. |
+| Openverse | Per-item CC licences, aggregated second-hand | Rejected | Checked 13 Dec 2026 for bottle photos: generic titles, brand/name/concentration rarely stated, licence metadata copied from the origin site, and much stock duplicates Commons. Identity and licence cannot be verified from Openverse alone. |
 
 Affiliate product feeds (Awin and similar) are price/retail data under
 affiliate terms, not a catalogue source; they belong to the price
 pipeline, not this one.
+
+Upstream growth check, 13 December 2026: neither imported source had
+moved since the last import — the Scento snapshot is still dated
+29 October 2026 with 1,479 perfume rows, and the Fragrance Hunter
+snapshot is still dated 1 December 2026 with 1,064 canonical rows — so
+the catalogue stays at 2,096 entries and no re-import was needed. The
+weekly refresh re-checks both and imports automatically when a new
+snapshot lands.
 
 ## What runs without anyone
 

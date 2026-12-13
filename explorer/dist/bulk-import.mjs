@@ -1,9 +1,6 @@
-// Paste-a-list bulk import: pure parsing and fuzzy matching against the
-// catalogue already on the device. Nothing is fetched from anywhere — the
-// user pastes names (for example copied from their own Fragrantica or
-// Parfumo shelf), reviews every match, and confirms before anything is
-// added. Unmatched lines are reported as unmatched, never guessed into
-// the collection.
+// Paste-a-list import: parsing and fuzzy matching against the on-device
+// catalogue. Matches are reviewed and confirmed before anything is added;
+// unmatched lines stay unmatched, never guessed into the collection.
 import {createRecordId, duplicateRecord, validRecord} from './collection.mjs';
 
 export const MAX_PASTED_LINES = 300;

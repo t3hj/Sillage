@@ -354,6 +354,22 @@ test("Open Beauty Facts brand is derived only from a catalogue house prefix", ()
   assert.equal(longest.brand, "Marc Jacobs");
 });
 
+test("Open Beauty Facts brand list picks the catalogue house, not the parent", () => {
+  const row = obfProductToRow(
+    {
+      code: "3614274169652",
+      product_name: "La vie est belle",
+      brands: "L'Oréal, L'Oreal Luxe, Lancôme",
+      image_front_url: "https://images.openbeautyfacts.org/x/front.400.jpg",
+      categories_tags: ["en:Eau de parfum"],
+    },
+    ["Lancôme", "Guerlain"],
+  );
+  assert.equal(row.brand, "Lancôme");
+  // A spaced, capitalised category tag still states the concentration.
+  assert.equal(row.matchName, "La vie est belle - Eau de Parfum");
+});
+
 test("Open Beauty Facts category tags state the concentration the name omits", () => {
   const yEdt = { id: "ysl-y-eau-de-toilette", brand: "Yves Saint Laurent", name: "Y Eau de Toilette", concentration: "Eau de Toilette" };
   const yEdp = { id: "ysl-y-eau-de-parfum", brand: "Yves Saint Laurent", name: "Y", concentration: "Eau de Parfum" };
@@ -397,6 +413,7 @@ test("Open Beauty Facts uploaded images are listed as reviewable alternates", ()
 });
 
 import {
+  commonsBrandSearchQueries,
   commonsCandidateFor,
   commonsLicenceAllowed,
   parseCommonsApplySpec,
@@ -434,6 +451,18 @@ test("Commons candidates need the name in the title and the brand to agree", () 
     ]),
     true,
   );
+});
+
+test("Commons brand search quotes the house and asks for perfume files", () => {
+  assert.deepEqual(commonsBrandSearchQueries("Marc Jacobs"), [
+    '"Marc Jacobs" perfume filetype:bitmap',
+    '"Marc Jacobs" parfum filetype:bitmap',
+  ]);
+  // A quote in a house name must not break out of the quoted phrase.
+  assert.deepEqual(commonsBrandSearchQueries('Penhaligon"s'), [
+    '"Penhaligons" perfume filetype:bitmap',
+    '"Penhaligons" parfum filetype:bitmap',
+  ]);
 });
 
 test("Commons apply specs pin one reviewed file per entry", async () => {

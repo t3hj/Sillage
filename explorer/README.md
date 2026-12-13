@@ -59,6 +59,17 @@ python3 scripts/fetch-photos.py --verify-only
 ## Everyday use
 
 - Search names, brands and notes, filter by setting, and compare three scents.
+- Side-by-side comparison (`dist/compare.mjs`, loaded on first use so it
+  stays off the first paint): add scents from a search picker without
+  leaving the view, or from any card. The summary counts shared and
+  unique canonical notes (Ambrox/Ambroxan count once) and pairwise note
+  overlap; per-dimension leaders (longevity, trail, intensity, wearing
+  range, note depth) are named only on a strict lead, so ties and
+  "Not rated" name nobody. Rows cover your own record (collection,
+  wishlist, verdict, rating, wears), note journey, computed accord
+  mini-bars, weather, occasions, seasons, time of day and vibes, with an
+  "only differences" view. A comparison is shareable as
+  `#compare=id,id,id`; unknown or extra ids in a stale link drop out.
 - Advanced search (`dist/search.mjs`): one filter/sort engine behind Explore.
   Included notes match any or all; excluded notes hide a scent; brand,
   family/subfamily, concentration, season, occasion, weather, time of day
