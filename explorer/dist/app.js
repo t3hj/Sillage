@@ -11,6 +11,7 @@ import {tileFor} from './engine.mjs';
 import {mergeCollection,eligibleOwnedProfiles,duplicateRecord,searchCollection,needsReview,createRecordId,wearGroupOptions,groupsForRecord,filterWearGroup,validRecord} from './collection.mjs';
 import {gapOptions,gapLabels,priorityOptions,priorityLabels,validWishlistItem,normaliseWishlist,sortWishlist,wishlistTotal,wishlistForProfile,createWishlistId,wishlistItemFromProfile,wishlistMatchesProfile} from './wishlist.mjs';
 import {priceHistorySummary,evaluatePriceAlert,wishlistPriceAlerts} from './price.mjs';
+import {buildShareCard,drawShareCard,shareCardFileName,shareCardSize,shareCardText} from './share-card.mjs';
 
 import {storageKeys,emptyChanges,normaliseChanges,makeBackup,parseBackup,backupSummary,restoreBackup,makeSyncPayload,validSyncPayload} from './storage.mjs';
 import {demoWardrobeKey,demoWardrobeLabel,demoRecords,normaliseDemoState,activateDemoState,clearedDemoState,pruneDemoState,isDemoRecord,withoutDemoRecords,withoutDemoJournal} from './demo-wardrobe.mjs';
@@ -638,8 +639,8 @@ function tasteBars(rows){
 }
 function renderTasteProfile(){
   const taste=tasteProfile({catalogue,collection:ownedRecords(),journal,wishlist});
-  const head=`<section class="insights taste" aria-labelledby="taste-title"><div class="insights-head"><div><p class="eyebrow">TASTE PROFILE</p><h2 id="taste-title">What your shelf says.</h2></div></div>`;
-  const foot=`<p class="data-note">Worked out on this device from your collection, ratings, wears and wishlist — owned bottles count most, then top-priority wishlist scents and what you actually wear. Nothing extra is stored, and the profile itself never syncs or joins a backup.${demoWardrobeRecords().length?' Your demo wardrobe is not counted: it is not your taste.':''}</p></section>`;
+  const head=`<section class="insights taste" aria-labelledby="taste-title"><div class="insights-head"><div><p class="eyebrow">TASTE PROFILE</p><h2 id="taste-title">What your shelf says.</h2></div>${taste.hasData?'<button type="button" class="button outline small" data-share-card>Share card ↗</button>':''}</div>`;
+  const foot=`<p class="data-note">Worked out on this device from your collection, ratings, wears and wishlist — owned bottles count most, then top-priority wishlist scents and what you actually wear. Nothing extra is stored, and the profile itself never syncs or joins a backup. A share card is drawn on this device from the same figures — no account details, dates or journal notes — and only leaves it if you share or save the image.${demoWardrobeRecords().length?' Your demo wardrobe is not counted: it is not your taste.':''}</p></section>`;
   if(!taste.hasData)
     return `${head}<div class="empty"><h2>Your taste profile grows from your shelf.</h2><p>Add a bottle, log a wear or save a scent to your wishlist and Sillage will show the notes, families and seasons you reach for — and the gaps worth exploring.</p><div class="empty-actions"><button class="button small" data-go="collection">Add a bottle ↗</button><button class="button outline small" data-go="explore">Explore notes ↗</button></div></div>${foot}`;
   const basis=[taste.counts.owned?`${taste.counts.owned} owned ${taste.counts.owned===1?'bottle':'bottles'}`:'',taste.counts.wears?`${taste.counts.wears} logged ${taste.counts.wears===1?'wear':'wears'}`:'',taste.counts.wishlist?`${taste.counts.wishlist} wishlist ${taste.counts.wishlist===1?'scent':'scents'}`:''].filter(Boolean).join(' · ');
@@ -649,6 +650,32 @@ function renderTasteProfile(){
   const gaps=taste.gaps.length?`<div class="insights-card"><h3>Gaps worth exploring</h3><ul class="taste-gaps">${taste.gaps.map(g=>`<li><b>${esc(g.label==='Oriental'?'Amber':g.label)}</b><span>${esc(g.detail)}.</span></li>`).join('')}</ul><button class="button outline small" data-go="explore">Explore the catalogue ↗</button></div>`:'';
   const unlinked=taste.counts.unlinked?`<p class="data-note">${taste.counts.unlinked} ${taste.counts.unlinked===1?'bottle is':'bottles are'} not linked to a catalogue profile yet, so ${taste.counts.unlinked===1?'it cannot':'they cannot'} shape this profile.</p>`:'';
   return `${head}<p class="taste-basis" role="status">From ${esc(basis)}${taste.counts.rated?` · ${taste.counts.rated} rated`:''}.</p><div class="insights-grid">${notes}${families}${seasons}${gaps}</div>${unlinked}${foot}`;
+}
+
+// Share card: drawn locally to a PNG, then handed to the share sheet where
+// the browser supports file sharing, or downloaded. Nothing is uploaded.
+async function shareTasteCard() {
+  const card=buildShareCard({catalogue,collection:ownedRecords(),journal,wishlist});
+  if(!card.hasData){toast('Add a bottle or log a wear first — your share card grows from your shelf.');return;}
+  try{
+    const canvas=document.createElement('canvas');
+    canvas.width=shareCardSize.width;canvas.height=shareCardSize.height;
+    drawShareCard(canvas.getContext('2d'),card);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    if(!blob)throw Error('card unavailable');
+    const file=new File([blob],shareCardFileName,{type:'image/png'});
+    if(navigator.canShare?.({files:[file]})){
+      await navigator.share({files:[file],title:'My Sillage taste profile',text:shareCardText(card)});
+      toast('Share card ready.');
+    }else{
+      const url=URL.createObjectURL(blob),link=document.createElement('a');
+      link.href=url;link.download=shareCardFileName;document.body.append(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      toast('Share card downloaded — made on this device, nothing uploaded.');
+    }
+  }catch(error){
+    if(error?.name!=='AbortError')toast('Your share card could not be made on this browser.');
+  }
 }
 
 function renderJournal() {
@@ -763,6 +790,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.syncChoice)accountSync?.resolve(b.dataset.syncChoice);
   else if(b.hasAttribute('data-recovery-backup'))downloadRecovery();
   else if(b.dataset.insightsPeriod) {insightsPeriod=b.dataset.insightsPeriod;try{localStorage.setItem('sillage-insights-period-v1',insightsPeriod);}catch{}renderJournal();}
+  else if(b.hasAttribute('data-share-card'))shareTasteCard();
   else if(b.hasAttribute('data-dismiss-checkin')) {try{localStorage.setItem('sillage-checkin-dismissed-v1',localDay());}catch{}render();}
   else if(b.dataset.logWear) wearToday(b.dataset.logWear);
   else if(b.dataset.editWear) editWear(b.dataset.editWear);

@@ -40,9 +40,12 @@ function fakeClient(current=session){
   }};
   return {client,calls,emit(next){for(const listener of listeners)listener('SIGNED_IN',next);}};
 }
+// A stored auth token is what marks a device as signed in; without one
+// the client library is never loaded (see the lazy-loading tests below).
+const storedSession={length:1,key:i=>i===0?'sb-project-auth-token':null};
 const setup=(clientOverride,postgrest=fakePostgrest())=>{
   const {client,calls,emit}=clientOverride||fakeClient();
-  const sync=createSupabaseSync({clientFactory:async()=>client,fetchImpl:postgrest.fetchImpl});
+  const sync=createSupabaseSync({clientFactory:async()=>client,fetchImpl:postgrest.fetchImpl,storage:storedSession,location:{search:'',hash:''}});
   return {sync,postgrest,calls,emit};
 };
 test('GET with no account row reports revision 0 and no payload',async()=>{
@@ -108,7 +111,7 @@ test('no signed-in session answers 401 on both reads and writes',async()=>{
   assert.equal((await sync.fetcher('./api/state',{method:'PUT',body:JSON.stringify({revision:0,operationId:'x',payload})})).status,401);
 });
 test('an unreachable client library reports sync unavailable instead of breaking',async()=>{
-  const sync=createSupabaseSync({clientFactory:async()=>{throw Error('offline');},fetchImpl:async()=>{throw Error('should not be called');}});
+  const sync=createSupabaseSync({clientFactory:async()=>{throw Error('offline');},fetchImpl:async()=>{throw Error('should not be called');},storage:storedSession,location:{search:'',hash:''}});
   const response=await sync.fetcher('./api/state',{method:'GET'});
   assert.equal(response.status,404);
   assert.match((await response.json()).error,/unavailable/);
@@ -156,4 +159,34 @@ test('deleteSyncedData removes the account row and signs out',async()=>{
   const again=await sync.deleteSyncedData();
   assert.equal(again.error,null);
   assert.equal(again.deleted,0);
+});
+
+test('a signed-out visit never loads the client library or touches the network',async()=>{
+  let loads=0;
+  const {client}=fakeClient();
+  const sync=createSupabaseSync({
+    clientFactory:async()=>{loads++;return client;},
+    fetchImpl:async()=>{throw Error('should not be called');},
+    storage:{length:1,key:()=>'sillage-journal-v1'},
+    location:{search:'',hash:'#journal'},
+  });
+  sync.onAuthStateChange(()=>{});
+  assert.equal((await sync.fetcher('./api/state',{method:'GET'})).status,401);
+  assert.equal(await sync.getSession(),null);
+  assert.equal(loads,0);
+  // Asking to sign in is the explicit step that loads it.
+  await sync.signInWithOtp('a@example.com');
+  assert.equal(loads,1);
+});
+test('a sign-in return in the URL loads the client so the session is picked up',async()=>{
+  let loads=0;
+  const {client}=fakeClient();
+  const sync=createSupabaseSync({
+    clientFactory:async()=>{loads++;return client;},
+    fetchImpl:fakePostgrest().fetchImpl,
+    storage:{length:0,key:()=>null},
+    location:{search:'?code=pkce-code',hash:''},
+  });
+  assert.equal((await sync.fetcher('./api/state',{method:'GET'})).status,200);
+  assert.equal(loads,1);
 });
