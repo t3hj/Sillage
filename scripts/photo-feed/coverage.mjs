@@ -20,10 +20,30 @@ function loadJson(path) {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
+// The photo pipeline must see exactly what the app ships. The unified
+// catalogue is the single delivery path, so it wins when present; the
+// per-source files are the fallback for a tree where it has not been
+// built yet. Every source file is listed here: a new catalogue source
+// that is missing from this list would be invisible to photo matching
+// and coverage (which is how the Fragrance Hunter entries were missed).
+export const CATALOGUE_SOURCE_FILES = [
+  "catalogue.json",
+  "catalogue-extra.json",
+  "catalogue-scento.json",
+  "catalogue-fragrance-hunter.json",
+];
+
 export function loadCatalogue(root) {
   const explorerDir = join(root, "explorer", "dist");
+  const unifiedPath = join(explorerDir, "catalogue-all.json");
+  if (existsSync(unifiedPath)) {
+    const unified = loadJson(unifiedPath);
+    if (Array.isArray(unified?.fragrances) && unified.fragrances.length) {
+      return unified.fragrances;
+    }
+  }
   const merged = new Map();
-  for (const file of ["catalogue.json", "catalogue-extra.json", "catalogue-scento.json"]) {
+  for (const file of CATALOGUE_SOURCE_FILES) {
     const path = join(explorerDir, file);
     if (!existsSync(path)) continue;
     for (const entry of loadJson(path)) {

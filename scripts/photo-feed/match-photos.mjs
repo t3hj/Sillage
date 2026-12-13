@@ -3,8 +3,8 @@
 // entries to explorer/dist/photos.json.
 //
 // What it does
-// - Reads the merged explorer catalogue (catalogue.json + catalogue-extra.json
-//   + catalogue-scento.json) and the existing photos.json manifest.
+// - Reads the shipped explorer catalogue (the unified catalogue-all.json,
+//   every source included) and the existing photos.json manifest.
 // - Reads one CSV feed per approved retailer from scripts/photo-feed/feeds/.
 //   Feed URLs are never committed: they live in GitHub Actions secrets and
 //   are downloaded into that directory by the monthly refresh workflow.
@@ -56,6 +56,7 @@ import {
 } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { loadCatalogue } from "./coverage.mjs";
 
 export const MAX_IMAGE_BYTES = 15_000_000;
 // A bottle shot must be legible on a card and in the detail view, and must
@@ -145,10 +146,19 @@ export function concentrationFromText(value) {
   return null;
 }
 
+// Phrases that are safe to strip when comparing names. "Elixir" and
+// "eau fraiche" are detected as concentrations above, but they are
+// usually part of the fragrance name itself (1 Million Elixir, Versace
+// Man Eau Fraiche are flankers, not the plain 1 Million / Versace Man),
+// so stripping them would match a bottle photo to the wrong variant.
+const STRIPPABLE_PHRASES = CONCENTRATION_PHRASES.filter(
+  ([phrase]) => phrase !== "elixir" && phrase !== "eau fraiche",
+);
+
 /** Remove concentration words from normalised text. */
 export function stripConcentration(value) {
   let text = padWords(normaliseText(value));
-  for (const [phrase] of CONCENTRATION_PHRASES) {
+  for (const [phrase] of STRIPPABLE_PHRASES) {
     text = text.replaceAll(` ${phrase} `, " ");
   }
   return text.trim().replace(/\s+/g, " ");
@@ -447,18 +457,6 @@ function loadJson(path) {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
-function loadCatalogue(explorerDir) {
-  const merged = new Map();
-  for (const file of ["catalogue.json", "catalogue-extra.json", "catalogue-scento.json"]) {
-    const path = join(explorerDir, file);
-    if (!existsSync(path)) continue;
-    for (const entry of loadJson(path)) {
-      if (!merged.has(entry.id)) merged.set(entry.id, entry);
-    }
-  }
-  return [...merged.values()].sort((a, b) => a.id.localeCompare(b.id));
-}
-
 function imageExtension(url) {
   const ext = extname(new URL(url).pathname).toLowerCase();
   if (ext === ".jpeg") return ".jpg";
@@ -521,7 +519,7 @@ function sortKeys(obj) {
 export async function runMatcher(options) {
   const root = options.root;
   const explorerDir = join(root, "explorer", "dist");
-  const catalogue = loadCatalogue(explorerDir);
+  const catalogue = [...loadCatalogue(root)].sort((a, b) => a.id.localeCompare(b.id));
   const photosPath = join(explorerDir, "photos.json");
   const photos = existsSync(photosPath) ? loadJson(photosPath) : {};
   const statePath = options.state ?? join(root, "scripts", "photo-feed", "state.json");
