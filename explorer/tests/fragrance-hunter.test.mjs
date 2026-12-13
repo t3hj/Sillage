@@ -122,3 +122,45 @@ test('fragrance hunter: shipped entries get computed similars in the full catalo
     assert.ok(similarProfiles(entry, catalogue).length > 0, `${entry.id} has no similars`);
   }
 });
+
+test('fragrance hunter: headline-note listings import, single notes do not', () => {
+  const headline = row({ brand: 'Chanel', name: 'Chance', accords: ['floral', 'powdery'] });
+  headline.notes = {
+    top: [{ slug: 'pink-pepper', family: 'spicy' }],
+    heart: [{ slug: 'jasmine', family: 'floral' }],
+    base: [], unplaced: [],
+  };
+  const { entry, rejected } = mapFragranceHunterRow(headline);
+  assert.equal(rejected, undefined);
+  assert.equal(entry.id, 'chanel-chance');
+  assert.deepEqual(entry.topNotes, ['Pink Pepper']);
+});
+
+test('fragrance hunter: listing suffixes and house prefixes clean or dedupe', () => {
+  assert.equal(
+    cleanName('Hermes', "Eau d Orange Verte Perfume for Unisex - Eau de Toilette (Concentre)"),
+    "Eau d Orange Verte",
+  );
+  assert.equal(cleanName('Hermes', "Terre DHermes Cologne for Men - Pure"), 'Terre DHermes');
+  assert.equal(
+    cleanName('Dolce & Gabbana', 'Q EAU DE PARFUM SPRAY & EAU DE PARFUM for WOMEN'),
+    'Q',
+  );
+  assert.equal(
+    cleanName('Dolce & Gabbana', 'Dolce and Gabbana Q Intense Perfume for Women - Eau de Parfum Intense'),
+    'Q Intense',
+  );
+  // A house-prefixed name in the existing catalogue is the same perfume.
+  const existing = [
+    { id: 'lacoste-lacoste-essential-toilette', name: 'Lacoste Essential', brand: 'Lacoste', concentration: 'Eau de Toilette' },
+    { id: 'dolce-gabbana-light-blue-toilette', name: 'Light Blue', brand: 'Dolce&Gabbana', concentration: 'Eau de Toilette' },
+  ];
+  const rows = [
+    row({ productId: 'prd_a', brand: 'Lacoste', name: 'Essential', sourceUrl: 'https://example.com/essential' }),
+    row({ productId: 'prd_b', brand: 'Dolce & Gabbana', name: 'D & G Light Blue', sourceUrl: 'https://example.com/light-blue' }),
+    row({ productId: 'prd_c', brand: 'Lacoste', name: 'L.12.12 Blanc', sourceUrl: 'https://example.com/blanc' }),
+  ];
+  const { entries, skipped } = buildFragranceHunter({ rows, existing });
+  assert.deepEqual(entries.map((e) => e.id), ['lacoste-l-12-12-blanc']);
+  assert.equal(skipped.filter((s) => s.reason === 'existing-match').length, 2);
+});

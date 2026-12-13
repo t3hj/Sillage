@@ -84,7 +84,10 @@ const LISTING_RE =
   /\b(refill|gift set|travel spray|miniature|sample vial|bubble bath|purse|spray on card|shower gel|body lotion|deodorant|\d+(\.\d+)?\s*(ml|oz|fl\.?\s*oz))\b/i;
 
 // Brand abbreviations that appear inside listing titles for a house.
-const BRAND_ABBREVIATIONS = { "Yves Saint Laurent": ["YSL"] };
+const BRAND_ABBREVIATIONS = {
+  "Yves Saint Laurent": ["YSL"],
+  "Dolce & Gabbana": ["Dolce and Gabbana", "Dolce&Gabbana"],
+};
 
 /**
  * Clean a retail listing title down to the fragrance name, or return
@@ -109,6 +112,11 @@ export function cleanName(brand, rawName) {
       )
       .replace(/\s+(eau de parfum|eau de toilette)\s+(spray|splash)\s*$/i, "")
       .replace(/\s*[-–—]\s*(le|la|the)\s*$/i, "")
+      .replace(/\s+(eau de parfum|eau de toilette)\s+spray\s*&.*$/i, "")
+      .replace(
+        /\s+(cologne|perfume|fragrance)\s+for\s+(men|women|unisex|him|her)\s*[-–—].*$/i,
+        "",
+      )
       .replace(
         /\s+(cologne|perfume|fragrance)\s+for\s+(men|women|unisex|him|her)(\s+by\s+.+)?\s*$/i,
         "",
@@ -240,7 +248,11 @@ export function mapFragranceHunterRow(row, noteLabels = new Map()) {
   const base = tier(row.notes?.base);
   const unplaced = tier(row.notes?.unplaced);
   const noteCount = new Set([...top, ...heart, ...base, ...unplaced]).size;
-  if (noteCount < 3) return { rejected: "too-few-notes" };
+  // Two-note rows are headline-note listings (the house lists its key
+  // notes, e.g. Chanel Chance: pink pepper and jasmine) with accord
+  // families and a sourced page; they are real entries, not guesses.
+  // A single note says too little to profile, so those stay out.
+  if (noteCount < 2) return { rejected: "too-few-notes" };
   if (!/^https:\/\//.test(row.sourceUrl ?? "")) return { rejected: "no-source-url" };
 
   const concentration = CONCENTRATION_MAP[row.noteListConcentration];
@@ -308,6 +320,37 @@ const brandKey = (brand) => {
 const sameHouse = (a, b) => sameBrand(brandKey(a), brandKey(b));
 
 /**
+ * Name as compared for duplicates. Sources disagree on whether the
+ * house is part of the name ("Lacoste Essential" in Scento, "Essential"
+ * here; "D & G Light Blue" vs "Light Blue"), so a leading house name
+ * or house initials are stripped before comparing. This only affects
+ * duplicate detection, never the shipped name or id.
+ */
+export function comparableEntryName(entry) {
+  let name = normalise(entry.name);
+  const brand = String(entry.brand ?? "");
+  const initials = brand
+    .split(/[^A-Za-zÀ-ÿ]+/)
+    .filter(Boolean)
+    .map((word) => normalise(word).charAt(0))
+    .join("");
+  const prefixes = unique([
+    normalise(brand),
+    normalise(brand.replace(/&/g, " and ")),
+    brandKey(brand),
+    initials.length > 1 ? initials : "",
+    ...(BRAND_ABBREVIATIONS[brand] ?? []).map(normalise),
+  ]).filter(Boolean).sort((a, b) => b.length - a.length);
+  for (const prefix of prefixes) {
+    if (name.startsWith(prefix) && name.length > prefix.length) {
+      name = name.slice(prefix.length);
+      break;
+    }
+  }
+  return name;
+}
+
+/**
  * Build the importable set from dataset rows: canonical rows only,
  * quality-filtered, deduplicated against each other (house-official
  * source wins, then the fuller note list) and against the existing
@@ -347,14 +390,14 @@ export function buildFragranceHunter({ rows, existing, noteLabels = new Map() })
       continue;
     }
     const match = existing.find(
-      (f) => normalise(f.name) === normalise(entry.name) && sameHouse(f.brand, entry.brand) &&
+      (f) => comparableEntryName(f) === comparableEntryName(entry) && sameHouse(f.brand, entry.brand) &&
         (!entry.concentration || !f.concentration || entry.concentration === f.concentration),
     );
     if (match) {
       skipped.push({ id: entry.id, reason: "existing-match", duplicateOf: match.id });
       continue;
     }
-    const key = `${brandKey(entry.brand)}|${normalise(entry.name)}`;
+    const key = `${brandKey(entry.brand)}|${comparableEntryName(entry)}`;
     if (keptKeys.has(key)) {
       skipped.push({ id: entry.id, reason: "internal-duplicate", duplicateOf: keptKeys.get(key) });
       continue;
