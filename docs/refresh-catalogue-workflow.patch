@@ -1,8 +1,8 @@
 diff --git a/.github/workflows/refresh-catalogue.yml b/.github/workflows/refresh-catalogue.yml
-index dc79b55..d7fa797 100644
+index dc79b55..16eb4a5 100644
 --- a/.github/workflows/refresh-catalogue.yml
 +++ b/.github/workflows/refresh-catalogue.yml
-@@ -1,8 +1,13 @@
+@@ -1,8 +1,16 @@
  name: Refresh catalogue
  
 -# Monthly: re-import the open Scento dataset, match bottle photos from
@@ -16,10 +16,13 @@ index dc79b55..d7fa797 100644
 +# aborts without writing if its source's licence or shape changes, or
 +# if the importable set shrinks sharply, so a bad upstream change fails
 +# this job instead of reaching the catalogue.
++# catalogue:refresh also regenerates the static guides and sitemap
++# (npm run guides); both are in the diff/add lists below so the guides
++# never drift from the catalogue they count.
  # Awin feed URLs live in Actions secrets (AWIN_FEED_ESCENTUAL,
  # AWIN_FEED_LOOKFANTASTIC, AWIN_FEED_CULT_BEAUTY) and are only added once
  # that advertiser has accepted Sillage; a missing secret simply skips that
-@@ -12,16 +17,21 @@ name: Refresh catalogue
+@@ -12,16 +20,21 @@ name: Refresh catalogue
  # "Allow GitHub Actions to create and approve pull requests".
  on:
    schedule:
@@ -42,7 +45,7 @@ index dc79b55..d7fa797 100644
      steps:
        - uses: actions/checkout@v4
        - uses: actions/setup-node@v4
-@@ -29,9 +39,18 @@ jobs:
+@@ -29,9 +42,18 @@ jobs:
            node-version: 22
            cache: npm
        - run: npm ci
@@ -64,7 +67,7 @@ index dc79b55..d7fa797 100644
        - name: Download approved retailer feeds
          env:
            AWIN_FEED_ESCENTUAL: ${{ secrets.AWIN_FEED_ESCENTUAL }}
-@@ -49,11 +68,16 @@ jobs:
+@@ -49,31 +71,40 @@ jobs:
            done
        - name: Match bottle photos from retailer feeds
          run: npm run photos:match | tee /tmp/photo-match.txt
@@ -81,7 +84,11 @@ index dc79b55..d7fa797 100644
        - run: npm test
        - name: Open pull request if the data changed
          env:
-@@ -64,7 +88,7 @@ jobs:
+           GH_TOKEN: ${{ github.token }}
+         run: |
+-          if git diff --quiet -- catalogue explorer/dist/catalogue-scento.json explorer/dist/catalogue-all.json explorer/dist/catalogue-index.json explorer/dist/catalogue-details.json explorer/dist/catalogue-fragrance-hunter.json explorer/dist/photos.json scripts/photo-feed/state.json docs/photo-coverage.md; then
++          if git diff --quiet -- catalogue explorer/dist/catalogue-scento.json explorer/dist/catalogue-all.json explorer/dist/catalogue-index.json explorer/dist/catalogue-details.json explorer/dist/catalogue-fragrance-hunter.json explorer/dist/photos.json explorer/dist/guides explorer/dist/sitemap.xml scripts/photo-feed/state.json docs/photo-coverage.md && [ -z "$(git ls-files --others --exclude-standard -- explorer/dist/guides)" ]; then
+             echo "Catalogue and photos unchanged."
              cat /tmp/photo-candidates.txt >> "$GITHUB_STEP_SUMMARY" || true
              exit 0
            fi
@@ -90,7 +97,8 @@ index dc79b55..d7fa797 100644
            git config user.name "github-actions[bot]"
            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
            git checkout -b "$branch"
-@@ -72,8 +96,12 @@ jobs:
+-          git add catalogue explorer/dist/catalogue-scento.json explorer/dist/catalogue-all.json explorer/dist/catalogue-index.json explorer/dist/catalogue-details.json explorer/dist/catalogue-fragrance-hunter.json explorer/dist/photos.json scripts/photo-feed/state.json docs/photo-coverage.md
++          git add catalogue explorer/dist/catalogue-scento.json explorer/dist/catalogue-all.json explorer/dist/catalogue-index.json explorer/dist/catalogue-details.json explorer/dist/catalogue-fragrance-hunter.json explorer/dist/photos.json explorer/dist/guides explorer/dist/sitemap.xml scripts/photo-feed/state.json docs/photo-coverage.md
            git commit -m "Refresh catalogue and bottle photos"
            git push origin "$branch"
            {

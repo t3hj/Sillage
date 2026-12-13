@@ -33,7 +33,7 @@ saying so, because the counts need their caveats:
 A guide is only published where the catalogue can support real
 breakdowns: notes in at least 40 fragrances, brands with at least 15
 listed scents, families with at least 9, and the four seasons. At the
-2,075-fragrance catalogue that is 88 note guides, 42 brand guides, 11
+2,096-fragrance catalogue that is 87 note guides, 43 brand guides, 11
 family guides (Fresh, Chypre and Fougère fall short) and 4 season
 guides — 145 guides plus 5 hubs. Thinner subjects stay in Explore
 rather than becoming stub pages.
@@ -54,7 +54,10 @@ This rewrites `explorer/dist/guides/` and `explorer/dist/sitemap.xml`.
 The pages are tracked, like the catalogue files, and the guide tests
 fail if the committed pages drift from the generator — so a catalogue
 refresh that changes a count must regenerate them. `npm run
-catalogue:refresh` already does this; the scheduled refresh workflow
-needs the same `npm run guides` step added after `catalogue:unified`
-(workflow files cannot be pushed through every route). Never edit a
-guide page by hand.
+catalogue:refresh` already does this (it ends with `npm run guides`),
+and `docs/refresh-catalogue-workflow.patch` carries that into the
+scheduled refresh workflow, with `explorer/dist/guides` and
+`explorer/dist/sitemap.xml` in its diff/add lists so regenerated
+guides are committed with the catalogue. The patch still needs one
+apply-and-commit on github.com, because workflow files cannot be
+pushed through every route. Never edit a guide page by hand.
