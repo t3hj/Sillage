@@ -47,6 +47,22 @@ python3 scripts/fetch-photos.py --verify-only
 ## Everyday use
 
 - Search names, brands and notes, filter by setting, and compare three scents.
+- Notes explorer on Explore: browse or search every note in the catalogue
+  (459 at the current size), counted from the profiles themselves — no
+  hand-maintained note list — then see the scents carrying a note, deepest
+  in the pyramid first, with the notes that most often appear alongside it.
+  Notes on any scent profile are tappable and lead back here. The popular
+  note chips in the filters and daily picks are likewise the catalogue's
+  ten most common notes, computed on load.
+- Similar scents on any profile are computed from shared notes (weighted
+  by pyramid depth), family/subfamily, shared seasons (rarer seasons count
+  for more) and vibes, and each suggestion says why: the shared notes,
+  kinship and seasons. There are no hand-written similar lists.
+- Taste profile in the Journal: top notes, families and seasons plus
+  family/season gaps, computed on device from your collection, ratings,
+  logged wears and wishlist (owned bottles weigh most; wears are capped
+  per bottle). Demo wardrobe records never count, nothing extra is stored,
+  and the profile itself is never added to backups or sync payloads.
 - See layering suggestions on any scent profile — your own bottles first, then the wider catalogue. Pairs share a base note that holds them together while the second scent adds something fresh up top; nothing is hand-paired, every suggestion is computed from the catalogue's own notes.
 - Manage bottles independently of saved discoveries, with duplicate prevention.
 - Try a demo wardrobe from the empty collection, daily picks or **Data &

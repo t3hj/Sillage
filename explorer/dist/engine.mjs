@@ -122,13 +122,16 @@ export function findProfile(catalogue=[], id) {
 //     shared weight over the mean of both pyramids' total weight. 100 means
 //     identical note pyramids.
 //   - Secondary signals: same family +6, same subfamily +8 (case-insensitive),
-//     +2 per shared vibe (max +6). They order note-equal matches; they never
-//     outweigh a real note overlap.
+//     +2 per shared vibe (max +6), and shared seasons weighted by how rare
+//     that season is in the catalogue (max +3 — sharing winter says more
+//     than sharing spring, which most of the catalogue suits). They order
+//     note-equal matches; they never outweigh a real note overlap.
 //   - Candidates come from an inverted index (note -> entries) built once per
 //     catalogue, so a detail view scores only entries sharing at least one
 //     note instead of scanning all 1,512.
 // Results are the top `limit` entries by score (ties by id), each with the
-// profile, its score and a short reason naming the shared notes.
+// profile, its score, a short reason naming the shared notes, family and
+// seasons, and the structured shared notes/seasons/vibes behind it.
 const NOTE_WEIGHT={top:1,middle:2,base:3};
 function noteWeights(f){
   const out=new Map();
@@ -146,11 +149,13 @@ function totalWeight(notes){let sum=0;for(const {weight} of notes.values())sum+=
 let similarityCache=null;
 function similarityIndex(catalogue){
   if(similarityCache&&similarityCache.catalogue===catalogue) return similarityCache;
-  const prepared=catalogue.map(f=>({f,notes:noteWeights(f)}));
+  const prepared=catalogue.map(f=>({f,notes:noteWeights(f),familyKey:normalise(f.family),subfamilyKey:normalise(f.subfamily),vibes:new Set(f.vibes||[]),seasonKeys:new Set((f.seasons||[]).map(normalise).filter(Boolean))}));
   for(const p of prepared) p.sumW=totalWeight(p.notes);
   const byNote=new Map();
   prepared.forEach((p,i)=>{for(const k of p.notes.keys()){let s=byNote.get(k);if(!s){s=new Set();byNote.set(k,s);}s.add(i);}});
-  similarityCache={catalogue,prepared,byNote};
+  const seasonFreq=new Map();
+  for(const f of catalogue) for(const season of new Set((f.seasons||[]).map(normalise).filter(Boolean))) seasonFreq.set(season,(seasonFreq.get(season)||0)+1);
+  similarityCache={catalogue,prepared,byNote,seasonFreq};
   return similarityCache;
 }
 function joinList(items){
@@ -160,10 +165,13 @@ function joinList(items){
 }
 export function similarProfiles(f,catalogue=[],limit=6){
   if(!f||!Array.isArray(catalogue)||!catalogue.length) return [];
-  const {prepared,byNote}=similarityIndex(catalogue);
+  const {prepared,byNote,seasonFreq}=similarityIndex(catalogue);
   const targetNotes=noteWeights(f);
   const targetSum=totalWeight(targetNotes);
   if(!targetSum) return [];
+  const targetFamily=normalise(f.family),targetSubfamily=normalise(f.subfamily);
+  const targetVibes=[...new Set(f.vibes||[])];
+  const targetSeasons=new Map((f.seasons||[]).map(season=>[normalise(season),String(season)]).filter(([k])=>k));
   const candidateIds=new Set();
   for(const k of targetNotes.keys()) for(const i of byNote.get(k)||[]) candidateIds.add(i);
   const results=[];
@@ -178,18 +186,27 @@ export function similarProfiles(f,catalogue=[],limit=6){
     }
     if(!shared) continue;
     let score=100*shared/(targetSum+c.sumW);
-    let kinship='';
-    if(f.family&&c.f.family&&normalise(f.family)===normalise(c.f.family)){
-      score+=6;kinship=`both ${String(f.family).toLowerCase()}`;
-      if(f.subfamily&&c.f.subfamily&&normalise(f.subfamily)===normalise(c.f.subfamily)){score+=8;kinship=`both ${String(f.subfamily).toLowerCase()}`;}
-    }
-    score+=Math.min(6,2*(f.vibes||[]).filter(v=>(c.f.vibes||[]).includes(v)).length);
-    sharedNotes.sort((a,b)=>b.weight-a.weight||(a.label<b.label?-1:a.label>b.label?1:0));
-    const reason=`Shares ${joinList(sharedNotes.slice(0,3).map(s=>s.label))}${kinship?` · ${kinship}`:''}`;
-    results.push({profile:c.f,score,reason});
+    const familyMatch=!!targetFamily&&targetFamily===c.familyKey;
+    const subfamilyMatch=familyMatch&&!!targetSubfamily&&targetSubfamily===c.subfamilyKey;
+    if(familyMatch) score+=6;
+    if(subfamilyMatch) score+=8;
+    const sharedVibes=targetVibes.filter(v=>c.vibes.has(v)).sort();
+    score+=Math.min(6,2*sharedVibes.length);
+    const sharedSeasonKeys=[...targetSeasons.keys()].filter(k=>c.seasonKeys.has(k));
+    score+=Math.min(3,sharedSeasonKeys.reduce((sum,k)=>sum+2*(1-(seasonFreq.get(k)||0)/catalogue.length),0));
+    results.push({profile:c.f,score,sharedNotes,sharedSeasonKeys,sharedVibes,familyMatch,subfamilyMatch});
   }
   results.sort((a,b)=>b.score-a.score||(a.profile.id<b.profile.id?-1:a.profile.id>b.profile.id?1:0));
-  return results.slice(0,limit);
+  // Reasons are built only for the results actually shown.
+  return results.slice(0,limit).map(r=>{
+    r.sharedNotes.sort((a,b)=>b.weight-a.weight||(a.label<b.label?-1:a.label>b.label?1:0));
+    const sharedSeasons=r.sharedSeasonKeys.map(k=>targetSeasons.get(k))
+      .sort((a,b)=>(seasonFreq.get(normalise(a))||0)-(seasonFreq.get(normalise(b))||0)||(a<b?-1:a>b?1:0));
+    const kinship=r.subfamilyMatch?`both ${String(f.subfamily).toLowerCase()}`:r.familyMatch?`both ${String(f.family).toLowerCase()}`:'';
+    const seasonPhrase=sharedSeasons.length>=4?'both suit every season':sharedSeasons.length?`both suit ${joinList(sharedSeasons.slice(0,2).map(season=>season.toLowerCase()))}`:'';
+    const reasons=[`Shares ${joinList(r.sharedNotes.slice(0,3).map(s=>s.label))}`,kinship,seasonPhrase,r.sharedVibes.length?`both ${joinList(r.sharedVibes.slice(0,2).map(v=>String(v).toLowerCase()))}`:''].filter(Boolean);
+    return {profile:r.profile,score:r.score,reason:reasons.slice(0,3).join(' · '),reasons,sharedNotes:r.sharedNotes.map(s=>s.label),sharedSeasons,sharedVibes:r.sharedVibes,familyMatch:r.familyMatch,subfamilyMatch:r.subfamilyMatch};
+  });
 }
 // Computed layering: which scents to wear *with* this one, not instead of
 // it. Layering is deliberately not similarity — a good pair shares an anchor

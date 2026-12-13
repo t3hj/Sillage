@@ -1,0 +1,231 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { noteCatalogue, scentsWithNote, relatedNotes, tasteProfile } from '../dist/discovery.mjs';
+import { notesOf, normalise, similarProfiles } from '../dist/engine.mjs';
+
+const load = p => JSON.parse(readFileSync(new URL(`../dist/${p}`, import.meta.url)));
+const merged = [...load('catalogue.json'), ...load('catalogue-extra.json'), ...load('catalogue-scento.json')]
+  .filter((f, i, all) => all.findIndex(other => other.id === f.id) === i);
+
+const profile = (over = {}) => ({
+  id: 'a', name: 'Alpha', brand: 'Brand', family: 'Woody', subfamily: '',
+  topNotes: [], middleNotes: [], baseNotes: [], seasons: [], vibes: [], ...over,
+});
+
+test('notes explorer counts every catalogue note from the data itself', () => {
+  const notes = noteCatalogue(merged);
+  const distinct = new Set(merged.flatMap(f => notesOf(f).map(normalise)));
+  assert.equal(notes.length, distinct.size);
+  assert(notes.length > 400);
+  // Most common first, ties alphabetical, and counts are real profile counts.
+  for (let i = 1; i < notes.length; i++) {
+    assert(notes[i - 1].count > notes[i].count
+      || (notes[i - 1].count === notes[i].count && notes[i - 1].note.localeCompare(notes[i].note) <= 0));
+  }
+  const bergamot = notes.find(n => n.key === 'bergamot');
+  assert.equal(bergamot.count, merged.filter(f => notesOf(f).some(n => normalise(n) === 'bergamot')).length);
+  assert(bergamot.tiers.top > 0);
+  assert(bergamot.families.length > 0 && bergamot.families[0].count <= bergamot.count);
+  assert.deepEqual(noteCatalogue(merged), notes);
+});
+
+test('notes explorer search is accent-insensitive and fuzzy like catalogue search', () => {
+  assert(noteCatalogue(merged, { query: 'bergamot' }).some(n => n.key === 'bergamot'));
+  assert(noteCatalogue(merged, { query: 'vetiverr' }).some(n => n.key === 'vetiver'));
+  assert.deepEqual(noteCatalogue(merged, { query: 'zzzznope' }), []);
+  assert.equal(noteCatalogue(merged, { limit: 5 }).length, 5);
+  assert.deepEqual(noteCatalogue(null), []);
+  assert.deepEqual(noteCatalogue([null, {}, { id: 'x' }]), []);
+});
+
+test('spelling variants of one note are a single entry with the common spelling', () => {
+  const catalogue = [
+    profile({ id: 'a', baseNotes: ['Woody Notes'] }),
+    profile({ id: 'b', name: 'Beta', baseNotes: ['Woody notes'] }),
+    profile({ id: 'c', name: 'Gamma', baseNotes: ['Woody Notes', 'woody notes'] }),
+  ];
+  const notes = noteCatalogue(catalogue);
+  assert.equal(notes.length, 1);
+  assert.equal(notes[0].count, 3);
+  assert.equal(notes[0].note, 'Woody Notes');
+  assert.deepEqual(notes[0].tiers, { top: 0, middle: 0, base: 3 });
+});
+
+test('scents with a note are deepest-tier first and genuinely contain it', () => {
+  const catalogue = [
+    profile({ id: 'top', name: 'Top', brand: 'Zed', topNotes: ['Iris'] }),
+    profile({ id: 'base', name: 'Base', brand: 'Zed', baseNotes: ['Iris'] }),
+    profile({ id: 'heart', name: 'Heart', brand: 'Alpha', middleNotes: ['iris'] }),
+    profile({ id: 'both', name: 'Both', brand: 'Alpha', topNotes: ['Iris'], baseNotes: ['Iris'] }),
+    profile({ id: 'none', name: 'None', topNotes: ['Mint'] }),
+  ];
+  const found = scentsWithNote(catalogue, 'IRIS');
+  assert.deepEqual(found.map(r => r.profile.id), ['both', 'base', 'heart', 'top']);
+  assert.deepEqual(found[0].tiers, ['top', 'base']);
+  assert.equal(found[0].tier, 'base');
+  assert.equal(scentsWithNote(catalogue, 'iris', { limit: 2 }).length, 2);
+  assert.deepEqual(scentsWithNote(catalogue, 'not a note'), []);
+  assert.deepEqual(scentsWithNote(null, 'iris'), []);
+
+  const real = scentsWithNote(merged, 'Bergamot');
+  assert(real.length > 100);
+  assert(real.every(r => notesOf(r.profile).some(n => normalise(n) === 'bergamot')));
+  assert.equal(new Set(real.map(r => r.profile.id)).size, real.length);
+  assert.deepEqual(scentsWithNote(merged, 'bergamot').map(r => r.profile.id), real.map(r => r.profile.id));
+});
+
+test('related notes come from co-occurrence, never the note itself', () => {
+  const catalogue = [
+    profile({ id: 'a', topNotes: ['Bergamot'], baseNotes: ['Cedar', 'Musk'] }),
+    profile({ id: 'b', name: 'Beta', topNotes: ['Bergamot'], baseNotes: ['Cedar'] }),
+    profile({ id: 'c', name: 'Gamma', topNotes: ['Lemon'], baseNotes: ['Musk'] }),
+  ];
+  assert.deepEqual(relatedNotes(catalogue, 'bergamot'), [
+    { note: 'Cedar', key: 'cedar', count: 2 },
+    { note: 'Musk', key: 'musk', count: 1 },
+  ]);
+  assert.deepEqual(relatedNotes(catalogue, 'missing'), []);
+  const real = relatedNotes(merged, 'Vanilla');
+  assert(real.length === 8 && real.every(n => n.key !== 'vanilla' && n.count > 0));
+});
+
+
+test('similar scents explain shared notes, family and seasons', () => {
+  const catalogue = [
+    profile({ id: 'target', family: 'Woody', subfamily: 'Woody Spicy', seasons: ['Winter', 'Spring'], vibes: ['Dark'], baseNotes: ['Cedar', 'Musk'] }),
+    profile({ id: 'kin', name: 'Kin', family: 'Woody', subfamily: 'Woody Spicy', seasons: ['Winter', 'Autumn'], vibes: ['Dark', 'Sexy'], baseNotes: ['Cedar', 'Musk'] }),
+    profile({ id: 'far', name: 'Far', family: 'Citrus', seasons: ['Summer'], vibes: ['Fresh'], topNotes: ['Cedar'] }),
+    // Fillers make spring common and winter rare, as in the real catalogue.
+    ...Array.from({ length: 8 }, (_, i) => profile({ id: `filler-${i}`, name: `Filler ${i}`, seasons: ['Spring'], baseNotes: ['Vanilla'] })),
+  ];
+  const [first] = similarProfiles(catalogue[0], catalogue);
+  assert.equal(first.profile.id, 'kin');
+  assert.deepEqual(first.sharedNotes, ['Cedar', 'Musk']);
+  assert.deepEqual(first.sharedSeasons, ['Winter']);
+  assert.deepEqual(first.sharedVibes, ['Dark']);
+  assert.equal(first.familyMatch, true);
+  assert.equal(first.subfamilyMatch, true);
+  assert.match(first.reason, /^Shares Cedar and Musk · both woody spicy · both suit winter$/);
+  assert(first.reasons.includes('both dark'));
+  assert.deepEqual(similarProfiles(catalogue[0], catalogue), similarProfiles(catalogue[0], catalogue));
+});
+
+test('similar reasons on the real catalogue name only genuinely shared facts', () => {
+  for (const target of [merged[0], merged.find(f => f.id === 'mfk-baccarat-rouge-540')]) {
+    for (const r of similarProfiles(target, merged)) {
+      assert(r.sharedNotes.length > 0);
+      assert(r.sharedNotes.every(n => notesOf(r.profile).some(m => normalise(m) === normalise(n))));
+      assert(r.sharedSeasons.every(s => (r.profile.seasons || []).includes(s) && (target.seasons || []).includes(s)));
+      if (r.familyMatch) assert.equal(normalise(r.profile.family), normalise(target.family));
+      assert.equal(r.reason, r.reasons.slice(0, 3).join(' · '));
+    }
+  }
+});
+
+const record = (catalogueId, over = {}) => ({
+  id: `rec-${catalogueId}`, catalogueId, name: catalogueId, brand: 'Brand',
+  concentration: 'Eau de Parfum', productType: 'fragrance', variantStatus: 'confirmed', ...over,
+});
+const wear = (recordId, catalogueId, over = {}) => ({
+  id: `wear-${recordId}-${Math.random()}`, recordId, catalogueId, name: catalogueId, brand: 'Brand',
+  when: '2026-12-01T09:00:00', occasion: 'Work', weather: 'Cold', note: '', ...over,
+});
+
+test('taste profile is empty without records and never throws on malformed input', () => {
+  for (const input of [undefined, {}, { catalogue: null, collection: 'bad', journal: [], wishlist: {} }]) {
+    const taste = tasteProfile(input);
+    assert.equal(taste.hasData, false);
+    assert.deepEqual(taste.topNotes, []);
+    assert.deepEqual(taste.gaps, []);
+    assert.equal(taste.counts.profiles, 0);
+  }
+});
+
+test('taste profile weighs owned, rated, worn and wishlist scents', () => {
+  const catalogue = [
+    profile({ id: 'woody', family: 'Woody', seasons: ['Winter'], baseNotes: ['Cedar'] }),
+    profile({ id: 'citrus', name: 'Citrus', family: 'Citrus', seasons: ['Summer'], topNotes: ['Bergamot'] }),
+    profile({ id: 'floral', name: 'Floral', family: 'Floral', seasons: ['Spring'], middleNotes: ['Rose'] }),
+  ];
+  const taste = tasteProfile({
+    catalogue,
+    collection: [record('woody'), record('citrus')],
+    journal: { ratings: { 'rec-woody': 5 }, entries: [wear('rec-woody', 'woody'), wear('rec-woody', 'woody')] },
+    wishlist: [{ id: 'wish-floral', catalogueId: 'floral', priority: 'top' }],
+  });
+  assert.equal(taste.hasData, true);
+  assert.deepEqual(taste.counts, { owned: 2, wishlist: 1, wears: 2, rated: 1, profiles: 3, unlinked: 0 });
+  // Woody: 3 owned + 2 for five stars + 2 wears = 7 of 7+3+3 total weight.
+  assert.equal(taste.topFamilies[0].label, 'Woody');
+  assert.equal(taste.topFamilies[0].score, 7);
+  assert.equal(taste.topNotes[0].note, 'Cedar');
+  assert.equal(taste.topSeasons[0].label, 'Winter');
+  assert(Math.abs(taste.topFamilies.reduce((sum, f) => sum + f.share, 0) - 1) < 0.01);
+});
+
+test('demo records, wears and ratings never shape the taste profile', () => {
+  const catalogue = [
+    profile({ id: 'real', family: 'Woody', seasons: ['Winter'], baseNotes: ['Cedar'] }),
+    profile({ id: 'demo-scent', name: 'Demo', family: 'Gourmand', seasons: ['Summer'], baseNotes: ['Vanilla'] }),
+  ];
+  const taste = tasteProfile({
+    catalogue,
+    collection: [record('real'), record('demo-scent', { id: 'demo-demo-scent', demo: true })],
+    journal: {
+      ratings: { 'demo-demo-scent': 5 },
+      entries: [wear('demo-demo-scent', 'demo-scent'), wear('rec-real', 'real')],
+    },
+    wishlist: [{ id: 'demo-wish', catalogueId: 'demo-scent', priority: 'top' }],
+  });
+  assert.deepEqual(taste.counts, { owned: 1, wishlist: 0, wears: 1, rated: 0, profiles: 1, unlinked: 0 });
+  assert.deepEqual(taste.topFamilies.map(f => f.label), ['Woody']);
+  assert(!taste.topNotes.some(n => n.key === 'vanilla'));
+});
+
+test('wishlist scents already owned are not double-counted; wears are capped', () => {
+  const catalogue = [
+    profile({ id: 'a', family: 'Woody', seasons: ['Winter'], baseNotes: ['Cedar'] }),
+    profile({ id: 'b', name: 'Beta', family: 'Citrus', seasons: ['Summer'], topNotes: ['Bergamot'] }),
+  ];
+  const taste = tasteProfile({
+    catalogue,
+    collection: [record('a'), record('b')],
+    journal: { ratings: {}, entries: Array.from({ length: 20 }, () => wear('rec-a', 'a')) },
+    wishlist: [{ id: 'wish-a', catalogueId: 'a', priority: 'top' }],
+  });
+  assert.equal(taste.counts.wishlist, 0);
+  assert.equal(taste.topFamilies.find(f => f.label === 'Woody').score, 11); // 3 owned + 8 capped wears
+});
+
+test('taste gaps name missing families and thin seasons from the catalogue', () => {
+  const catalogue = [
+    ...Array.from({ length: 12 }, (_, i) => profile({ id: `floral-${i}`, name: `Floral ${i}`, family: 'Floral', seasons: ['Spring'], middleNotes: ['Rose'] })),
+    profile({ id: 'w1', name: 'W1', family: 'Woody', seasons: ['Winter', 'Autumn'], baseNotes: ['Cedar'] }),
+    profile({ id: 'w2', name: 'W2', family: 'Woody', seasons: ['Winter'], baseNotes: ['Musk'] }),
+    profile({ id: 'w3', name: 'W3', family: 'Amber', seasons: ['Autumn'], baseNotes: ['Vanilla'] }),
+    profile({ id: 's1', name: 'S1', family: 'Citrus', seasons: ['Summer'], topNotes: ['Bergamot'] }),
+  ];
+  const taste = tasteProfile({ catalogue, collection: [record('w1'), record('w2'), record('w3')], journal: null, wishlist: [] });
+  assert(taste.gaps.some(g => g.kind === 'family' && g.label === 'Floral'));
+  assert(taste.gaps.some(g => g.kind === 'season' && g.label === 'Summer'));
+  assert(!taste.gaps.some(g => g.label === 'Woody' || g.label === 'Winter'));
+  // A shelf of one is too small to call anything a gap.
+  const small = tasteProfile({ catalogue, collection: [record('w1')], journal: null, wishlist: [] });
+  assert.deepEqual(small.gaps, []);
+});
+
+test('taste profile on the real catalogue is deterministic and non-mutating', () => {
+  const input = {
+    catalogue: merged,
+    collection: merged.slice(0, 6).map(f => record(f.id)),
+    journal: { ratings: {}, entries: [wear(`rec-${merged[0].id}`, merged[0].id)] },
+    wishlist: [{ id: 'wish-x', catalogueId: merged[10].id, priority: 'normal' }],
+  };
+  const snapshot = JSON.stringify(input);
+  const first = tasteProfile(input);
+  assert.deepEqual(tasteProfile(input), first);
+  assert.equal(JSON.stringify(input), snapshot);
+  assert(first.topNotes.length > 0 && first.topFamilies.length > 0 && first.topSeasons.length > 0);
+  assert(first.topNotes.every(n => n.count >= 1 && n.share > 0));
+});
