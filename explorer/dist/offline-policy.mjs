@@ -5,7 +5,7 @@ export function cacheKind(request,scope) {
   if(/^(api(?:\/|$)|signin-with-chatgpt|signout-with-chatgpt|callback)/.test(path))return 'bypass';
   if(request.mode==='navigate')return 'navigation';
   if(path.startsWith('assets/bottles/'))return 'image';
-  if(/^[a-z0-9-]+\.(mjs|js|css|svg|webmanifest)$/.test(path)||['catalogue.json','catalogue-extra.json','collection.json','wearing.json','photos.json','app-icon-192.png','app-icon-512.png'].includes(path))return 'asset';
+  if(/^[a-z0-9-]+\.(mjs|js|css|svg|webmanifest)$/.test(path)||['catalogue-all.json','catalogue.json','catalogue-extra.json','catalogue-scento.json','collection.json','wearing.json','photos.json','app-icon-192.png','app-icon-512.png'].includes(path))return 'asset';
   return 'bypass';
 }
 export async function cacheable(response,kind){

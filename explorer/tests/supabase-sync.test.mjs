@@ -23,6 +23,7 @@ function fakePostgrest(){
       if(row&&row.revision===wanted){row={revision:body.revision,payload:body.payload};return Response.json([row]);}
       return Response.json([]);
     }
+    if(method==='DELETE'){const gone=row?[row]:[];row=null;return Response.json(gone);}
     return Response.json({message:'not allowed'},{status:405});
   };
   return {fetchImpl,calls,get row(){return row;},set row(value){row=value;}};
@@ -136,4 +137,23 @@ test('auth state changes reach the listener with the new session',async()=>{
   assert.equal(seen,session);
   emit(null);
   assert.equal(seen,null);
+});
+test('PUT with a malformed sync payload is rejected without touching the account row',async()=>{
+  const {sync,postgrest}=setup();
+  const response=await sync.fetcher('./api/state',{method:'PUT',body:JSON.stringify({revision:0,payload:{version:1,records:[{id:'x'}],saved:[],journal:{version:1,ratings:{},entries:[]}}})});
+  assert.equal(response.status,400);
+  assert.equal(postgrest.row,null);
+});
+test('deleteSyncedData removes the account row and signs out',async()=>{
+  const {sync,postgrest,calls}=setup();
+  await sync.fetcher('./api/state',{method:'PUT',body:JSON.stringify({revision:0,payload})});
+  assert.ok(postgrest.row);
+  const result=await sync.deleteSyncedData();
+  assert.equal(result.error,null);
+  assert.equal(result.deleted,1);
+  assert.equal(postgrest.row,null);
+  assert.equal(calls.signOut,1);
+  const again=await sync.deleteSyncedData();
+  assert.equal(again.error,null);
+  assert.equal(again.deleted,0);
 });

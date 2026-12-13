@@ -15,13 +15,17 @@ below).
 
 ## Catalogue
 
-The explorer loads three files, merged in the browser (`app.js`): `catalogue.json`
-(the hand-written core), `catalogue-extra.json` (hand-curated additions) and
-`catalogue-scento.json` (the full Scento import, generated — see
-`catalogue/README.md`). Rebuild the generated file after any Scento refresh with
-`npm run catalogue:explorer` from the repository root; the monthly refresh
-workflow does this automatically. The service worker caches all three files,
-so the full library works offline after one online visit.
+The explorer loads one file: `catalogue-all.json`, the unified catalogue
+built from the three sources (hand-written core, hand-curated extra, generated
+Scento import — see `catalogue/README.md`) by `npm run catalogue:unified`,
+first source winning on a duplicate id, with a content version and count the
+app validates before use. The three source files remain in the repo as
+provenance and as a loader fallback for an older cached copy. Rebuild after
+any catalogue change (`npm run catalogue:explorer` then
+`npm run catalogue:unified`); the monthly refresh workflow does both
+automatically, and the contract tests fail if the unified file drifts from
+its sources. The service worker caches the unified file, so the full library
+works offline after one online visit.
 
 ## Run locally
 
@@ -48,7 +52,7 @@ python3 scripts/fetch-photos.py --verify-only
 
 - Search names, brands and notes, filter by setting, and compare three scents.
 - Notes explorer on Explore: browse or search every note in the catalogue
-  (459 at the current size), counted from the profiles themselves — no
+  (456 canonical notes at the current size; true synonyms like Ambrox/Ambroxan and Litchi/Lychee count once), counted from the profiles themselves — no
   hand-maintained note list — then see the scents carrying a note, deepest
   in the pyramid first, with the notes that most often appear alongside it.
   Notes on any scent profile are tappable and lead back here. The popular

@@ -4,6 +4,7 @@
 // account, and sync only runs once someone signs in. The Supabase client
 // loads from a CDN in the background; if it never arrives, sync reports
 // itself unavailable and nothing local stops working.
+import {validSyncPayload} from './storage.mjs';
 const SUPABASE_URL='https://gjczheydytnntjgdiqfx.supabase.co';
 // Publishable key: safe to ship in the client. Row-level security on
 // sync_state means each account only ever reads or writes its own row.
@@ -53,7 +54,7 @@ export function createSupabaseSync({clientFactory=loadClient,fetchImpl=globalThi
     let body;
     try{body=JSON.parse(options.body||'');}
     catch{return json({error:'The saved data is incomplete or invalid.'},400);}
-    if(!body||typeof body!=='object'||Array.isArray(body)||!Number.isSafeInteger(body.revision)||body.revision<0||!body.payload||typeof body.payload!=='object'||Array.isArray(body.payload))return json({error:'The saved data is incomplete or invalid.'},400);
+    if(!body||typeof body!=='object'||Array.isArray(body)||!Number.isSafeInteger(body.revision)||body.revision<0||!validSyncPayload(body.payload))return json({error:'The saved data is incomplete or invalid.'},400);
     if(new TextEncoder().encode(options.body).byteLength>MAX_PAYLOAD_BYTES)return json({error:'This collection is too large to sync. Export a backup to keep all your data.'},413);
     if(body.revision===0){
       const response=await fetchImpl(restUrl(),{method:'POST',headers:{...restHeaders(session),Prefer:'return=representation'},body:JSON.stringify({user_id:session.user.id,revision:1,payload:body.payload}),signal:options.signal});
@@ -87,6 +88,22 @@ export function createSupabaseSync({clientFactory=loadClient,fetchImpl=globalThi
     if(!client)return {error:new Error('Account sync is unavailable on this copy of Sillage.')};
     return client.auth.signInWithOAuth({provider,options:{redirectTo:SITE_URL}});
   }
+  // Delete the synced copy, then sign out. The sign-in identity itself is
+  // held by the auth provider; removing the sync row removes everything
+  // Sillage stored about the collection. Device data is untouched — the
+  // caller decides what happens locally.
+  async function deleteSyncedData(){
+    const client=await getClient();
+    if(!client)return {error:new Error('Account sync is unavailable on this copy of Sillage.')};
+    let session=null;
+    try{const {data}=await client.auth.getSession();session=data.session||null;}catch{return {error:new Error('Sync is unavailable. Nothing was deleted.')};}
+    if(!session)return {error:new Error('Sign in to delete your synced data.')};
+    const response=await fetchImpl(restUrl(`?user_id=eq.${session.user.id}`),{method:'DELETE',headers:{...restHeaders(session),Prefer:'return=representation'}});
+    if(!response.ok)return {error:new Error('Your synced data could not be deleted. Nothing has changed; try again.')};
+    const rows=await response.json().catch(()=>[]);
+    await client.auth.signOut();
+    return {error:null,deleted:Array.isArray(rows)?rows.length:0};
+  }
   async function signOut(){
     const client=await getClient();
     if(!client)return {error:new Error('Account sync is unavailable on this copy of Sillage.')};
@@ -101,5 +118,5 @@ export function createSupabaseSync({clientFactory=loadClient,fetchImpl=globalThi
     });
     return ()=>unsubscribe();
   }
-  return {fetcher:stateFetcher,getSession,signInWithOtp,signInWithOAuth,signOut,onAuthStateChange};
+  return {fetcher:stateFetcher,getSession,signInWithOtp,signInWithOAuth,signOut,deleteSyncedData,onAuthStateChange};
 }

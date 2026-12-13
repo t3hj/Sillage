@@ -15,7 +15,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "node --test explorer/tests/*.test.mjs",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "catalogue:unified": "node scripts/build-unified-catalogue.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1"

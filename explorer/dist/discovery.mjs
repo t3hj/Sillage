@@ -3,7 +3,7 @@
 // storage or network, and no hand-maintained note, pairing or taste lists:
 // every figure is derived from the fields the profiles actually carry, so
 // catalogue refreshes flow through with no manual step.
-import { normalise, matchesSearch, findProfile } from './engine.mjs';
+import { normalise, noteKey, matchesSearch, findProfile } from './engine.mjs';
 import { isDemoId, isDemoRecord } from './demo-wardrobe.mjs';
 
 const TIERS = [['top', 'topNotes', 1], ['middle', 'middleNotes', 2], ['base', 'baseNotes', 3]];
@@ -25,19 +25,19 @@ function noteIndex(catalogue) {
     for (const [tier, key] of TIERS) {
       const seenInTier = new Set();
       for (const raw of list(profile[key])) {
-        const noteKey = normalise(raw);
-        if (!noteKey || seenInTier.has(noteKey)) continue;
-        seenInTier.add(noteKey);
-        let entry = notes.get(noteKey);
+        const key = noteKey(raw);
+        if (!key || seenInTier.has(key)) continue;
+        seenInTier.add(key);
+        let entry = notes.get(key);
         if (!entry) {
-          entry = { key: noteKey, spellings: new Map(), profiles: new Map(), tiers: { top: 0, middle: 0, base: 0 }, families: new Map() };
-          notes.set(noteKey, entry);
+          entry = { key, spellings: new Map(), profiles: new Map(), tiers: { top: 0, middle: 0, base: 0 }, families: new Map() };
+          notes.set(key, entry);
         }
         const spelling = raw.trim();
         entry.spellings.set(spelling, (entry.spellings.get(spelling) || 0) + 1);
         entry.tiers[tier] += 1;
-        if (!seenInProfile.has(noteKey)) {
-          seenInProfile.add(noteKey);
+        if (!seenInProfile.has(key)) {
+          seenInProfile.add(key);
           entry.profiles.set(profile.id, profile);
           const family = text(profile.family);
           if (family) entry.families.set(family, (entry.families.get(family) || 0) + 1);
@@ -78,7 +78,7 @@ export function noteCatalogue(catalogue = [], { query = '', limit = Infinity } =
 // their notes in the heart). Deepest first, then brand and name, so the
 // order is stable whatever order the catalogue arrives in.
 export function scentsWithNote(catalogue = [], note = '', { limit = Infinity } = {}) {
-  const entry = noteIndex(catalogue).get(normalise(note));
+  const entry = noteIndex(catalogue).get(noteKey(note));
   if (!entry) return [];
   const weight = { top: 1, middle: 2, base: 3 };
   return [...entry.profiles.values()]
@@ -100,17 +100,17 @@ export function scentsWithNote(catalogue = [], note = '', { limit = Infinity } =
 // browse, worked out from co-occurrence in the catalogue, never curated.
 export function relatedNotes(catalogue = [], note = '', { limit = 8 } = {}) {
   const index = noteIndex(catalogue);
-  const entry = index.get(normalise(note));
+  const entry = index.get(noteKey(note));
   if (!entry) return [];
   const counts = new Map();
   for (const profile of entry.profiles.values()) {
     const seen = new Set();
     for (const [, key] of TIERS) {
       for (const raw of list(profile[key])) {
-        const noteKey = normalise(raw);
-        if (!noteKey || noteKey === entry.key || seen.has(noteKey)) continue;
-        seen.add(noteKey);
-        counts.set(noteKey, (counts.get(noteKey) || 0) + 1);
+        const key = noteKey(raw);
+        if (!key || key === entry.key || seen.has(key)) continue;
+        seen.add(key);
+        counts.set(key, (counts.get(key) || 0) + 1);
       }
     }
   }
@@ -206,16 +206,16 @@ export function tasteProfile({ catalogue = [], collection = [], journal = null, 
     const tierWeights = new Map();
     for (const [, key, tierWeight] of TIERS) {
       for (const raw of list(profile[key])) {
-        const noteKey = normalise(raw);
-        if (!noteKey) continue;
-        const current = tierWeights.get(noteKey);
-        if (!current) tierWeights.set(noteKey, { weight: tierWeight, label: raw.trim() });
+        const key = noteKey(raw);
+        if (!key) continue;
+        const current = tierWeights.get(key);
+        if (!current) tierWeights.set(key, { weight: tierWeight, label: raw.trim() });
         else current.weight = Math.max(current.weight, tierWeight);
       }
     }
     const noteTotal = [...tierWeights.values()].reduce((sum, n) => sum + n.weight, 0);
-    for (const [noteKey, { weight: tierWeight, label }] of tierWeights) {
-      bump(noteScores, noteKey, label, noteTotal ? weight * tierWeight / noteTotal : 0);
+    for (const [key, { weight: tierWeight, label }] of tierWeights) {
+      bump(noteScores, key, label, noteTotal ? weight * tierWeight / noteTotal : 0);
     }
     const family = text(profile.family);
     if (family) bump(familyScores, normalise(family), family, weight);

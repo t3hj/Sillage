@@ -46,7 +46,7 @@ test('backup round trip includes ratings and journal while legacy restores prese
   const changes={edits:{},bases:{},removed:[],added:[]},j=logWear(emptyJournal(),record,{},new Date()).journal;j.ratings[record.id]=5;
   const backup=parseBackup(JSON.stringify(makeBackup(changes,[],{},new Date(),j)));assert.deepEqual(backup.journal,j);
   const data=new Map([[storageKeys.journal,JSON.stringify(j)]]),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
-  const legacy={...backup,version:1};delete legacy.journal;restoreBackup(storage,parseBackup(JSON.stringify(legacy)));assert.deepEqual(JSON.parse(data.get(storageKeys.journal)),j);
+  const legacy={...backup,version:1};delete legacy.journal;delete legacy.checksum;restoreBackup(storage,parseBackup(JSON.stringify(legacy)));assert.deepEqual(JSON.parse(data.get(storageKeys.journal)),j);
 });
 
 import {checkInFor, updateWearDetails} from '../dist/journal.mjs';
