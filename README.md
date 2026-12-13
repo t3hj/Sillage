@@ -30,6 +30,9 @@ Public explorer capture from 29 October 2026; catalogue demonstration only.
 - A taste profile in the Journal shows your top notes, families, seasons and
   gaps, computed on your device from your collection, wears, ratings and
   wishlist. Demo bottles never count and the profile is never synced.
+- The taste profile can be saved or shared as an image card, drawn on your
+  device from the same figures — no account details, dates or journal
+  notes, and nothing is uploaded.
 - Use your current location after permission, or select a town/manual weather.
 - Record wears in one tap from a daily pick or your collection, rate bottles
   and review your journal, with on-device wear insights (most worn, neglected

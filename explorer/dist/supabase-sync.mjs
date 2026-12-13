@@ -2,8 +2,10 @@
 // protocol into PostgREST calls on the sync_state table, one row per
 // account. Sign-in stays optional — the explorer works fully without an
 // account, and sync only runs once someone signs in. The Supabase client
-// loads from a CDN in the background; if it never arrives, sync reports
-// itself unavailable and nothing local stops working.
+// loads from a CDN only when a stored session or a sign-in return is
+// present, or the wearer asks to sign in — a signed-out visit makes no
+// request to the CDN or the backend at all. If the client never arrives,
+// sync reports itself unavailable and nothing local stops working.
 import {validSyncPayload} from './storage.mjs';
 const SUPABASE_URL='https://gjczheydytnntjgdiqfx.supabase.co';
 // Publishable key: safe to ship in the client. Row-level security on
@@ -20,15 +22,41 @@ async function loadClient(){
   const {createClient}=await import(CLIENT_MODULE);
   return createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
 }
-export function createSupabaseSync({clientFactory=loadClient,fetchImpl=globalThis.fetch}={}){
+export function createSupabaseSync({clientFactory=loadClient,fetchImpl=globalThis.fetch,storage=globalThis.localStorage,location=globalThis.location}={}){
   let clientPromise=null;
+  const authCallbacks=new Set();
+  let authWired=false;
+  // A session is only plausible when the auth client has stored one on
+  // this device, or this page load is the return from a sign-in link or
+  // provider. Anything else is a signed-out visit and stays fully local.
+  const authLikely=()=>{
+    try{
+      const params=new URLSearchParams(`${location?.search||''}&${String(location?.hash||'').replace(/^#\/?/,'')}`);
+      if(params.has('code')||params.has('access_token')||params.has('refresh_token'))return true;
+    }catch{}
+    try{
+      for(let i=0;i<(storage?.length||0);i++){
+        const key=storage.key(i);
+        if(typeof key==='string'&&key.startsWith('sb-')&&key.endsWith('-auth-token'))return true;
+      }
+    }catch{}
+    return false;
+  };
   const getClient=()=>{
-    if(!clientPromise)clientPromise=Promise.resolve().then(clientFactory).catch(()=>{clientPromise=null;return null;});
+    if(!clientPromise)clientPromise=Promise.resolve().then(clientFactory).then(client=>{
+      if(client&&!authWired){
+        authWired=true;
+        client.auth.onAuthStateChange((_event,session)=>{
+          for(const callback of authCallbacks)callback(session);
+        });
+      }
+      return client;
+    }).catch(()=>{clientPromise=null;authWired=false;return null;});
     return clientPromise;
   };
-  // Start loading straight away so a sign-in link landing on this page is
-  // picked up while the page is still open.
-  getClient();
+  // Load straight away only when a sign-in link may have landed here or a
+  // session is stored, so both are picked up while the page is open.
+  if(authLikely())getClient();
   const restHeaders=session=>({apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${session.access_token}`,Accept:'application/json','Content-Type':'application/json'});
   const restUrl=(query='')=>`${SUPABASE_URL}/rest/v1/${TABLE}${query}`;
   async function fetchRow(session,signal){
@@ -39,6 +67,7 @@ export function createSupabaseSync({clientFactory=loadClient,fetchImpl=globalThi
   }
   const conflictResponse=row=>json({conflict:true,account:row?.account,revision:row?row.revision:0,payload:row?row.payload:null},409);
   async function stateFetcher(url,options={}){
+    if(!clientPromise&&!authLikely())return notSignedIn();
     const client=await getClient();
     if(!client)return unavailable();
     let session=null;
@@ -73,6 +102,7 @@ export function createSupabaseSync({clientFactory=loadClient,fetchImpl=globalThi
     return conflictResponse(row?{account:session.user.id,revision:row.revision,payload:row.payload}:null);
   }
   async function getSession(){
+    if(!clientPromise&&!authLikely())return null;
     const client=await getClient();
     if(!client)return null;
     const {data}=await client.auth.getSession();
@@ -110,13 +140,11 @@ export function createSupabaseSync({clientFactory=loadClient,fetchImpl=globalThi
     return client.auth.signOut();
   }
   function onAuthStateChange(callback){
-    let unsubscribe=()=>{};
-    getClient().then(client=>{
-      if(!client)return;
-      const {data}=client.auth.onAuthStateChange((_event,session)=>callback(session));
-      unsubscribe=()=>data.subscription.unsubscribe();
-    });
-    return ()=>unsubscribe();
+    authCallbacks.add(callback);
+    // Signed-out visits stay local: the callback is wired when the client
+    // loads for a stored session, a sign-in return or an explicit sign-in.
+    if(clientPromise||authLikely())getClient();
+    return ()=>authCallbacks.delete(callback);
   }
   return {fetcher:stateFetcher,getSession,signInWithOtp,signInWithOAuth,signOut,deleteSyncedData,onAuthStateChange};
 }
