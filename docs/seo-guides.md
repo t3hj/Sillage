@@ -2,8 +2,9 @@
 
 The explorer is a single-page app, so without help a search engine only
 ever sees one URL. The guides give the catalogue crawlable pages under
-`guides/` — one per well-covered note, brand, family and season, plus
-hub pages that link to all of them. The app footer links to the hub, and
+`guides/` — one per well-covered note, brand, family, accord, season,
+occasion, concentration, note pairing and side-by-side comparison,
+plus hub pages that link to all of them. The app footer links to the hub, and
 `sitemap.xml` lists every guide alongside the app, privacy and data
 pages.
 
@@ -25,18 +26,40 @@ saying so, because the counts need their caveats:
 - Breakdowns show the catalogue-wide share next to the share within
   the guide, so a pairing that is merely common everywhere does not
   look characteristic.
-- Longevity, sillage and occasion tags are mostly estimated, so the
-  guides do not present them as facts.
+- Longevity and sillage ratings are mostly estimated, so the guides do
+  not present them at all. Occasion tags are also mostly estimated, so
+  occasion guides carry the estimated share in the lead and only cover
+  tags that discriminate: Evening, Casual, Date and Date Night each tag
+  most of the catalogue and would duplicate it, so they get no page.
+- Accord guides use the app's computed accord profile (notes, family
+  and vibes; dry-down notes weigh most) and cover scents where the
+  accord is at least a fifth of that profile. The pages say plainly
+  that this is a computed summary, not an official breakdown.
+- Concentration guides count only profiles where a source lists a
+  concentration; the unlisted remainder is excluded, never inferred.
+- Pairing guides cover two notes listed together by at least 200
+  fragrances, read against each note's own frequency so two common
+  notes meeting by chance does not look like a signature combination.
+- Comparison pages (concentration against concentration, season
+  against season, family against family, and Date against Date Night)
+  compare how each set is composed and where they overlap. They never
+  claim one scent smells like another or can stand in for it.
 
 ## Coverage thresholds
 
 A guide is only published where the catalogue can support real
-breakdowns: notes in at least 40 fragrances, brands with at least 15
-listed scents, families with at least 9, and the four seasons. At the
-2,096-fragrance catalogue that is 87 note guides, 43 brand guides, 11
-family guides (Fresh, Chypre and Fougère fall short) and 4 season
-guides — 145 guides plus 5 hubs. Thinner subjects stay in Explore
-rather than becoming stub pages.
+breakdowns: notes in at least 30 fragrances, brands with at least 12
+listed scents, families with at least 5, and the four seasons. At the
+2,096-fragrance catalogue that is 102 note guides, 56 brand guides (catalogue spelling
+variants — Dolce & Gabbana/Dolce&Gabbana, Hermes/Hermès and the like —
+are counted as one house), all
+14 family guides (the family line is set so the whole taxonomy is
+covered; Fresh, Chypre and Fougère are small but name every listed
+scent), 11 accord guides (prominent in at least 40 fragrances; Aquatic
+& marine, at 15, falls short), 4 season guides, 7 occasion guides and
+6 concentration guides (at least 5 listed), 24 note-pairing guides and
+8 comparison pages — 232 guides plus 10 hubs.
+Thinner subjects stay in Explore rather than becoming stub pages.
 
 Large sets list an evenly spaced A–Z sample of at most 72 scents,
 labelled as a sample with a route into Explore for the full set. Pages

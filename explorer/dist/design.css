@@ -227,7 +227,7 @@ footer { padding-top: var(--space-8); padding-bottom: var(--space-10); border-to
 @media (prefers-reduced-motion: no-preference) {
   .view-enter { animation: sillage-view var(--dur-view) var(--ease-out) both; }
   @keyframes sillage-view {
-    from { opacity: 0; transform: translateY(10px); }
+    from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: none; }
   }
 
@@ -245,7 +245,7 @@ footer { padding-top: var(--space-8); padding-bottom: var(--space-10); border-to
   .grid > :nth-child(8) { animation-delay: 245ms; }
   .grid > :nth-child(n+9) { animation-delay: 280ms; }
   @keyframes sillage-card {
-    from { opacity: 0; transform: translateY(14px) scale(.985); }
+    from { opacity: 0; transform: translateY(10px) scale(.99); }
     to { opacity: 1; transform: none; }
   }
 
@@ -464,7 +464,6 @@ html { scroll-behavior: smooth; }
 :focus-visible {
   outline: 2px solid var(--lime);
   outline-offset: 3px;
-  border-radius: 4px;
 }
 .poll-option:focus-visible, .fragrance-card:focus-visible { outline-offset: 2px; }
 
@@ -473,7 +472,9 @@ html { scroll-behavior: smooth; }
    the scrollbar stays honest; print restores full rendering below. */
 .fragrance-card, .journal-entry {
   content-visibility: auto;
-  contain-intrinsic-size: auto 420px;
+  /* Height only: a 420px intrinsic width stretched journal entries
+     past a phone viewport (the list grid sized to max-content). */
+  contain-intrinsic-height: auto 420px;
 }
 p, li { text-wrap: pretty; }
 
@@ -585,4 +586,110 @@ p, li { text-wrap: pretty; }
   .button, .text-button { display: none !important; }
   body { padding-bottom: 0; }
   .fragrance-card, .journal-entry { content-visibility: visible; break-inside: avoid; }
+}
+
+
+/* ---------- Touch, overflow and profile polish ----------
+   Fixes from a mobile audit of the older sheets: controls that were
+   still text-height (footer, toast, compare remove), pyramid notes
+   that were inline words with no hit area, grids that could overflow
+   a 320px viewport, and daily-pick reasons set at 10px on desktop. */
+html { -webkit-text-size-adjust: 100%; }
+/* Decorative scene art and floating layers never widen the page.
+   `clip` (not `hidden`) keeps the sticky header working. */
+body { overflow-x: clip; }
+img, svg { max-width: 100%; }
+dialog { overscroll-behavior: contain; }
+.dialog-head span {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+footer button, footer a {
+  min-height: 44px; display: inline-flex; align-items: center; padding-block: 10px;
+}
+.toast button { min-height: 44px; padding: 10px 12px; }
+.comparison .remove { min-height: 44px; padding: 10px 4px; font-size: 12px; }
+.detail-source { font-size: 12px; }
+.detail-source a { padding-block: 12px; }
+input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; flex: none; }
+.recommend-scope { flex-wrap: wrap; }
+.scope-button, .weather-mode button { white-space: normal; text-align: center; line-height: 1.3; }
+
+/* Long names wrap instead of pushing their card wider than the screen. */
+.card-brand, .poll-name, .scent-of-day-copy h2,
+.insights-gems li > span, .poll-standings li > span {
+  min-width: 0; overflow-wrap: anywhere;
+}
+.family-tag, .rank-tag {
+  max-width: calc(100% - 72px);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.insights-grid { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
+.poll-pair { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.insights-gems li > span { flex: 1; }
+
+/* Daily-pick reasons are the product's explanation — set them to read. */
+.match-heading {
+  font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700;
+}
+.match-reasons li { font-size: 13px; line-height: 1.65; }
+.match-caution { font-size: 12.5px; line-height: 1.65; }
+.how-it-works p, .layering-note, .wearing-rationale { font-size: 13px; line-height: 1.75; }
+.similar-card { min-height: 96px; }
+.similar-reason { font-size: 12.5px; }
+
+/* Scent profile: family and vibes up top, notes as tappable chips,
+   performance as glanceable tiles — the Fragrantica/Parfumo facts,
+   without the forum around them. */
+.detail-meta { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-4); }
+.detail-meta span {
+  border: 1px solid var(--hairline); border-radius: var(--radius-pill);
+  background: var(--surface-1); padding: 6px 12px;
+  font-size: 12px; font-weight: 600; letter-spacing: .02em;
+}
+.detail-meta .detail-family { color: var(--lime); border-color: color-mix(in srgb, var(--lime) 45%, transparent); }
+.note-tier > span {
+  font-size: 11px; letter-spacing: .16em; text-transform: uppercase; font-weight: 700;
+}
+.note-link {
+  display: inline-flex; align-items: center; min-height: 44px;
+  padding: 8px 14px; margin: 3px 2px;
+  border: 1px solid var(--hairline); border-radius: var(--radius-pill);
+  background: var(--surface-1);
+  font-size: .82em; line-height: 1.25; text-decoration: none;
+}
+@media (hover: hover) {
+  .note-link:hover { border-color: var(--lime); color: var(--lime); }
+}
+.performance {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3); margin-top: var(--space-6);
+}
+.performance > span {
+  border: 1px solid var(--hairline); border-radius: var(--radius-m);
+  background: var(--surface-1); padding: var(--space-3) var(--space-4);
+  font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+}
+.performance b {
+  font-size: 15px; letter-spacing: 0; text-transform: none;
+  margin-top: 4px; overflow-wrap: anywhere;
+}
+.rotation-card .insights-sub { margin-bottom: var(--space-3); }
+
+@media (max-width: 600px) {
+  .performance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .detail-actions .button { min-width: min(150px, 100%); }
+  .insights-gems li { align-items: flex-start; }
+  .insights-gems .button { flex: none; }
+  footer { gap: 4px 18px; }
+  .note-tier p { font-size: 1.05rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-open:hover .bottle-art, .card-open:hover .bottle-photo,
+  .fragrance-card:hover, .recommend-card:hover, .similar-card:hover,
+  .poll-option:hover { transform: none !important; }
+}
+@media (forced-colors: active) {
+  .search-wrap input:focus { outline: 2px solid Highlight; outline-offset: 2px; }
+  .note-link, .detail-meta span, .performance > span { border: 1px solid ButtonText; }
 }
