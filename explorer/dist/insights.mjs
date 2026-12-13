@@ -87,6 +87,7 @@ export function wearInsights(journal,records,{now=new Date(),windowDays=30}={}) 
     byWeather:tally('weather',['Not recorded']),
     compliments:average('compliments'),
     sprays:average('sprays'),
+    longevity:average('longevityHours'),
     neglectedFavourites,
     neverWorn:{count:neverWornList.length,names:neverWornList.slice(0,5).map(r=>text(r.name))},
   };

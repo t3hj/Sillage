@@ -49,9 +49,17 @@ python3 scripts/fetch-photos.py --verify-only
 - Search names, brands and notes, filter by setting, and compare three scents.
 - See layering suggestions on any scent profile — your own bottles first, then the wider catalogue. Pairs share a base note that holds them together while the second scent adds something fresh up top; nothing is hand-paired, every suggestion is computed from the catalogue's own notes.
 - Manage bottles independently of saved discoveries, with duplicate prevention.
+- Paste a list of fragrance names to rebuild a wardrobe: matches are worked
+  out on device against the catalogue, shown with confidence for review, and
+  only confirmed rows are added. Unmatched lines are reported as unmatched
+  (kept only if you choose a personal entry); nothing is fetched from other
+  sites.
 - Use current-location weather after permission, or choose a town/manual scenario.
 - Daily picks also weigh the season (from today's date) and the time of day, each as a small +2 tiebreaker on top of weather and occasion fit.
-- Log today's wear, edit its date/occasion/note, filter the Journal and rate bottles.
+- Log today's wear in one tap from a daily pick or collection card, edit its
+  date/occasion/note, filter the Journal and rate bottles. An optional
+  evening check-in records compliments, sprays and longevity for today's
+  wear; it can be dismissed for the day and never chases older wears.
 - Journal insights: most worn, neglected favourites, occasion/weather split,
   streaks and compliment/spray averages over 30/90 days or all time, computed
   on device from your journal — nothing uploaded.
