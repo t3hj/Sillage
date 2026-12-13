@@ -1,6 +1,13 @@
 name: Refresh catalogue
 
-# Monthly: re-import the open Scento dataset and open a pull request if anything changed.
+# Monthly: re-import the open Scento dataset, match bottle photos from
+# approved retailer feeds, report Open Beauty Facts candidates for review,
+# regenerate photo coverage, and open a pull request if anything changed.
+# Awin feed URLs live in Actions secrets (AWIN_FEED_ESCENTUAL,
+# AWIN_FEED_LOOKFANTASTIC, AWIN_FEED_CULT_BEAUTY) and are only added once
+# that advertiser has accepted Sillage; a missing secret simply skips that
+# retailer. Space NK and Parfumdreams rejected Sillage: never add secrets
+# for them unless a later application is accepted.
 # One-time repo setting needed: Settings → Actions → General → Workflow permissions →
 # "Allow GitHub Actions to create and approve pull requests".
 on:
@@ -23,27 +30,58 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run catalogue:import
-      # Rebuild the explorer's generated catalogue from the new snapshot, so
-      # the refresh reaches the live app instead of stopping at catalogue/.
       - run: npm run catalogue:explorer
       - run: npm run catalogue:unified
-      # npm test runs the node:test suite (explorer/tests/*.test.mjs); there
-      # are no vitest tests in this repo, so the test script points at node.
+      - name: Download approved retailer feeds
+        env:
+          AWIN_FEED_ESCENTUAL: ${{ secrets.AWIN_FEED_ESCENTUAL }}
+          AWIN_FEED_LOOKFANTASTIC: ${{ secrets.AWIN_FEED_LOOKFANTASTIC }}
+          AWIN_FEED_CULT_BEAUTY: ${{ secrets.AWIN_FEED_CULT_BEAUTY }}
+        run: |
+          mkdir -p scripts/photo-feed/feeds
+          for pair in "escentual:$AWIN_FEED_ESCENTUAL" "lookfantastic:$AWIN_FEED_LOOKFANTASTIC" "cult-beauty:$AWIN_FEED_CULT_BEAUTY"; do
+            name="${pair%%:*}"; url="${pair#*:}"
+            if [ -n "$url" ]; then
+              curl --fail --silent --show-error "$url" -o "scripts/photo-feed/feeds/$name.csv" || echo "Feed download failed for $name; skipping."
+            else
+              echo "No feed secret for $name (advertiser not accepted yet); skipping."
+            fi
+          done
+      - name: Match bottle photos from retailer feeds
+        run: npm run photos:match | tee /tmp/photo-match.txt
+      - name: Report Open Beauty Facts photo candidates
+        run: npm run photos:open | tee /tmp/photo-candidates.txt
+        continue-on-error: true
+      - name: Regenerate photo coverage
+        run: npm run photos:coverage > /dev/null
       - run: npm test
       - name: Open pull request if the data changed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- catalogue explorer/dist/catalogue-scento.json explorer/dist/catalogue-all.json; then
-            echo "Catalogue unchanged."
+          if git diff --quiet -- catalogue explorer/dist/catalogue-scento.json explorer/dist/catalogue-all.json explorer/dist/catalogue-index.json explorer/dist/catalogue-details.json explorer/dist/catalogue-fragrance-hunter.json explorer/dist/photos.json scripts/photo-feed/state.json docs/photo-coverage.md; then
+            echo "Catalogue and photos unchanged."
+            cat /tmp/photo-candidates.txt >> "$GITHUB_STEP_SUMMARY" || true
             exit 0
           fi
           branch="catalogue-refresh-$(date +%Y%m%d)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
-          git add catalogue explorer/dist/catalogue-scento.json explorer/dist/catalogue-all.json
-          git commit -m "Refresh catalogue from Scento"
+          git add catalogue explorer/dist/catalogue-scento.json explorer/dist/catalogue-all.json explorer/dist/catalogue-index.json explorer/dist/catalogue-details.json explorer/dist/catalogue-fragrance-hunter.json explorer/dist/photos.json scripts/photo-feed/state.json docs/photo-coverage.md
+          git commit -m "Refresh catalogue and bottle photos"
           git push origin "$branch"
-          gh pr create --title "Refresh catalogue from Scento" \
-            --body "Automated monthly re-import. The explorer catalogue (explorer/dist/catalogue-scento.json) is rebuilt from the new snapshot. Tests pass; review the diff before merging."
+          {
+            echo "Automated monthly refresh: Scento catalogue re-import, retailer-feed bottle-photo matching, and regenerated photo coverage (docs/photo-coverage.md). Tests pass; review the diff before merging."
+            echo
+            echo "## Retailer feed matching"
+            echo '```'
+            cat /tmp/photo-match.txt
+            echo '```'
+            echo "## Open Beauty Facts candidates (review before applying)"
+            echo "Contributor photos are CC BY-SA 3.0 but are often box-only. Visually check each candidate, then apply reviewed ids with: node scripts/photo-feed/open-sources.mjs --apply --only <id,...>"
+            echo '```'
+            cat /tmp/photo-candidates.txt
+            echo '```'
+          } > /tmp/pr-body.md
+          gh pr create --title "Refresh catalogue and bottle photos" --body-file /tmp/pr-body.md
