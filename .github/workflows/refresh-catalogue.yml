@@ -11,6 +11,9 @@ name: Refresh catalogue
 # catalogue:refresh also regenerates the static guides and sitemap
 # (npm run guides); both are in the diff/add lists below so the guides
 # never drift from the catalogue they count.
+# The guides step renders guide images with Playwright Chromium, so
+# Chromium is installed below (after npm ci) before the refresh runs.
+# That is also why the job timeout is 45 minutes, not 20.  
 # Awin feed URLs live in Actions secrets (AWIN_FEED_ESCENTUAL,
 # AWIN_FEED_LOOKFANTASTIC, AWIN_FEED_CULT_BEAUTY) and are only added once
 # that advertiser has accepted Sillage; a missing secret simply skips that
