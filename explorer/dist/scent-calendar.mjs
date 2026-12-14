@@ -1,0 +1,123 @@
+// Scent calendar: a month of the wear journal at a glance. Pure and
+// computed on device from logged wears only — a blank day means nothing
+// was recorded, never that nothing was worn. Loaded lazily by the
+// journal view so the first-render payload does not carry it.
+import {localDay} from './journal.mjs';
+import {isDemoId} from './demo-wardrobe.mjs';
+
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const text=x=>typeof x==='string'?x.trim():'';
+const pad=n=>String(n).padStart(2,'0');
+const monthKey=(year,month)=>`${year}-${pad(month+1)}`;
+
+function realEntries(journal){
+  return (Array.isArray(journal?.entries)?journal.entries:[])
+    .filter(e=>e&&typeof e==='object'&&!isDemoId(e.recordId)
+      &&text(e.name)&&Number.isFinite(Date.parse(e.when)))
+    .map(e=>({...e,name:text(e.name),brand:text(e.brand),day:localDay(e.when)}))
+    .sort((a,b)=>a.when.localeCompare(b.when));
+}
+
+export function scentCalendar(journal,{year,month,now=new Date(),selected=null}={}){
+  const today=localDay(now);
+  const viewYear=Number.isInteger(year)?year:now.getFullYear();
+  const viewMonth=Number.isInteger(month)&&month>=0&&month<=11?month:now.getMonth();
+  const key=monthKey(viewYear,viewMonth);
+  const daysInMonth=new Date(viewYear,viewMonth+1,0).getDate();
+  const entries=realEntries(journal);
+  const inMonth=entries.filter(e=>e.day.startsWith(key));
+  const byDay=new Map();
+  for(const e of inMonth){
+    if(!byDay.has(e.day))byDay.set(e.day,[]);
+    byDay.get(e.day).push(e);
+  }
+  // Monday-first grid; leading blanks keep the 1st under its weekday.
+  const lead=(new Date(viewYear,viewMonth,1).getDay()+6)%7;
+  const cells=[];
+  for(let i=0;i<lead;i++)cells.push(null);
+  for(let day=1;day<=daysInMonth;day++){
+    const date=`${key}-${pad(day)}`;
+    cells.push({date,day,wears:byDay.get(date)||[],
+      isToday:date===today,isFuture:date>today});
+  }
+  while(cells.length%7)cells.push(null);
+  const weeks=[];
+  for(let i=0;i<cells.length;i+=7)weeks.push(cells.slice(i,i+7));
+
+  const elapsedDays=key<today.slice(0,7)?daysInMonth
+    :key===today.slice(0,7)?now.getDate():0;
+  const wornDays=[...byDay.keys()].filter(d=>d<=today).sort();
+  let longestRun=0,run=0,previous=null;
+  for(const day of wornDays){
+    const serial=Date.parse(`${day}T12:00:00Z`)/86400000;
+    run=previous!==null&&serial-previous===1?run+1:1;
+    longestRun=Math.max(longestRun,run);previous=serial;
+  }
+  const counts=new Map();
+  for(const e of inMonth){
+    const id=e.recordId||`${e.brand}|${e.name}`;
+    const cur=counts.get(id)||{name:e.name,brand:e.brand,count:0};
+    cur.count+=1;counts.set(id,cur);
+  }
+  const ranked=[...counts.values()]
+    .sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));
+  const mostWorn=ranked.length&&ranked[0].count>1
+    ?ranked.filter(r=>r.count===ranked[0].count):[];
+  const earliest=entries.length?entries[0].day.slice(0,7):key;
+  const selectedDate=typeof selected==='string'&&selected.startsWith(key)
+      &&selected<=today
+      &&Number(selected.slice(8))>=1&&Number(selected.slice(8))<=daysInMonth
+    ?selected
+    :key===today.slice(0,7)?today:(wornDays.at(-1)||`${key}-01`);
+  return {
+    year:viewYear,month:viewMonth,key,daysInMonth,elapsedDays,weeks,
+    label:new Date(viewYear,viewMonth,1)
+      .toLocaleDateString('en-GB',{month:'long',year:'numeric'}),
+    isCurrentMonth:key===today.slice(0,7),
+    canPrev:key>earliest,canNext:key<today.slice(0,7),
+    selected:selectedDate,
+    selectedWears:byDay.get(selectedDate)||[],
+    summary:{wears:inMonth.length,daysWithScent:wornDays.length,
+      bottles:counts.size,mostWorn,longestRun},
+  };
+}
+
+const wearMeta=e=>{
+  const parts=[];
+  if(Number.isInteger(e.compliments)&&e.compliments>0)
+    parts.push(`${e.compliments} compliment${e.compliments===1?'':'s'}`);
+  if(Number.isInteger(e.sprays)&&e.sprays>0)
+    parts.push(`${e.sprays} spray${e.sprays===1?'':'s'}`);
+  if(typeof e.longevityHours==='number'&&e.longevityHours>0)
+    parts.push(`lasted ~${e.longevityHours}h`);
+  return parts.join(' · ');
+};
+
+export function scentCalendarHtml(journal,options={}){
+  const cal=scentCalendar(journal,options);
+  const {summary}=cal;
+  const dayLabel=date=>new Date(`${date}T12:00:00`)
+    .toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const cell=c=>{
+    if(!c)return '<span class="cal-blank" aria-hidden="true"></span>';
+    const names=c.wears.map(e=>e.name);
+    const spoken=c.isFuture?`${dayLabel(c.date)}, still to come`
+      :names.length?`${dayLabel(c.date)}, ${names.length} ${names.length===1?'wear':'wears'}: ${names.join(', ')}`
+      :`${dayLabel(c.date)}, no wear logged`;
+    return `<button type="button" class="cal-day${c.wears.length?' worn':''}${c.isToday?' today':''}${c.date===cal.selected?' selected':''}" data-cal-day="${c.date}" aria-pressed="${c.date===cal.selected}" aria-label="${esc(spoken)}"${c.isFuture?' disabled':''}><span class="cal-num">${c.day}</span>${names.slice(0,2).map(n=>`<span class="cal-name">${esc(n)}</span>`).join('')}${names.length>2?`<span class="cal-more">+${names.length-2} more</span>`:''}${names.length?`<span class="cal-dots" aria-hidden="true">${'<i></i>'.repeat(Math.min(3,names.length))}</span>`:''}</button>`;
+  };
+  const most=summary.mostWorn.length
+    ?` · most worn: ${summary.mostWorn.slice(0,2).map(m=>esc(m.name)).join(' & ')}${summary.mostWorn.length>2?` +${summary.mostWorn.length-2} tied`:''} (${summary.mostWorn[0].count}×)`:'';
+  const detail=cal.selectedWears.length
+    ?`<ul class="insights-gems">${cal.selectedWears.map(e=>`<li><span><b>${esc(e.name)}</b>${e.brand?` <span class="insights-muted">${esc(e.brand)}</span>`:''}<br><span class="insights-muted">${esc([e.occasion,e.weather&&e.weather!=='Not recorded'?e.weather:'',wearMeta(e)].filter(Boolean).join(' · '))}</span></span></li>`).join('')}</ul><button type="button" class="text-button" data-cal-filter="${cal.selected}">Show in journal list ↓</button>`
+    :`<p class="insights-sub">No wear logged on ${esc(dayLabel(cal.selected))}.</p>`;
+  return `<section class="insights scent-calendar" aria-labelledby="scent-calendar-title">
+    <div class="insights-head"><div><p class="eyebrow">SCENT CALENDAR</p><h2 id="scent-calendar-title">Your month in scent.</h2></div>
+    <div class="cal-nav"><button type="button" class="button outline small" data-cal-nav="-1" aria-label="Previous month"${cal.canPrev?'':' disabled'}>←</button><span class="cal-month" role="status" tabindex="-1">${esc(cal.label)}</span><button type="button" class="button outline small" data-cal-nav="1" aria-label="Next month"${cal.canNext?'':' disabled'}>→</button>${cal.isCurrentMonth?'':'<button type="button" class="button outline small cal-today" data-cal-nav="0">This month</button>'}</div></div>
+    <p class="taste-basis" role="status">${summary.daysWithScent} of ${cal.elapsedDays} ${cal.elapsedDays===1?'day':'days'} with a scent logged · ${summary.wears} ${summary.wears===1?'wear':'wears'} · ${summary.bottles} ${summary.bottles===1?'bottle':'bottles'}${summary.longestRun>1?` · longest run ${summary.longestRun} days`:''}${most}</p>
+    <div class="cal-weekdays" aria-hidden="true">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<span>${d}</span>`).join('')}</div>
+    <div class="cal-grid" role="group" aria-label="${esc(cal.label)} wears">${cal.weeks.flat().map(cell).join('')}</div>
+    <div class="cal-detail"><h3>${esc(dayLabel(cal.selected))}</h3>${detail}</div>
+    <p class="data-note">Only wears you logged, worked out on this device. A blank day means nothing was recorded — not that you wore nothing.</p>
+  </section>`;
+}

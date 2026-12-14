@@ -11,6 +11,9 @@
 //   "import"    — bulk data may be imported into the catalogue.
 //   "candidate" — may be watched for new-release leads only; its data is
 //                 not merged (licence or quality reasons, see note).
+//   "enrich"    — may fill a missing field on entries other sources
+//                 supplied, under the guards in its note; never adds
+//                 entries of its own.
 //   "rejected"  — must not be used as a source at all.
 
 export const CATALOGUE_SOURCES = [
@@ -48,16 +51,21 @@ export const CATALOGUE_SOURCES = [
   {
     id: "wikidata",
     name: "Wikidata",
-    status: "candidate",
+    status: "enrich",
     licence: "CC0",
     licenceUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
     url: "https://www.wikidata.org/wiki/Wikidata:Data_access",
+    dataUrl: "https://query.wikidata.org/sparql",
+    attribution: "Wikidata (CC0) — https://www.wikidata.org/",
     note:
       "Structured data is CC0 and the SPARQL endpoint is free, but perfume " +
-      "coverage is sparse (414 perfume items at 13 December 2026, no note " +
+      "coverage is sparse (414 perfume items at 14 December 2026, no note " +
       "pyramids, and creator fields that name bottle designers and " +
-      "companies as often as perfumers), so it can only ever flag " +
-      "new-release leads, never supply catalogue entries.",
+      "companies as often as perfumers), so it never supplies catalogue " +
+      "entries or perfumers. Its one automated use is enrichment: " +
+      "scripts/wikidata-years.mjs fills a missing launch year when brand " +
+      "+ name match exactly one entry and every matching item agrees on " +
+      "the year; the item URL is kept as yearSourceUrl.",
   },
   {
     id: "open-beauty-facts",

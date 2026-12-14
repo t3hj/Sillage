@@ -36,10 +36,10 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   const names = kind => guides[kind].map(subject => subject.name);
   assert.equal(catalogue.count, 2098);
   const totalGuides = Object.values(guides).reduce((sum, subjects) => sum + subjects.length, 0);
-  assert.equal(totalGuides, 465);
-  assert.ok(totalGuides > 307, 'guide count stays past the 307-guide wave-5 set');
-  assert.equal(guides.notes.length, 122);
-  assert.equal(guides.brands.length, 84); // spelling variants merged, e.g. Hermes/Hermès
+  assert.equal(totalGuides, 560);
+  assert.ok(totalGuides > 465, 'guide count stays past the 465-guide wave-7 set');
+  assert.equal(guides.notes.length, 129);
+  assert.equal(guides.brands.length, 97); // spelling variants merged, e.g. Hermes/Hermès
   assert.equal(guides.families.length, 14);
   assert.equal(guides.subfamilies.length, 11);
   assert.deepEqual(
@@ -66,7 +66,7 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   assert.ok(!names('vibes').includes('Professional')); // 9 tagged
   assert.ok(!names('vibes').includes('Relaxed')); // 8 tagged
   assert.ok(!names('concentrations').includes('Parfum Intense')); // 1 listed
-  assert.equal(guides.pairings.length, 45);
+  assert.equal(guides.pairings.length, 59);
   assert.equal(guides.performance.length, 12);
   for (const subject of guides.performance) {
     assert.ok(subject.count >= THRESHOLDS.performance, subject.name);
@@ -87,7 +87,7 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   }
   assert.ok(!names('conditions').includes('Cool weather')); // near-universal
   assert.ok(!names('conditions').includes('Evening')); // near-universal
-  assert.equal(guides.positions.length, 47);
+  assert.equal(guides.positions.length, 59);
   for (const subject of guides.positions) {
     assert.ok(subject.count >= THRESHOLDS.positions, subject.name);
     assert.ok(subject.count / subject.noteCount <= 0.8, subject.name);
@@ -106,7 +106,30 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   assert.ok(names('family-occasions').includes('Aromatic for Gym'));
   // Near-universal occasion tags never take part.
   assert.ok(!names('family-occasions').some(name => /Evening|Casual|Date/.test(name)));
-  assert.equal(guides.comparisons.length, 48);
+  assert.equal(guides['family-vibes'].length, 28);
+  for (const subject of guides['family-vibes']) {
+    assert.ok(subject.count >= THRESHOLDS.familyVibes, subject.name);
+    const share = subject.count / subject.familyCount;
+    assert.ok(share >= 0.2 && share <= 0.75, `${subject.name} ${share}`);
+  }
+  assert.ok(names('family-vibes').includes('Sweet Floral'));
+  assert.ok(names('family-vibes').includes('Fresh Citrus'));
+  // Just under a fifth of the family, so no page.
+  assert.ok(!names('family-vibes').includes('Sweet Woody'));
+  assert.equal(guides['occasion-seasons'].length, 9);
+  for (const subject of guides['occasion-seasons']) {
+    assert.ok(subject.count >= THRESHOLDS.occasionSeasons, subject.name);
+    const share = subject.count / subject.occasionCount;
+    assert.ok(share >= 0.2 && share <= 0.75, `${subject.name} ${share}`);
+  }
+  assert.ok(names('occasion-seasons').includes('Work in Winter'));
+  assert.ok(names('occasion-seasons').includes('Formal in Summer'));
+  // Almost every work and gym scent is tagged for summer, so those
+  // pages would duplicate the occasion guides.
+  assert.ok(!names('occasion-seasons').includes('Work in Summer'));
+  assert.ok(!names('occasion-seasons').some(name => name.startsWith('Gym')));
+  assert.ok(!names('occasion-seasons').some(name => /Evening|Casual|Date/.test(name)));
+  assert.equal(guides.comparisons.length, 60);
   assert.equal(guides.seasonal.length, 9);
   for (const subject of guides.seasonal) {
     assert.ok(subject.count >= THRESHOLDS.seasonal, subject.name);
@@ -118,7 +141,7 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   assert.ok(!names('seasonal').includes('Gourmand for Autumn'));
   assert.ok(names('seasonal').includes('Woody for Winter'));
   // Every season pairing is compared.
-  for (const slug of ['spring-vs-summer', 'spring-vs-winter', 'summer-vs-autumn', 'autumn-vs-winter', 'fresh-vs-sweet', 'work-vs-night-out', 'parfum-vs-eau-de-parfum', 'woody-vs-gourmand', 'citrus-vs-woody', 'work-vs-gym', 'elixir-vs-eau-de-parfum', 'woody-accord-vs-citrus-accord', 'hot-weather-vs-cold-weather', 'strong-longevity-vs-moderate-longevity', 'bergamot-vs-lemon', 'rose-vs-jasmine', 'floral-subfamily-vs-woody-subfamily', 'gym-vs-outdoor', 'dark-vs-fresh']) {
+  for (const slug of ['spring-vs-summer', 'spring-vs-winter', 'summer-vs-autumn', 'autumn-vs-winter', 'fresh-vs-sweet', 'work-vs-night-out', 'parfum-vs-eau-de-parfum', 'woody-vs-gourmand', 'citrus-vs-woody', 'work-vs-gym', 'elixir-vs-eau-de-parfum', 'woody-accord-vs-citrus-accord', 'hot-weather-vs-cold-weather', 'strong-longevity-vs-moderate-longevity', 'bergamot-vs-lemon', 'rose-vs-jasmine', 'floral-subfamily-vs-woody-subfamily', 'gym-vs-outdoor', 'dark-vs-fresh', 'clean-vs-fresh', 'university-vs-work', 'musk-vs-amber', 'night-vs-hot-weather', 'strong-sillage-vs-light-sillage']) {
     assert.ok(guides.comparisons.some(subject => subject.slug === slug), slug);
   }
   for (const subject of guides.pairings) assert.ok(subject.count >= THRESHOLDS.pairings, subject.name);
@@ -130,10 +153,10 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   }
   assert.ok(!names('subfamilies').includes('Aquatic')); // 6 recorded, below the line
   // Just below the line stays in Explore only.
-  assert.ok(names('notes').includes('Orris')); // 24 fragrances
-  assert.ok(!names('notes').includes('Cumin')); // 19 fragrances, below the line
-  assert.ok(names('brands').includes('Issey Miyake')); // 7 listed
-  assert.ok(!names('brands').includes('Cartier')); // 5 listed, below the line
+  assert.ok(names('notes').includes('Cumin')); // 19 fragrances
+  assert.ok(!names('notes').includes('Water Lily')); // 17 fragrances, below the line
+  assert.ok(names('brands').includes('Cartier')); // 5 listed, every scent named
+  assert.ok(!names('brands').includes('Caron')); // 4 listed, below the line
   // Every family clears the line, so the taxonomy is complete.
   for (const family of ['Fresh', 'Chypre', 'Fougère']) assert.ok(names('families').includes(family), family);
   assert.equal(slugify('Frédéric Malle'), 'frederic-malle');
@@ -147,14 +170,14 @@ test('committed guide pages match the generator exactly', () => {
   for (const [path, html] of pages) {
     assert.equal(read(path), html, `${path} drifted; run npm run guides`);
   }
-  assert.equal(pages.size, 482); // 465 guides + 17 hubs
+  assert.equal(pages.size, 579); // 560 guides + 19 hubs
 });
 
 test('sitemap lists the app pages and every guide once', () => {
   const sitemap = read('sitemap.xml');
   assert.equal(sitemap, buildSitemap(pages));
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-  assert.equal(locs.length, 485);
+  assert.equal(locs.length, 582);
   assert.equal(new Set(locs).size, locs.length);
   for (const path of pages.keys()) {
     assert.ok(locs.includes(SITE + path.replace(/index\.html$/, '')), path);
@@ -222,7 +245,7 @@ test('internal links resolve and every guide is reachable from its hub', () => {
       assert.ok(existsSync(new URL(target, dist)), `${path} links to missing ${href} (${target})`);
     }
   }
-  for (const kind of ['notes', 'brands', 'families', 'subfamilies', 'accords', 'seasons', 'occasions', 'vibes', 'concentrations', 'pairings', 'comparisons', 'performance', 'conditions', 'seasonal', 'positions', 'family-occasions']) {
+  for (const kind of ['notes', 'brands', 'families', 'subfamilies', 'accords', 'seasons', 'occasions', 'vibes', 'concentrations', 'pairings', 'comparisons', 'performance', 'conditions', 'seasonal', 'positions', 'family-occasions', 'family-vibes', 'occasion-seasons']) {
     const hub = pages.get(`guides/${kind}/index.html`);
     for (const subject of guides[kind]) {
       assert.ok(hub.includes(`href="${subject.slug}.html"`), `${kind} hub misses ${subject.name}`);
@@ -249,6 +272,12 @@ test('internal links resolve and every guide is reachable from its hub', () => {
   assert.ok(pages.get('guides/families/woody.html').includes('href="../family-occasions/woody-for-work.html"'));
   assert.ok(pages.get('guides/occasions/work.html').includes('href="../family-occasions/woody-for-work.html"'));
   assert.ok(pages.get('guides/family-occasions/woody-for-work.html').includes('href="../occasions/work.html"'));
+  assert.ok(pages.get('guides/families/floral.html').includes('href="../family-vibes/sweet-floral.html"'));
+  assert.ok(pages.get('guides/vibes/sweet.html').includes('href="../family-vibes/sweet-floral.html"'));
+  assert.ok(pages.get('guides/family-vibes/sweet-floral.html').includes('href="../families/floral.html"'));
+  assert.ok(pages.get('guides/occasions/work.html').includes('href="../occasion-seasons/work-in-winter.html"'));
+  assert.ok(pages.get('guides/seasons/winter.html').includes('href="../occasion-seasons/work-in-winter.html"'));
+  assert.ok(pages.get('guides/occasion-seasons/work-in-winter.html').includes('href="../occasions/work.html"'));
   assert.ok(pages.get('guides/notes/vanilla.html').includes('href="../positions/vanilla-heart-note.html"'));
   assert.ok(pages.get('guides/positions/vanilla-heart-note.html').includes('href="../notes/vanilla.html"'));
   assert.ok(pages.get('guides/notes/bergamot.html').includes('href="../performance/'));
@@ -357,6 +386,22 @@ test('figures on the pages are the catalogue counts', () => {
   assert.ok(woodyWorkPage.includes(`${woodyWork.length} fragrances (7.4% of the catalogue) are classified as Woody and carry a work occasion tag`));
   assert.ok(woodyWorkPage.includes(`estimated for ${woodyWorkEstimated} of these ${woodyWork.length} profiles`));
   assert.match(woodyWorkPage, /narrows the family guide rather than duplicating it/);
+
+  const sweetFloral = catalogue.fragrances.filter(
+    entry => entry.family === 'Floral' && entry.vibes?.includes('Sweet'),
+  );
+  const sweetFloralPage = pages.get('guides/family-vibes/sweet-floral.html');
+  assert.ok(sweetFloralPage.includes(`${sweetFloral.length} fragrances (15.4% of the catalogue) are classified as Floral and carry a sweet vibe tag`));
+  assert.match(sweetFloralPage, /rather than a measured character/);
+
+  const workWinter = catalogue.fragrances.filter(
+    entry => entry.occasions?.includes('Work') && entry.seasons?.includes('Winter'),
+  );
+  const workWinterEstimated = workWinter.filter(entry => (entry.estimated || []).includes('occasions')).length;
+  const workWinterPage = pages.get('guides/occasion-seasons/work-in-winter.html');
+  assert.ok(workWinterPage.includes(`${workWinter.length} fragrances (29.9% of the catalogue) carry both a work occasion tag and a winter season tag`));
+  assert.ok(workWinterPage.includes(`estimated for ${workWinterEstimated} of these ${workWinter.length} profiles`));
+  assert.match(workWinterPage, /rather than a shortlist/);
 
   const woodyWinter = catalogue.fragrances.filter(
     entry => entry.family === 'Woody' && entry.seasons?.includes('Winter'),

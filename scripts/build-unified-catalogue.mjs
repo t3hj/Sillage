@@ -32,6 +32,7 @@ export const DETAIL_FIELDS = [
   "identitySourceUrl",
   "estimated",
   "year",
+  "yearSourceUrl",
   "perfumer",
   "popularity",
   "performance",
