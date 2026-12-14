@@ -37,14 +37,26 @@ test('fragrance hunter: listing titles clean down to the fragrance name', () => 
     'Amber Oud Aqua Dubai',
   );
   assert.equal(cleanName('Al Haramain', 'Black Oud Perfume for Unisex - Pure Perfume'), 'Black Oud');
-  assert.equal(cleanName('Mugler', 'Alien EAU DE PARFUM REFILL BOTTLE for WOMEN'), null);
-  assert.equal(cleanName('Kenzo', 'Flower Eau de Lumiere Perfume - 3.3 oz.'), null);
+  assert.equal(cleanName('Mugler', 'Alien EAU DE PARFUM REFILL BOTTLE for WOMEN'), 'Alien');
+  assert.equal(cleanName('Kenzo', 'Flower Eau de Lumiere Perfume - 3.3 oz.'), 'Flower Eau de Lumiere');
   assert.equal(cleanName('Lattafa', 'Khamrah'), 'Khamrah');
   assert.equal(cleanName('Dior', 'Hypnotic Poison Perfume for Women by Christian Dior'), 'Hypnotic Poison');
   assert.equal(cleanName('Creed', 'Original Santal Perfume for Unisex by Creed Eau de Parfum Splash'), 'Original Santal');
   assert.equal(cleanName('Dolce & Gabbana', 'K Cologne for Men - Eau de Parfum Intense'), 'K');
   assert.equal(cleanName('Yves Saint Laurent', "YSL la Nuit de L'Homme for Men by YSL"), "la Nuit de L'Homme");
-  assert.equal(cleanName('Amouage', 'Gold EAU DE PARFUM SPRAY ON CARD for MEN'), null);
+  assert.equal(cleanName('Amouage', 'Gold EAU DE PARFUM SPRAY ON CARD for MEN'), 'Gold');
+  assert.equal(
+    cleanName('Calvin Klein', 'Eternity EAU DE PARFUM INTENSE SPRAY ON CARD for WOMEN'),
+    'Eternity Eau de Parfum Intense',
+  );
+  assert.equal(cleanName('Hermes', '24 Faubourg Perfume for Women - Parfum De Luxe Purse'), '24 Faubourg');
+  // Formats that are not the fragrance itself still reject the row.
+  assert.equal(cleanName('Lattafa', 'Khamrah Gift Set'), null);
+  assert.equal(cleanName('Lattafa', 'Khamrah Shower Gel'), null);
+  // A trailing Cologne can be part of the name; a trailing Perfume in a
+  // listing title is format, except where it is the name itself.
+  assert.equal(cleanName('Creed', 'Aventus Cologne'), 'Aventus Cologne');
+  assert.equal(cleanName('Juliette Has a Gun', 'Not a Perfume'), 'Not a Perfume');
   assert.equal(cleanName('Maison Margiela', 'Replica By the Fireplace'), 'Replica By the Fireplace');
 });
 

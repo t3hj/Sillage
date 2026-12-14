@@ -102,8 +102,10 @@
   <url><loc>https://t3hj.github.io/Sillage/guides/brands/zoologist-perfumes.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/aromatic-vs-citrus.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/autumn-vs-winter.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/bergamot-vs-lemon.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/citrus-vs-gourmand.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/citrus-vs-woody.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/dark-vs-fresh.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/dark-vs-playful.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/date-vs-date-night.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/eau-de-parfum-vs-eau-de-toilette.html</loc><priority>0.6</priority></url>
@@ -111,25 +113,40 @@
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/elegant-vs-playful.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/elixir-vs-eau-de-parfum.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/extrait-de-parfum-vs-eau-de-parfum.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/floral-accord-vs-sweet-and-gourmand-accord.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/floral-subfamily-vs-woody-subfamily.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/floral-vs-gourmand.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/floral-vs-woody.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/formal-vs-night-out.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/fresh-vs-sweet.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/fruity-vs-floral.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/gym-vs-formal.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/gym-vs-outdoor.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/home-vs-night-out.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/hot-weather-vs-cold-weather.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/</loc><priority>0.8</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/oriental-vs-amber.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/oud-vs-sandalwood.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/parfum-vs-eau-de-parfum.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/rainy-weather-vs-hot-weather.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/rose-vs-jasmine.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/spicy-vs-fresh.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/spring-vs-autumn.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/spring-vs-summer.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/spring-vs-winter.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/strong-longevity-vs-moderate-longevity.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/strong-sillage-vs-moderate-sillage.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/summer-vs-autumn.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/summer-vs-winter.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/sweet-vs-dark.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/sweet-vs-spicy.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/vanilla-vs-tonka-bean.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/very-strong-longevity-vs-strong-longevity.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/warm-weather-vs-cold-weather.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/woody-accord-vs-citrus-accord.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/woody-vs-citrus.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/woody-vs-gourmand.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/work-vs-formal.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/work-vs-gym.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/work-vs-night-out.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/concentrations/eau-de-cologne.html</loc><priority>0.6</priority></url>
@@ -160,6 +177,37 @@
   <url><loc>https://t3hj.github.io/Sillage/guides/families/musk.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/families/oriental.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/families/woody.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/amber-for-formal.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/aromatic-for-formal.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/aromatic-for-gym.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/aromatic-for-home.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/aromatic-for-night-out.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/citrus-for-formal.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/citrus-for-home.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/floral-for-formal.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/floral-for-night-out.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/floral-for-outdoor.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/floral-for-university.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/floral-for-work.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/fruity-for-home.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/fruity-for-night-out.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/fruity-for-outdoor.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/fruity-for-university.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/fruity-for-work.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/gourmand-for-night-out.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/gourmand-for-outdoor.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/gourmand-for-work.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/</loc><priority>0.8</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/oriental-for-home.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/oriental-for-outdoor.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/oriental-for-university.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/oriental-for-work.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/woody-for-formal.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/woody-for-home.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/woody-for-night-out.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/woody-for-outdoor.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/woody-for-university.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/woody-for-work.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/</loc><priority>0.9</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/notes/akigalawood.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/notes/aldehydes.html</loc><priority>0.6</priority></url>
@@ -351,6 +399,54 @@
   <url><loc>https://t3hj.github.io/Sillage/guides/performance/very-strong-intensity.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/performance/very-strong-longevity.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/performance/very-strong-sillage.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/amber-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/apple-top-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/benzoin-base-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/blackcurrant-top-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/cardamom-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/cardamom-top-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/cedar-base-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/cedar-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/cedarwood-base-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/cedarwood-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/cinnamon-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/cinnamon-top-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/ginger-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/ginger-top-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/incense-base-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/incense-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/</loc><priority>0.8</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/iris-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/labdanum-base-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/lavender-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/lavender-top-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/leather-base-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/leather-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/mint-top-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/musk-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/neroli-top-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/nutmeg-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/orange-blossom-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/orange-blossom-top-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/oud-base-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/oud-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/patchouli-base-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/patchouli-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/peach-top-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/pepper-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/pepper-top-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/pineapple-top-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/raspberry-top-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/rose-top-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/saffron-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/saffron-top-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/sage-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/sandalwood-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/tonka-bean-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/vanilla-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/vetiver-base-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/vetiver-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/violet-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/seasonal/aromatic-for-winter.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/seasonal/citrus-for-winter.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/seasonal/floral-for-summer.html</loc><priority>0.6</priority></url>
