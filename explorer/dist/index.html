@@ -38,8 +38,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="midnight.css">
   <link rel="stylesheet" href="design.css">
-  <!-- Start the slim catalogue alongside the code instead of after it;
-       app.js fetches the same URL, so this is one download, earlier. -->
+  <!-- Preload the slim catalogue; app.js fetches the same URL. -->
   <link rel="preload" href="catalogue-index.json" as="fetch" type="application/json" crossorigin>
   <script type="module" src="app.js"></script>
 </head>
@@ -52,10 +51,7 @@
   </header>
   <div id="connection-status" class="connection-status" role="status" hidden></div>
   <main id="main" tabindex="-1">
-    <!-- Static first-paint shell: meaningful before JavaScript loads, on slow
-         connections and in link previews. app.js replaces this with the live
-         view once the catalogue arrives. No counts or catalogue facts are
-         hard-coded here, so the monthly refresh cannot make it stale. -->
+    <!-- Static first-paint shell; app.js replaces it. No hard-coded counts. -->
     <div class="shell">
       <p class="eyebrow">THE FRAGRANCE EXPLORER</p>
       <h1>What will you wear today?</h1>

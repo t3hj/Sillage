@@ -1,9 +1,9 @@
 import {cacheKind,cacheable,authenticationGate} from './offline-policy.mjs';
-const CACHE='sillage-offline-v18',scope=self.registration.scope;
+const CACHE='sillage-offline-v19',scope=self.registration.scope;
 // Everything the app needs offline, including the privacy and data pages
 // (previously only the shell was cached, so those links fell back to it)
 // and both halves of the split catalogue.
-const files=['index.html','privacy.html','data-notice.html','404.html','app.js','engine.mjs','collection.mjs','wishlist.mjs','price.mjs','weather.mjs','location.mjs','journal.mjs','insights.mjs','wardrobe.mjs','discovery.mjs','share-card.mjs','community.mjs','demo-wardrobe.mjs','bulk-import.mjs','first-run.mjs','verdicts.mjs','search.mjs','accords.mjs','compare.mjs','storage.mjs','sync.mjs','supabase-sync.mjs','offline.mjs','offline-policy.mjs','style.css','midnight.css','design.css','icon.svg','manifest.webmanifest','app-icon-192.png','app-icon-512.png','catalogue-index.json','catalogue-details.json','collection.json','wishlist.json','wearing.json','photos.json'];
+const files=['index.html','privacy.html','data-notice.html','404.html','app.js','engine.mjs','collection.mjs','wishlist.mjs','price.mjs','weather.mjs','location.mjs','journal.mjs','insights.mjs','wardrobe.mjs','discovery.mjs','share-card.mjs','community.mjs','demo-wardrobe.mjs','bulk-import.mjs','first-run.mjs','verdicts.mjs','search.mjs','accords.mjs','compare.mjs','blind-buy.mjs','storage.mjs','sync.mjs','supabase-sync.mjs','offline.mjs','offline-policy.mjs','style.css','midnight.css','design.css','icon.svg','manifest.webmanifest','app-icon-192.png','app-icon-512.png','catalogue-index.json','catalogue-details.json','collection.json','wishlist.json','wearing.json','photos.json'];
 const purge=async()=>{for(const key of await caches.keys())if(key.startsWith('sillage-offline-'))await caches.delete(key);};
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);

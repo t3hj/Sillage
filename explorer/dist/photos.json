@@ -49,6 +49,23 @@
   "sha256": "f04a9e292a46cc6cf345354ac402149844b93e8a26bb080e7992d209ba494d3f",
   "retrieved": "2026-10-25"
  },
+ "al-haramain-amber-oud-gold-edition": {
+  "url": "https://images.openbeautyfacts.org/images/products/629/110/013/1716/1.jpg",
+  "source": "https://world.openbeautyfacts.org/product/6291100131716",
+  "credit": "Al Haramain / Open Beauty Facts contributors",
+  "path": "assets/bottles/al-haramain-amber-oud-gold-edition.jpg",
+  "width": 500,
+  "height": 446,
+  "format": "jpeg",
+  "sha256": "39d1f44be4de13942bd01bbd09418066bc68c84fb5835cef4c439f87d90ef501",
+  "retrieved": "2026-12-13",
+  "sourceType": "open-beauty-facts",
+  "licence": "CC BY-SA 3.0 (Open Beauty Facts contributors)",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "barcode": "6291100131716",
+  "imageId": "1",
+  "matchConfidence": "reviewed"
+ },
  "allsaints-shoreditch-leather-edp": {
   "url": "https://i5.walmartimages.com/asr/e7742c4c-d472-455a-8c47-9ac3ef041fc4.087d84033378cdd7e8fbace31e8bc9e9.jpeg",
   "source": "https://www.bodegaaurrera.com.mx/ip/perfumes-y-lociones/eau-de-parfum-allsaints-shoreditch-leather-100-ml-unisex/00081002367722",
@@ -110,6 +127,23 @@
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "barcode": "0467188195803",
   "matchConfidence": "exact"
+ },
+ "armaf-odyssey-spectra": {
+  "url": "https://images.openbeautyfacts.org/images/products/629/401/518/8653/1.jpg",
+  "source": "https://world.openbeautyfacts.org/product/6294015188653",
+  "credit": "Armaf / Open Beauty Facts contributors",
+  "path": "assets/bottles/armaf-odyssey-spectra.jpg",
+  "width": 1004,
+  "height": 867,
+  "format": "jpeg",
+  "sha256": "c897d4fa1e932a50ee9d74451eec01fc9eb4725be05397656100289a28e03d5f",
+  "retrieved": "2026-12-13",
+  "sourceType": "open-beauty-facts",
+  "licence": "CC BY-SA 3.0 (Open Beauty Facts contributors)",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "barcode": "6294015188653",
+  "imageId": "1",
+  "matchConfidence": "reviewed"
  },
  "armani-acqua-di-gio-eau-de-toilette": {
   "url": "https://images.openbeautyfacts.org/images/products/361/427/395/5546/1.jpg",
@@ -584,6 +618,23 @@
   "height": 1200,
   "sha256": "e0a26df8a80ec877d994cbbb49ac6a9db69b3c9e0f794a1426a6419490acdea8",
   "retrieved": "2026-10-28"
+ },
+ "givenchy-linterdit-absolu-intense": {
+  "url": "https://images.openbeautyfacts.org/images/products/327/487/247/3676/1.jpg",
+  "source": "https://world.openbeautyfacts.org/product/3274872473676",
+  "credit": "Givenchy / Open Beauty Facts contributors",
+  "path": "assets/bottles/givenchy-linterdit-absolu-intense.jpg",
+  "width": 1024,
+  "height": 1024,
+  "format": "jpeg",
+  "sha256": "b743c71f1a2f115e3e6b51c243c703c1faaf1feb0c17d56a5cde0360f81a206a",
+  "retrieved": "2026-12-13",
+  "sourceType": "open-beauty-facts",
+  "licence": "CC BY-SA 3.0 (Open Beauty Facts contributors)",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "barcode": "3274872473676",
+  "imageId": "1",
+  "matchConfidence": "reviewed"
  },
  "gucci-guilty-black-pour-homme-edt": {
   "url": "https://perfumeoasis.co.uk/cdn/shop/products/gucci-guilty-black-pour-homme-eau-de-toilette-for-men___26_grande.jpg?v=1751976443",

@@ -20,8 +20,15 @@
 //   the Eau de Toilette entry and never the Eau de Parfum one;
 // - brand + name must agree exactly after stripping concentration/size;
 // - when the catalogue entry states a concentration, the product name must
-//   state the same one ("exact" confidence) - a name-only match is skipped
-//   rather than risking the wrong variant;
+//   state the same one for an "exact" match. A brand + name match whose
+//   product title omits the concentration is not discarded outright: it is
+//   surfaced as a review candidate, because visual review is mandatory for
+//   this source anyway and the bottle label in the photo usually states
+//   the concentration the title omitted. A stated concentration that
+//   disagrees with the entry is never a candidate. Name comparison for
+//   review candidates also ignores word spacing alone ("Flower Bomb" for
+//   Flowerbomb, "L'Interdit" for the catalogue's LInterdit), since the
+//   letters still have to agree exactly;
 // - gift sets, refills, testers, body sprays and other non-bottles are
 //   excluded, ambiguous matches are skipped, and the downloaded bytes must
 //   pass the same validation as feed images (format sniffed from bytes,
@@ -55,12 +62,22 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadCatalogue } from "./coverage.mjs";
 import {
+  brandMatches,
+  comparableName,
+  comparableRowName,
   concentrationFromText,
   downloadImage,
+  isExcludedRow,
   matchEntryToRows,
   normaliseText,
+  sizeMlFromText,
   validateImageBytes,
 } from "./match-photos.mjs";
+
+// Bump when matching widens, so a state file written by the older matcher
+// does not keep previously unmatched entries skipped on an unchanged
+// snapshot.
+export const OBF_MATCHER_VERSION = 2;
 
 export const OBF_LICENCE = "CC BY-SA 3.0 (Open Beauty Facts contributors)";
 export const OBF_LICENCE_URL = "https://creativecommons.org/licenses/by-sa/3.0/";
@@ -193,6 +210,60 @@ export function matchOpenSourceEntry(entry, rows) {
   return result;
 }
 
+const squash = (text) => text.replace(/ /g, "");
+
+/**
+ * Review candidate for one entry: brand agrees, the name agrees exactly
+ * once word spacing is ignored, and no stated concentration disagrees.
+ * This only surfaces a product for the mandatory visual review (where the
+ * bottle label settles a concentration the product title omitted); it is
+ * never an apply decision on its own. Returns { row, confidence:
+ * "reviewed", reviewReason }, { ambiguous: true, candidates } on a tie
+ * between different images, or null.
+ */
+export function reviewOpenSourceCandidate(entry, rows) {
+  const entryConc = (entry.concentration ?? "").trim() || null;
+  const entryName = comparableName(entry);
+  if (!entryName) return null;
+  const candidates = [];
+  for (const row of rows) {
+    const rowName = row.matchName ?? row.name;
+    if (!rowName || isExcludedRow(rowName)) continue;
+    if (!String(row.imageUrl ?? "").startsWith("https://")) continue;
+    if (!brandMatches(row.brand, entry.brand)) continue;
+    const rowConc = concentrationFromText(rowName);
+    if (rowConc && entryConc && rowConc !== entryConc) continue;
+    const comparable = comparableRowName(row);
+    if (squash(comparable) !== squash(entryName)) continue;
+    const reasons = [];
+    if (comparable !== entryName) reasons.push("name spacing differs");
+    if (entryConc && !rowConc) reasons.push("concentration unstated in product title");
+    candidates.push({
+      row,
+      confidence: "reviewed",
+      reviewReason: reasons.join("; ") || "name-only match",
+      rowConc,
+    });
+  }
+  if (!candidates.length) return null;
+  const rank = (c) => {
+    const size = sizeMlFromText(c.row.matchName ?? c.row.name);
+    return [c.rowConc ? 0 : 1, size === 100 ? 0 : 1, size ? -size : 0];
+  };
+  candidates.sort((a, b) => {
+    const ra = rank(a);
+    const rb = rank(b);
+    for (let i = 0; i < ra.length; i++) if (ra[i] !== rb[i]) return ra[i] - rb[i];
+    return 0;
+  });
+  const best = candidates[0];
+  const tied = candidates.filter((c) => rank(c).join(",") === rank(best).join(","));
+  if (tied.length > 1 && new Set(tied.map((c) => c.row.imageUrl)).size > 1) {
+    return { ambiguous: true, candidates: tied };
+  }
+  return best;
+}
+
 function sha256Hex(data) {
   return createHash("sha256").update(data).digest("hex");
 }
@@ -258,7 +329,9 @@ export async function runOpenSources(options = {}) {
       rows.map((row) => [row.ean, row.imageUrl, (row.alternateImages ?? []).map((image) => image.id)]),
     ),
   );
-  const unchanged = state.snapshotSha256 === snapshotSha256;
+  const unchanged =
+    state.snapshotSha256 === snapshotSha256 &&
+    state.matcherVersion === OBF_MATCHER_VERSION;
   const previouslyUnmatched = new Set(unchanged ? state.unmatched ?? [] : []);
 
   const report = {
@@ -286,7 +359,8 @@ export async function runOpenSources(options = {}) {
     }
     if (report.matched.length >= limit) break;
     report.checked++;
-    const result = matchOpenSourceEntry(entry, rows);
+    const result =
+      matchOpenSourceEntry(entry, rows) ?? reviewOpenSourceCandidate(entry, rows);
     if (!result) {
       unmatched.push(entry.id);
       continue;
@@ -303,6 +377,8 @@ export async function runOpenSources(options = {}) {
       imageUrl: row.imageUrl,
       derivedBrand: Boolean(row.derivedBrand),
       alternateImages: row.alternateImages ?? [],
+      confidence: result.confidence,
+      ...(result.reviewReason ? { reviewReason: result.reviewReason } : {}),
     };
     if (reject[entry.id]) {
       rejected[entry.id] = { barcode: row.ean, reason: reject[entry.id], reviewed: today };
@@ -376,7 +452,15 @@ export async function runOpenSources(options = {}) {
     writeFileSync(
       statePath,
       JSON.stringify(
-        { version: 1, snapshotSha256, checkedAt: today, rows: rows.length, unmatched: unmatched.sort(), rejected },
+        {
+          version: 1,
+          matcherVersion: OBF_MATCHER_VERSION,
+          snapshotSha256,
+          checkedAt: today,
+          rows: rows.length,
+          unmatched: unmatched.sort(),
+          rejected,
+        },
         null,
         1,
       ) + "\n",
@@ -423,7 +507,11 @@ if (isMain) {
         `rejected ${report.rejected.length}; skipped unchanged ${report.skippedUnchanged}`,
     );
     for (const match of report.matched) {
-      console.log(`  + ${match.id} <- ${match.product} (${match.barcode})${match.derivedBrand ? " [brand derived from name]" : ""}`);
+      console.log(
+        `  + ${match.id} <- ${match.product} (${match.barcode})` +
+          `${match.derivedBrand ? " [brand derived from name]" : ""}` +
+          `${match.reviewReason ? ` [review: ${match.reviewReason}]` : ""}`,
+      );
       for (const image of match.alternateImages ?? []) {
         console.log(`      alternate @${image.id}: ${image.previewUrl}`);
       }

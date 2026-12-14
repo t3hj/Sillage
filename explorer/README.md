@@ -90,6 +90,18 @@ python3 scripts/fetch-photos.py --verify-only
   scents carry the selected notes together, closest note matches rank
   near-misses by coverage then pyramid depth, respect the other active
   filters, and name the matched and missing notes.
+- Blind buy or sample first? (`dist/blind-buy.mjs`, loaded on first use
+  like Compare): every scent you do not own is banded lower, medium or
+  higher risk — or "not enough to judge yet" — from your own record only:
+  bottles you own, star ratings, logged wears and verdicts. Signals are
+  named in plain language (familiar notes with the count of your scents
+  carrying them, new dry-down notes, notes from scents that missed for
+  you, near-duplicates of bottles you have, family familiarity,
+  versatility, trail strength, and the price/target you recorded), with
+  the closest scents in your record linked. Your own verdict outranks the
+  prediction, demo bottles never count, and no percentage or community
+  score is invented. Wishlist cards show the band as a pill under a
+  triage strip; the full reasoning sits on the scent profile.
 - Verdicts (`dist/verdicts.mjs`): your own call on any catalogue scent —
   love it, like it, meh, not for me, want to try — with an optional note,
   separate from star ratings (owned bottles) and the wishlist. Set from the

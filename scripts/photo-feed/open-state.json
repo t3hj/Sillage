@@ -1,5 +1,6 @@
 {
  "version": 1,
+ "matcherVersion": 2,
  "snapshotSha256": "f9df6c6aa334c0626d865289fb53334d41834d9225f17e28056b817978ba244e",
  "checkedAt": "2026-12-13",
  "rows": 374,
@@ -120,7 +121,6 @@
   "al-haramain-amber-oud-exclusif-emerald",
   "al-haramain-amber-oud-exclusif-sport",
   "al-haramain-amber-oud-gold-999-9",
-  "al-haramain-amber-oud-gold-edition",
   "al-haramain-amber-oud-gold-extreme",
   "al-haramain-amber-oud-rouge",
   "al-haramain-amber-oud-ruby",
@@ -357,7 +357,6 @@
   "armaf-odyssey-mega",
   "armaf-odyssey-pink-pop",
   "armaf-odyssey-revolution-ultra-edition",
-  "armaf-odyssey-spectra",
   "armaf-odyssey-spectra-blue-edition",
   "armaf-odyssey-spectra-rainbow-edition",
   "armaf-odyssey-toffee-coffee",
@@ -640,7 +639,6 @@
   "cartier-pasha-edition-noire",
   "carven-pour-homme",
   "chanel-allure",
-  "chanel-allure-homme",
   "chanel-allure-homme-sport-eau-extreme",
   "chanel-chance",
   "chanel-chance-eau-vive",
@@ -735,7 +733,6 @@
   "dior-dior-homme-sport",
   "dior-diorissimo",
   "dior-dune",
-  "dior-eau-sauvage",
   "dior-fahrenheit-parfum",
   "dior-forever-and-ever-dior",
   "dior-gris-dior",
@@ -748,15 +745,11 @@
   "dior-joy-by-dior",
   "dior-miss-dior-absolutely-blooming-2",
   "dior-miss-dior-blooming-bouquet-2",
-  "dior-miss-dior-parfum",
   "dior-miss-dior-rose-nroses",
   "dior-poison",
   "dior-poison-girl",
   "dior-pure-poison",
-  "dior-sauvage-eau-de-parfum",
   "dior-sauvage-eau-forte",
-  "dior-sauvage-extrait",
-  "dior-sauvage-parfum",
   "diptyque-34-boulevard-saint-germain",
   "diptyque-do-son-parfum",
   "diptyque-eau-capitale",
@@ -768,7 +761,6 @@
   "diptyque-fleur-de-peau",
   "diptyque-ilio",
   "diptyque-l-eau-de-neroli",
-  "diptyque-l-ombre-dans-l-eau",
   "diptyque-leau-des-hesperides",
   "diptyque-lunamaris",
   "diptyque-ofresia",
@@ -843,7 +835,6 @@
   "ex-nihilo-fleur-narcotique-extrait",
   "ex-nihilo-lust-in-paradise",
   "ex-nihilo-musc-infini",
-  "ex-nihilo-outcast-blue",
   "ex-nihilo-speed-legends",
   "ex-nihilo-vetiver-moloko",
   "floris-cefiro",
@@ -918,7 +909,6 @@
   "givenchy-irresistible-givenchy",
   "givenchy-irresistible-givenchy-very-floral",
   "givenchy-irresistible-parfum",
-  "givenchy-linterdit-absolu-intense",
   "givenchy-linterdit-rouge",
   "givenchy-organza",
   "givenchy-pi",
@@ -938,7 +928,6 @@
   "gucci-bloom-gocce-di-fiori",
   "gucci-bloom-intense",
   "gucci-bloom-nettare-di-fiori",
-  "gucci-flora",
   "gucci-flora-gorgeous-gardenia",
   "gucci-flora-gorgeous-gardenia-intense",
   "gucci-flora-gorgeous-jasmine",
@@ -990,7 +979,6 @@
   "guess-bella-vita",
   "guess-seductive",
   "guess-seductive-homme",
-  "guy-laroche-drakkar-noir",
   "hanae-mori-him",
   "heeley-cardinal",
   "heeley-esprit-du-tigre",
@@ -1368,7 +1356,6 @@
   "marc-antoine-barrois-tilia",
   "marc-jacobs-bang",
   "marc-jacobs-daisy-dream",
-  "marc-jacobs-daisy-eau-so-fresh",
   "marc-jacobs-daisy-eau-so-fresh-glow",
   "marc-jacobs-daisy-eau-so-intense",
   "marc-jacobs-daisy-ever-so-fresh",
@@ -1480,7 +1467,6 @@
   "mugler-angel-fantasm",
   "mugler-angel-nova",
   "mugler-angel-stellar",
-  "mugler-aura",
   "mugler-womanity",
   "nabeel-al-sharqia",
   "nabeel-crown-of-emirates",
@@ -1493,7 +1479,6 @@
   "narciso-rodriguez-all-of-me",
   "narciso-rodriguez-all-of-me-intense",
   "narciso-rodriguez-cristal",
-  "narciso-rodriguez-for-her-eau-de-parfum",
   "narciso-rodriguez-for-her-intense",
   "narciso-rodriguez-for-her-pure-musc",
   "narciso-rodriguez-for-him-bleu-noir-toilette",
@@ -1884,10 +1869,8 @@
   "versace-yellow-diamond-intense",
   "viktor-rolf-bonbon",
   "viktor-rolf-eau-de-toilette-spicebomb-fresh",
-  "viktor-rolf-flowerbomb",
   "viktor-rolf-flowerbomb-extreme",
   "viktor-rolf-flowerbomb-midnight",
-  "viktor-rolf-flowerbomb-nectar",
   "viktor-rolf-flowerbomb-pretty-peony",
   "viktor-rolf-spicebomb",
   "viktor-rolf-spicebomb-dark-leather",
@@ -2083,6 +2066,56 @@
   "montblanc-legend": {
    "barcode": "3386460032698",
    "reason": "box only, no bottle in any uploaded image",
+   "reviewed": "2026-12-13"
+  },
+  "dior-miss-dior-parfum": {
+   "barcode": "3348901365116",
+   "reason": "box only, no bottle; box reads Eau de Parfum for a Parfum entry",
+   "reviewed": "2026-12-13"
+  },
+  "dior-sauvage-eau-de-parfum": {
+   "barcode": "3348901486392",
+   "reason": "box only, no bottle; box reads Parfum, not Eau de Parfum",
+   "reviewed": "2026-12-13"
+  },
+  "dior-sauvage-extrait": {
+   "barcode": "3348901486392",
+   "reason": "box only, no bottle; box reads Parfum, not Extrait",
+   "reviewed": "2026-12-13"
+  },
+  "dior-sauvage-parfum": {
+   "barcode": "3348901486392",
+   "reason": "box only, no bottle",
+   "reviewed": "2026-12-13"
+  },
+  "ex-nihilo-outcast-blue": {
+   "barcode": "3760264092612",
+   "reason": "box and ingredients panels only, no bottle",
+   "reviewed": "2026-12-13"
+  },
+  "gucci-flora": {
+   "barcode": "3616303470791",
+   "reason": "hand-held box only, no bottle",
+   "reviewed": "2026-12-13"
+  },
+  "marc-jacobs-daisy-eau-so-fresh": {
+   "barcode": "3607342221208",
+   "reason": "box only, no bottle in any uploaded image",
+   "reviewed": "2026-12-13"
+  },
+  "mugler-aura": {
+   "barcode": "3439600018424",
+   "reason": "box only, no bottle",
+   "reviewed": "2026-12-13"
+  },
+  "viktor-rolf-flowerbomb": {
+   "barcode": "3605522066236",
+   "reason": "box only, no bottle",
+   "reviewed": "2026-12-13"
+  },
+  "viktor-rolf-flowerbomb-nectar": {
+   "barcode": "3614272046283",
+   "reason": "box only, no bottle",
    "reviewed": "2026-12-13"
   }
  }

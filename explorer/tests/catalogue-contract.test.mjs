@@ -12,27 +12,29 @@ import { samePerfume } from '../../scripts/explorer-scento.mjs';
 // are no per-fragrance lists to maintain by hand.
 //
 // BASELINE is the state of main on 13 December 2026, plus the Fragrance
-// Hunter import that landed the same day and its headline-note follow-up
-// (581 entries: two-note house listings such as Chanel Chance now import,
-// and house-prefixed duplicates of Scento entries were removed; its note
-// lists are mostly not tied to a concentration and some are untiered,
-// which is why the concentration/top/base gaps moved — reviewed, not
-// silent).
+// Hunter import that landed the same day, its headline-note follow-up
+// and the listing-format follow-up (583 entries: two-note house listings
+// such as Chanel Chance import, house-prefixed duplicates of Scento
+// entries were removed, and spray-card/refill/purse/size listing titles
+// clean instead of rejecting the row; its note lists are mostly not
+// tied to a concentration and some are untiered, which is why the
+// concentration/top/base gaps moved — reviewed, not silent). Photo
+// coverage is ratcheted to the 118 verified bottles of the same day.
 // Counts and photo
 // coverage may only grow; known gaps may only shrink. When a deliberate
 // catalogue change moves a number the "wrong" way (for example a refresh
 // that adds entries without concentrations), update BASELINE in the same
 // pull request so the change is reviewed rather than silent.
 const BASELINE = {
-  total: 2096,
+  total: 2098,
   core: 38,
   extra: 52,
   scento: 1425,
-  fragranceHunter: 581,
-  photos: 90,
+  fragranceHunter: 583,
+  photos: 118,
   // Known gaps at baseline: entries missing each optional field.
   missing: {
-    concentration: 798,
+    concentration: 800,
     subfamily: 470,
     seasons: 13,
     timeOfDay: 14,

@@ -13,7 +13,7 @@ Checked live on 13 December 2026.
 | Source | Licence | Status | Notes |
 | --- | --- | --- | --- |
 | [Scento Perfume Database](https://www.scento.com/perfume-database) dataset snapshot ([GitHub](https://github.com/Scento-com/perfume-dataset)) | CC BY 4.0 | **Imported** | 1,479 perfumes in the 29 Oct 2026 snapshot; 1,425 reach the explorer after dedupe. The free Scento Perfume API (no key) is deliberately *not* bulk-harvested: its terms ask users not to copy it wholesale to rebuild a competing database, so the snapshot is the intended bulk route even though the live database is larger. |
-| [Fragrance Hunter notes dataset](https://fragrancehunter.ai/studies/fragrance-notes-dataset) | CC BY 4.0 | **Imported** | Dated snapshot (1 Dec 2026) of 1,064 fragrances with sourced note lists and accord families; 581 are new to Sillage (strong in Al Haramain, Lattafa, Mancera, Bond No. 9, Xerjoff, Armaf). Later versions carry their own date at the same URL. |
+| [Fragrance Hunter notes dataset](https://fragrancehunter.ai/studies/fragrance-notes-dataset) | CC BY 4.0 | **Imported** | Dated snapshot (1 Dec 2026) of 1,064 fragrances with sourced note lists and accord families; 583 are new to Sillage (strong in Al Haramain, Lattafa, Mancera, Bond No. 9, Xerjoff, Armaf). Later versions carry their own date at the same URL. |
 | [Wikidata](https://www.wikidata.org/wiki/Wikidata:Data_access) | CC0 | Candidate only | Free SPARQL/API, but only 414 perfume items (checked 13 Dec 2026), no note pyramids, and creator fields that name bottle designers and companies as often as perfumers; strict brand+name matching would fill about a dozen year/perfumer fields. Lead detection only. |
 | [Scento Fragrance Index](https://www.scento.com/perfume-industry-statistics) | CC BY 4.0 | Candidate only | Demand shares/ranks from decant orders; no notes, so it cannot add entries, only enrich popularity. |
 | [Wikimedia Commons](https://commons.wikimedia.org/) | Per-file CC0/PD/CC BY/CC BY-SA | Candidate only | Bottle photos via `npm run photos:commons`: licensed candidates from the perfume category trees plus one search per photo-less brand, applied only after human review of the image, licence and author; never auto-matched by title. See `docs/bottle-images.md`. |
@@ -32,10 +32,15 @@ pipeline, not this one.
 Upstream growth check, 13 December 2026: neither imported source had
 moved since the last import — the Scento snapshot is still dated
 29 October 2026 with 1,479 perfume rows, and the Fragrance Hunter
-snapshot is still dated 1 December 2026 with 1,064 canonical rows — so
-the catalogue stays at 2,096 entries and no re-import was needed. The
-weekly refresh re-checks both and imports automatically when a new
-snapshot lands.
+snapshot is still dated 1 December 2026 with 1,064 canonical rows. The
+catalogue still grew that day, from 2,096 to 2,098, by cleaning
+listing-format titles (spray card, refill bottle, purse spray, stated
+size) that previously rejected Fragrance Hunter rows outright; the
+other recovered rows duplicate entries already carried. The weekly
+refresh re-checks both sources and imports automatically when a new
+snapshot lands. A fresh source search the same day found no new honest
+route: FragDB is CC BY-NC with paid access and the large Kaggle set is
+a Fragrantica mirror, both already registered as rejected.
 
 ## What runs without anyone
 
@@ -63,7 +68,11 @@ Each import is defensive because it runs unattended:
   catalogue.
 - **Validation** — every mapped entry must pass catalogue validation;
   thin rows (a single note, no accords, no source URL, listing titles
-  that are not a fragrance name) are skipped, never guessed. Two-note
+  that are not a fragrance name) are skipped, never guessed. Listing
+  formats that hold the same fragrance (spray card, refill bottle,
+  purse spray, a stated size) strip off the title instead of rejecting
+  the row; sets and other products still reject, and a trailing
+  Cologne is kept where it is part of the name (Aventus Cologne). Two-note
   headline listings import: the house's key notes plus accord families
   and a sourced page are a real profile, where one note is not.
   Duplicate detection ignores a leading house name or house initials,

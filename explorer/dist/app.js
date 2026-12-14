@@ -17,14 +17,10 @@ import {gapOptions,gapLabels,priorityOptions,priorityLabels,validWishlistItem,no
 import {priceHistorySummary,evaluatePriceAlert,wishlistPriceAlerts} from './price.mjs';
 import {buildShareCard,drawShareCard,shareCardFileName,shareCardSize,shareCardText} from './share-card.mjs';
 import {scentOfTheDay,scentOfTheDayText,thisOrThatPool,thisOrThatPair,thisOrThatKey,normaliseThisOrThat,recordThisOrThatVote,thisOrThatStandings,listExport,listExportMarkdown,listExportCsv,scentHash,parseScentHash,buildVerdictCard,verdictCardText,drawVerdictCard,verdictCardSize,verdictCardFileName} from './community.mjs';
-
 import {storageKeys,emptyChanges,normaliseChanges,makeBackup,parseBackup,backupSummary,restoreBackup,makeSyncPayload,validSyncPayload} from './storage.mjs';
 import {demoWardrobeKey,demoWardrobeLabel,demoRecords,normaliseDemoState,activateDemoState,clearedDemoState,pruneDemoState,isDemoRecord,withoutDemoRecords,withoutDemoJournal} from './demo-wardrobe.mjs';
-
 import {devicePosition,nameDevicePosition,locationPermissionGranted} from './location.mjs';
-
 import {defaultLocation,validLocation,conditionLabel,contextFromWeather,weatherIsFresh,fetchWeather,searchLocations} from './weather.mjs';
-
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icon = (name) => {
@@ -56,9 +52,30 @@ const isSaved=f=>state.saved.some(sid=>sid===f.id||(Array.isArray(f.aliases)&&f.
 let collectionQuery='', collectionFilter='all', collectionLimit=12, collectionSort='imported', collectionGroup='', collectionOccasion='';
 let recommendationScope='owned';
 let compareQuery='',compareDiffOnly=false;
-// Comparison maths loads on first use, keeping it off the first paint.
 let compareTools=null;
 const loadCompare=()=>compareTools?Promise.resolve(compareTools):import('./compare.mjs').then(m=>(compareTools=m));
+let blindBuyTools=null;
+const loadBlindBuy=()=>blindBuyTools?Promise.resolve(blindBuyTools):import('./blind-buy.mjs').then(m=>(blindBuyTools=m));
+const blindBuyContext=(wishlistItem=null)=>({catalogue,collection:ownedRecords(),journal,verdicts,wishlistItem});
+function blindBuyProfile(f){
+  loadBlindBuy().then(tools=>{
+    const slot=$('#blind-buy-slot');
+    if(slot&&detailOpenId===f.id&&$('#detail').open)
+      slot.innerHTML=tools.blindBuySectionHtml(tools.blindBuyCheck(f,blindBuyContext(wishlistForProfile(wishlist,f.id))),esc);
+  }).catch(()=>{});
+}
+function blindBuyWishlist(items){
+  loadBlindBuy().then(tools=>{
+    if(state.view!=='wishlist')return;
+    const rows=tools.blindBuyWishlistRows(items,blindBuyContext(),esc);
+    for(const row of rows){
+      const slot=document.querySelector(`[data-blind-buy="${CSS.escape(row.itemId)}"]`);
+      if(slot)slot.innerHTML=row.html;
+    }
+    const strip=$('#blind-buy-strip');
+    if(strip)strip.innerHTML=tools.blindBuyStripHtml(rows.map(r=>r.check));
+  }).catch(()=>{});
+}
 const compareHashOf=ids=>`#compare${ids.length?`=${ids.join(',')}`:''}`;
 const isCompareHash=()=>/^#compare(=|$)/.test(location.hash);
 const isScentHash=()=>/^#scent(=|$)/.test(location.hash);
@@ -74,7 +91,6 @@ function persistWishlist() {try {localStorage.setItem(storageKeys.wishlist,JSON.
 let verdicts={};try{verdicts=normaliseVerdicts(JSON.parse(localStorage.getItem(storageKeys.verdicts)||'null'));}catch{}
 function persistVerdicts() {try {localStorage.setItem(storageKeys.verdicts,JSON.stringify(verdicts));queueAccountSync();return true;}catch{return false;}}
 const verdictTag=f=>{const entry=verdictFor(verdicts,f.id);return entry?`<span class="verdict-tag verdict-${entry.verdict}">${esc(verdictLabels[entry.verdict])}</span>`:'';};
-
 const readSaved = () => {try {const value=JSON.parse(localStorage.getItem(storageKeys.saved)||'[]'); return Array.isArray(value)?value.filter(x=>typeof x==='string'):[];}catch{return [];}};
 const state = {view:'collection', query:'', notes:[], noteMode:'any', excludeNotes:'', weather:'', occasion:'', brand:'', family:'', concentration:'', season:'', timeOfDay:'', vibe:'', minLongevity:'', minSillage:'', shelf:'all', verdict:'', yearFrom:'', yearTo:'', category:'all', sort:'curated', limit:12, compare:[], saved:readSaved(), context:{weather:'Cool',occasion:'Work',note:''}};
 let dayPrefs={};try {dayPrefs=JSON.parse(localStorage.getItem(storageKeys.day)||'{}')||{};}catch{}
@@ -135,7 +151,6 @@ function bindDayWeather() {
     finally {if(request===cityRequest){cityBusy=false;if(state.view==='recommend')renderRecommendations();}}
   });
 }
-
 const curated=['bleu-de-chanel-edp','maison-margiela-jazz-club','jomalone-wood-sage-sea-salt','dior-homme-intense','tf-oud-wood','kilian-angels-share','chanel-allure-homme-sport','parfums-de-marly-layton','hermes-terre-dhermes'];
 const themes={Woody:['#e4e8df','#525c42'],Chypre:['#e8e6dc','#6a6544'],Aquatic:['#e0e9e8','#426e71'],Citrus:['#eeecd9','#77652a'],Fresh:['#e5e9df','#55684f'],Amber:['#eee3d7','#8a5527'],Oriental:['#e9e1d8','#865332'],Gourmand:['#e8dfd6','#7f5128'],Floral:['#eee3e0','#7d5a4f'],Fougère:['#e4e5e9','#66647a'],Leather:['#e6e0d8','#6f5442'],Aromatic:['#e1e7e7','#466571']};
 const theme=f=>themes[f.family]||themes.Woody;
@@ -206,7 +221,8 @@ function renderWishlist() {
   const top=items.filter(i=>i.priority==='top').length;
   const total=wishlistTotal(items);
   const observedLabel=wishlistObservedAt?new Date(wishlistObservedAt+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
-  $('#main').innerHTML=`<div class="view-enter">${intro('On your radar.','The scents you are watching, with the prices you last saw and your targets. Feed prices and drop alerts switch on when a retailer feed connects.','YOUR WISHLIST')}<div class="collection-toolbar"><div class="collection-summary"><span><b>${items.length}</b> on your list</span><span><b>${top}</b> top priority</span><span><b>£${total.toFixed(2)}</b> at observed prices</span></div><button class="button small" data-new-wishlist>Add a fragrance <span aria-hidden="true">+</span></button></div>${items.length?priceAlertsPanel(items):''}${items.length?`<div class="grid collection-grid">${items.map(wishlistCard).join('')}</div>`:`<div class="empty"><h2>Nothing saved yet.</h2><p>Tap the bookmark on any scent to keep it here, or add a fragrance you are watching by hand.</p><div class="empty-actions"><button class="button small" data-go="explore">Explore scents ↗</button><button class="button outline small" data-new-wishlist>Add a fragrance <span aria-hidden="true">+</span></button></div></div>`}<p class="data-note">Prices you typed are a snapshot${observedLabel?` seen ${observedLabel}`:''}, not live prices; feed history only ever comes from a connected retailer feed, never typed in. Target prices are yours to set — the wishlist never buys anything. Changes save on this device and are included in your backup.</p></div>`;
+  $('#main').innerHTML=`<div class="view-enter">${intro('On your radar.','Scents you are watching, with last-seen prices and targets.','YOUR WISHLIST')}<div class="collection-toolbar"><div class="collection-summary"><span><b>${items.length}</b> on your list</span><span><b>${top}</b> top priority</span><span><b>£${total.toFixed(2)}</b> at observed prices</span></div><button class="button small" data-new-wishlist>Add a fragrance <span aria-hidden="true">+</span></button></div>${items.length?priceAlertsPanel(items):''}${items.length?'<div id="blind-buy-strip"></div>':''}${items.length?`<div class="grid collection-grid">${items.map(wishlistCard).join('')}</div>`:`<div class="empty"><h2>Nothing saved yet.</h2><p>Tap the bookmark on any scent to keep it here, or add a fragrance you are watching by hand.</p><div class="empty-actions"><button class="button small" data-go="explore">Explore scents ↗</button><button class="button outline small" data-new-wishlist>Add a fragrance <span aria-hidden="true">+</span></button></div></div>`}<p class="data-note">Typed prices are a snapshot${observedLabel?` seen ${observedLabel}`:''}, not live prices; feed history only ever comes from a connected retailer feed, never typed in. Target prices are yours to set — the wishlist never buys anything. Changes save on this device and are included in your backup.</p></div>`;
+  if(items.length)blindBuyWishlist(items);
 }
 function wishlistCard(item) {
   const profile=item.catalogueId?findProfile(catalogue,item.catalogueId):null;
@@ -218,7 +234,7 @@ function wishlistCard(item) {
   const alert=evaluatePriceAlert(item);
   const historyLine=history?`Feed price £${history.latest.price.toFixed(2)}${history.latest.sizeMl?` · ${history.latest.sizeMl}ml`:''}${history.latestPerMl?` · £${history.latestPerMl.toFixed(2)}/ml`:''} at ${esc(history.latest.retailer)} · seen ${esc(history.latest.observedAt)}${history.count>1?` · lowest £${history.low.price.toFixed(2)}${history.isLowest?' (now)':''} · ${history.changeFromFirstPct>0?'+':''}${history.changeFromFirstPct}% since first sighting`:''}${alert.state==='triggered'?' · alert: at your target or a sharp drop':''}`:'No feed price yet — alerts stay dormant until a retailer feed connects.';
   const targetLine=item.targetPrice===null?'No target price set':item.price===null?`Target £${item.targetPrice.toFixed(2)}`:item.targetPrice<item.price?`Target £${item.targetPrice.toFixed(2)} · £${(item.price-item.targetPrice).toFixed(2)} below the price you saw`:`Target £${item.targetPrice.toFixed(2)} · at or above the price you saw`;
-  return `<article class="fragrance-card owned-card wishlist-card"><div class="art-wrap" style="--tint:${theme(visual)[0]}">${profile?`<button class="card-open" data-open="${esc(profile.id)}" aria-label="View ${esc(item.name)} by ${esc(item.brand)}">${bottle(visual)}</button>`:bottle(visual)}<span class="family-tag ${item.priority==='top'?'review-tag':''}">${item.priority==='top'?'Top priority':'Watching'}</span></div><div class="card-copy"><p class="card-brand">${esc(item.brand)}</p>${profile?`<button class="card-name" data-open="${esc(profile.id)}">${esc(item.name)}</button>`:`<span class="card-name">${esc(item.name)}</span>`}<p class="concentration">${esc(item.concentration||'Concentration to confirm')}</p>${closest?`<p class="wishlist-closest">Closest profile: ${esc(profile.brand)} ${esc(profile.name)} · ${esc(profile.concentration||'concentration not supplied')}</p>`:''}${notes.length?`<p class="card-notes">${esc(notes.slice(0,3).join(' · '))}</p>`:''}${item.gap?`<div class="tags"><span>${esc(gapLabels[item.gap])}</span></div>`:''}<div class="wishlist-price">${priceLine}</div>${item.priceNote?`<div class="wishlist-note">${esc(item.priceNote)}</div>`:''}<div class="wishlist-history">${historyLine}</div><div class="wishlist-target">${targetLine}</div><div class="card-bottom">${profile?`<button class="text-button" data-open="${esc(profile.id)}">View details</button>`:''}<button class="owned-edit" data-edit-wishlist="${esc(item.id)}">Edit <span aria-hidden="true">↗</span></button></div></div></article>`;
+  return `<article class="fragrance-card owned-card wishlist-card"><div class="art-wrap" style="--tint:${theme(visual)[0]}">${profile?`<button class="card-open" data-open="${esc(profile.id)}" aria-label="View ${esc(item.name)} by ${esc(item.brand)}">${bottle(visual)}</button>`:bottle(visual)}<span class="family-tag ${item.priority==='top'?'review-tag':''}">${item.priority==='top'?'Top priority':'Watching'}</span></div><div class="card-copy"><p class="card-brand">${esc(item.brand)}</p>${profile?`<button class="card-name" data-open="${esc(profile.id)}">${esc(item.name)}</button>`:`<span class="card-name">${esc(item.name)}</span>`}<p class="concentration">${esc(item.concentration||'Concentration to confirm')}</p>${closest?`<p class="wishlist-closest">Closest profile: ${esc(profile.brand)} ${esc(profile.name)} · ${esc(profile.concentration||'concentration not supplied')}</p>`:''}${notes.length?`<p class="card-notes">${esc(notes.slice(0,3).join(' · '))}</p>`:''}${item.gap?`<div class="tags"><span>${esc(gapLabels[item.gap])}</span></div>`:''}<div class="wishlist-price">${priceLine}</div>${item.priceNote?`<div class="wishlist-note">${esc(item.priceNote)}</div>`:''}<div class="wishlist-history">${historyLine}</div><div class="wishlist-target">${targetLine}</div>${profile?`<div data-blind-buy="${esc(item.id)}"></div>`:'<p class="hint">Link a catalogue profile in Edit for a blind-buy check.</p>'}<div class="card-bottom">${profile?`<button class="text-button" data-open="${esc(profile.id)}">View details</button>`:''}<button class="owned-edit" data-edit-wishlist="${esc(item.id)}">Edit <span aria-hidden="true">↗</span></button></div></div></article>`;
 }
 function editWishlist(id='') {
   let item=wishlist.find(i=>i.id===id)||{id:'',catalogueId:null,brand:'',name:'',concentration:'',retailer:'',retailerUrl:'',size:'',price:null,priceObserved:'',priceNote:'',gap:'',priority:'normal',targetPrice:null,note:''};
@@ -396,8 +412,6 @@ function renderBulkPreview() {
   });
   $('#bulk-preview').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
 }
-
-
 let noteQuery='', selectedNote='', noteLimit=12;
 const tierLabels={top:'in the opening',middle:'in the heart',base:'in the dry-down'};
 function renderNotesExplorer() {
@@ -651,8 +665,9 @@ function openDetail(id) {
   const owned=ownedRecords().find(r=>!needsReview(r)&&(r.catalogueId===id||(f.aliases||[]).includes(r.catalogueId)));
   const demo=isDemoProfile(id)&&!owned;
   const collectionNote=demo?`<section class="owned-source-note"><h3>${demoWardrobeLabel}</h3><p>This bottle is part of the generated demo shelf. It is not in your collection or journal, and it never syncs or appears in backups. Add it above if you own it for real.</p><button class="text-button" data-demo-clear style="margin-top:12px">Clear the demo wardrobe ↗</button></section>`:owned?`<section class="owned-source-note"><h3>Your collection entry</h3><p>${owned.sourceRows?.length?'From item'+(owned.sourceRows.length>1?'s':'')+' '+owned.sourceRows.join(', ')+' in your supplied list.':esc(owned.sourceLabel||'Added by you on this browser.')}${owned.note?'<br>'+esc(owned.note):''}</p><button class="text-button" data-edit-owned="${esc(owned.id)}" style="margin-top:12px">Edit your bottle ↗</button>${journalControls(owned)}</section>`:'';
-  $('#dialog-content').innerHTML=`<div class="dialog-head"><span>THE SCENT PROFILE · ${isOwned(f.id)?'IN YOUR COLLECTION':demo?'DEMO WARDROBE':'DISCOVERY CATALOGUE'}</span><button class="close-dialog" aria-label="Close fragrance details" data-close>×</button></div><div class="detail-top"><div class="detail-art" style="--tint:${theme(f)[0]}">${bottle(f,true)}</div><div class="detail-summary"><p class="card-brand">${esc(f.brand)}${f.year?' · '+f.year:''}</p><h2 id="dialog-title">${esc(f.name)}</h2>${editionLine(f)?`<div class="concentration">${esc(editionLine(f))}</div>`:''}${f.family||f.vibes?.length?`<div class="detail-meta">${f.family?`<span class="detail-family">${esc(f.family==='Oriental'?'Amber':f.family)}</span>`:''}${(f.vibes||[]).filter(v=>v.toLowerCase()!==String(f.family||'').toLowerCase()).slice(0,4).map(v=>`<span>${esc(v)}</span>`).join('')}</div>`:''}<p>${f.description?esc(f.description):'Opening the full profile…'}</p><div class="detail-actions"><button class="button small" data-add-owned="${f.id}">${isOwned(f.id)?'In My Collection ✓':'Add to My Collection'}</button><button class="button outline small" data-add-wishlist="${f.id}">${wishlistForProfile(wishlist,f.id)?'On your wishlist ✓':'Add to Wishlist'}</button><button class="button outline small detail-save" data-save="${f.id}" aria-label="${isSaved(f)?'Unsave':'Save'} ${esc(f.name)}" aria-pressed="${isSaved(f)}">${isSaved(f)?'Saved to discoveries ✓':'Save for later'}</button>${compareToggle(f)}<button class="button outline small" data-share-scent="${f.id}">Copy scent link ↗</button></div></div></div><div class="detail-body">${collectionNote}<h3>${f.notesUnavailable?'Note profile':f.notesAreFlat?'Key notes · order not specified':'The note journey'}</h3>${f.notesUnavailable?'<p class="data-note">Official notes are not verified; no note pyramid is inferred.</p>':f.notesAreFlat?`<div class="flat-notes tags note-tags">${notesOf(f).map(n=>`<button data-note-open="${esc(n)}" aria-label="Explore scents with ${esc(n)}">${esc(n)}</button>`).join('')}</div>`:`<div class="pyramid">${[['Opening',f.topNotes],['The heart',f.middleNotes],['The dry-down',f.baseNotes]].map(([name,notes])=>`<div class="note-tier"><span>${name}</span><p>${notes.length?notes.map(n=>`<button class="note-link" data-note-open="${esc(n)}" aria-label="Explore scents with ${esc(n)}">${esc(n)}</button>`).join(' '):'Not supplied'}</p></div>`).join('')}</div>`}<div class="wear-grid"><div><h3>When it feels right</h3>${tags(f.weather)}</div><div><h3>Where it fits</h3>${tags(occasionsOf(f))}</div></div>${f.wearingRationale?`<p class="wearing-rationale">${esc(f.wearingRationale)}</p>`:''}<div class="performance"><span>The trail<b>${esc(f.sillage)}</b></span><span>Longevity<b>${esc(f.longevity)}</b></span><span>Intensity<b>${esc(f.intensity||'Not rated')}</b></span><span>Season<b>${esc(f.seasons.length?f.seasons.join(' / '):'Not rated')}</b></span></div>${accordSection}${verdictSection}${similarSection}${layeringSection}${f.sourceUrl||f.profileOrigin?`<p class="detail-source">Source: <a href="${esc(f.sourceUrl||'https://github.com/t3hj/Sillage/blob/main/catalogue/data/core.json')}" target="_blank" rel="noopener noreferrer">${esc(f.profileOrigin||'Sillage repository catalogue')} ↗</a>. Wearing guidance is subjective${f.estimated?.length?'; weather, occasion or strength tags may be estimated':''}. Notes describe a fragrance profile, not an ingredient or allergen list. ${photoCredit(f)}</p>`:''}</div>`;
+  $('#dialog-content').innerHTML=`<div class="dialog-head"><span>THE SCENT PROFILE · ${isOwned(f.id)?'IN YOUR COLLECTION':demo?'DEMO WARDROBE':'DISCOVERY CATALOGUE'}</span><button class="close-dialog" aria-label="Close fragrance details" data-close>×</button></div><div class="detail-top"><div class="detail-art" style="--tint:${theme(f)[0]}">${bottle(f,true)}</div><div class="detail-summary"><p class="card-brand">${esc(f.brand)}${f.year?' · '+f.year:''}</p><h2 id="dialog-title">${esc(f.name)}</h2>${editionLine(f)?`<div class="concentration">${esc(editionLine(f))}</div>`:''}${f.family||f.vibes?.length?`<div class="detail-meta">${f.family?`<span class="detail-family">${esc(f.family==='Oriental'?'Amber':f.family)}</span>`:''}${(f.vibes||[]).filter(v=>v.toLowerCase()!==String(f.family||'').toLowerCase()).slice(0,4).map(v=>`<span>${esc(v)}</span>`).join('')}</div>`:''}<p>${f.description?esc(f.description):'Opening the full profile…'}</p><div class="detail-actions"><button class="button small" data-add-owned="${f.id}">${isOwned(f.id)?'In My Collection ✓':'Add to My Collection'}</button><button class="button outline small" data-add-wishlist="${f.id}">${wishlistForProfile(wishlist,f.id)?'On your wishlist ✓':'Add to Wishlist'}</button><button class="button outline small detail-save" data-save="${f.id}" aria-label="${isSaved(f)?'Unsave':'Save'} ${esc(f.name)}" aria-pressed="${isSaved(f)}">${isSaved(f)?'Saved to discoveries ✓':'Save for later'}</button>${compareToggle(f)}<button class="button outline small" data-share-scent="${f.id}">Copy scent link ↗</button></div></div></div><div class="detail-body">${collectionNote}<h3>${f.notesUnavailable?'Note profile':f.notesAreFlat?'Key notes · order not specified':'The note journey'}</h3>${f.notesUnavailable?'<p class="data-note">Official notes are not verified; no note pyramid is inferred.</p>':f.notesAreFlat?`<div class="flat-notes tags note-tags">${notesOf(f).map(n=>`<button data-note-open="${esc(n)}" aria-label="Explore scents with ${esc(n)}">${esc(n)}</button>`).join('')}</div>`:`<div class="pyramid">${[['Opening',f.topNotes],['The heart',f.middleNotes],['The dry-down',f.baseNotes]].map(([name,notes])=>`<div class="note-tier"><span>${name}</span><p>${notes.length?notes.map(n=>`<button class="note-link" data-note-open="${esc(n)}" aria-label="Explore scents with ${esc(n)}">${esc(n)}</button>`).join(' '):'Not supplied'}</p></div>`).join('')}</div>`}<div class="wear-grid"><div><h3>When it feels right</h3>${tags(f.weather)}</div><div><h3>Where it fits</h3>${tags(occasionsOf(f))}</div></div>${f.wearingRationale?`<p class="wearing-rationale">${esc(f.wearingRationale)}</p>`:''}<div class="performance"><span>The trail<b>${esc(f.sillage)}</b></span><span>Longevity<b>${esc(f.longevity)}</b></span><span>Intensity<b>${esc(f.intensity||'Not rated')}</b></span><span>Season<b>${esc(f.seasons.length?f.seasons.join(' / '):'Not rated')}</b></span></div>${accordSection}${verdictSection}${owned||demo?'':`<div id="blind-buy-slot"></div>`}${similarSection}${layeringSection}${f.sourceUrl||f.profileOrigin?`<p class="detail-source">Source: <a href="${esc(f.sourceUrl||'https://github.com/t3hj/Sillage/blob/main/catalogue/data/core.json')}" target="_blank" rel="noopener noreferrer">${esc(f.profileOrigin||'Sillage repository catalogue')} ↗</a>. Wearing guidance is subjective${f.estimated?.length?'; weather, occasion or strength tags may be estimated':''}. Notes describe a fragrance profile, not an ingredient or allergen list. ${photoCredit(f)}</p>`:''}</div>`;
   if(!$('#detail').open)$('#detail').showModal();$('#detail').scrollTop=0;
+  if(!owned&&!demo)blindBuyProfile(f);
   $('.verdict-note-form')?.addEventListener('submit',event=>{event.preventDefault();const entry=verdictFor(verdicts,f.id);if(!entry)return;try{verdicts=setVerdict(verdicts,f.id,entry.verdict,{note:String(new FormData(event.target).get('note')||'')});}catch(error){toast(error.message);return;}toast(persistVerdicts()?'Verdict note saved.':'Saved for this visit. Browser storage is unavailable.');openDetail(f.id);});
 }
 function about() {
@@ -701,7 +716,6 @@ function wearToday(id) {
     if(storeJournal(result.journal)){toast(`${record.name} logged for today.`);if($('#detail').open){$('#detail').close();}render();}
   }catch(error){toast(error.message);}
 }
-
 const checkInDismissed=()=>{try{return localStorage.getItem('sillage-checkin-dismissed-v1')===localDay();}catch{return false;}};
 function checkInCard() {
   const offer=checkInFor(journal);
@@ -721,7 +735,6 @@ function wireCheckIn() {
     }catch(error){$('#checkin-error').textContent=error.message;}
   });
 }
-
 let thisOrThatState=normaliseThisOrThat(null);try{thisOrThatState=normaliseThisOrThat(JSON.parse(localStorage.getItem(thisOrThatKey)||'null'));}catch{}
 let thisOrThatRound=0;
 function persistThisOrThat(){try{localStorage.setItem(thisOrThatKey,JSON.stringify(thisOrThatState));}catch{}}
@@ -764,8 +777,6 @@ function renderInsights(records){
   const extraLine=extras.length?`<p class="data-note">${esc(extras.join(' · '))}</p>`:'';
   return `${head}${summary}<div class="insights-grid">${mostWorn}${rotationCard}${gems}${occasion}${weather}</div>${nudge}${extraLine}${foot}`;
 }
-
-
 function tasteBars(rows){
   const max=Math.max(...rows.map(r=>r.share),0.01);
   return `<ul class="insights-bars">${rows.map((r,i)=>`<li><span class="insights-bar-label">${esc(r.label)}</span><span class="insights-bar" aria-hidden="true"><span class="${i===0?'insights-bar-fill top':'insights-bar-fill'}" style="width:${Math.round(r.share/max*100)}%"></span></span><span class="insights-bar-count">${Math.round(r.share*100)}% · ${r.count} ${r.count===1?'scent':'scents'}</span></li>`).join('')}</ul>`;
@@ -784,8 +795,6 @@ function renderTasteProfile(){
   const unlinked=taste.counts.unlinked?`<p class="data-note">${taste.counts.unlinked} ${taste.counts.unlinked===1?'bottle is':'bottles are'} not linked to a catalogue profile yet, so ${taste.counts.unlinked===1?'it cannot':'they cannot'} shape this profile.</p>`:'';
   return `${head}<p class="taste-basis" role="status">From ${esc(basis)}${taste.counts.rated?` · ${taste.counts.rated} rated`:''}.</p><div class="insights-grid">${notes}${families}${seasons}${gaps}</div>${unlinked}${foot}`;
 }
-
-
 function renderShelfBalance(records){
   const balance=shelfBalance(records,journal,{profiles:ownedProfiles()});
   if(!balance.hasData)return '';
@@ -797,7 +806,6 @@ function renderShelfBalance(records){
   if(!workhorses&&!sole&&!neighbours&&!family)return '';
   return `<section class="insights shelf-balance" aria-labelledby="shelf-balance-title"><div class="insights-head"><div><p class="eyebrow">SHELF BALANCE · FROM YOUR SHELF</p><h2 id="shelf-balance-title">Where your shelf is deep or thin.</h2></div></div><p class="taste-basis" role="status">From ${balance.shelf} linked owned ${balance.shelf===1?'bottle':'bottles'}${balance.unlinked?` · ${balance.unlinked} not linked yet, so not counted`:''}.</p>${family}<div class="insights-grid">${workhorses}${sole}${neighbours}</div><p class="data-note">Computed on this device from your bottles' profiles and journal. “Listed for” is guidance, not a promise; close neighbours share listed notes on paper — it does not mean they smell the same. Your demo wardrobe is not counted; nothing extra is stored.</p></section>`;
 }
-
 async function shareTasteCard() {
   const card=buildShareCard({catalogue,collection:ownedRecords(),journal,wishlist});
   if(!card.hasData){toast('Add a bottle or log a wear first — your share card grows from your shelf.');return;}
@@ -821,7 +829,6 @@ async function shareTasteCard() {
     if(error?.name!=='AbortError')toast('Your share card could not be made on this browser.');
   }
 }
-
 function renderScentOfDay(){
   const pick=scentOfTheDay(catalogue);
   if(!pick)return'';
@@ -881,7 +888,6 @@ function downloadListExport(format){
   setTimeout(()=>URL.revokeObjectURL(url),30000);
   toast(markdown?'List downloaded as Markdown — paste it anywhere.':'List downloaded as CSV for a spreadsheet.');
 }
-
 function renderJournal() {
   const records=ownedRecords().filter(r=>r.productType==='fragrance'),wornIds=new Set(journal.entries.map(e=>e.recordId));
   $('#main').innerHTML=`<div class="view-enter">${intro('A wardrobe with a story.','Remember what you wore, discover your favourites, and keep your rotation moving.','YOUR JOURNAL')}<div class="journal-stats"><span><b>${journal.entries.length}</b> wears logged</span><span><b>${records.filter(r=>wornIds.has(r.id)).length}</b> bottles worn</span><span><b>${records.filter(r=>!wornIds.has(r.id)).length}</b> not worn yet</span><span><b>${records.filter(r=>journal.ratings[r.id]>=4).length}</b> rated 4–5 stars</span>${verdictTotal(verdicts)?`<span><b>${verdictTotal(verdicts)}</b> verdicts · ${verdictOptions.filter(([id])=>verdictCounts(verdicts)[id]).map(([id,label])=>`${verdictCounts(verdicts)[id]} ${label.toLowerCase()}`).join(' · ')}</span>`:''}</div>${checkInCard()}${renderInsights(records)}${renderTasteProfile()}${renderShelfBalance(records)}${renderThisOrThat()}<div class="journal-filters"><label>Find a wear<input id="journal-search" type="search" placeholder="Bottle, brand or note" value="${esc(journalQuery)}"></label><label>Occasion<select id="journal-occasion">${selectOptions(occasions,journalOccasion,'Any occasion')}</select></label><label>Date<input id="journal-date" type="date" value="${esc(journalDate)}"></label><button class="button outline small" data-reset-journal>Reset filters</button></div><div id="journal-results"></div><p class="data-note">Log a wear from My Collection or an owned fragrance profile. Ratings and recent wears gently influence daily picks after weather and occasion fit. Your journal and ratings are included in backups.</p></div>`;
@@ -927,7 +933,6 @@ document.addEventListener('change',event=>{
   const ratings={...journal.ratings};if(rating)ratings[id]=rating;else delete ratings[id];
   if(storeJournal({...journal,ratings})){toast(rating?'Rating saved.':'Rating cleared.');if(state.view==='recommend')renderRecommendations();}
 });
-
 let accountSync=null,syncInfo={state:'starting',message:'Connecting to your account…',remote:null};
 const supabaseSync=createSupabaseSync();
 let authSession=null,authMessage='';
@@ -978,7 +983,6 @@ async function signOutAccount(){
 function updateSyncStatus(info){syncInfo=info;const footer=$('#sync-status');if(footer)footer.textContent=info.message;if($('#sync-panel'))$('#sync-panel').innerHTML=syncPanel();}
 function startAccountSync(){accountSync=new AccountSync({snapshot:syncSnapshot,apply:applyAccountCopy,storage:localStorage,fetcher:supabaseSync.fetcher,hasLocalEdits:()=>!!(collectionChanges.added.length||collectionChanges.removed.length||Object.keys(collectionChanges.edits).length||state.saved.length||journal.entries.length||Object.keys(journal.ratings).length||wishlist.length||verdictTotal(verdicts)),onStatus:updateSyncStatus});supabaseSync.onAuthStateChange(session=>{authSession=session;authMessage='';updateSyncStatus(syncInfo);queueAccountSync();});accountSync.run();window.addEventListener('online',()=>accountSync.run());setInterval(()=>{if(document.visibilityState==='visible'&&navigator.onLine)accountSync.run();},30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')accountSync.run();});}
 function downloadRecovery(){const text=localStorage.getItem('sillage-sync-recovery-v1');if(!text){toast('There is no previous device copy yet.');return;}const url=URL.createObjectURL(new Blob([text],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='Sillage-recovery-backup.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-
 let offlineSupport=null,offlineInfo={message:'Preparing offline access…',installable:false,update:false};
 function offlinePanel(){return `<section><h3>Sillage on your home screen</h3><p role="status">${esc(offlineInfo.message)}</p>${offlineInfo.installable?'<button class="button small" data-install-app>Install Sillage ↗</button>':'<p>On iPhone or iPad, open Sillage in Safari, tap Share, then Add to Home Screen. On Android or desktop, use your browser’s Install app option when available.</p>'}${offlineInfo.update?'<button class="button outline small" data-apply-update>Update Sillage &amp; reload ↻</button>':''}<p class="hint">Open Sillage online once to prepare it. Collection browsing, manual recommendations, ratings and wear logging work offline. Live weather and account sync need a connection. Keep this device secure: its saved collection and offline copy remain available on this device.</p></section>`;}
 function startOfflineSupport(){offlineSupport=new OfflineSupport(info=>{offlineInfo=info;if($('#offline-panel'))$('#offline-panel').innerHTML=offlinePanel();});offlineSupport.start();const update=()=>{const banner=$('#connection-status');if(banner){banner.textContent='Offline · your collection and journal are available. Changes sync when you reconnect.';banner.hidden=navigator.onLine;}if(state.view==='recommend')renderRecommendations();};window.addEventListener('online',update);window.addEventListener('offline',update);update();}

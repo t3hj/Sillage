@@ -16,10 +16,12 @@
 // The dry-run scans the "Perfumes and colognes by brand" category tree
 // plus the wider "Perfumes", "Colognes", "Fragrances", "Scent
 // bottles" and "Eau de toilette" trees (one
-// subcategory level each), and runs one Commons search per brand that
-// still has photo-less entries ("<brand>" perfume, and again with
-// parfum — a single OR query ranks the two terms' files against each
-// other and drops most of one side), because
+// subcategory level each), and runs Commons searches per brand that
+// still has photo-less entries ("<brand>" perfume, again with parfum —
+// a single OR query ranks the two terms' files against each other and
+// drops most of one side — and intitle:"<brand>", because many bottle
+// files are titled with the house and fragrance alone and carry neither
+// word), because
 // many bottle files sit outside the brand tree entirely (Daisy by Marc
 // Jacobs is filed only under "Perfumes"; the Guerlain classics are
 // under "Guerlain scent bottles"). It keeps files whose title names a
@@ -70,25 +72,106 @@ function phraseIn(phrase, text) {
   return phrase && ` ${text} `.includes(` ${phrase} `);
 }
 
+const squash = (text) => text.replace(/ /g, "");
+
+// House spellings file titles and categories use instead of the
+// catalogue brand. Only unambiguous shortenings: a candidate still needs
+// the fragrance name in the title and a human review before use.
+const BRAND_ALIASES = new Map([
+  ["yves saint laurent", ["ysl"]],
+  ["giorgio armani", ["armani", "emporio armani"]],
+  ["hugo boss", ["boss"]],
+  ["maison francis kurkdjian", ["mfk"]],
+  ["dolce and gabbana", ["dolce gabbana"]],
+  ["paco rabanne", ["rabanne"]],
+  ["rabanne", ["paco rabanne"]],
+  ["kilian paris", ["kilian"]],
+  ["kilian", ["kilian paris"]],
+  ["jo malone london", ["jo malone"]],
+  ["maison margiela fragrances", ["maison margiela"]],
+  ["frederic malle", ["editions de parfums frederic malle"]],
+]);
+
+const FRAGRANCE_CONTEXT =
+  /\b(perfume|parfum|cologne|fragrance|bottle|flacon|scent|toilette)\b|eau de/;
+
 /**
  * Candidate test for one Commons file against one catalogue entry: the
- * fragrance name appears as a phrase in the file title, and the brand
- * agrees in the title or in one of the categories the file was found
- * under. This only surfaces candidates for visual review; it is not a
- * match decision.
+ * fragrance name appears in the file title — as a phrase, with word
+ * spacing ignored where adjacent title words join to the name ("Flower
+ * Bomb" for Flowerbomb, "L'Interdit" for the catalogue's LInterdit), or
+ * with every name word present where the house name sits inside it
+ * ("Daisy Marc Jacobs Eau So Fresh") — and the brand (or an
+ * unambiguous house alias) agrees in the title or in one of the
+ * categories the file was found under.
+ *
+ * The house-title search also returns fashion, people and places, so a
+ * candidate additionally needs fragrance context in the title or its
+ * categories, or a short product-style title ("Burberry London",
+ * "Acqua di Parma Colonia"). A name made only of house words (Dolce,
+ * Eilish, Nina) needs the context outright: every file titled with the
+ * house would otherwise be a candidate. This only surfaces candidates
+ * for visual review; it is not a match decision.
  */
 export function commonsCandidateFor(entry, fileTitle, categories = []) {
   const name = normaliseText(entry.name);
   const brand = normaliseText(entry.brand);
   if (name.length < 4 || !brand) return false;
   const title = normaliseText(String(fileTitle).replace(/^File:/i, "").replace(/\.[a-z0-9]+$/i, ""));
-  if (!phraseIn(name, title)) return false;
-  if (phraseIn(brand, title)) return true;
+  const titleWords = title.split(" ").filter(Boolean);
+  const brandPhrases = [brand, ...(BRAND_ALIASES.get(brand) ?? [])];
+  const brandInTitle = brandPhrases.some((phrase) => phraseIn(phrase, title));
+  const nameWords = name.split(" ").filter(Boolean);
+  // Adjacent title words joining to the name, or one title word that is
+  // the house and name run together ("Calvinkleinobsession1"). A plain
+  // substring test would also match Muse inside Musée.
+  const squashedName = squash(name);
+  const squashedBrand = squash(brand);
+  let spacingMatch = false;
+  for (let i = 0; i < titleWords.length && !spacingMatch; i++) {
+    let joined = "";
+    for (let j = i; j < titleWords.length && joined.length < squashedName.length; j++) {
+      joined += titleWords[j];
+      if (joined === squashedName) spacingMatch = true;
+    }
+    const word = titleWords[i];
+    if (
+      word === `${squashedBrand}${squashedName}` ||
+      word.replace(/\d+$/, "") === `${squashedBrand}${squashedName}`
+    ) {
+      spacingMatch = true;
+    }
+  }
+  const nameInTitle =
+    phraseIn(name, title) ||
+    spacingMatch ||
+    (brandInTitle &&
+      nameWords.length > 1 &&
+      nameWords.every((word) => titleWords.includes(word)));
+  if (!nameInTitle) return false;
+  const normalisedCategories = categories.map((category) =>
+    normaliseText(String(category).replace(/^Category:/i, "")),
+  );
   const brandWords = brand.split(" ").filter((word) => word.length > 2);
-  return categories.some((category) => {
-    const normalised = normaliseText(String(category).replace(/^Category:/i, ""));
-    return phraseIn(brand, normalised) || brandWords.some((word) => phraseIn(word, normalised));
-  });
+  const brandAgrees =
+    brandInTitle ||
+    normalisedCategories.some(
+      (normalised) =>
+        brandPhrases.some((phrase) => phraseIn(phrase, normalised)) ||
+        brandWords.some((word) => phraseIn(word, normalised)),
+    );
+  if (!brandAgrees) return false;
+  const hasContext =
+    FRAGRANCE_CONTEXT.test(title) ||
+    normalisedCategories.some((normalised) => FRAGRANCE_CONTEXT.test(normalised));
+  if (hasContext) return true;
+  const brandWordSet = new Set(brand.split(" "));
+  const nameIsHouseWords = nameWords.every((word) => brandWordSet.has(word));
+  if (nameIsHouseWords) return false;
+  const hasDistinctiveWord = nameWords.some(
+    (word) => word.length >= 3 && !brandWordSet.has(word),
+  );
+  return hasDistinctiveWord && titleWords.length <= 6;
 }
 
 /** Parse one reviewed apply spec: "<catalogue-id>=<File:Title>". */
@@ -109,9 +192,21 @@ function sha256Hex(data) {
 
 async function commonsApi(fetchImpl, params) {
   const url = `${COMMONS_API}?${new URLSearchParams({ format: "json", ...params })}`;
-  const response = await fetchImpl(url, { headers: { "User-Agent": USER_AGENT } });
-  if (!response.ok) throw new Error(`Wikimedia Commons request failed: HTTP ${response.status}`);
-  return response.json();
+  // Commons rate-limits this scan with HTTP 429; back off and retry a
+  // few times instead of losing the whole weekly report to one refusal.
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetchImpl(url, { headers: { "User-Agent": USER_AGENT } });
+    if (response.ok) return response.json();
+    if ((response.status !== 429 && response.status !== 503) || attempt >= 3) {
+      throw new Error(`Wikimedia Commons request failed: HTTP ${response.status}`);
+    }
+    const retryAfter = Number(response.headers?.get?.("retry-after"));
+    const waitMs =
+      Number.isFinite(retryAfter) && retryAfter >= 0
+        ? Math.min(retryAfter, 30) * 1000
+        : 2000 * 2 ** attempt;
+    await new Promise((resolve) => setTimeout(resolve, waitMs));
+  }
 }
 
 async function categoryMembers(fetchImpl, category, type) {
@@ -180,9 +275,36 @@ async function categoryFiles(fetchImpl, category) {
 /** Commons searches that surface one house's bottle files. */
 export function commonsBrandSearchQueries(brand) {
   const house = String(brand).replace(/"/g, "");
-  return ["perfume", "parfum"].map(
-    (term) => `"${house}" ${term} filetype:bitmap`,
+  return [
+    ...["perfume", "parfum"].map((term) => `"${house}" ${term} filetype:bitmap`),
+    // Many bottle files are titled with the house and fragrance alone
+    // ("Acqua di Parma Colonia") and carry neither perfume nor parfum,
+    // so the two text searches never return them. The candidate test
+    // still requires the fragrance name in the title, which keeps the
+    // fashion and people photos this also returns out of the report.
+    `intitle:"${house}" filetype:bitmap`,
+  ];
+}
+
+/**
+ * Map with a small number of requests in flight. The scan is hundreds
+ * of Commons API calls; strictly serial it outgrows the weekly
+ * workflow's time budget, and unbounded parallelism would be rude to a
+ * volunteer-run API that has rate-limited this scan before.
+ */
+export async function mapWithConcurrency(items, limit, fn) {
+  const results = new Array(items.length);
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await fn(items[index], index);
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, () => worker()),
   );
+  return results;
 }
 
 async function brandSearchFiles(fetchImpl, brand) {
@@ -234,11 +356,15 @@ export async function scanCommonsFiles(fetchImpl = fetch, brands = []) {
     if (existing) existing.categories.push(...file.categories);
     else byTitle.set(file.title, file);
   };
-  for (const category of categories) {
-    for (const file of await categoryFiles(fetchImpl, category)) add(file);
+  for (const files of await mapWithConcurrency([...categories], 3, (category) =>
+    categoryFiles(fetchImpl, category),
+  )) {
+    for (const file of files) add(file);
   }
-  for (const brand of brands) {
-    for (const file of await brandSearchFiles(fetchImpl, brand)) add(file);
+  for (const files of await mapWithConcurrency(brands, 3, (brand) =>
+    brandSearchFiles(fetchImpl, brand),
+  )) {
+    for (const file of files) add(file);
   }
   return [...byTitle.values()].filter((file) => commonsLicenceAllowed(file.licence));
 }
