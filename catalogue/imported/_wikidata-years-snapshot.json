@@ -1,0 +1,39 @@
+{
+  "source": "Wikidata",
+  "url": "https://www.wikidata.org/wiki/Wikidata:Data_access",
+  "license": "CC0",
+  "attribution": "Wikidata (CC0) — https://www.wikidata.org/",
+  "perfumeItemsWithBrandAndYear": 103,
+  "enriched": [
+    {
+      "id": "byredo-future-memories",
+      "year": 2026,
+      "yearSourceUrl": "https://www.wikidata.org/entity/Q141099579"
+    },
+    {
+      "id": "hermes-24-faubourg",
+      "year": 1995,
+      "yearSourceUrl": "https://www.wikidata.org/entity/Q141714895"
+    },
+    {
+      "id": "hermes-eau-d-orange-verte",
+      "year": 1979,
+      "yearSourceUrl": "https://www.wikidata.org/entity/Q3046678"
+    },
+    {
+      "id": "juliette-has-a-gun-banana-rush",
+      "year": 2026,
+      "yearSourceUrl": "https://www.wikidata.org/entity/Q141099119"
+    },
+    {
+      "id": "marc-antoine-barrois-ganymede",
+      "year": 2019,
+      "yearSourceUrl": "https://www.wikidata.org/entity/Q137825310"
+    },
+    {
+      "id": "serge-lutens-ambre-sultan",
+      "year": 1993,
+      "yearSourceUrl": "https://www.wikidata.org/entity/Q16526408"
+    }
+  ]
+}

@@ -42,6 +42,9 @@ const BASELINE = {
     topNotes: 207,
     baseNotes: 200,
     sourceUrl: 38,
+    // 1,981 at the 13 Dec baseline; Wikidata year enrichment (14 Dec)
+    // filled six, so the year gap is ratcheted from here.
+    year: 1975,
   },
 };
 
@@ -74,7 +77,7 @@ const KNOWN_KEYS = new Set([
   ...REQUIRED_STRINGS,
   ...LIST_FIELDS,
   'concentration', 'subfamily', 'sourceUrl', 'estimated', 'popularity',
-  'year', 'perfumer', 'profileOrigin', 'performance', 'gender',
+  'year', 'yearSourceUrl', 'perfumer', 'profileOrigin', 'performance', 'gender',
   'notesAreFlat', 'aliases', 'identitySourceUrl',
   'longevity', 'sillage', 'intensity',
 ]);
@@ -108,6 +111,7 @@ test('gate: known data gaps do not widen', () => {
     topNotes: catalogue.filter((f) => f.topNotes.length === 0).length,
     baseNotes: catalogue.filter((f) => f.baseNotes.length === 0).length,
     sourceUrl: catalogue.filter((f) => !f.sourceUrl).length,
+    year: catalogue.filter((f) => !f.year).length,
   };
   for (const [field, count] of Object.entries(missing)) {
     assert.ok(
@@ -155,6 +159,12 @@ test('gate: every entry matches the catalogue schema', () => {
     if (f.sourceUrl !== undefined && !isHttpsUrl(f.sourceUrl)) problems.push(`${at}: sourceUrl must be an https URL`);
     if (f.identitySourceUrl !== undefined && !isHttpsUrl(f.identitySourceUrl)) {
       problems.push(`${at}: identitySourceUrl must be an https URL`);
+    }
+    if (f.yearSourceUrl !== undefined && !isHttpsUrl(f.yearSourceUrl)) {
+      problems.push(`${at}: yearSourceUrl must be an https URL`);
+    }
+    if (f.yearSourceUrl !== undefined && f.year === undefined) {
+      problems.push(`${at}: yearSourceUrl without a year`);
     }
     if (f.year !== undefined && (!Number.isInteger(f.year) || f.year < 1800 || f.year > 2100)) {
       problems.push(`${at}: year must be a plausible integer`);

@@ -5,8 +5,8 @@ ever sees one URL. The guides give the catalogue crawlable pages under
 `guides/` — one per well-covered note, brand, family, subfamily, accord,
 season, occasion, vibe, concentration, performance rating, wearing
 condition, note pairing, seasonal family, note position (a note in one
-tier of the pyramid), family-for-occasion overlap and side-by-side
-comparison,
+tier of the pyramid), family-for-occasion, family-vibe and
+occasion-season overlaps and side-by-side comparison,
 plus hub pages
 that link to all of them. Guide pages also link across kinds (a note
 guide reaches its top subfamily, vibe, performance and condition
@@ -15,7 +15,9 @@ and to their neighbours within a kind, so the set is crawlable
 without going back through a hub each time. Note guides link to the
 pairing and note-position guides they take part in, family and season
 guides link to their seasonal guides, family and occasion guides link
-to their family-for-occasion guides, and comparison pages cross-link
+to their family-for-occasion guides, family and vibe guides link to
+their family-vibe guides, occasion and season guides link to their
+occasion-season guides, and comparison pages cross-link
 to comparisons that share a side and link their overlap scents to
 their profiles. The sitemap carries structural priorities (app,
 guides hub, kind hubs, guides) and no lastmod, because the catalogue
@@ -69,7 +71,7 @@ saying so, because the counts need their caveats:
   that this is a computed summary, not an official breakdown.
 - Concentration guides count only profiles where a source lists a
   concentration; the unlisted remainder is excluded, never inferred.
-- Pairing guides cover two notes listed together by at least 120
+- Pairing guides cover two notes listed together by at least 100
   fragrances, read against each note's own frequency so two common
   notes meeting by chance does not look like a signature combination.
 - Seasonal family guides (woody for winter, citrus for winter) are
@@ -79,7 +81,7 @@ saying so, because the counts need their caveats:
   it. Almost every citrus scent is tagged for summer, so there is no
   citrus-for-summer page.
 - Note-position guides (patchouli in the base, vanilla in the heart)
-  are only published where at least 50 fragrances list the note in that
+  are only published where at least 40 fragrances list the note in that
   tier and the tier holds at most four-fifths of the note's scents, so
   the page narrows the note guide instead of duplicating it — there is
   no bergamot-top-note page, because nearly every bergamot scent lists
@@ -90,6 +92,13 @@ saying so, because the counts need their caveats:
   the occasion tag covering between a fifth and three-quarters of the
   family, using only the occasion tags that already discriminate
   enough for their own guide. The estimated-tag share is in the lead.
+- Family-vibe guides (sweet floral, fresh citrus) and occasion-season
+  guides (work in winter, formal in summer) follow the same overlap
+  rule, read against the family and the occasion respectively, using
+  only vibe and occasion tags that already discriminate enough for
+  their own guide. Almost every work scent is tagged for summer, so
+  there is no work-in-summer page. The estimated-tag share is in the
+  lead.
 - Comparison pages (concentration against concentration, every season
   pairing, family against family, occasion against occasion, vibe
   against vibe, accord against accord, condition against condition,
@@ -101,10 +110,11 @@ saying so, because the counts need their caveats:
 ## Coverage thresholds
 
 A guide is only published where the catalogue can support real
-breakdowns: notes in at least 20 fragrances, brands with at least 6
-listed scents, families with at least 5, subfamilies recorded for at
-least 20, and the four seasons. At the 2,096-fragrance catalogue that
-is 122 note guides, 84 brand guides (catalogue spelling variants —
+breakdowns: notes in at least 18 fragrances, brands with at least 5
+listed scents (every listed scent named, the same line the family
+taxonomy uses), families with at least 5, subfamilies recorded for at
+least 20, and the four seasons. At the 2,098-fragrance catalogue that
+is 129 note guides, 97 brand guides (catalogue spelling variants —
 Dolce & Gabbana/Dolce&Gabbana, Hermes/Hermès and the like — are counted
 as one house, so houses such as Chanel are covered), all 14 family
 guides (the family line is set so the whole taxonomy is covered;
@@ -118,14 +128,15 @@ short), 6 concentration guides (at least 5 listed), 12 performance
 guides (a longevity, sillage or intensity rating listed for at least
 15 fragrances and at most two-thirds of the catalogue, so Light
 sillage at 17 and Light intensity at 22 are covered), 5 condition
-guides, 45 note-pairing guides, 48 comparison pages, 9 seasonal
-family guides, 47 note-position guides (at least 50 fragrances in the
-tier and at most four-fifths of the note's scents) and 30
-family-for-occasion guides (at least 50 in the overlap, the tag
-covering a fifth to three-quarters of the family) — 465 guides plus
-17 hubs, 482 pages in all. The
-sitemap lists those 482 pages alongside the app, privacy and data
-pages (485 URLs), each page canonicalising to its sitemap URL with
+guides, 59 note-pairing guides, 60 comparison pages, 9 seasonal
+family guides, 59 note-position guides (at least 40 fragrances in the
+tier and at most four-fifths of the note's scents), 30
+family-for-occasion guides, 28 family-vibe guides and 9
+occasion-season guides (each at least 50 in the overlap, the tag
+covering a fifth to three-quarters of the set it narrows) — 560 guides
+plus 19 hubs, 579 pages in all. The
+sitemap lists those 579 pages alongside the app, privacy and data
+pages (582 URLs), each page canonicalising to its sitemap URL with
 matching Open Graph tags.
 Thinner subjects stay in Explore rather than becoming stub pages.
 
