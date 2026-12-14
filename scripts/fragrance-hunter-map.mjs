@@ -78,8 +78,12 @@ const titleCaseSlug = (slug) =>
     .map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : w))
     .join(" ");
 
-// Listing titles that are not a fragrance name: refills, sets, sizes,
-// and other products entirely (bubble bath, purse sprays, spray cards).
+// Listing titles that are not a fragrance name: sets and other
+// products entirely (bubble bath, shower gel, deodorant). Formats that
+// hold the same fragrance — a spray card, a refill bottle, a purse
+// spray, a stated size — are stripped in cleanName instead of rejecting
+// the row, because the note list is sourced from the fragrance's own
+// page either way; anything left over after stripping still rejects.
 const LISTING_RE =
   /\b(refill|gift set|travel spray|miniature|sample vial|bubble bath|purse|spray on card|shower gel|body lotion|deodorant|\d+(\.\d+)?\s*(ml|oz|fl\.?\s*oz))\b/i;
 
@@ -97,20 +101,36 @@ const BRAND_ABBREVIATIONS = {
  */
 export function cleanName(brand, rawName) {
   let name = String(rawName ?? "").replace(/\s+/g, " ").trim();
-  if (!name || LISTING_RE.test(name)) return null;
+  if (!name) return null;
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const abbreviations = BRAND_ABBREVIATIONS[brand] ?? [];
   for (let pass = 0; pass < 4; pass++) {
     const before = name;
     name = name
+      .replace(
+        /\s*[-–—]?\s*(spray on card|refill bottle|refill)\s*(for (men|women|unisex))?\s*$/i,
+        "",
+      )
+      .replace(/\s*[-–—]\s*[^–—-]*\bpurse\s*$/i, "")
+      .replace(/\s+purse\s*$/i, "")
+      .replace(/\s*[-–—]?\s*\d+(\.\d+)?\s*(ml|oz|fl\.?\s*oz)\.?\s*$/i, "")
       .replace(/\s*\((new packaging|edition \d{4})\)\s*(for (men|women|unisex))?\s*$/i, "")
       .replace(/\s*[-–—]?\s*(concentrated perfume oil|pure perfume|perfume oil)\s*$/i, "")
       .replace(/\s+parfum\s*\(\s*\)\s*$/i, "")
+      // A trailing "Perfume" is listing format ("Flower Eau de Lumiere
+      // Perfume - 3.3 oz."); a trailing "Cologne" is not stripped, as it
+      // is part of real names (Aventus Cologne, Pure White Cologne).
+      .replace(/(?<!\bnot a)\s+perfume\s*$/i, "")
       .replace(
         /\s*[-–—]\s*(eau de parfum|eau de toilette|parfum|extrait de parfum)(\s+(intense|spray|splash))?\s*$/i,
         "",
       )
       .replace(/\s+(eau de parfum|eau de toilette)\s+(spray|splash)\s*$/i, "")
+      // A concentration phrase shouted at the end of a listing title
+      // ("Gold EAU DE PARFUM SPRAY ON CARD", format stripped above) is
+      // listing noise, not part of the name; "… Eau de Parfum Intense"
+      // keeps its words because Intense is part of that name.
+      .replace(/\s+(EAU DE PARFUM|EAU DE TOILETTE|EAU DE COLOGNE|EXTRAIT DE PARFUM)\s*$/, "")
       .replace(/\s*[-–—]\s*(le|la|the)\s*$/i, "")
       .replace(/\s+(eau de parfum|eau de toilette)\s+spray\s*&.*$/i, "")
       .replace(

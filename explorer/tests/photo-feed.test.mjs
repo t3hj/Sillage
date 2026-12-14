@@ -234,7 +234,7 @@ test("coverage is computed from catalogue and manifest, with provenance gaps", (
   assert.match(renderCoverageMarkdown(coverage), /With a verified bottle photo: \*\*1\*\*/);
 });
 
-import { matchOpenSourceEntry, obfProductToRow } from "../../scripts/photo-feed/open-sources.mjs";
+import { matchOpenSourceEntry, obfProductToRow, reviewOpenSourceCandidate } from "../../scripts/photo-feed/open-sources.mjs";
 
 test("Open Beauty Facts products map to rows only with brand and HTTPS image", () => {
   const row = obfProductToRow({
@@ -255,6 +255,50 @@ test("open-source matching requires exact concentration when the entry states on
   assert.equal(matchOpenSourceEntry(khamrah, exact)?.confidence, "exact");
   assert.equal(matchOpenSourceEntry(khamrah, nameOnly), null);
   assert.equal(matchOpenSourceEntry(khamrah, wrongVariant), null);
+});
+
+test("open-source review candidates surface unstated concentrations for visual review", () => {
+  const daisy = { id: "marc-jacobs-daisy-eau-so-fresh", brand: "Marc Jacobs", name: "Daisy Eau So Fresh", concentration: "Eau de Toilette" };
+  // The product title omits the concentration: not an exact match, but the
+  // mandatory visual review can read it off the bottle label, so the
+  // product is surfaced as a review candidate instead of discarded.
+  const unstated = [row("Daisy Eau so Fresh 125 ml", "Marc Jacobs")];
+  assert.equal(matchOpenSourceEntry(daisy, unstated), null);
+  const candidate = reviewOpenSourceCandidate(daisy, unstated);
+  assert.equal(candidate?.confidence, "reviewed");
+  assert.match(candidate.reviewReason, /concentration unstated/);
+  // A stated concentration that disagrees is never a candidate.
+  assert.equal(
+    reviewOpenSourceCandidate(daisy, [row("Daisy Eau so Fresh Eau de Parfum 125 ml", "Marc Jacobs")]),
+    null,
+  );
+  // A different flanker is never a candidate.
+  assert.equal(
+    reviewOpenSourceCandidate(daisy, [row("Daisy Eau so Fresh Glow 125 ml", "Marc Jacobs")]),
+    null,
+  );
+  // Non-bottle products stay excluded.
+  assert.equal(
+    reviewOpenSourceCandidate(daisy, [row("Daisy Eau so Fresh Gift Set", "Marc Jacobs")]),
+    null,
+  );
+});
+
+test("open-source review candidates ignore word spacing in the name alone", () => {
+  const nectar = { id: "viktor-rolf-flowerbomb-nectar", brand: "Viktor&Rolf", name: "Flowerbomb Nectar", concentration: "Eau de Parfum" };
+  const spaced = reviewOpenSourceCandidate(nectar, [row("Flower Bomb Nectar", "Viktor & Rolf")]);
+  assert.equal(spaced?.confidence, "reviewed");
+  assert.match(spaced.reviewReason, /spacing/);
+  const absolu = { id: "givenchy-linterdit-absolu-intense", brand: "Givenchy", name: "LInterdit Absolu Intense", concentration: null };
+  assert.equal(
+    reviewOpenSourceCandidate(absolu, [row("L'Interdit Absolu Eau de Parfum Intense", "Givenchy")])?.confidence,
+    "reviewed",
+  );
+  // Letters still have to agree: a spacing change plus a word change is out.
+  assert.equal(
+    reviewOpenSourceCandidate(nectar, [row("Flower Bomb Nectar Intense", "Viktor & Rolf")]),
+    null,
+  );
 });
 
 import { runOpenSources } from "../../scripts/photo-feed/open-sources.mjs";
@@ -416,7 +460,9 @@ import {
   commonsBrandSearchQueries,
   commonsCandidateFor,
   commonsLicenceAllowed,
+  mapWithConcurrency,
   parseCommonsApplySpec,
+  scanCommonsFiles,
   runCommons,
 } from "../../scripts/photo-feed/commons.mjs";
 
@@ -453,16 +499,99 @@ test("Commons candidates need the name in the title and the brand to agree", () 
   );
 });
 
+test("Commons candidates tolerate spacing, word order and house aliases", () => {
+  const nectar = { id: "viktor-rolf-flowerbomb-nectar", brand: "Viktor&Rolf", name: "Flowerbomb Nectar" };
+  assert.equal(
+    commonsCandidateFor(nectar, "File:Viktor and Rolf Flower Bomb Nectar.jpg", []),
+    true,
+  );
+  const daisy = { id: "marc-jacobs-daisy-eau-so-fresh", brand: "Marc Jacobs", name: "Daisy Eau So Fresh" };
+  assert.equal(
+    commonsCandidateFor(daisy, "File:Daisy Marc Jacobs Eau So Fresh bottle.jpg", []),
+    true,
+  );
+  const y = { id: "ysl-y", brand: "Yves Saint Laurent", name: "Y Eau de Parfum" };
+  assert.equal(commonsCandidateFor(y, "File:YSL Y Eau de Parfum.jpg", []), true);
+  // A missing name word is still not a candidate, alias or not.
+  assert.equal(commonsCandidateFor(daisy, "File:Marc Jacobs Daisy bottle.jpg", []), false);
+  // The alias alone, without the fragrance name, is not a candidate.
+  assert.equal(commonsCandidateFor(y, "File:YSL boutique Paris.jpg", []), false);
+});
+
+test("Commons candidates need fragrance context or a short product title", () => {
+  const muse = { id: "ysl-muse", brand: "Yves Saint Laurent", name: "Muse" };
+  // Muse inside Musée is not the fragrance name.
+  assert.equal(
+    commonsCandidateFor(muse, "File:Musée Yves Saint Laurent Paris.jpg", []),
+    false,
+  );
+  const paris = { id: "ysl-paris", brand: "Yves Saint Laurent", name: "Paris" };
+  assert.equal(
+    commonsCandidateFor(paris, "File:1975 Yves Saint Laurent evening dress Paris.jpg", []),
+    false,
+  );
+  const dolce = { id: "dolce-gabbana-dolce", brand: "Dolce & Gabbana", name: "Dolce" };
+  assert.equal(commonsCandidateFor(dolce, "File:Dolce & Gabbana store.jpg", []), false);
+  assert.equal(
+    commonsCandidateFor(dolce, "File:Dolce perfume bottle.jpg", ["Category:Dolce & Gabbana perfumes"]),
+    true,
+  );
+  const london = { id: "burberry-london", brand: "Burberry", name: "London" };
+  assert.equal(commonsCandidateFor(london, "File:Burberry London.png", []), true);
+  const obsession = { id: "calvin-klein-obsession", brand: "Calvin Klein", name: "Obsession" };
+  assert.equal(
+    commonsCandidateFor(obsession, "File:Calvinkleinobsession1.jpg", [
+      "Category:Calvin Klein perfumes",
+    ]),
+    true,
+  );
+});
+
 test("Commons brand search quotes the house and asks for perfume files", () => {
   assert.deepEqual(commonsBrandSearchQueries("Marc Jacobs"), [
     '"Marc Jacobs" perfume filetype:bitmap',
     '"Marc Jacobs" parfum filetype:bitmap',
+    'intitle:"Marc Jacobs" filetype:bitmap',
   ]);
   // A quote in a house name must not break out of the quoted phrase.
   assert.deepEqual(commonsBrandSearchQueries('Penhaligon"s'), [
     '"Penhaligons" perfume filetype:bitmap',
     '"Penhaligons" parfum filetype:bitmap',
+    'intitle:"Penhaligons" filetype:bitmap',
   ]);
+});
+
+test("Commons scan concurrency is bounded and order-preserving", async () => {
+  let inFlight = 0;
+  let peak = 0;
+  const results = await mapWithConcurrency([30, 10, 20, 0, 10], 2, async (ms) => {
+    inFlight++;
+    peak = Math.max(peak, inFlight);
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    inFlight--;
+    return ms * 2;
+  });
+  assert.deepEqual(results, [60, 20, 40, 0, 20]);
+  assert.equal(peak, 2);
+});
+
+test("Commons scan backs off and retries a rate-limited request", async () => {
+  let calls = 0;
+  const fetchImpl = async () => {
+    calls++;
+    if (calls === 1) {
+      return {
+        ok: false,
+        status: 429,
+        headers: { get: () => "0" },
+        json: async () => ({}),
+      };
+    }
+    return { ok: true, status: 200, json: async () => ({ query: { pages: {}, categorymembers: [] } }) };
+  };
+  const files = await scanCommonsFiles(fetchImpl, []);
+  assert.deepEqual(files, []);
+  assert.ok(calls > 1, "the rate-limited request was retried");
 });
 
 test("Commons apply specs pin one reviewed file per entry", async () => {
