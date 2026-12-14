@@ -56,6 +56,8 @@ let compareTools=null;
 const loadCompare=()=>compareTools?Promise.resolve(compareTools):import('./compare.mjs').then(m=>(compareTools=m));
 let blindBuyTools=null;
 const loadBlindBuy=()=>blindBuyTools?Promise.resolve(blindBuyTools):import('./blind-buy.mjs').then(m=>(blindBuyTools=m));
+let calTools=null,calView=null;
+const loadCal=()=>calTools?Promise.resolve(calTools):import('./scent-calendar.mjs').then(m=>(calTools=m));
 const blindBuyContext=(wishlistItem=null)=>({catalogue,collection:ownedRecords(),journal,verdicts,wishlistItem});
 function blindBuyProfile(f){
   loadBlindBuy().then(tools=>{
@@ -890,11 +892,16 @@ function downloadListExport(format){
 }
 function renderJournal() {
   const records=ownedRecords().filter(r=>r.productType==='fragrance'),wornIds=new Set(journal.entries.map(e=>e.recordId));
-  $('#main').innerHTML=`<div class="view-enter">${intro('A wardrobe with a story.','Remember what you wore, discover your favourites, and keep your rotation moving.','YOUR JOURNAL')}<div class="journal-stats"><span><b>${journal.entries.length}</b> wears logged</span><span><b>${records.filter(r=>wornIds.has(r.id)).length}</b> bottles worn</span><span><b>${records.filter(r=>!wornIds.has(r.id)).length}</b> not worn yet</span><span><b>${records.filter(r=>journal.ratings[r.id]>=4).length}</b> rated 4–5 stars</span>${verdictTotal(verdicts)?`<span><b>${verdictTotal(verdicts)}</b> verdicts · ${verdictOptions.filter(([id])=>verdictCounts(verdicts)[id]).map(([id,label])=>`${verdictCounts(verdicts)[id]} ${label.toLowerCase()}`).join(' · ')}</span>`:''}</div>${checkInCard()}${renderInsights(records)}${renderTasteProfile()}${renderShelfBalance(records)}${renderThisOrThat()}<div class="journal-filters"><label>Find a wear<input id="journal-search" type="search" placeholder="Bottle, brand or note" value="${esc(journalQuery)}"></label><label>Occasion<select id="journal-occasion">${selectOptions(occasions,journalOccasion,'Any occasion')}</select></label><label>Date<input id="journal-date" type="date" value="${esc(journalDate)}"></label><button class="button outline small" data-reset-journal>Reset filters</button></div><div id="journal-results"></div><p class="data-note">Log a wear from My Collection or an owned fragrance profile. Ratings and recent wears gently influence daily picks after weather and occasion fit. Your journal and ratings are included in backups.</p></div>`;
+  $('#main').innerHTML=`<div class="view-enter">${intro('A wardrobe with a story.','Remember what you wore, discover your favourites, and keep your rotation moving.','YOUR JOURNAL')}<div class="journal-stats"><span><b>${journal.entries.length}</b> wears logged</span><span><b>${records.filter(r=>wornIds.has(r.id)).length}</b> bottles worn</span><span><b>${records.filter(r=>!wornIds.has(r.id)).length}</b> not worn yet</span><span><b>${records.filter(r=>journal.ratings[r.id]>=4).length}</b> rated 4–5 stars</span>${verdictTotal(verdicts)?`<span><b>${verdictTotal(verdicts)}</b> verdicts · ${verdictOptions.filter(([id])=>verdictCounts(verdicts)[id]).map(([id,label])=>`${verdictCounts(verdicts)[id]} ${label.toLowerCase()}`).join(' · ')}</span>`:''}</div>${checkInCard()}${journal.entries.length?'<div id="scent-calendar"></div>':''}${renderInsights(records)}${renderTasteProfile()}${renderShelfBalance(records)}${renderThisOrThat()}<div class="journal-filters"><label>Find a wear<input id="journal-search" type="search" placeholder="Bottle, brand or note" value="${esc(journalQuery)}"></label><label>Occasion<select id="journal-occasion">${selectOptions(occasions,journalOccasion,'Any occasion')}</select></label><label>Date<input id="journal-date" type="date" value="${esc(journalDate)}"></label><button class="button outline small" data-reset-journal>Reset filters</button></div><div id="journal-results"></div><p class="data-note">Log a wear from My Collection or an owned fragrance profile. Ratings and recent wears gently influence daily picks after weather and occasion fit. Your journal and ratings are included in backups.</p></div>`;
   $('#journal-search').addEventListener('input',e=>{journalQuery=e.target.value;renderJournalResults();});
   $('#journal-occasion').addEventListener('change',e=>{journalOccasion=e.target.value;renderJournalResults();});
   $('#journal-date').addEventListener('change',e=>{journalDate=e.target.value;renderJournalResults();});
-  renderJournalResults();wireCheckIn();
+  renderJournalResults();wireCheckIn();paintCal();
+}
+function paintCal(focus) {
+  loadCal().then(m=>{const host=$('#scent-calendar');if(!host||state.view!=='journal')return;
+    host.innerHTML=m.scentCalendarHtml(journal,calView||{});
+    if(focus){const el=host.querySelector(focus);(el&&!el.disabled?el:host.querySelector('.cal-month'))?.focus({preventScroll:true});}});
 }
 function wearMeta(e) {
   const parts=[];
@@ -998,6 +1005,9 @@ document.addEventListener('click',e=>{
   else if(b.hasAttribute('data-delete-synced'))deleteSyncedData();
   else if(b.dataset.syncChoice)accountSync?.resolve(b.dataset.syncChoice);
   else if(b.hasAttribute('data-recovery-backup'))downloadRecovery();
+  else if(b.dataset.calNav){const step=+b.dataset.calNav,now=new Date(),base=calView||{year:now.getFullYear(),month:now.getMonth()},d=step?new Date(base.year,base.month+step,1):new Date();calView={year:d.getFullYear(),month:d.getMonth()};paintCal(`[data-cal-nav="${step}"]`);}
+  else if(b.dataset.calDay){calView={...calView,selected:b.dataset.calDay};paintCal(`[data-cal-day="${b.dataset.calDay}"]`);}
+  else if(b.dataset.calFilter){journalDate=b.dataset.calFilter;journalQuery='';journalOccasion='';renderJournal();$('#journal-results')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
   else if(b.dataset.insightsPeriod) {insightsPeriod=b.dataset.insightsPeriod;try{localStorage.setItem('sillage-insights-period-v1',insightsPeriod);}catch{}renderJournal();}
   else if(b.hasAttribute('data-share-card'))shareTasteCard();
   else if(b.hasAttribute('data-share-scent-of-day'))shareScentOfDay();

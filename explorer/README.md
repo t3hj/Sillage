@@ -155,6 +155,12 @@ python3 scripts/fetch-photos.py --verify-only
 - Journal insights: most worn, neglected favourites, occasion/weather split,
   streaks and compliment/spray averages over 30/90 days or all time, computed
   on device from your journal — nothing uploaded.
+- Scent calendar in the Journal: the month at a glance from logged wears
+  only — days with a scent, longest run and most-worn bottle for the month,
+  tap a day to see what you wore and jump to it in the journal list. Blank
+  days mean nothing was recorded, not that nothing was worn; earlier months
+  browse back to your first logged wear, never into the future. The calendar
+  module loads lazily with the journal view, off the first-render payload.
 - Rank suitable daily picks using scent character, weather, plans, ratings and rotation.
 - Sign in with an email link or Google to sync your collection, wishlist,
   journal and ratings across devices; signing in is optional and the app

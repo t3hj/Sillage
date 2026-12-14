@@ -8,13 +8,13 @@ itself declares) before writing anything.
 
 ## Sources
 
-Checked live on 13 December 2026.
+Checked live on 14 December 2026.
 
 | Source | Licence | Status | Notes |
 | --- | --- | --- | --- |
 | [Scento Perfume Database](https://www.scento.com/perfume-database) dataset snapshot ([GitHub](https://github.com/Scento-com/perfume-dataset)) | CC BY 4.0 | **Imported** | 1,479 perfumes in the 29 Oct 2026 snapshot; 1,425 reach the explorer after dedupe. The free Scento Perfume API (no key) is deliberately *not* bulk-harvested: its terms ask users not to copy it wholesale to rebuild a competing database, so the snapshot is the intended bulk route even though the live database is larger. |
 | [Fragrance Hunter notes dataset](https://fragrancehunter.ai/studies/fragrance-notes-dataset) | CC BY 4.0 | **Imported** | Dated snapshot (1 Dec 2026) of 1,064 fragrances with sourced note lists and accord families; 583 are new to Sillage (strong in Al Haramain, Lattafa, Mancera, Bond No. 9, Xerjoff, Armaf). Later versions carry their own date at the same URL. |
-| [Wikidata](https://www.wikidata.org/wiki/Wikidata:Data_access) | CC0 | Candidate only | Free SPARQL/API, but only 414 perfume items (checked 13 Dec 2026), no note pyramids, and creator fields that name bottle designers and companies as often as perfumers; strict brand+name matching would fill about a dozen year/perfumer fields. Lead detection only. |
+| [Wikidata](https://www.wikidata.org/wiki/Wikidata:Data_access) | CC0 | **Enrichment only** | Free SPARQL/API, but only 414 perfume items (checked 14 Dec 2026), no note pyramids, and creator fields that name bottle designers and companies as often as perfumers, so it never adds entries or perfumers. `catalogue:enrich:wikidata` fills a missing launch year only when the item states brand + inception, brand + name match exactly one catalogue entry, and every matching item agrees on the year (duplicate items disagreeing on Shalimar and Allure are skipped); the item URL is kept as `yearSourceUrl`. Existing years are never overwritten. |
 | [Scento Fragrance Index](https://www.scento.com/perfume-industry-statistics) | CC BY 4.0 | Candidate only | Demand shares/ranks from decant orders; no notes, so it cannot add entries, only enrich popularity. |
 | [Wikimedia Commons](https://commons.wikimedia.org/) | Per-file CC0/PD/CC BY/CC BY-SA | Candidate only | Bottle photos via `npm run photos:commons`: licensed candidates from the perfume category trees plus one search per photo-less brand, applied only after human review of the image, licence and author; never auto-matched by title. See `docs/bottle-images.md`. |
 | [Open Beauty Facts](https://world.openbeautyfacts.org/data) | ODbL 1.0 | Candidate only | Nightly exports are free, but ODbL is share-alike (a derivative database must be offered under ODbL) and records carry barcodes/ingredients, not notes. Its API must not be scraped (1 call = 1 real scan). |
@@ -28,6 +28,17 @@ Checked live on 13 December 2026.
 Affiliate product feeds (Awin and similar) are price/retail data under
 affiliate terms, not a catalogue source; they belong to the price
 pipeline, not this one.
+
+Upstream growth check, 14 December 2026: a full
+`catalogue:refresh` produced no diff — the Scento snapshot is still
+dated 29 October 2026 (1,479 rows) and the Fragrance Hunter snapshot
+is still dated 1 December 2026 (1,064 canonical rows). Considering
+Fragrance Hunter's 251 non-canonical rows as well adds no entry (they
+duplicate canonical fragrances; the one content difference is a
+richer Montblanc Legend note list from a second listing, and the
+canonical row stays the import). The 13 single-note canonical rows
+stay out under the two-note quality bar; most already reach the
+catalogue through Scento.
 
 Upstream growth check, 13 December 2026: neither imported source had
 moved since the last import — the Scento snapshot is still dated
@@ -54,8 +65,13 @@ a Fragrantica mirror, both already registered as rejected.
    `catalogue/imported/fragrance-hunter.json` and the explorer file,
    deduped against core + extra + Scento (existing entries always win;
    brand spellings like Paco Rabanne/Rabanne and YSL are reconciled).
-4. `catalogue:unified` — `explorer/dist/catalogue-all.json`, the single
+4. `catalogue:enrich:wikidata` — fills missing launch years in the two
+   generated import files from Wikidata under the guards above. It is
+   optional next to the imports: if Wikidata is unreachable it warns
+   and leaves the catalogue unchanged rather than failing the refresh.
+5. `catalogue:unified` — `explorer/dist/catalogue-all.json`, the single
    file the app loads.
+6. `guides` — regenerates the guide pages and sitemap.
 
 Each import is defensive because it runs unattended:
 

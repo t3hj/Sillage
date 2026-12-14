@@ -66,7 +66,8 @@ picks; live weather needs a connection.
 Beyond the app, [static fragrance guides](https://t3hj.github.io/Sillage/guides/)
 open the catalogue up by note, brand, family, subfamily, accord, season,
 occasion, vibe, concentration, performance rating, wearing condition, note
-pairing and side-by-side comparison. Every figure on a
+pairing, family-vibe and occasion-season overlaps and side-by-side
+comparison. Every figure on a
 guide page is counted from the catalogue itself — no invented reviews, ratings
 or prices — and pages are only published where coverage is deep enough to say
 something real. See [docs/seo-guides.md](docs/seo-guides.md).
