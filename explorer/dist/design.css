@@ -792,3 +792,25 @@ button.card-name { width: fit-content; max-width: 100%; }
 .blind-buy,.blind-buy-strip,.blind-buy-pill{border:1px solid CanvasText;box-shadow:none}
 .blind-buy-meter span.on,.blind-buy-dot,.blind-buy-signal-for .blind-buy-mark{background:Highlight;color:HighlightText}
 }
+
+.cal-nav{display:flex;gap:8px;align-items:center}
+.cal-nav button{width:44px;height:44px;padding:0}.cal-nav .cal-today{width:auto;padding:0 14px}
+.cal-month{min-width:9em;font-weight:650}
+.cal-weekdays,.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal-weekdays{margin:12px 0 6px;color:var(--muted);font-size:11px;text-align:center}
+.cal-day {min-height:76px;padding:8px;display:flex;flex-direction:column;border:1px solid var(--hairline);border-radius:14px;background:var(--surface-1);color:var(--muted)}
+.cal-day.worn{background:color-mix(in srgb,var(--cobalt) 26%,var(--paper));color:var(--ink)}
+.cal-day.today,.cal-day.selected{border-color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime)}
+.cal-day:disabled{opacity:.4}
+.cal-num{font-size:13px;font-weight:700}
+.cal-name,.cal-more{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
+.cal-more{color:var(--lime)}
+.cal-dots{display:none;gap:3px;margin-top:auto}
+.cal-dots i{width:6px;height:6px;border-radius:50%;background:var(--lime)}
+.cal-detail{margin-top:16px;padding-top:16px;border-top:1px solid var(--hairline)}
+@media (max-width:600px){
+.cal-day{min-height:52px;padding:6px;align-items:center}
+.cal-name,.cal-more{display:none}
+.cal-dots{display:flex}
+}
+@media (forced-colors:active){.cal-day.worn{border:2px solid Highlight}.cal-dots i{background:Highlight}}
