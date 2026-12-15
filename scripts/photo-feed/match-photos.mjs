@@ -40,8 +40,17 @@
 // Usage
 //   node scripts/photo-feed/match-photos.mjs [--root <repo root>]
 //     [--feeds-dir <dir>] [--state <path>] [--dry-run]
+//     [--limit <n>] [--checkpoint-every <n>]
 //     [--preview --feed <csv> --out-dir <dir>]
 //
+// --limit <n> checks at most n entries this run (already-photographed
+//   and unchanged entries do not count), so a first run against a large
+//   accepted feed can be batched across runs: state records what was
+//   checked, and the next run picks up where this one stopped.
+// --checkpoint-every <n> writes photos.json and the state file
+//   atomically after every n state changes (default 25), so a timeout
+//   or crash mid-download keeps the photos matched so far instead of
+//   losing the whole run and re-downloading them next time.
 // --dry-run reports what would change without writing anything.
 // --preview matches one feed file and writes the would-be manifest entries
 //   and report into --out-dir only. It never touches the repo and never
@@ -52,8 +61,8 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
-  writeFileSync,
 } from "node:fs";
+import { writeFileAtomic } from "../atomic-write.mjs";
 import { basename, dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadCatalogue } from "./coverage.mjs";
@@ -229,36 +238,78 @@ export function comparableRowName(row) {
 }
 
 /**
- * One feed row against one catalogue entry. Returns { row, confidence } on
- * a genuine match, or null. "exact" means the concentration agrees on both
- * sides; "name-only" means one side does not state a concentration.
+ * Brand identity as an index key. brandMatches() agrees exactly when the
+ * suffix-stripped normalised brands agree (equal brands strip equally),
+ * so this key partitions rows the same way the pairwise test does.
  */
-export function matchEntryToRows(entry, rows) {
-  const entryConc = (entry.concentration ?? "").trim() || null;
-  const entryName = comparableName(entry);
-  if (!entryName) return null;
-  const candidates = [];
+export function brandKey(brand) {
+  const normalised = normaliseText(brand);
+  return normalised ? stripBrandSuffixes(normalised) : "";
+}
+
+/**
+ * Everything about a feed row that matching needs, computed once. A
+ * retailer feed can carry tens of thousands of rows and the catalogue
+ * ~2,000 photo-less entries; normalising every row again for every entry
+ * made a full scan quadratic (measured 17s for 200 entries against a
+ * 20,050-row synthetic feed). Preparing rows once and indexing them by
+ * brand + comparable name keeps the same decisions at a fraction of the
+ * cost, which is what lets a large accepted feed finish inside the
+ * weekly workflow instead of timing out before any photo is written.
+ * Returns null for rows that can never match (no name, non-bottle,
+ * non-HTTPS image, no brand, nothing left of the name to compare).
+ */
+export function prepareRow(row) {
+  const rowName = row?.matchName ?? row?.name;
+  if (!rowName || isExcludedRow(rowName)) return null;
+  if (!String(row.imageUrl ?? "").startsWith("https://")) return null;
+  const key = brandKey(row.brand);
+  const comparable = comparableRowName(row);
+  if (!key || !comparable) return null;
+  return {
+    row,
+    brandKey: key,
+    comparable,
+    rowConc: concentrationFromText(rowName),
+    size: sizeMlFromText(rowName),
+  };
+}
+
+/** Index prepared rows by brand key + comparable name for O(1) lookup. */
+export function buildRowIndex(rows) {
+  const index = new Map();
+  let prepared = 0;
   for (const row of rows) {
-    const rowName = row.matchName ?? row.name;
-    if (!rowName || isExcludedRow(rowName)) continue;
-    if (!String(row.imageUrl ?? "").startsWith("https://")) continue;
-    if (!brandMatches(row.brand, entry.brand)) continue;
-    const rowConc = concentrationFromText(rowName);
-    if (rowConc && entryConc && rowConc !== entryConc) continue;
-    if (comparableRowName(row) !== entryName) continue;
-    candidates.push({ row, confidence: rowConc && entryConc ? "exact" : "name-only" });
+    const entry = prepareRow(row);
+    if (!entry) continue;
+    prepared++;
+    const key = `${entry.brandKey}\n${entry.comparable}`;
+    const bucket = index.get(key);
+    if (bucket) bucket.push(entry);
+    else index.set(key, [entry]);
+  }
+  return { buckets: index, rows: rows.length, prepared };
+}
+
+export function pickBestCandidate(entry, preparedRows) {
+  const entryConc = (entry.concentration ?? "").trim() || null;
+  const candidates = [];
+  for (const prepared of preparedRows) {
+    if (prepared.rowConc && entryConc && prepared.rowConc !== entryConc) continue;
+    candidates.push({
+      row: prepared.row,
+      confidence: prepared.rowConc && entryConc ? "exact" : "name-only",
+      size: prepared.size,
+    });
   }
   if (!candidates.length) return null;
   // Prefer concentration agreement, then the plain 100 ml bottle, then the
   // largest standard size. A tie on different images is ambiguous: skip.
-  const rank = (c) => {
-    const size = sizeMlFromText(c.row.matchName ?? c.row.name);
-    return [
-      c.confidence === "exact" ? 0 : 1,
-      size === 100 ? 0 : 1,
-      size ? -size : 0,
-    ];
-  };
+  const rank = (c) => [
+    c.confidence === "exact" ? 0 : 1,
+    c.size === 100 ? 0 : 1,
+    c.size ? -c.size : 0,
+  ];
   candidates.sort((a, b) => {
     const ra = rank(a);
     const rb = rank(b);
@@ -269,8 +320,40 @@ export function matchEntryToRows(entry, rows) {
   const bestRank = rank(best).join(",");
   const tied = candidates.filter((c) => rank(c).join(",") === bestRank);
   const images = new Set(tied.map((c) => normaliseImageUrl(c.row.imageUrl)));
-  if (tied.length > 1 && images.size > 1) return { ambiguous: true, candidates: tied };
-  return best;
+  if (tied.length > 1 && images.size > 1) {
+    return {
+      ambiguous: true,
+      candidates: tied.map(({ row, confidence }) => ({ row, confidence })),
+    };
+  }
+  return { row: best.row, confidence: best.confidence };
+}
+
+/**
+ * One feed row against one catalogue entry. Returns { row, confidence } on
+ * a genuine match, or null. "exact" means the concentration agrees on both
+ * sides; "name-only" means one side does not state a concentration.
+ */
+export function matchEntryToRows(entry, rows) {
+  const entryName = comparableName(entry);
+  const key = brandKey(entry.brand);
+  if (!entryName || !key) return null;
+  const prepared = [];
+  for (const row of rows) {
+    const candidate = prepareRow(row);
+    if (candidate && candidate.brandKey === key && candidate.comparable === entryName) {
+      prepared.push(candidate);
+    }
+  }
+  return pickBestCandidate(entry, prepared);
+}
+
+/** Same decision as matchEntryToRows, against a buildRowIndex() index. */
+export function matchEntryToIndex(entry, index) {
+  const entryName = comparableName(entry);
+  const key = brandKey(entry.brand);
+  if (!entryName || !key) return null;
+  return pickBestCandidate(entry, index.buckets.get(`${key}\n${entryName}`) ?? []);
 }
 
 export function normaliseImageUrl(url) {
@@ -489,8 +572,16 @@ function todayIso() {
   return new Date().toISOString().slice(0, 10);
 }
 
+function positiveIntFlag(argv, i, flag) {
+  const value = Number(argv[i + 1]);
+  if (!Number.isInteger(value) || value < 1) {
+    throw new Error(`${flag} needs a positive integer`);
+  }
+  return value;
+}
+
 function parseArgs(argv) {
-  const args = { root: null, feedsDir: null, state: null, dryRun: false, preview: false, feed: null, outDir: null };
+  const args = { root: null, feedsDir: null, state: null, dryRun: false, preview: false, feed: null, outDir: null, limit: null, checkpointEvery: null };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--dry-run") args.dryRun = true;
@@ -500,6 +591,8 @@ function parseArgs(argv) {
     else if (arg === "--state") args.state = argv[++i];
     else if (arg === "--feed") args.feed = argv[++i];
     else if (arg === "--out-dir") args.outDir = argv[++i];
+    else if (arg === "--limit") { args.limit = positiveIntFlag(argv, i, arg); i++; }
+    else if (arg === "--checkpoint-every") { args.checkpointEvery = positiveIntFlag(argv, i, arg); i++; }
   }
   return args;
 }
@@ -528,7 +621,15 @@ export async function runMatcher(options) {
   const photos = existsSync(photosPath) ? loadJson(photosPath) : {};
   const statePath = options.state ?? join(root, "scripts", "photo-feed", "state.json");
   const state = options.preview ? { version: 1, updatedAt: null, feeds: {}, entries: {} } : loadState(statePath);
-  const today = todayIso();
+  const today = options.today ?? todayIso();
+  const limit = options.limit ?? Infinity;
+  const checkpointEvery = options.checkpointEvery ?? 25;
+  for (const [name, value] of [["limit", limit], ["checkpointEvery", checkpointEvery]]) {
+    if (value !== Infinity && (!Number.isInteger(value) || value < 1)) {
+      throw new Error(`${name} must be a positive integer`);
+    }
+  }
+  const fetchImage = options.downloadImage ?? downloadImage;
 
   // Feed inputs: one CSV per retailer, or a single file in preview mode.
   const feeds = [];
@@ -568,13 +669,58 @@ export async function runMatcher(options) {
     notChecked: 0,
     skippedAlreadyPhoto: 0,
     skippedUnchanged: 0,
+    deferred: 0,
+    checkpoints: 0,
     downloads: 0,
     failures: [],
     matchedIds: [],
   };
 
+  // Index every feed row once; per-entry matching is then a bucket lookup
+  // instead of a fresh scan (and re-normalisation) of the whole feed.
+  const rowIndex = buildRowIndex(
+    feeds.flatMap((f) => f.rows.map((row) => ({ ...row, _feed: f }))),
+  );
+  report.feedRows = rowIndex.rows;
+  report.feedRowsMatchable = rowIndex.prepared;
+  const feedHashes = feeds.map((f) => f.sha256).sort().join("|");
+  // Recorded before the loop so a checkpointed state file is complete
+  // even if the run never reaches the end.
+  for (const feed of feeds) {
+    state.feeds[feed.slug] = { feedSha256: feed.sha256, rows: feed.rows.length, checkedAt: today };
+  }
+  if (feeds.length) state.updatedAt = today;
+
   const newPhotos = {};
   const stateChanged = { value: false };
+  // Pinned hashes already in use, so the duplicate-packshot check stays
+  // O(1) per download as the manifest grows.
+  const hashOwner = new Map(
+    Object.entries(photos)
+      .filter(([, photo]) => photo?.sha256)
+      .map(([id, photo]) => [photo.sha256, id]),
+  );
+  let changesSinceCheckpoint = 0;
+  const persist = () => {
+    writeFileAtomic(photosPath, JSON.stringify(sortKeys(photos), null, 1) + "\n");
+    writeFileAtomic(
+      statePath,
+      JSON.stringify({ ...state, entries: sortKeys(state.entries) }, null, 1) + "\n",
+    );
+  };
+  const noteChange = () => {
+    stateChanged.value = true;
+    changesSinceCheckpoint++;
+    if (
+      !options.preview &&
+      !options.dryRun &&
+      changesSinceCheckpoint >= checkpointEvery
+    ) {
+      persist();
+      report.checkpoints++;
+      changesSinceCheckpoint = 0;
+    }
+  };
   for (const entry of catalogue) {
     const existing = photos[entry.id];
     if (existing?.path) {
@@ -584,10 +730,9 @@ export async function runMatcher(options) {
     }
     const hash = entryHash(entry);
     const prior = state.entries[entry.id];
-    const feedHashes = feeds.map((f) => f.sha256).sort().join("|");
     if (
       prior &&
-      prior.status === "unmatched" &&
+      (prior.status === "unmatched" || prior.status === "ambiguous") &&
       prior.entrySha256 === hash &&
       prior.feedSha256 === feedHashes &&
       feeds.length > 0
@@ -601,9 +746,13 @@ export async function runMatcher(options) {
       report.notChecked++;
       continue;
     }
+    if (report.checked >= limit) {
+      report.onMonogram++;
+      report.deferred++;
+      continue;
+    }
     report.checked++;
-    const allRows = feeds.flatMap((f) => f.rows.map((row) => ({ ...row, _feed: f })));
-    const result = matchEntryToRows(entry, allRows);
+    const result = matchEntryToIndex(entry, rowIndex);
     if (!result) {
       report.onMonogram++;
       report.unmatched++;
@@ -613,7 +762,7 @@ export async function runMatcher(options) {
         feedSha256: feedHashes,
         checkedAt: today,
       };
-      stateChanged.value = true;
+      noteChange();
       continue;
     }
     if (result.ambiguous) {
@@ -626,7 +775,7 @@ export async function runMatcher(options) {
         checkedAt: today,
         reason: "Two different images matched with equal confidence; no guess made.",
       };
-      stateChanged.value = true;
+      noteChange();
       continue;
     }
     const { row } = result;
@@ -651,19 +800,18 @@ export async function runMatcher(options) {
       continue;
     }
     try {
-      const buffer = await downloadImage(imageUrl);
+      const buffer = await fetchImage(imageUrl);
       const validated = validateImageBytes(buffer);
       const sha256 = sha256Hex(buffer);
       // The same bytes under two catalogue entries means one of them is
       // the wrong bottle; never ship a duplicated packshot.
-      const duplicateOf = Object.entries(photos).find(
-        ([id, photo]) => id !== entry.id && photo?.sha256 === sha256,
-      );
-      if (duplicateOf) throw new Error(`Image duplicates the photo already used for ${duplicateOf[0]}`);
+      const duplicateOf = hashOwner.get(sha256);
+      if (duplicateOf && duplicateOf !== entry.id) {
+        throw new Error(`Image duplicates the photo already used for ${duplicateOf}`);
+      }
       const relative = `assets/bottles/${entry.id}${validated.extension}`;
       const destination = join(explorerDir, relative);
-      mkdirSync(dirname(destination), { recursive: true });
-      writeFileSync(destination, buffer);
+      writeFileAtomic(destination, buffer);
       photos[entry.id] = {
         url: imageUrl,
         source: row.deepLink || feed.slug,
@@ -686,6 +834,7 @@ export async function runMatcher(options) {
       report.matchedIds.push(entry.id);
       report.downloads++;
       report.withPhoto++;
+      hashOwner.set(sha256, entry.id);
       state.entries[entry.id] = {
         status: "matched",
         feed: feed.slug,
@@ -693,26 +842,20 @@ export async function runMatcher(options) {
         feedSha256: feedHashes,
         checkedAt: today,
       };
-      stateChanged.value = true;
+      noteChange();
     } catch (error) {
       report.onMonogram++;
       report.failures.push({ id: entry.id, feed: feed.slug, error: String(error?.message ?? error) });
     }
   }
 
-  for (const feed of feeds) {
-    state.feeds[feed.slug] = { feedSha256: feed.sha256, rows: feed.rows.length, checkedAt: today };
-  }
-  state.updatedAt = today;
-
   if (options.preview) {
     mkdirSync(options.outDir, { recursive: true });
-    writeFileSync(join(options.outDir, "preview-photos.json"), JSON.stringify(sortKeys(newPhotos), null, 1) + "\n");
-    writeFileSync(join(options.outDir, "preview-report.json"), JSON.stringify({ preview: true, ...report }, null, 1) + "\n");
+    writeFileAtomic(join(options.outDir, "preview-photos.json"), JSON.stringify(sortKeys(newPhotos), null, 1) + "\n");
+    writeFileAtomic(join(options.outDir, "preview-report.json"), JSON.stringify({ preview: true, ...report }, null, 1) + "\n");
   } else if (!options.dryRun) {
-    writeFileSync(photosPath, JSON.stringify(sortKeys(photos), null, 1) + "\n");
-    if (stateChanged.value || !existsSync(statePath)) {
-      writeFileSync(statePath, JSON.stringify({ ...state, entries: sortKeys(state.entries) }, null, 1) + "\n");
+    if (stateChanged.value || !existsSync(photosPath) || !existsSync(statePath)) {
+      persist();
     }
   }
 
@@ -733,7 +876,7 @@ function printReport(report) {
     }`,
   );
   console.log(
-    `Checked: ${report.checked} · matched: ${report.matched} · ambiguous: ${report.ambiguous} · unmatched: ${report.unmatched} · not checked (no feeds): ${report.notChecked} · already photographed (skipped): ${report.skippedAlreadyPhoto} · unchanged (skipped): ${report.skippedUnchanged} · downloads: ${report.downloads}`,
+    `Checked: ${report.checked} · matched: ${report.matched} · ambiguous: ${report.ambiguous} · unmatched: ${report.unmatched} · not checked (no feeds): ${report.notChecked} · already photographed (skipped): ${report.skippedAlreadyPhoto} · unchanged (skipped): ${report.skippedUnchanged} · deferred (batch limit): ${report.deferred} · downloads: ${report.downloads} · checkpoints: ${report.checkpoints}`,
   );
   if (report.failures.length) {
     console.log(`Failures: ${report.failures.length}`);
@@ -758,6 +901,8 @@ if (isMain) {
       preview: args.preview,
       feed: args.feed,
       outDir: args.outDir,
+      limit: args.limit ?? undefined,
+      checkpointEvery: args.checkpointEvery ?? undefined,
     });
     printReport(report);
   } catch (error) {

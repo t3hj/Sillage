@@ -36,9 +36,12 @@ precache grew slightly because it now also covers the privacy, data and
 
 ## Known remaining costs
 
-- `app.js` plus its 17 static module imports are ~73 KB gz; splitting
-  view-only modules (bulk import, share card, discovery) behind dynamic
-  imports is the next lever if first-render JS needs to shrink further.
+- View-only modules load behind dynamic imports so they stay off the
+  first paint: compare, blind buy, scent calendar, community votes,
+  share card and bulk import. Discovery is the next candidate if
+  first-render JS needs to shrink further. The initial-payload budget
+  in the tests was not raised for the votes/PWA work; lazy loading
+  funded it.
 - `photos.json` (11.6 KB gz) ships restore metadata (source URL, pinned
   checksum) the browser does not read; it stays because photo restore and
   the contract tests need it in the same manifest.

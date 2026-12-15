@@ -27,6 +27,7 @@
   {"@context":"https://schema.org","@type":"WebApplication","name":"Sillage — Fragrance Explorer","url":"https://t3hj.github.io/Sillage/","description":"Your fragrance wardrobe, wear journal and daily pick. Explore scents by notes, weather and occasion; private, ad-free and offline after your first visit.","applicationCategory":"LifestyleApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"GBP"},"featureList":["Explained daily fragrance pick","Wear journal and insights","Layering suggestions from your own shelf","Notes explorer and scent comparison","Offline after the first visit","No ads, no trackers, optional sign-in sync"]}
   </script>
   <meta name="theme-color" content="#070a12">
+  <meta name="color-scheme" content="dark">
   <title>Sillage — Fragrance Explorer</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="app-icon-192.png">
@@ -50,6 +51,7 @@
     <span class="private"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Browser-local data</span>
   </header>
   <div id="connection-status" class="connection-status" role="status" hidden></div>
+  <div id="pwa-status" class="connection-status pwa-status" role="status" hidden></div>
   <main id="main" tabindex="-1">
     <!-- Static first-paint shell; app.js replaces it. No hard-coded counts. -->
     <div class="shell">

@@ -318,3 +318,14 @@ footer .footer-logo { color: var(--ink); }
   .chip, .category { min-height: 36px; }
   .nav { min-height: 44px; }
 }
+
+.vote-row{border-top:1px solid var(--line);padding-top:16px;margin-top:18px}
+.vote-row h4{margin:0 0 4px;font-size:13px}
+.vote-question{color:var(--muted);font-size:12px;margin:0}
+.vote-options{margin-top:10px}
+.vote-result{color:var(--muted);font-size:12px;margin:10px 0 0}
+.vote-bars{margin-top:10px;max-width:460px}
+.vote-note{font-size:12px;line-height:1.7;margin:18px 0 0}
+.pwa-status{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.pwa-actions{display:inline-flex;align-items:center;gap:14px}
+.pwa-status .text-button{min-height:44px}

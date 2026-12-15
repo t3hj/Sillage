@@ -1,6 +1,4 @@
-// Computed accord bars, derived from the profile itself: one accord
-// per note (longest stem wins), notes weighed by pyramid depth, plus
-// family/subfamily/vibe nudges. A computed summary, never hand-assigned.
+// Computed accord bars: one accord per note, pyramid-depth weights.
 import { noteKey } from './engine.mjs';
 
 const ACCORDS = [
@@ -40,6 +38,9 @@ const ACCORDS = [
     'marjoram', 'bay']],
 ];
 export const accordLabels = Object.fromEntries(ACCORDS.map(([id, label]) => [id, label]));
+export const accordIds = ACCORDS.map(([id]) => id);
+// A main accord is a fifth or more of the profile, as in the guides.
+export const mainAccordShare = 0.2;
 
 const FAMILY_ACCORD = {
   Citrus: 'citrus', Fresh: 'green', Floral: 'floral', Fruity: 'fruity',
@@ -51,32 +52,26 @@ const VIBE_ACCORD = {
   Fresh: 'green', Sweet: 'sweet', Woody: 'woody', Citrus: 'citrus',
   Spicy: 'spicy', Clean: 'musky', Dark: 'smoky',
 };
-const TIERS = [['topNotes', 1], ['middleNotes', 2], ['baseNotes', 3]];
+const TIERS = ['topNotes', 'middleNotes', 'baseNotes'];
 
-// The accord one note belongs to: longest matching stem wins, ties keep
-// the earlier accord in the list. Null when no stem matches — plenty of
-// notes (a named flower, a synthetic) simply carry no accord signal.
+const noteAccordCache = new Map();
 export function accordForNote(note) {
   const name = noteKey(note);
   if (!name) return null;
+  if (noteAccordCache.has(name)) return noteAccordCache.get(name);
   let best = null;
-  for (const [id, , stems] of ACCORDS) {
-    for (const stem of stems) {
-      if (name.includes(stem) && (!best || stem.length > best.length)) {
-        best = { id, length: stem.length };
-      }
-    }
+  for (const [id, , stems] of ACCORDS) for (const stem of stems) {
+    if (name.includes(stem) && (!best || stem.length > best.length)) best = { id, length: stem.length };
   }
-  return best?.id || null;
+  const accord = best?.id || null;
+  if (noteAccordCache.size > 2000) noteAccordCache.clear();
+  noteAccordCache.set(name, accord);
+  return accord;
 }
 
 const round = value => Math.round(value * 1000) / 1000;
 
-// Ranked accord bars for one profile: [{accord, label, score, share,
-// notes}] with share summing to 1 across the returned rows' total
-// (shares are of all accord signal, including rows past the limit).
-export function accordBars(profile, { limit = 6 } = {}) {
-  if (!profile || typeof profile !== 'object') return [];
+function computeBars(profile) {
   const scores = new Map();
   const add = (accord, weight, note) => {
     if (!accord || !(weight > 0)) return;
@@ -87,37 +82,42 @@ export function accordBars(profile, { limit = 6 } = {}) {
   };
 
   const deepest = new Map();
-  for (const [field, weight] of TIERS) {
+  TIERS.forEach((field, index) => {
     for (const note of Array.isArray(profile[field]) ? profile[field] : []) {
       const key = noteKey(note);
-      if (!key) continue;
-      const current = deepest.get(key);
-      if (!current || weight > current.weight) {
-        deepest.set(key, { weight, label: String(note).trim() });
+      if (key && index + 1 > (deepest.get(key)?.weight || 0)) {
+        deepest.set(key, { weight: index + 1, label: String(note).trim() });
       }
     }
-  }
+  });
   for (const { weight, label } of deepest.values()) add(accordForNote(label), weight, label);
 
   add(FAMILY_ACCORD[profile.family], 3);
-  if (typeof profile.subfamily === 'string' && profile.subfamily.trim()) {
-    add(accordForNote(profile.subfamily), 2);
-  }
-  for (const vibe of Array.isArray(profile.vibes) ? profile.vibes : []) {
-    add(VIBE_ACCORD[vibe], 1.5);
-  }
+  if (profile.subfamily?.trim()) add(accordForNote(profile.subfamily), 2);
+  for (const vibe of Array.isArray(profile.vibes) ? profile.vibes : []) add(VIBE_ACCORD[vibe], 1.5);
 
   const total = [...scores.values()].reduce((sum, row) => sum + row.score, 0);
   if (!total) return [];
   return [...scores.values()]
     .map(row => ({ ...row, score: round(row.score), share: round(row.score / total) }))
-    .sort((a, b) => b.score - a.score || a.label.localeCompare(b.label))
-    .slice(0, limit);
+    .sort((a, b) => b.score - a.score || a.label.localeCompare(b.label));
 }
 
-// One-line summary for compact spots like the comparison table.
-export function accordSummary(profile, { limit = 3 } = {}) {
-  return accordBars(profile, { limit })
-    .map(row => `${row.label} ${Math.round(row.share * 100)}%`)
-    .join(' · ');
+// Ranked bars, cached per profile under a fingerprint of their inputs.
+const barsCache = new WeakMap();
+export function accordBars(profile, { limit = 6 } = {}) {
+  if (!profile || typeof profile !== 'object') return [];
+  const key = [profile.family, profile.subfamily, (profile.vibes || []).join(','),
+    ...TIERS.map(field => (profile[field] || []).join(','))].join('\n');
+  let hit = barsCache.get(profile);
+  if (!hit || hit.key !== key) {
+    hit = { key, rows: computeBars(profile) };
+    barsCache.set(profile, hit);
+  }
+  return hit.rows.slice(0, limit).map(row => ({ ...row, notes: [...row.notes] }));
 }
+
+export const mainAccords = profile => accordBars(profile, { limit: accordIds.length })
+  .filter(row => row.share >= mainAccordShare);
+export const accordSummary = (profile, { limit = 3 } = {}) => accordBars(profile, { limit })
+  .map(row => `${row.label} ${Math.round(row.share * 100)}%`).join(' · ');

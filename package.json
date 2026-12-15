@@ -19,11 +19,12 @@
     "catalogue:unified": "node scripts/build-unified-catalogue.mjs",
     "guides": "node scripts/build-guides.mjs",
     "catalogue:import:fragrance-hunter": "node --experimental-strip-types --no-warnings scripts/import-fragrance-hunter.mjs",
-    "catalogue:refresh": "npm run catalogue:import && npm run catalogue:explorer && npm run catalogue:import:fragrance-hunter && npm run catalogue:enrich:wikidata && npm run catalogue:unified && npm run guides",
+    "catalogue:refresh": "npm run catalogue:import && npm run catalogue:explorer && npm run catalogue:import:fragrance-hunter && npm run catalogue:enrich:wikidata && npm run catalogue:unified && npm run guides && npm run catalogue:health",
     "photos:coverage": "node scripts/photo-feed/coverage.mjs --write",
     "photos:open": "node scripts/photo-feed/open-sources.mjs",
     "photos:commons": "node scripts/photo-feed/commons.mjs",
-    "catalogue:enrich:wikidata": "node scripts/wikidata-years.mjs"
+    "catalogue:enrich:wikidata": "node scripts/wikidata-years.mjs",
+    "catalogue:health": "node scripts/catalogue-health.mjs --write"
   },
   "overrides": {
     "rolldown": "1.2.1"

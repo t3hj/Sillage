@@ -12,7 +12,8 @@
 // against the previous snapshot, or if any mapped entry fails catalogue
 // validation. Entries the catalogue already carries — hand-written core,
 // curated extra or Scento — always win; see fragrance-hunter-map.mjs.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { writeFileAtomic } from "./atomic-write.mjs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateCatalogue } from "./catalogue-lib.mjs";
@@ -82,9 +83,9 @@ const diff = diffCatalogue(previous, entries);
 
 const lines = (xs) => "[\n" + xs.map((x) => JSON.stringify(x)).join(",\n") + "\n]\n";
 mkdirSync(join(root, "catalogue/imported"), { recursive: true });
-writeFileSync(importedPath, lines(entries));
-writeFileSync(join(root, "explorer/dist/catalogue-fragrance-hunter.json"), lines(entries));
-writeFileSync(
+writeFileAtomic(importedPath, lines(entries));
+writeFileAtomic(join(root, "explorer/dist/catalogue-fragrance-hunter.json"), lines(entries));
+writeFileAtomic(
   join(root, "catalogue/imported/_fragrance-hunter-snapshot.json"),
   JSON.stringify(
     {

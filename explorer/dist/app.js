@@ -3,19 +3,17 @@ import {AccountSync} from './sync.mjs';
 import {createSupabaseSync} from './supabase-sync.mjs';
 import {emptyJournal,normaliseJournal,logWear,localDay,validJournal,checkInFor,updateWearDetails} from './journal.mjs';
 import {rotationProfiles,shelfBalance,wardrobeRotation} from './wardrobe.mjs';
-import {matchPastedList,recordsFromSelection} from './bulk-import.mjs';
 import {wearInsights} from './insights.mjs';
 import {noteCatalogue,scentsWithNote,relatedNotes,tasteProfile} from './discovery.mjs';
 import {firstRunKey,firstRunState,firstRunDismissed} from './first-run.mjs';
 import {verdictOptions,verdictLabels,normaliseVerdicts,setVerdict,verdictFor,verdictCounts,verdictTotal} from './verdicts.mjs';
-import {searchCatalogue,facetOptions,activeFilterCount,closestNoteMatches,sortOptions,strengthLevels} from './search.mjs';
+import {searchCatalogue,facetOptions,activeFilterCount,closestNoteMatches,sortOptions,strengthLevels,matchExplanation,noteTiers} from './search.mjs';
 import {accordBars,accordSummary} from './accords.mjs';
 import {rankFragrances, notesOf, occasionsOf, applyWearingGuidance,matchesSearch,similarProfiles,layeringProfiles,findProfile,noteKey,timeOfDayFor,normalise,concentrationText,subfamilyText,editionLine,monogramFor} from './engine.mjs';
 import {tileFor} from './engine.mjs';
 import {mergeCollection,eligibleOwnedProfiles,duplicateRecord,searchCollection,needsReview,createRecordId,wearGroupOptions,groupsForRecord,filterWearGroup,validRecord} from './collection.mjs';
 import {gapOptions,gapLabels,priorityOptions,priorityLabels,validWishlistItem,normaliseWishlist,sortWishlist,wishlistTotal,wishlistForProfile,createWishlistId,wishlistItemFromProfile,wishlistMatchesProfile} from './wishlist.mjs';
 import {priceHistorySummary,evaluatePriceAlert,wishlistPriceAlerts} from './price.mjs';
-import {buildShareCard,drawShareCard,shareCardFileName,shareCardSize,shareCardText} from './share-card.mjs';
 import {scentOfTheDay,scentOfTheDayText,thisOrThatPool,thisOrThatPair,thisOrThatKey,normaliseThisOrThat,recordThisOrThatVote,thisOrThatStandings,listExport,listExportMarkdown,listExportCsv,scentHash,parseScentHash,buildVerdictCard,verdictCardText,drawVerdictCard,verdictCardSize,verdictCardFileName} from './community.mjs';
 import {storageKeys,emptyChanges,normaliseChanges,makeBackup,parseBackup,backupSummary,restoreBackup,makeSyncPayload,validSyncPayload} from './storage.mjs';
 import {demoWardrobeKey,demoWardrobeLabel,demoRecords,normaliseDemoState,activateDemoState,clearedDemoState,pruneDemoState,isDemoRecord,withoutDemoRecords,withoutDemoJournal} from './demo-wardrobe.mjs';
@@ -56,6 +54,14 @@ let compareTools=null;
 const loadCompare=()=>compareTools?Promise.resolve(compareTools):import('./compare.mjs').then(m=>(compareTools=m));
 let blindBuyTools=null;
 const loadBlindBuy=()=>blindBuyTools?Promise.resolve(blindBuyTools):import('./blind-buy.mjs').then(m=>(blindBuyTools=m));
+let voteTools=null;
+const loadVotes=()=>voteTools?Promise.resolve(voteTools):import('./votes.mjs').then(m=>(voteTools=m));
+function votesProfile(f){
+  loadVotes().then(tools=>{
+    const slot=$('#votes-slot');
+    if(slot&&detailOpenId===f.id&&$('#detail').open)tools.mountVotes(slot,f,esc);
+  }).catch(()=>{});
+}
 let calTools=null,calView=null;
 const loadCal=()=>calTools?Promise.resolve(calTools):import('./scent-calendar.mjs').then(m=>(calTools=m));
 const blindBuyContext=(wishlistItem=null)=>({catalogue,collection:ownedRecords(),journal,verdicts,wishlistItem});
@@ -94,7 +100,7 @@ let verdicts={};try{verdicts=normaliseVerdicts(JSON.parse(localStorage.getItem(s
 function persistVerdicts() {try {localStorage.setItem(storageKeys.verdicts,JSON.stringify(verdicts));queueAccountSync();return true;}catch{return false;}}
 const verdictTag=f=>{const entry=verdictFor(verdicts,f.id);return entry?`<span class="verdict-tag verdict-${entry.verdict}">${esc(verdictLabels[entry.verdict])}</span>`:'';};
 const readSaved = () => {try {const value=JSON.parse(localStorage.getItem(storageKeys.saved)||'[]'); return Array.isArray(value)?value.filter(x=>typeof x==='string'):[];}catch{return [];}};
-const state = {view:'collection', query:'', notes:[], noteMode:'any', excludeNotes:'', weather:'', occasion:'', brand:'', family:'', concentration:'', season:'', timeOfDay:'', vibe:'', minLongevity:'', minSillage:'', shelf:'all', verdict:'', yearFrom:'', yearTo:'', category:'all', sort:'curated', limit:12, compare:[], saved:readSaved(), context:{weather:'Cool',occasion:'Work',note:''}};
+const state = {view:'collection', query:'', notes:[], noteMode:'any', noteTier:'', accord:'', excludeAccord:'', excludeNotes:'', weather:'', occasion:'', brand:'', family:'', concentration:'', season:'', timeOfDay:'', vibe:'', minLongevity:'', minSillage:'', shelf:'all', verdict:'', yearFrom:'', yearTo:'', category:'all', sort:'curated', limit:12, compare:[], saved:readSaved(), context:{weather:'Cool',occasion:'Work',note:''}};
 let dayPrefs={};try {dayPrefs=JSON.parse(localStorage.getItem(storageKeys.day)||'{}')||{};}catch{}
 let weatherMode=dayPrefs.weatherMode==='manual'?'manual':'live';
 let weatherLocation=validLocation(dayPrefs.location)?dayPrefs.location:{...defaultLocation};
@@ -372,12 +378,14 @@ function replaceDemoWardrobe() {
   editOwned();
   toast('Add your bottles one by one for now — each demo twin leaves as its real bottle arrives.');
 }
-let bulkRows=[];
+let bulkRows=[],bulkTools=null;
+const loadBulk=()=>bulkTools?Promise.resolve(bulkTools):import('./bulk-import.mjs').then(m=>(bulkTools=m));
 const bulkStatusLabel={strong:'Strong match',check:'Check this match',weak:'No confident match',unmatched:'No match found',duplicate:'Already in your collection'};
 function openBulkImport() {
-  bulkRows=[];
+  bulkRows=[];loadBulk().catch(()=>{});
   $('#dialog-content').innerHTML=`<div class="dialog-head"><span>YOUR SCENT WARDROBE</span><button class="close-dialog" data-close aria-label="Close bulk import">×</button></div><div class="owned-form-wrap"><p class="eyebrow">REBUILD YOUR WARDROBE</p><h2 id="dialog-title">Paste your list.</h2><p class="form-guidance">One fragrance per line — for example, names copied from your own Fragrantica or Parfumo shelf. Nothing is fetched from those sites; matching happens on this device against the Sillage catalogue, and nothing is added until you review and confirm.</p><form id="bulk-form"><label class="form-field">Your fragrances<textarea id="bulk-text" rows="9" maxlength="30000" placeholder="Dior Sauvage EDT&#10;Bleu de Chanel&#10;Creed Aventus" aria-label="Paste fragrance names, one per line"></textarea><small>Brand and name work best. Concentration (EDT, EDP, Parfum) helps tell variants apart.</small></label><button class="button">Match my list</button><p id="bulk-error" role="status"></p></form><div id="bulk-preview"></div></div>`;
-  $('#bulk-form').addEventListener('submit',event=>{event.preventDefault();
+  $('#bulk-form').addEventListener('submit',async event=>{event.preventDefault();
+    const {matchPastedList}=await loadBulk();
     bulkRows=matchPastedList($('#bulk-text').value,catalogue,ownedRecords());
     if(!bulkRows.length){$('#bulk-error').textContent='Paste at least one fragrance name, one per line.';return;}
     $('#bulk-error').textContent='';renderBulkPreview();
@@ -402,10 +410,10 @@ function renderBulkPreview() {
     if(select.value==='skip')box.checked=false;updateConfirm();
   }));
   updateConfirm();
-  $('#bulk-confirm').addEventListener('click',()=>{
+  $('#bulk-confirm').addEventListener('click',async ()=>{
     const selections=bulkRows.filter(row=>document.querySelector(`[data-bulk-check="${row.index}"]`)?.checked)
       .map(row=>({row,choice:document.querySelector(`[data-bulk-choice="${row.index}"]`)?.value||'skip'}));
-    const {records,skipped}=recordsFromSelection(selections,catalogue,ownedRecords());
+    const {records,skipped}=(await loadBulk()).recordsFromSelection(selections,catalogue,ownedRecords());
     if(!records.length){$('#bulk-result').textContent='Nothing was added — every ticked row was a duplicate or skipped.';return;}
     undoCollectionChanges=structuredClone(collectionChanges);
     collectionChanges.added.push(...records);
@@ -446,9 +454,10 @@ let facetCache=null;
 const facets=()=>{if(!facetCache||facetCache.catalogue!==catalogue)facetCache={catalogue,options:facetOptions(catalogue)};return facetCache.options;};
 const one=value=>value?[value]:[];
 function searchFiltersFromState(overrides={}) {
-  return {query:state.query,notes:state.notes,noteMode:state.noteMode,
+  return {query:state.query,notes:state.notes,noteMode:state.noteMode,noteTier:state.noteTier,
+    accords:one(state.accord),excludeAccords:one(state.excludeAccord),
     excludeNotes:state.excludeNotes.split(',').map(note=>note.trim()).filter(Boolean),
-    weather:state.weather,occasion:state.occasion,brands:one(state.brand),families:one(state.family),
+    weather:one(state.weather),occasions:one(state.occasion),brands:one(state.brand),families:one(state.family),
     concentrations:one(state.concentration),seasons:one(state.season),timeOfDay:one(state.timeOfDay),
     vibes:one(state.vibe),minLongevity:state.minLongevity,minSillage:state.minSillage,
     shelf:state.shelf,verdict:state.verdict,yearFrom:state.yearFrom,yearTo:state.yearTo,
@@ -458,10 +467,9 @@ const searchContext=()=>({saved:state.saved,curated,verdicts,
   ownedIds:new Set(ownedRecords().map(record=>record.catalogueId).filter(Boolean)),
   wishlistIds:new Set(wishlist.map(item=>item.catalogueId).filter(Boolean))});
 const currentFilterCount=()=>activeFilterCount(searchFiltersFromState());
-const advancedActive=()=>currentFilterCount()-state.notes.length-!!state.weather-!!state.occasion;
-function facetSelect(field,label,rows,current,placeholder) {
-  return `<div class="filter-field"><label for="filter-${field}">${label}</label><select id="filter-${field}" data-filter="${field}"><option value="">${placeholder}</option>${rows.map(row=>`<option value="${esc(row.value)}" ${current===row.value?'selected':''}>${esc(row.value==='Oriental'?'Amber':row.value)} (${row.count})</option>`).join('')}</select></div>`;
-}
+const advancedActive=()=>currentFilterCount()-state.notes.length-!!state.weather-!!state.occasion-!!state.noteTier;
+const facetSelect=(field,label,rows,current,placeholder)=>plainSelect(field,label,
+  rows.map(row=>[row.value,`${row.value==='Oriental'?'Amber':row.value} (${row.count})`]),current,placeholder);
 function plainSelect(field,label,options,current,placeholder) {
   return `<div class="filter-field"><label for="filter-${field}">${label}</label><select id="filter-${field}" data-filter="${field}">${placeholder?`<option value="">${placeholder}</option>`:''}${options.map(([value,text])=>`<option value="${esc(value)}" ${current===value?'selected':''}>${esc(text)}</option>`).join('')}</select></div>`;
 }
@@ -474,17 +482,19 @@ function advancedFilters() {
   ${facetSelect('season','Season',options.seasons,state.season,'Any season')}
   ${facetSelect('timeOfDay','Time of day',options.timeOfDay,state.timeOfDay,'Any time')}
   ${facetSelect('vibe','Vibe',options.vibes,state.vibe,'Any vibe')}
+  ${facetSelect('accord','Accord',options.accords,state.accord,'Any accord')}
+  ${facetSelect('excludeAccord','Exclude accord',options.accords,state.excludeAccord,'None')}
   ${plainSelect('minLongevity','Longevity at least',strengthLevels.map(level=>[level,level]),state.minLongevity,'Any longevity')}
   ${plainSelect('minSillage','Trail at least',strengthLevels.map(level=>[level,level]),state.minSillage,'Any trail')}
   ${plainSelect('shelf','On my shelf',[['all','Whole catalogue'],['owned','In my collection'],['not-owned','Not in my collection'],['wishlist','On my wishlist'],['saved','Saved discoveries']],state.shelf,'')}
   ${plainSelect('verdict','My verdict',[['','Any verdict'],['any','Has a verdict'],['none','No verdict yet'],...verdictOptions],state.verdict,'')}
-  <div class="filter-field"><label for="filter-excludeNotes">Exclude notes</label><input id="filter-excludeNotes" data-filter="excludeNotes" type="text" placeholder="e.g. Oud, Musk" value="${esc(state.excludeNotes)}"><p class="hint">Comma-separated. Scents carrying these notes are hidden.</p></div>
+  <div class="filter-field"><label for="filter-excludeNotes">Exclude notes</label><input id="filter-excludeNotes" data-filter="excludeNotes" type="text" placeholder="e.g. Oud, Musk" value="${esc(state.excludeNotes)}"><p class="hint">Comma-separated; matching scents are hidden.</p></div>
   <div class="filter-years"><div class="filter-field"><label for="filter-yearFrom">Year from</label><input id="filter-yearFrom" data-filter="yearFrom" type="number" inputmode="numeric" min="1900" max="2100" placeholder="2010" value="${esc(state.yearFrom)}"></div><div class="filter-field"><label for="filter-yearTo">Year to</label><input id="filter-yearTo" data-filter="yearTo" type="number" inputmode="numeric" min="1900" max="2100" placeholder="2026" value="${esc(state.yearTo)}"></div></div>
-  <p class="hint">Filters combine: every section must match. Brand, family and the rest are counted from the catalogue itself.</p></details>`;
+  <p class="hint">Every section must match. Main accord: a fifth or more of the computed profile.</p></details>`;
 }
 function renderExplorer() {
   const activeFilters=currentFilterCount();
-  $('#main').innerHTML=`<div class="view-enter">${intro('A scent for every setting.','Follow a note, find your mood, or let the day decide.')}<section class="scene-banner" aria-label="Discover recommendations"><div class="scene-copy"><p class="eyebrow">A LITTLE DIRECTION</p><h2>What does today smell like?</h2><p>Find a fragrance that fits your plans.</p></div><svg class="scene-art" viewBox="0 0 400 290" aria-hidden="true"><g fill="none" stroke="#c6b48b" stroke-width=".6"><ellipse cx="220" cy="154" rx="145" ry="76" transform="rotate(-30 220 154)"/><ellipse cx="220" cy="154" rx="130" ry="65" transform="rotate(-30 220 154)"/><ellipse cx="220" cy="154" rx="112" ry="54" transform="rotate(-30 220 154)"/><path d="M60 267C145 181 202 112 313 47M150 169q-19-42 9-70 21 39-9 70M194 127q20-39 56-34-16 33-56 34M225 98q-10-31 11-52 11 29-11 52M115 210q34-33 64-13-28 22-64 13"/></g></svg><div class="scene-action"><div class="scene-context">${icon('sun')}<span>${esc(state.context.weather)} weather</span><span>·</span><span>${esc(state.context.occasion)}</span></div><button class="button light" data-go="recommend">Find my scent <span aria-hidden="true">↗</span></button></div></section>${renderScentOfDay()}${renderNotesExplorer()}<div class="library-layout"><aside class="filters" id="filters" aria-label="Fragrance filters"><div class="filter-title"><span>Refine your search</span><button class="text-button" data-reset>Reset</button></div><section class="filter-section"><h3>Notes to follow</h3><div class="note-chips">${popularNotes.map(n=>`<button class="chip ${state.notes.includes(n)?'selected':''}" aria-pressed="${state.notes.includes(n)}" data-note="${n}">${n}</button>`).join('')}</div><div class="note-mode" role="group" aria-label="Note matching">${[['any','Any note'],['all','All notes']].map(([value,label])=>`<button class="chip ${state.noteMode===value?'selected':''}" aria-pressed="${state.noteMode===value}" data-note-mode="${value}">${label}</button>`).join('')}</div><p class="hint">${state.noteMode==='all'?'A scent must carry every selected note. Closest matches appear when few do.':'Matches any selected note.'}</p></section><section class="filter-section"><h3><label for="weather-filter">Weather</label></h3><select id="weather-filter">${selectOptions(weathers,state.weather,'Any weather',weatherLabels)}</select></section><section class="filter-section"><h3><label for="occasion-filter">Occasion</label></h3><select id="occasion-filter">${selectOptions(occasions,state.occasion,'Any occasion')}</select></section>${advancedFilters()}<button class="button outline small apply-filters" data-apply-filters>Show results ↓</button><div class="filter-note">${icon('leaf')}Go by feel.<br>Weather and occasion tags are a guide. Your own taste comes first.</div></aside><section class="library" aria-label="Fragrance catalogue"><div class="search-row"><div class="search-wrap">${icon('search')}<input id="search" type="search" placeholder="Search a scent, brand or note…" aria-label="Search fragrances" value="${esc(state.query)}"></div><button class="mobile-filter" aria-expanded="false" aria-controls="filters" id="filter-toggle">${icon('sliders')}Filters${activeFilters?` (${activeFilters})`:''}</button><label class="sort-wrap" for="sort"><span>Sort by</span><select id="sort" aria-label="Sort by">${sortOptions.map(([value,label])=>`<option value="${value}" ${state.sort===value?'selected':''}>${label}</option>`).join('')}</select></label></div><div class="category-row" role="group" aria-label="Scent family">${categoryLabels.map(([id,label])=>`<button class="category ${state.category===id?'active':''}" aria-pressed="${state.category===id}" data-category="${id}">${label}${id==='saved'?` <span id="saved-count">${state.saved.length}</span>`:''}</button>`).join('')}</div><div id="results"></div><p class="data-note">Catalogue entries, not an ownership list. Real product photography where verified.<br>Profiles combine the Sillage repository with linked brand sources. Wearing guidance is subjective; performance varies by wearer.</p></section></div></div>`;
+  $('#main').innerHTML=`<div class="view-enter">${intro('A scent for every setting.','Follow a note, find your mood, or let the day decide.')}<section class="scene-banner" aria-label="Discover recommendations"><div class="scene-copy"><p class="eyebrow">A LITTLE DIRECTION</p><h2>What does today smell like?</h2><p>Find a fragrance that fits your plans.</p></div><svg class="scene-art" viewBox="0 0 400 290" aria-hidden="true"><g fill="none" stroke="#c6b48b" stroke-width=".6"><ellipse cx="220" cy="154" rx="145" ry="76" transform="rotate(-30 220 154)"/><ellipse cx="220" cy="154" rx="130" ry="65" transform="rotate(-30 220 154)"/><ellipse cx="220" cy="154" rx="112" ry="54" transform="rotate(-30 220 154)"/><path d="M60 267C145 181 202 112 313 47M150 169q-19-42 9-70 21 39-9 70M194 127q20-39 56-34-16 33-56 34M225 98q-10-31 11-52 11 29-11 52M115 210q34-33 64-13-28 22-64 13"/></g></svg><div class="scene-action"><div class="scene-context">${icon('sun')}<span>${esc(state.context.weather)} weather</span><span>·</span><span>${esc(state.context.occasion)}</span></div><button class="button light" data-go="recommend">Find my scent <span aria-hidden="true">↗</span></button></div></section>${renderScentOfDay()}${renderNotesExplorer()}<div class="library-layout"><aside class="filters" id="filters" aria-label="Fragrance filters"><div class="filter-title"><span>Refine your search</span><button class="text-button" data-reset>Reset</button></div><section class="filter-section"><h3>Notes to follow</h3><div class="note-chips">${popularNotes.map(n=>`<button class="chip ${state.notes.includes(n)?'selected':''}" aria-pressed="${state.notes.includes(n)}" data-note="${n}">${n}</button>`).join('')}</div><div class="note-mode" role="group" aria-label="Note matching">${[['any','Any note'],['all','All notes']].map(([value,label])=>`<button class="chip ${state.noteMode===value?'selected':''}" aria-pressed="${state.noteMode===value}" data-note-mode="${value}">${label}</button>`).join('')}</div><div class="note-mode note-chips" role="group" aria-label="Note position">${[['','Anywhere'],...noteTiers].map(([value,label])=>`<button class="chip ${state.noteTier===value?'selected':''}" aria-pressed="${state.noteTier===value}" data-note-tier="${value}">${label}</button>`).join('')}</div><p class="hint">${state.noteMode==='all'?'A scent must carry every selected note. Closest matches appear when few do.':'Matches any selected note.'}</p></section><section class="filter-section"><h3><label for="weather-filter">Weather</label></h3><select id="weather-filter">${selectOptions(weathers,state.weather,'Any weather',weatherLabels)}</select></section><section class="filter-section"><h3><label for="occasion-filter">Occasion</label></h3><select id="occasion-filter">${selectOptions(occasions,state.occasion,'Any occasion')}</select></section>${advancedFilters()}<button class="button outline small apply-filters" data-apply-filters>Show results ↓</button><div class="filter-note">${icon('leaf')}Go by feel.<br>Weather and occasion tags are a guide. Your own taste comes first.</div></aside><section class="library" aria-label="Fragrance catalogue"><div class="search-row"><div class="search-wrap">${icon('search')}<input id="search" type="search" placeholder="Search a scent, brand or note…" aria-label="Search fragrances" value="${esc(state.query)}"></div><button class="mobile-filter" aria-expanded="false" aria-controls="filters" id="filter-toggle">${icon('sliders')}Filters${activeFilters?` (${activeFilters})`:''}</button><label class="sort-wrap" for="sort"><span>Sort by</span><select id="sort" aria-label="Sort by">${sortOptions.map(([value,label])=>`<option value="${value}" ${state.sort===value?'selected':''}>${label}</option>`).join('')}</select></label></div><div class="category-row" role="group" aria-label="Scent family">${categoryLabels.map(([id,label])=>`<button class="category ${state.category===id?'active':''}" aria-pressed="${state.category===id}" data-category="${id}">${label}${id==='saved'?` <span id="saved-count">${state.saved.length}</span>`:''}</button>`).join('')}</div><div id="results"></div><p class="data-note">Catalogue entries, not an ownership list. Real product photography where verified.<br>Profiles combine the Sillage repository with linked brand sources. Wearing guidance is subjective; performance varies by wearer.</p></section></div></div>`;
   $('#search').addEventListener('input',e=>{state.query=e.target.value;state.limit=12;renderResults();});
   $('#note-search').addEventListener('input',e=>{noteQuery=e.target.value;renderNotesResults();});
   renderNotesResults();
@@ -518,7 +528,7 @@ function renderResults() {
   const count=currentFilterCount();
   if($('#filter-toggle')) $('#filter-toggle').innerHTML=`${icon('sliders')}Filters${count?` (${count})`:''}`;
   const narrowed=state.query||count||state.category!=='all';
-  $('#results').innerHTML=`<div class="results-heading" role="status" aria-live="polite"><span><b>${values.length}</b> ${values.length===1?'fragrance':'fragrances'}${narrowed?' found':' to discover'}</span><span>${state.category==='saved'?'Your saved discoveries':'A world of notes. One good place to start.'}</span></div><div class="grid">${values.length?values.slice(0,state.limit).map(card).join(''):`<div class="empty"><h2>${state.category==='saved'&&!state.saved.length?'Your next discovery belongs here.':state.query?`No match for “${esc(state.query)}”.`:'No scents in this setting.'}</h2><p>${state.category==='saved'&&!state.saved.length?'Tap a bookmark on any fragrance to save it for later.':state.query?'It may be unlisted, or under a different name. You can add it yourself — it takes a moment.':'Try another note, clear an advanced filter, or broaden the search.'}</p><div class="empty-actions"><button class="button outline small" data-reset>${state.category==='saved'&&!state.saved.length?'Explore the catalogue':'Clear all filters'} <span aria-hidden="true">↗</span></button>${state.query?'<button class="button small" data-new-owned>Add it manually <span aria-hidden="true">+</span></button>':''}</div></div>`}</div>${values.length>state.limit?`<div class="load-more"><button class="button outline" id="load-more">Explore more scents <span>${Math.min(12,values.length-state.limit)} more ↓</span></button></div>`:''}${closestSection(values)}`;
+  $('#results').innerHTML=`<div class="results-heading" role="status" aria-live="polite"><span><b>${values.length}</b> ${values.length===1?'fragrance':'fragrances'}${narrowed?' found':' to discover'}</span><span>${state.category==='saved'?'Your saved discoveries':'A world of notes. One good place to start.'}</span></div><div class="grid">${values.length?values.slice(0,state.limit).map(f=>{const why=matchExplanation(f,searchFiltersFromState());return why?`<div class="closest-item">${card(f)}<p class="closest-line">Matches: ${esc(why)}</p></div>`:card(f);}).join(''):`<div class="empty"><h2>${state.category==='saved'&&!state.saved.length?'Your next discovery belongs here.':state.query?`No match for “${esc(state.query)}”.`:'No scents in this setting.'}</h2><p>${state.category==='saved'&&!state.saved.length?'Tap a bookmark on any fragrance to save it for later.':state.query?'It may be unlisted, or under a different name. You can add it yourself — it takes a moment.':'Try another note, clear an advanced filter, or broaden the search.'}</p><div class="empty-actions"><button class="button outline small" data-reset>${state.category==='saved'&&!state.saved.length?'Explore the catalogue':'Clear all filters'} <span aria-hidden="true">↗</span></button>${state.query?'<button class="button small" data-new-owned>Add it manually <span aria-hidden="true">+</span></button>':''}</div></div>`}</div>${values.length>state.limit?`<div class="load-more"><button class="button outline" id="load-more">Explore more scents <span>${Math.min(12,values.length-state.limit)} more ↓</span></button></div>`:''}${closestSection(values)}`;
   $('#load-more')?.addEventListener('click',()=>{state.limit+=12;renderResults();});
 }
 function card(f) {
@@ -667,9 +677,10 @@ function openDetail(id) {
   const owned=ownedRecords().find(r=>!needsReview(r)&&(r.catalogueId===id||(f.aliases||[]).includes(r.catalogueId)));
   const demo=isDemoProfile(id)&&!owned;
   const collectionNote=demo?`<section class="owned-source-note"><h3>${demoWardrobeLabel}</h3><p>This bottle is part of the generated demo shelf. It is not in your collection or journal, and it never syncs or appears in backups. Add it above if you own it for real.</p><button class="text-button" data-demo-clear style="margin-top:12px">Clear the demo wardrobe ↗</button></section>`:owned?`<section class="owned-source-note"><h3>Your collection entry</h3><p>${owned.sourceRows?.length?'From item'+(owned.sourceRows.length>1?'s':'')+' '+owned.sourceRows.join(', ')+' in your supplied list.':esc(owned.sourceLabel||'Added by you on this browser.')}${owned.note?'<br>'+esc(owned.note):''}</p><button class="text-button" data-edit-owned="${esc(owned.id)}" style="margin-top:12px">Edit your bottle ↗</button>${journalControls(owned)}</section>`:'';
-  $('#dialog-content').innerHTML=`<div class="dialog-head"><span>THE SCENT PROFILE · ${isOwned(f.id)?'IN YOUR COLLECTION':demo?'DEMO WARDROBE':'DISCOVERY CATALOGUE'}</span><button class="close-dialog" aria-label="Close fragrance details" data-close>×</button></div><div class="detail-top"><div class="detail-art" style="--tint:${theme(f)[0]}">${bottle(f,true)}</div><div class="detail-summary"><p class="card-brand">${esc(f.brand)}${f.year?' · '+f.year:''}</p><h2 id="dialog-title">${esc(f.name)}</h2>${editionLine(f)?`<div class="concentration">${esc(editionLine(f))}</div>`:''}${f.family||f.vibes?.length?`<div class="detail-meta">${f.family?`<span class="detail-family">${esc(f.family==='Oriental'?'Amber':f.family)}</span>`:''}${(f.vibes||[]).filter(v=>v.toLowerCase()!==String(f.family||'').toLowerCase()).slice(0,4).map(v=>`<span>${esc(v)}</span>`).join('')}</div>`:''}<p>${f.description?esc(f.description):'Opening the full profile…'}</p><div class="detail-actions"><button class="button small" data-add-owned="${f.id}">${isOwned(f.id)?'In My Collection ✓':'Add to My Collection'}</button><button class="button outline small" data-add-wishlist="${f.id}">${wishlistForProfile(wishlist,f.id)?'On your wishlist ✓':'Add to Wishlist'}</button><button class="button outline small detail-save" data-save="${f.id}" aria-label="${isSaved(f)?'Unsave':'Save'} ${esc(f.name)}" aria-pressed="${isSaved(f)}">${isSaved(f)?'Saved to discoveries ✓':'Save for later'}</button>${compareToggle(f)}<button class="button outline small" data-share-scent="${f.id}">Copy scent link ↗</button></div></div></div><div class="detail-body">${collectionNote}<h3>${f.notesUnavailable?'Note profile':f.notesAreFlat?'Key notes · order not specified':'The note journey'}</h3>${f.notesUnavailable?'<p class="data-note">Official notes are not verified; no note pyramid is inferred.</p>':f.notesAreFlat?`<div class="flat-notes tags note-tags">${notesOf(f).map(n=>`<button data-note-open="${esc(n)}" aria-label="Explore scents with ${esc(n)}">${esc(n)}</button>`).join('')}</div>`:`<div class="pyramid">${[['Opening',f.topNotes],['The heart',f.middleNotes],['The dry-down',f.baseNotes]].map(([name,notes])=>`<div class="note-tier"><span>${name}</span><p>${notes.length?notes.map(n=>`<button class="note-link" data-note-open="${esc(n)}" aria-label="Explore scents with ${esc(n)}">${esc(n)}</button>`).join(' '):'Not supplied'}</p></div>`).join('')}</div>`}<div class="wear-grid"><div><h3>When it feels right</h3>${tags(f.weather)}</div><div><h3>Where it fits</h3>${tags(occasionsOf(f))}</div></div>${f.wearingRationale?`<p class="wearing-rationale">${esc(f.wearingRationale)}</p>`:''}<div class="performance"><span>The trail<b>${esc(f.sillage)}</b></span><span>Longevity<b>${esc(f.longevity)}</b></span><span>Intensity<b>${esc(f.intensity||'Not rated')}</b></span><span>Season<b>${esc(f.seasons.length?f.seasons.join(' / '):'Not rated')}</b></span></div>${accordSection}${verdictSection}${owned||demo?'':`<div id="blind-buy-slot"></div>`}${similarSection}${layeringSection}${f.sourceUrl||f.profileOrigin?`<p class="detail-source">Source: <a href="${esc(f.sourceUrl||'https://github.com/t3hj/Sillage/blob/main/catalogue/data/core.json')}" target="_blank" rel="noopener noreferrer">${esc(f.profileOrigin||'Sillage repository catalogue')} ↗</a>. Wearing guidance is subjective${f.estimated?.length?'; weather, occasion or strength tags may be estimated':''}. Notes describe a fragrance profile, not an ingredient or allergen list. ${photoCredit(f)}</p>`:''}</div>`;
+  $('#dialog-content').innerHTML=`<div class="dialog-head"><span>THE SCENT PROFILE · ${isOwned(f.id)?'IN YOUR COLLECTION':demo?'DEMO WARDROBE':'DISCOVERY CATALOGUE'}</span><button class="close-dialog" aria-label="Close fragrance details" data-close>×</button></div><div class="detail-top"><div class="detail-art" style="--tint:${theme(f)[0]}">${bottle(f,true)}</div><div class="detail-summary"><p class="card-brand">${esc(f.brand)}${f.year?' · '+f.year:''}</p><h2 id="dialog-title">${esc(f.name)}</h2>${editionLine(f)?`<div class="concentration">${esc(editionLine(f))}</div>`:''}${f.family||f.vibes?.length?`<div class="detail-meta">${f.family?`<span class="detail-family">${esc(f.family==='Oriental'?'Amber':f.family)}</span>`:''}${(f.vibes||[]).filter(v=>v.toLowerCase()!==String(f.family||'').toLowerCase()).slice(0,4).map(v=>`<span>${esc(v)}</span>`).join('')}</div>`:''}<p>${f.description?esc(f.description):'Opening the full profile…'}</p><div class="detail-actions"><button class="button small" data-add-owned="${f.id}">${isOwned(f.id)?'In My Collection ✓':'Add to My Collection'}</button><button class="button outline small" data-add-wishlist="${f.id}">${wishlistForProfile(wishlist,f.id)?'On your wishlist ✓':'Add to Wishlist'}</button><button class="button outline small detail-save" data-save="${f.id}" aria-label="${isSaved(f)?'Unsave':'Save'} ${esc(f.name)}" aria-pressed="${isSaved(f)}">${isSaved(f)?'Saved to discoveries ✓':'Save for later'}</button>${compareToggle(f)}<button class="button outline small" data-share-scent="${f.id}">Copy scent link ↗</button></div></div></div><div class="detail-body">${collectionNote}<h3>${f.notesUnavailable?'Note profile':f.notesAreFlat?'Key notes · order not specified':'The note journey'}</h3>${f.notesUnavailable?'<p class="data-note">Official notes are not verified; no note pyramid is inferred.</p>':f.notesAreFlat?`<div class="flat-notes tags note-tags">${notesOf(f).map(n=>`<button data-note-open="${esc(n)}" aria-label="Explore scents with ${esc(n)}">${esc(n)}</button>`).join('')}</div>`:`<div class="pyramid">${[['Opening',f.topNotes],['The heart',f.middleNotes],['The dry-down',f.baseNotes]].map(([name,notes])=>`<div class="note-tier"><span>${name}</span><p>${notes.length?notes.map(n=>`<button class="note-link" data-note-open="${esc(n)}" aria-label="Explore scents with ${esc(n)}">${esc(n)}</button>`).join(' '):'Not supplied'}</p></div>`).join('')}</div>`}<div class="wear-grid"><div><h3>When it feels right</h3>${tags(f.weather)}</div><div><h3>Where it fits</h3>${tags(occasionsOf(f))}</div></div>${f.wearingRationale?`<p class="wearing-rationale">${esc(f.wearingRationale)}</p>`:''}<div class="performance"><span>The trail<b>${esc(f.sillage)}</b></span><span>Longevity<b>${esc(f.longevity)}</b></span><span>Intensity<b>${esc(f.intensity||'Not rated')}</b></span><span>Season<b>${esc(f.seasons.length?f.seasons.join(' / '):'Not rated')}</b></span></div>${accordSection}${verdictSection}<div id="votes-slot"></div>${owned||demo?'':`<div id="blind-buy-slot"></div>`}${similarSection}${layeringSection}${f.sourceUrl||f.profileOrigin?`<p class="detail-source">Source: <a href="${esc(f.sourceUrl||'https://github.com/t3hj/Sillage/blob/main/catalogue/data/core.json')}" target="_blank" rel="noopener noreferrer">${esc(f.profileOrigin||'Sillage repository catalogue')} ↗</a>. Wearing guidance is subjective${f.estimated?.length?'; weather, occasion or strength tags may be estimated':''}. Notes describe a fragrance profile, not an ingredient or allergen list. ${photoCredit(f)}</p>`:''}</div>`;
   if(!$('#detail').open)$('#detail').showModal();$('#detail').scrollTop=0;
   if(!owned&&!demo)blindBuyProfile(f);
+  votesProfile(f);
   $('.verdict-note-form')?.addEventListener('submit',event=>{event.preventDefault();const entry=verdictFor(verdicts,f.id);if(!entry)return;try{verdicts=setVerdict(verdicts,f.id,entry.verdict,{note:String(new FormData(event.target).get('note')||'')});}catch(error){toast(error.message);return;}toast(persistVerdicts()?'Verdict note saved.':'Saved for this visit. Browser storage is unavailable.');openDetail(f.id);});
 }
 function about() {
@@ -809,6 +820,7 @@ function renderShelfBalance(records){
   return `<section class="insights shelf-balance" aria-labelledby="shelf-balance-title"><div class="insights-head"><div><p class="eyebrow">SHELF BALANCE · FROM YOUR SHELF</p><h2 id="shelf-balance-title">Where your shelf is deep or thin.</h2></div></div><p class="taste-basis" role="status">From ${balance.shelf} linked owned ${balance.shelf===1?'bottle':'bottles'}${balance.unlinked?` · ${balance.unlinked} not linked yet, so not counted`:''}.</p>${family}<div class="insights-grid">${workhorses}${sole}${neighbours}</div><p class="data-note">Computed on this device from your bottles' profiles and journal. “Listed for” is guidance, not a promise; close neighbours share listed notes on paper — it does not mean they smell the same. Your demo wardrobe is not counted; nothing extra is stored.</p></section>`;
 }
 async function shareTasteCard() {
+  const {buildShareCard,drawShareCard,shareCardFileName,shareCardSize,shareCardText}=await import('./share-card.mjs');
   const card=buildShareCard({catalogue,collection:ownedRecords(),journal,wishlist});
   if(!card.hasData){toast('Add a bottle or log a wear first — your share card grows from your shelf.');return;}
   try{
@@ -957,7 +969,7 @@ async function applyAccountCopy(payload){
 function queueAccountSync(){accountSync?.changed();}
 function syncPanel(){
   const remote=syncInfo.remote?.payload,local=syncSnapshot();
-  const authBlock=authSession?`<p>Signed in as ${esc(authSession.user.email||'your account')}.</p><div class="sync-actions"><button class="button outline small" data-auth-signout>Sign out</button><button class="button outline small" data-delete-synced>Delete synced data</button></div><p class="hint">Deleting removes the copy stored on your account and signs you out. Bottles on this device stay unless you clear them yourself; download a backup first if you want one.</p>`:`<label class="form-field">Email for sign-in<input id="auth-email" type="email" inputmode="email" autocomplete="email" maxlength="200" placeholder="you@example.com"></label><div class="sync-actions"><button class="button small" data-auth-email>Email me a sign-in link</button><button class="button outline small" data-auth-google>Continue with Google</button></div><p class="hint">Signing in is optional. It only turns on sync across your devices — Sillage works the same without it.</p>`;
+  const authBlock=authSession?`<p>Signed in as ${esc(authSession.user.email||'your account')}.</p><div class="sync-actions"><button class="button outline small" data-auth-signout>Sign out</button><button class="button outline small" data-delete-synced>Delete synced data</button></div><p class="hint">Deleting removes the copy stored on your account, deletes any community votes you cast, and signs you out. Bottles on this device stay unless you clear them yourself; download a backup first if you want one.</p>`:`<label class="form-field">Email for sign-in<input id="auth-email" type="email" inputmode="email" autocomplete="email" maxlength="200" placeholder="you@example.com"></label><div class="sync-actions"><button class="button small" data-auth-email>Email me a sign-in link</button><button class="button outline small" data-auth-google>Continue with Google</button></div><p class="hint">Signing in is optional. It only turns on sync across your devices — Sillage works the same without it.</p>`;
   return `<section class="sync-panel"><h3>Your account, across devices</h3><p role="status">${esc(syncInfo.message)}</p>${authMessage?`<p role="status">${esc(authMessage)}</p>`:''}${authBlock}${syncInfo.state==='conflict'?`<p>This device: ${local.records.length} bottles · ${local.journal.entries.length} wears.<br>Account copy: ${remote?.records?.length||0} bottles · ${remote?.journal?.entries?.length||0} wears.</p><p>Choose the copy to keep. Using the account copy saves a recovery backup of this device’s previous data.</p><div class="sync-actions"><button class="button small" data-sync-choice="cloud">Use account copy</button><button class="button outline small" data-sync-choice="device">Keep this device’s copy</button></div>`:'<button class="button outline small" data-sync-now>Sync now ↻</button>'}<p class="hint">Collection entries, notes, saved discoveries, wishlist, verdicts and wear history sync to your signed-in account. Weather settings and location permissions stay on this device.</p><button class="text-button" data-recovery-backup>Download previous device copy ↓</button></section>`;
 }
 async function sendSignInLink(){
@@ -978,11 +990,12 @@ async function deleteSyncedData(){
   authMessage='Deleting your synced data…';updateSyncStatus(syncInfo);
   const {error}=await supabaseSync.deleteSyncedData();
   if(error){authMessage=error.message;}
-  else{authSession=null;localStorage.removeItem('sillage-sync-meta-v1');authMessage='Synced data deleted and signed out. Your data on this device is unchanged.';}
+  else{authSession=null;localStorage.removeItem('sillage-sync-meta-v1');loadVotes().then(m=>m.forgetAllVotes()).catch(()=>{});authMessage='Synced data and community votes deleted and signed out. Your collection on this device is unchanged.';}
   updateSyncStatus(syncInfo);
 }
 async function signOutAccount(){
   const {error}=await supabaseSync.signOut();
+  loadVotes().then(m=>m.forgetPendingVotes()).catch(()=>{});
   authSession=null;
   authMessage=error?error.message:'Signed out. Your data stays on this device.';
   updateSyncStatus(syncInfo);queueAccountSync();
@@ -990,13 +1003,49 @@ async function signOutAccount(){
 function updateSyncStatus(info){syncInfo=info;const footer=$('#sync-status');if(footer)footer.textContent=info.message;if($('#sync-panel'))$('#sync-panel').innerHTML=syncPanel();}
 function startAccountSync(){accountSync=new AccountSync({snapshot:syncSnapshot,apply:applyAccountCopy,storage:localStorage,fetcher:supabaseSync.fetcher,hasLocalEdits:()=>!!(collectionChanges.added.length||collectionChanges.removed.length||Object.keys(collectionChanges.edits).length||state.saved.length||journal.entries.length||Object.keys(journal.ratings).length||wishlist.length||verdictTotal(verdicts)),onStatus:updateSyncStatus});supabaseSync.onAuthStateChange(session=>{authSession=session;authMessage='';updateSyncStatus(syncInfo);queueAccountSync();});accountSync.run();window.addEventListener('online',()=>accountSync.run());setInterval(()=>{if(document.visibilityState==='visible'&&navigator.onLine)accountSync.run();},30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')accountSync.run();});}
 function downloadRecovery(){const text=localStorage.getItem('sillage-sync-recovery-v1');if(!text){toast('There is no previous device copy yet.');return;}const url=URL.createObjectURL(new Blob([text],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='Sillage-recovery-backup.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-let offlineSupport=null,offlineInfo={message:'Preparing offline access…',installable:false,update:false};
-function offlinePanel(){return `<section><h3>Sillage on your home screen</h3><p role="status">${esc(offlineInfo.message)}</p>${offlineInfo.installable?'<button class="button small" data-install-app>Install Sillage ↗</button>':'<p>On iPhone or iPad, open Sillage in Safari, tap Share, then Add to Home Screen. On Android or desktop, use your browser’s Install app option when available.</p>'}${offlineInfo.update?'<button class="button outline small" data-apply-update>Update Sillage &amp; reload ↻</button>':''}<p class="hint">Open Sillage online once to prepare it. Collection browsing, manual recommendations, ratings and wear logging work offline. Live weather and account sync need a connection. Keep this device secure: its saved collection and offline copy remain available on this device.</p></section>`;}
-function startOfflineSupport(){offlineSupport=new OfflineSupport(info=>{offlineInfo=info;if($('#offline-panel'))$('#offline-panel').innerHTML=offlinePanel();});offlineSupport.start();const update=()=>{const banner=$('#connection-status');if(banner){banner.textContent='Offline · your collection and journal are available. Changes sync when you reconnect.';banner.hidden=navigator.onLine;}if(state.view==='recommend')renderRecommendations();};window.addEventListener('online',update);window.addEventListener('offline',update);update();}
-function reset() {Object.assign(state,{query:'',notes:[],noteMode:'any',excludeNotes:'',weather:'',occasion:'',brand:'',family:'',concentration:'',season:'',timeOfDay:'',vibe:'',minLongevity:'',minSillage:'',shelf:'all',verdict:'',yearFrom:'',yearTo:'',category:'all',limit:12});renderExplorer();}
+let offlineSupport=null,offlineInfo={message:'Preparing offline access…',installable:false,installed:false,update:false},updateDismissed=false;
+function offlinePanel(){
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  const install=offlineInfo.installed?'<p>You are using the installed app.</p>'
+    :offlineInfo.installable?'<div class="sync-actions"><button class="button small" data-install-app>Install Sillage ↗</button><button class="button outline small" data-dismiss-install>Not now</button></div>'
+    :ios?'<p>On iPhone or iPad, open Sillage in Safari, tap Share, then Add to Home Screen.</p>'
+    :'<p>On Android or desktop, use your browser’s Install app option when it offers one.</p>';
+  return `<section><h3>Sillage on your home screen</h3><p role="status">${esc(offlineInfo.message)}</p>${install}${offlineInfo.update?'<button class="button outline small" data-apply-update>Update Sillage &amp; reload ↻</button>':''}<p class="hint">Open Sillage online once to prepare it. Collection browsing, manual recommendations, ratings, community votes you have cast and wear logging work offline. Live weather, account sync and sending votes need a connection. Keep this device secure: its saved collection and offline copy remain available on this device.</p></section>`;
+}
+// Install and update offers live in a slim banner, not only inside
+// Data & backup; dismissing install snoozes it, dismissing an update
+// hides it for this visit only.
+function renderPwaBanner(){
+  const banner=$('#pwa-status');if(!banner)return;
+  if(offlineInfo.update&&!updateDismissed)
+    banner.innerHTML='<span>A new version of Sillage is ready.</span><span class="pwa-actions"><button class="button small" data-apply-update>Update &amp; reload ↻</button><button class="text-button" data-dismiss-update>Later</button></span>';
+  else if(offlineInfo.installable&&!offlineInfo.installed)
+    banner.innerHTML='<span>Install Sillage for offline use and a home-screen shortcut.</span><span class="pwa-actions"><button class="button small" data-install-app>Install ↗</button><button class="text-button" data-dismiss-install>Not now</button></span>';
+  else{banner.hidden=true;banner.innerHTML='';return;}
+  banner.hidden=false;
+}
+function startOfflineSupport(){
+  offlineSupport=new OfflineSupport(info=>{offlineInfo=info;if($('#offline-panel'))$('#offline-panel').innerHTML=offlinePanel();renderPwaBanner();});
+  offlineSupport.start();renderPwaBanner();
+  let wasOffline=!navigator.onLine,onlineTimer;
+  const update=()=>{
+    const banner=$('#connection-status');
+    if(banner){
+      clearTimeout(onlineTimer);
+      if(!navigator.onLine){banner.textContent='Offline · your collection and journal are available. Changes sync when you reconnect.';banner.hidden=false;wasOffline=true;}
+      else if(wasOffline){banner.textContent='Back online · changes will sync.';banner.hidden=false;wasOffline=false;onlineTimer=setTimeout(()=>{banner.hidden=true;},4000);}
+      else banner.hidden=true;
+    }
+    if(state.view==='recommend')renderRecommendations();
+  };
+  window.addEventListener('online',update);window.addEventListener('offline',update);update();
+}
+function reset() {Object.assign(state,{query:'',notes:[],noteMode:'any',noteTier:'',accord:'',excludeAccord:'',excludeNotes:'',weather:'',occasion:'',brand:'',family:'',concentration:'',season:'',timeOfDay:'',vibe:'',minLongevity:'',minSillage:'',shelf:'all',verdict:'',yearFrom:'',yearTo:'',category:'all',limit:12});renderExplorer();}
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-install-app'))offlineSupport?.install();
+  else if(b.hasAttribute('data-dismiss-install'))offlineSupport?.dismissInstall();
+  else if(b.hasAttribute('data-dismiss-update')){updateDismissed=true;renderPwaBanner();}
   else if(b.hasAttribute('data-apply-update'))offlineSupport?.applyUpdate();
   else if(b.hasAttribute('data-sync-now'))accountSync?.run();
   else if(b.hasAttribute('data-auth-email'))sendSignInLink();
@@ -1012,6 +1061,7 @@ document.addEventListener('click',e=>{
   else if(b.hasAttribute('data-share-card'))shareTasteCard();
   else if(b.hasAttribute('data-share-scent-of-day'))shareScentOfDay();
   else if(b.dataset.shareVerdict)shareVerdictCard(b.dataset.shareVerdict);
+  else if(b.hasAttribute('data-open-backup'))dataBackup();
   else if(b.dataset.exportList)downloadListExport(b.dataset.exportList);
   else if(b.dataset.pollWinner){thisOrThatState=recordThisOrThatVote(thisOrThatState,b.dataset.pollWinner);persistThisOrThat();thisOrThatRound+=1;renderJournal();toast('Your call is in — next pair.');}
   else if(b.hasAttribute('data-poll-next')){thisOrThatRound+=1;renderJournal();}
@@ -1069,6 +1119,7 @@ document.addEventListener('click',e=>{
     const note=b.dataset.note;state.notes=state.notes.includes(note)?state.notes.filter(n=>n!==note):[...state.notes,note];state.limit=12;b.classList.toggle('selected',state.notes.includes(note));b.setAttribute('aria-pressed',state.notes.includes(note));renderResults();
   }
   else if(b.dataset.noteMode) {state.noteMode=b.dataset.noteMode;state.limit=12;renderExplorer();}
+  else if(b.hasAttribute('data-note-tier')) {state.noteTier=b.dataset.noteTier;state.limit=12;renderExplorer();}
   else if(b.dataset.category) {state.category=b.dataset.category;state.limit=12;document.querySelectorAll('[data-category]').forEach(el=>{el.classList.toggle('active',el.dataset.category===state.category);el.setAttribute('aria-pressed',el.dataset.category===state.category);});renderResults();}
   else if(b.hasAttribute('data-clear-compare')) {state.compare=[];compareQuery='';if(state.view==='compare')history.replaceState(null,'',compareHashOf([]));render();}
   else if(b.hasAttribute('data-compare-diff')) {compareDiffOnly=!compareDiffOnly;renderCompare();$('[data-compare-diff]')?.focus();}

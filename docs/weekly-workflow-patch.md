@@ -1,12 +1,14 @@
 # Weekly refresh: add the Wikimedia Commons photo report
 
-The weekly catalogue refresh reports Open Beauty Facts photo candidates
-but not Wikimedia Commons ones, so Commons candidates are only found
-when someone runs `npm run photos:commons` by hand. This file is the
-exact change that adds the Commons report to
-`.github/workflows/refresh-catalogue.yml`. Workflow files are edited
-in the browser on github.com, so the change is kept here as copy-paste
-steps instead of being committed directly.
+Applied: `.github/workflows/refresh-catalogue.yml` now reports
+Wikimedia Commons candidates alongside the Open Beauty Facts ones
+(report-only, `continue-on-error`), listing them in the refresh pull
+request or the run's step summary. The exact edits are kept below as a
+fallback for any route where the workflow file itself cannot be pushed
+and has to be edited in the browser on github.com instead: if the
+workflow in the repository has no "Report Wikimedia Commons photo
+candidates" step, apply the three edits; if it does, nothing here
+needs doing.
 
 ## Before you start
 

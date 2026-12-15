@@ -168,6 +168,12 @@ python3 scripts/fetch-photos.py --verify-only
   before replacing device changes.
 - Install supported home-screen shortcuts and use the collection/manual picks
   offline after an initial online visit. Viewed bottle images are cached as you browse.
+  The install offer appears in a slim banner (dismissing it snoozes it
+  for a month), installed copies are recognised so they are not offered
+  install again, and a waiting update is offered in the same banner —
+  checked when the app returns to the foreground or reconnects, applied
+  only on request. The manifest declares any/maskable icons separately
+  and has no screenshots until real captures exist.
 - First visit: a static shell explains the app before JavaScript loads, and
   My Collection shows a dismissible three-step checklist (first bottle, first
   wear, first saved scent) whose progress is computed from your own data —
@@ -188,8 +194,20 @@ python3 scripts/fetch-photos.py --verify-only
   are empty and alerts show as dormant rather than inventing prices. The
   ingest seam is `applyFeedObservations` in `price.mjs`.
 - Export/restore versioned backups including wear history, ratings and verdicts.
-- Community-lite (`dist/community.mjs`), honest by construction: there are
-  no other users, so nothing invents reviews, ratings or vote counts.
+- Community votes (`dist/votes.mjs`, loaded on first profile view):
+  longevity, trail and best-season calls on any scent profile. A vote
+  is kept on the device and counts only when signed in — one per
+  account, scent and question, enforced by the primary key in
+  `server/community-votes.sql` — so results cannot be stuffed.
+  Aggregates come only from the server, are anonymous totals, and are
+  suppressed below five voters on both server and client: until then
+  the profile says "not enough votes yet" rather than showing a
+  small or invented number. Offline, signed out, or before the
+  migration is applied, the vote waits on the device and the section
+  says results are not available yet. Retract by tapping your choice
+  again; deleting synced data deletes your votes too.
+- Community-lite (`dist/community.mjs`), honest by construction:
+  nothing invents reviews, ratings or vote counts.
   Scent of the day on Explore is computed from the date over the
   season-appropriate catalogue pool — the same pick for everyone that
   day, labelled as computed, shareable as text. This-or-that in the
@@ -208,8 +226,8 @@ hosted version keeps its supplied collection seed separately.
 
 ## Account sync and privacy
 
-Static hosting alone remains device-local. Signing in is optional: it only
-turns on sync. The live explorer syncs through Supabase — one row per account
+Static hosting alone remains device-local. Signing in is optional: it turns
+on sync and lets community votes count. The live explorer syncs through Supabase — one row per account
 in the `sync_state` table, guarded by row-level security so each account only
 ever reads or writes its own row, with optimistic revision checks so stale
 writes are rejected; conflicting copies require an explicit choice. Sign in

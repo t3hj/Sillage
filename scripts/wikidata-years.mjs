@@ -26,7 +26,8 @@
 // is unreachable or its reply stops looking like the query, the step
 // warns and leaves the catalogue unchanged instead of failing the
 // whole refresh.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { writeFileAtomic } from "./atomic-write.mjs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { catalogueSource } from "./catalogue-sources.mjs";
@@ -176,7 +177,7 @@ if (isMain) {
           changed = true;
         }
       }
-      if (changed) writeFileSync(join(root, path), lines(entries));
+      if (changed) writeFileAtomic(join(root, path), lines(entries));
     }
     // Snapshot records the enriched set as shipped, so re-running on an
     // already-enriched catalogue reports the same state, not zero.
@@ -185,7 +186,7 @@ if (isMain) {
       .map((e) => ({ id: e.id, year: e.year, yearSourceUrl: e.yearSourceUrl }))
       .sort((a, b) => a.id.localeCompare(b.id));
     const snapshotPath = join(root, "catalogue/imported/_wikidata-years-snapshot.json");
-    writeFileSync(
+    writeFileAtomic(
       snapshotPath,
       JSON.stringify(
         {
