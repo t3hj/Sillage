@@ -1,39 +1,30 @@
-// Advanced catalogue search: one pure filter/sort engine behind Explore,
-// so counts, results and closest-note fallback never disagree. Within a
-// facet selections are OR, across facets AND; included notes match any
-// (or all in 'all' mode), excluded notes remove a scent; minimum strength
-// uses Light < Moderate < Strong < Very Strong and "Not rated" never passes.
+// Explore search engine: OR within a facet, AND across facets. Accords
+// match on main accords (a fifth or more of the computed profile).
 import { normalise, noteKey, matchesSearch, notesOf, occasionsOf, categories } from './engine.mjs';
+import { accordIds, accordLabels, mainAccords } from './accords.mjs';
 import { verdictLabels } from './verdicts.mjs';
 
 export const strengthLevels = ['Light', 'Moderate', 'Strong', 'Very Strong'];
-export const strengthRank = value => strengthLevels.indexOf(value) + 1; // 0 = not rated / unknown
+export const strengthRank = value => strengthLevels.indexOf(value) + 1;
 
-export const sortOptions = [
-  ['curated', 'The Sillage edit'],
-  ['popularity', 'Most popular'],
-  ['name', 'Name A–Z'],
-  ['brand', 'Brand A–Z'],
-  ['newest', 'Newest first'],
-  ['oldest', 'Oldest first'],
-  ['longevity', 'Longevity'],
-  ['sillage', 'Trail / sillage'],
-];
+export const sortOptions = [['curated', 'The Sillage edit'], ['popularity', 'Most popular'],
+  ['accord', 'Accord strength'], ['name', 'Name A–Z'], ['brand', 'Brand A–Z'],
+  ['newest', 'Newest first'], ['oldest', 'Oldest first'], ['longevity', 'Longevity'],
+  ['sillage', 'Trail / sillage']];
 const sortIds = new Set(sortOptions.map(([id]) => id));
 const shelfIds = new Set(['all', 'owned', 'wishlist', 'saved', 'not-owned']);
 
-const listFields = ['notes', 'excludeNotes', 'brands', 'families', 'concentrations',
-  'seasons', 'occasions', 'weather', 'timeOfDay', 'vibes'];
+const listFields = ['notes', 'excludeNotes', 'accords', 'excludeAccords', 'brands',
+  'families', 'concentrations', 'seasons', 'occasions', 'weather', 'timeOfDay', 'vibes'];
+export const noteTiers = [['top', 'Opening'], ['middle', 'Heart'], ['base', 'Dry-down']];
+const tierField = { top: 'topNotes', middle: 'middleNotes', base: 'baseNotes' };
 
 export function emptySearchFilters() {
-  return {
-    query: '', notes: [], noteMode: 'any', excludeNotes: [],
-    brands: [], families: [], concentrations: [], seasons: [], occasions: [],
-    weather: [], timeOfDay: [], vibes: [],
-    minLongevity: '', minSillage: '', minIntensity: '',
-    yearFrom: '', yearTo: '', shelf: 'all', verdict: '',
-    category: 'all', sort: 'curated',
-  };
+  const filters = { query: '', noteMode: 'any', noteTier: '', minLongevity: '',
+    minSillage: '', minIntensity: '', yearFrom: '', yearTo: '', shelf: 'all',
+    verdict: '', category: 'all', sort: 'curated' };
+  for (const field of listFields) filters[field] = [];
+  return filters;
 }
 
 const cleanList = value => {
@@ -45,29 +36,31 @@ const cleanList = value => {
   }
   return [...seen.values()].slice(0, 50);
 };
-const cleanYear = value => {
-  const year = Number(value);
-  return Number.isInteger(year) && year >= 1900 && year <= 2100 ? year : '';
-};
+const cleanYear = value => (Number.isInteger(Number(value))
+  && Number(value) >= 1900 && Number(value) <= 2100 ? Number(value) : '');
 const cleanStrength = value => (strengthLevels.includes(value) ? value : '');
 
-// Coerce anything (UI state, a restored preference, a test fixture) into
-// a filter object searchCatalogue can trust. Unknown values fall back to
-// "no filter" rather than matching nothing.
+const accordByName = new Map(accordIds.flatMap(id =>
+  [[normalise(id), id], [normalise(accordLabels[id]), id]]));
+const cleanAccords = value => [...new Set(cleanList(
+  Array.isArray(value) ? value : value ? [value] : [])
+  .map(name => accordByName.get(normalise(name))).filter(Boolean))];
+
 export function normaliseSearchFilters(input = {}) {
   const source = input && typeof input === 'object' ? input : {};
   const filters = emptySearchFilters();
   filters.query = typeof source.query === 'string' ? source.query.slice(0, 200) : '';
   for (const field of listFields) filters[field] = cleanList(source[field]);
-  // The original Explore state carries single weather/occasion strings.
   if (typeof source.weather === 'string' && source.weather) filters.weather = cleanList([source.weather]);
   if (typeof source.occasion === 'string' && source.occasion) filters.occasions = cleanList([source.occasion]);
   filters.noteMode = source.noteMode === 'all' ? 'all' : 'any';
-  filters.minLongevity = cleanStrength(source.minLongevity);
-  filters.minSillage = cleanStrength(source.minSillage);
-  filters.minIntensity = cleanStrength(source.minIntensity);
-  filters.yearFrom = cleanYear(source.yearFrom);
-  filters.yearTo = cleanYear(source.yearTo);
+  filters.noteTier = tierField[source.noteTier] ? source.noteTier : '';
+  filters.accords = cleanAccords(source.accords ?? source.accord);
+  filters.excludeAccords = cleanAccords(source.excludeAccords ?? source.excludeAccord);
+  for (const field of ['minLongevity', 'minSillage', 'minIntensity']) {
+    filters[field] = cleanStrength(source[field]);
+  }
+  for (const field of ['yearFrom', 'yearTo']) filters[field] = cleanYear(source[field]);
   if (filters.yearFrom && filters.yearTo && filters.yearFrom > filters.yearTo) {
     [filters.yearFrom, filters.yearTo] = [filters.yearTo, filters.yearFrom];
   }
@@ -79,27 +72,17 @@ export function normaliseSearchFilters(input = {}) {
   return filters;
 }
 
-// How many refine filters are active (text query and family category are
-// visible elsewhere in the UI, so they are not counted here).
 export function activeFilterCount(input) {
   const f = normaliseSearchFilters(input);
-  let count = 0;
-  for (const field of listFields) count += f[field].length;
-  for (const field of ['minLongevity', 'minSillage', 'minIntensity', 'yearFrom', 'yearTo', 'verdict']) {
-    if (f[field]) count += 1;
-  }
-  if (f.shelf !== 'all') count += 1;
-  return count;
+  return listFields.reduce((sum, field) => sum + f[field].length, 0)
+    + ['minLongevity', 'minSillage', 'minIntensity', 'yearFrom', 'yearTo', 'verdict', 'noteTier']
+      .filter(field => f[field]).length + (f.shelf !== 'all' ? 1 : 0);
 }
 
 const SEASON_ORDER = ['Spring', 'Summer', 'Autumn', 'Winter'];
 const WEATHER_ORDER = ['Cold', 'Cool', 'Mild', 'Warm', 'Hot', 'Rainy', 'Humid', 'Dry'];
 const TIME_ORDER = ['Morning', 'Day', 'Evening', 'Night'];
 
-// Filter options counted from the catalogue: every value a filter can
-// pick, with how many scents carry it. Brands sort A–Z (you look a brand
-// up by name); the rest sort by count, with seasons/weather/time in
-// their natural order.
 export function facetOptions(catalogue = []) {
   const profiles = Array.isArray(catalogue) ? catalogue : [];
   const tally = valuesOf => {
@@ -114,8 +97,7 @@ export function facetOptions(catalogue = []) {
   };
   const byCount = rows => rows.sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
   const byOrder = (rows, order) => rows.sort((a, b) =>
-    (order.indexOf(a.value) < 0 ? order.length : order.indexOf(a.value))
-    - (order.indexOf(b.value) < 0 ? order.length : order.indexOf(b.value))
+    (order.indexOf(a.value) + 1 || 99) - (order.indexOf(b.value) + 1 || 99)
     || a.value.localeCompare(b.value));
   return {
     brands: tally(f => [f.brand]).sort((a, b) => a.value.localeCompare(b.value)),
@@ -126,14 +108,12 @@ export function facetOptions(catalogue = []) {
     weather: byOrder(tally(f => f.weather || []), WEATHER_ORDER),
     timeOfDay: byOrder(tally(f => f.timeOfDay || []), TIME_ORDER),
     vibes: byCount(tally(f => f.vibes || [])),
+    accords: byCount(tally(f => mainAccords(f).map(row => row.label))),
   };
 }
 
-const anyOf = (profileValues, selected) => {
-  if (!selected.length) return true;
-  const have = new Set((profileValues || []).map(normalise));
-  return selected.some(value => have.has(normalise(value)));
-};
+const anyOf = (values, selected) => !selected.length
+  || selected.some(value => (values || []).map(normalise).includes(normalise(value)));
 const idMatches = (profile, ids) => {
   if (!ids) return false;
   const set = ids instanceof Set ? ids : new Set(ids);
@@ -146,37 +126,43 @@ export function matchesFilters(profile, input, context = {}) {
 
 function matchesNormalised(profile, f, context = {}) {
   if (!profile || typeof profile.id !== 'string') return false;
+  const main = (f.query || f.accords.length || f.excludeAccords.length)
+    ? mainAccords(profile) : [];
   if (f.query) {
     const text = [profile.name, profile.brand, profile.concentration, profile.family,
-      profile.subfamily, profile.perfumer, ...(profile.vibes || []), ...notesOf(profile)].join(' ');
+      profile.subfamily, profile.perfumer, ...(profile.vibes || []), ...notesOf(profile),
+      ...main.map(row => row.label)].join(' ');
     if (!matchesSearch(text, f.query)) return false;
   }
+  if (f.accords.length && !f.accords.some(id => main.some(row => row.accord === id))) return false;
+  if (f.excludeAccords.some(id => main.some(row => row.accord === id))) return false;
 
   const noteKeys = new Set(notesOf(profile).map(noteKey));
   if (f.notes.length) {
+    const inTier = f.noteTier
+      ? new Set((profile.notesAreFlat ? [] : profile[tierField[f.noteTier]] || []).map(noteKey))
+      : noteKeys;
     const wanted = f.notes.map(noteKey);
     const hit = f.noteMode === 'all'
-      ? wanted.every(key => noteKeys.has(key))
-      : wanted.some(key => noteKeys.has(key));
+      ? wanted.every(key => inTier.has(key))
+      : wanted.some(key => inTier.has(key));
     if (!hit) return false;
   }
   if (f.excludeNotes.some(note => noteKeys.has(noteKey(note)))) return false;
 
-  if (f.brands.length && !f.brands.some(brand => normalise(brand) === normalise(profile.brand))) return false;
-  // Family matches the family or the subfamily, so "Woody" finds both
-  // woody families and woody subfamilies of other families.
-  if (f.families.length && !anyOf([profile.family, profile.subfamily], f.families)) return false;
-  if (f.concentrations.length
-    && !f.concentrations.some(c => normalise(c) === normalise(profile.concentration))) return false;
+  if (!anyOf([profile.brand], f.brands)) return false;
+  if (!anyOf([profile.family, profile.subfamily], f.families)) return false;
+  if (!anyOf([profile.concentration], f.concentrations)) return false;
   if (!anyOf(profile.seasons, f.seasons)) return false;
   if (!anyOf(occasionsOf({ occasions: profile.occasions || [] }), f.occasions)) return false;
   if (!anyOf(profile.weather, f.weather)) return false;
   if (!anyOf(profile.timeOfDay, f.timeOfDay)) return false;
   if (!anyOf(profile.vibes, f.vibes)) return false;
 
-  if (f.minLongevity && strengthRank(profile.longevity) < strengthRank(f.minLongevity)) return false;
-  if (f.minSillage && strengthRank(profile.sillage) < strengthRank(f.minSillage)) return false;
-  if (f.minIntensity && strengthRank(profile.intensity) < strengthRank(f.minIntensity)) return false;
+  for (const [min, field] of [['minLongevity', 'longevity'], ['minSillage', 'sillage'],
+    ['minIntensity', 'intensity']]) {
+    if (f[min] && strengthRank(profile[field]) < strengthRank(f[min])) return false;
+  }
 
   if (f.yearFrom || f.yearTo) {
     if (!Number.isInteger(profile.year)) return false;
@@ -184,10 +170,9 @@ function matchesNormalised(profile, f, context = {}) {
     if (f.yearTo && profile.year > f.yearTo) return false;
   }
 
-  if (f.shelf === 'owned' && !idMatches(profile, context.ownedIds)) return false;
-  if (f.shelf === 'not-owned' && idMatches(profile, context.ownedIds)) return false;
-  if (f.shelf === 'wishlist' && !idMatches(profile, context.wishlistIds)) return false;
-  if (f.shelf === 'saved' && !idMatches(profile, context.saved)) return false;
+  const shelfIdsFor = { owned: 'ownedIds', 'not-owned': 'ownedIds',
+    wishlist: 'wishlistIds', saved: 'saved' }[f.shelf];
+  if (shelfIdsFor && idMatches(profile, context[shelfIdsFor]) === (f.shelf === 'not-owned')) return false;
 
   if (f.verdict) {
     const entry = context.verdicts?.[profile.id]
@@ -205,36 +190,24 @@ const byName = (a, b) => String(a.name).localeCompare(String(b.name))
   || String(a.brand).localeCompare(String(b.brand)) || a.id.localeCompare(b.id);
 const popularityOf = profile => (Number.isFinite(profile.popularity) ? profile.popularity : 0);
 
-export function sortProfiles(profiles, sort = 'curated', curated = []) {
+export function sortProfiles(profiles, sort = 'curated', curated = [], accords = []) {
   const rows = [...profiles];
-  const curatedIndex = id => {
-    const index = curated.indexOf(id);
-    return index < 0 ? curated.length : index;
-  };
-  switch (sort) {
-    case 'name': rows.sort(byName); break;
-    case 'brand':
-      rows.sort((a, b) => String(a.brand).localeCompare(String(b.brand)) || byName(a, b));
-      break;
-    case 'popularity':
-      rows.sort((a, b) => popularityOf(b) - popularityOf(a) || byName(a, b));
-      break;
-    case 'newest':
-      rows.sort((a, b) => (b.year || 0) - (a.year || 0) || byName(a, b));
-      break;
-    case 'oldest':
-      rows.sort((a, b) => (a.year || Infinity) - (b.year || Infinity) || byName(a, b));
-      break;
-    case 'longevity':
-      rows.sort((a, b) => strengthRank(b.longevity) - strengthRank(a.longevity)
-        || popularityOf(b) - popularityOf(a) || byName(a, b));
-      break;
-    case 'sillage':
-      rows.sort((a, b) => strengthRank(b.sillage) - strengthRank(a.sillage)
-        || popularityOf(b) - popularityOf(a) || byName(a, b));
-      break;
-    default: // curated: the hand-picked edit first, catalogue order after
-      rows.sort((a, b) => curatedIndex(a.id) - curatedIndex(b.id));
+  const byPopularity = (a, b) => popularityOf(b) - popularityOf(a) || byName(a, b);
+  if (sort === 'accord') {
+    const share = new Map(rows.map(profile => [profile.id,
+      mainAccords(profile).filter(row => accords.includes(row.accord))
+        .reduce((sum, row) => sum + row.share, 0)]));
+    rows.sort((a, b) => share.get(b.id) - share.get(a.id) || byPopularity(a, b));
+  } else if (sort === 'longevity' || sort === 'sillage') {
+    rows.sort((a, b) => strengthRank(b[sort]) - strengthRank(a[sort]) || byPopularity(a, b));
+  } else {
+    rows.sort({
+      name: byName, popularity: byPopularity,
+      brand: (a, b) => String(a.brand).localeCompare(String(b.brand)) || byName(a, b),
+      newest: (a, b) => (b.year || 0) - (a.year || 0) || byName(a, b),
+      oldest: (a, b) => (a.year || Infinity) - (b.year || Infinity) || byName(a, b),
+    }[sort] || ((a, b) => (curated.indexOf(a.id) + 1 || curated.length + 1)
+      - (curated.indexOf(b.id) + 1 || curated.length + 1)));
   }
   return rows;
 }
@@ -243,37 +216,44 @@ export function searchCatalogue(catalogue = [], input = {}, context = {}) {
   const filters = normaliseSearchFilters(input);
   const profiles = (Array.isArray(catalogue) ? catalogue : [])
     .filter(profile => matchesNormalised(profile, filters, context));
-  return sortProfiles(profiles, filters.sort, context.curated || []);
+  return sortProfiles(profiles, filters.sort, context.curated || [], filters.accords);
 }
 
-// Closest note matches: when asking for several notes together leaves
-// few or no exact matches, rank the pool by how many of the wanted
-// notes each scent actually carries. Coverage comes first (3 of 4 beats
-// 2 of 4 however deep those two sit), then pyramid depth of the matched
-// notes (a shared base note counts more than a shared opening note,
-// the same weighting similarity uses), then popularity. Each result
-// names the matched and missing notes, so the near-miss explains
-// itself. Pass a pre-filtered pool to respect the other active filters,
-// and excludeIds for scents already shown as exact matches.
-const TIER_WEIGHT = [['topNotes', 1], ['middleNotes', 2], ['baseNotes', 3]];
+export function matchExplanation(profile, input) {
+  const f = normaliseSearchFilters(input);
+  if (!profile || (!f.notes.length && !f.accords.length)) return '';
+  const parts = mainAccords(profile).filter(row => f.accords.includes(row.accord))
+    .map(row => `${row.label} ${Math.round(row.share * 100)}% of accord profile`
+      + (row.notes.length ? ` (${row.notes.slice(0, 3).join(', ')})` : ''));
+  for (const note of f.notes) {
+    const key = noteKey(note);
+    const tiers = noteTiers.map(([tier]) => tier)
+      .filter(tier => (profile[tierField[tier]] || []).some(n => noteKey(n) === key));
+    if (!tiers.length) continue;
+    if (profile.notesAreFlat) parts.push(`${note} listed (position not given)`);
+    else {
+      const tier = f.noteTier && tiers.includes(f.noteTier) ? f.noteTier : tiers[tiers.length - 1];
+      parts.push(`${note} in the ${noteTiers.find(([t]) => t === tier)[1].toLowerCase()}`);
+    }
+  }
+  return parts.join(' · ');
+}
+
 export function closestNoteMatches(pool = [], notes = [], { limit = 6, excludeIds = [] } = {}) {
-  const wanted = [...new Map(
-    (Array.isArray(notes) ? notes : [])
-      .filter(note => typeof note === 'string' && note.trim())
-      .map(note => [noteKey(note), note.trim()]),
-  )].filter(([key]) => key);
+  const wanted = [...new Map(cleanList(notes).map(note => [noteKey(note), note]))]
+    .filter(([key]) => key);
   if (!wanted.length || !Array.isArray(pool)) return [];
   const excluded = new Set(excludeIds);
   const results = [];
   for (const profile of pool) {
     if (!profile || typeof profile.id !== 'string' || excluded.has(profile.id)) continue;
     const depth = new Map();
-    for (const [field, weight] of TIER_WEIGHT) {
-      for (const note of profile[field] || []) {
+    noteTiers.forEach(([tier], index) => {
+      for (const note of profile[tierField[tier]] || []) {
         const key = noteKey(note);
-        if (key && weight > (depth.get(key) || 0)) depth.set(key, weight);
+        if (key && index + 1 > (depth.get(key) || 0)) depth.set(key, index + 1);
       }
-    }
+    });
     const matched = wanted.filter(([key]) => depth.has(key));
     if (!matched.length) continue;
     const missing = wanted.filter(([key]) => !depth.has(key)).map(([, label]) => label);

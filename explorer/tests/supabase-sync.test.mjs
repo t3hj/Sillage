@@ -11,6 +11,7 @@ function fakePostgrest(){
   const fetchImpl=async(url,options={})=>{
     const method=options.method||'GET',parsed=new URL(url);
     calls.push({method,path:parsed.pathname,query:parsed.search});
+    if(parsed.pathname.endsWith('/rpc/delete_my_scent_votes'))return Response.json(0);
     if(method==='GET')return Response.json(row?[{revision:row.revision,payload:row.payload}]:[]);
     if(method==='POST'){
       const body=JSON.parse(options.body);
@@ -156,6 +157,8 @@ test('deleteSyncedData removes the account row and signs out',async()=>{
   assert.equal(result.deleted,1);
   assert.equal(postgrest.row,null);
   assert.equal(calls.signOut,1);
+  assert.ok(postgrest.calls.some(call=>call.path.endsWith('/rpc/delete_my_scent_votes')),
+    'community votes are deleted with the synced copy');
   const again=await sync.deleteSyncedData();
   assert.equal(again.error,null);
   assert.equal(again.deleted,0);
@@ -189,4 +192,18 @@ test('a sign-in return in the URL loads the client so the session is picked up',
   });
   assert.equal((await sync.fetcher('./api/state',{method:'GET'})).status,200);
   assert.equal(loads,1);
+});
+
+test('deleteSyncedData still works before the votes migration is applied',async()=>{
+  const postgrest=fakePostgrest();
+  const fetchImpl=async(url,options={})=>String(url).includes('/rpc/delete_my_scent_votes')
+    ? Response.json({message:'function not found'},{status:404})
+    : postgrest.fetchImpl(url,options);
+  const {client}=fakeClient();
+  const sync=createSupabaseSync({clientFactory:async()=>client,fetchImpl,storage:storedSession,location:{search:'',hash:''}});
+  await sync.fetcher('./api/state',{method:'PUT',body:JSON.stringify({revision:0,payload})});
+  const result=await sync.deleteSyncedData();
+  assert.equal(result.error,null,'no votes table yet means no server votes to delete');
+  assert.equal(result.deleted,1);
+  assert.equal(postgrest.row,null);
 });

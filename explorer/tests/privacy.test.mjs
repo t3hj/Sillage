@@ -115,7 +115,10 @@ test('privacy page describes the actual behaviour', () => {
     /share cards are drawn on your device/i,
     /no ads, no third-party trackers/i,
     /never sold or shared/i,
-    /Signed out, Sillage does not contact its sync backend/i,
+    /Signed out, Sillage does not load its sync client library/i,
+    /one vote per account per question/i,
+    /only once at least five people have voted/i,
+    /deletes any community votes you cast/i,
   ]) {
     assert.match(privacy, promise);
   }

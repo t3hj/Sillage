@@ -67,11 +67,11 @@ and on demand. It re-imports both catalogue sources, downloads any
 approved Awin feeds from secrets, matches retailer photos, reports Open
 Beauty Facts candidates, regenerates coverage, runs the full test suite,
 and opens one pull request if anything changed. A missing feed secret
-skips that retailer without failing the run. Adding the Wikimedia
-Commons candidate report to the same workflow is written up as exact
-browser edits in [weekly-workflow-patch.md](weekly-workflow-patch.md);
-until that is applied, Commons candidates are found by running
-`npm run photos:commons` by hand.
+skips that retailer without failing the run. The same workflow also
+reports Wikimedia Commons candidates (`npm run photos:commons`,
+report-only and `continue-on-error` because Commons rate-limits the
+scan); candidates land in the refresh pull request, or in the run's
+step summary when nothing else changed, for the same visual review.
 
 ## What unblocks the next jump
 

@@ -35,7 +35,8 @@
 // the Commons author is the credit. Reviewed rejections persist in
 // commons-state.json so the same file is not re-proposed for an entry.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { writeFileAtomic } from "../atomic-write.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadCatalogue } from "./coverage.mjs";
@@ -96,6 +97,102 @@ const FRAGRANCE_CONTEXT =
   /\b(perfume|parfum|cologne|fragrance|bottle|flacon|scent|toilette)\b|eau de/;
 
 /**
+ * Everything about an entry the candidate test needs, computed once.
+ * The weekly scan tests ~2,000 photo-less entries against ~8,500
+ * licensed files; normalising the entry, the title and the categories
+ * again for every pair took ~22s for 200 entries against a synthetic
+ * 8,463-file scan. Prepared entries/files plus the name index in
+ * findCommonsCandidates() keep the same decisions without the
+ * quadratic scan, which matters now the report runs every week.
+ */
+function prepareCommonsEntry(entry) {
+  const name = normaliseText(entry.name);
+  const brand = normaliseText(entry.brand);
+  const nameWords = name.split(" ").filter(Boolean);
+  const brandWordSet = new Set(brand.split(" "));
+  return {
+    entry,
+    name,
+    brand,
+    valid: name.length >= 4 && Boolean(brand),
+    brandPhrases: [brand, ...(BRAND_ALIASES.get(brand) ?? [])],
+    nameWords,
+    squashedName: squash(name),
+    squashedBrandName: `${squash(brand)}${squash(name)}`,
+    brandWords: brand.split(" ").filter((word) => word.length > 2),
+    nameIsHouseWords: nameWords.every((word) => brandWordSet.has(word)),
+    hasDistinctiveWord: nameWords.some(
+      (word) => word.length >= 3 && !brandWordSet.has(word),
+    ),
+  };
+}
+
+function prepareCommonsFile(fileTitle, categories = []) {
+  const title = normaliseText(
+    String(fileTitle).replace(/^File:/i, "").replace(/\.[a-z0-9]+$/i, ""),
+  );
+  const titleWords = title.split(" ").filter(Boolean);
+  const normalisedCategories = categories.map((category) =>
+    normaliseText(String(category).replace(/^Category:/i, "")),
+  );
+  // Adjacent title words joined together ("Flower Bomb" -> "flowerbomb"),
+  // plus each word with trailing digits stripped ("Calvinkleinobsession1").
+  const joined = new Set();
+  const singleWords = new Set();
+  for (let i = 0; i < titleWords.length; i++) {
+    let run = "";
+    for (let j = i; j < titleWords.length; j++) {
+      run += titleWords[j];
+      joined.add(run);
+    }
+    singleWords.add(titleWords[i]);
+    singleWords.add(titleWords[i].replace(/\d+$/, ""));
+  }
+  return {
+    title,
+    titleWords,
+    titleWordSet: new Set(titleWords),
+    normalisedCategories,
+    joined,
+    singleWords,
+    hasContext:
+      FRAGRANCE_CONTEXT.test(title) ||
+      normalisedCategories.some((normalised) => FRAGRANCE_CONTEXT.test(normalised)),
+  };
+}
+
+function commonsCandidatePrepared(preparedEntry, preparedFile) {
+  if (!preparedEntry.valid) return false;
+  const { name, brandPhrases, nameWords } = preparedEntry;
+  const { title, titleWords, titleWordSet, normalisedCategories } = preparedFile;
+  const brandInTitle = brandPhrases.some((phrase) => phraseIn(phrase, title));
+  // Adjacent title words joining to the name, or one title word that is
+  // the house and name run together ("Calvinkleinobsession1"). A plain
+  // substring test would also match Muse inside Musée.
+  const spacingMatch =
+    preparedFile.joined.has(preparedEntry.squashedName) ||
+    preparedFile.singleWords.has(preparedEntry.squashedBrandName);
+  const nameInTitle =
+    phraseIn(name, title) ||
+    spacingMatch ||
+    (brandInTitle &&
+      nameWords.length > 1 &&
+      nameWords.every((word) => titleWordSet.has(word)));
+  if (!nameInTitle) return false;
+  const brandAgrees =
+    brandInTitle ||
+    normalisedCategories.some(
+      (normalised) =>
+        brandPhrases.some((phrase) => phraseIn(phrase, normalised)) ||
+        preparedEntry.brandWords.some((word) => phraseIn(word, normalised)),
+    );
+  if (!brandAgrees) return false;
+  if (preparedFile.hasContext) return true;
+  if (preparedEntry.nameIsHouseWords) return false;
+  return preparedEntry.hasDistinctiveWord && titleWords.length <= 6;
+}
+
+/**
  * Candidate test for one Commons file against one catalogue entry: the
  * fragrance name appears in the file title — as a phrase, with word
  * spacing ignored where adjacent title words join to the name ("Flower
@@ -114,64 +211,62 @@ const FRAGRANCE_CONTEXT =
  * for visual review; it is not a match decision.
  */
 export function commonsCandidateFor(entry, fileTitle, categories = []) {
-  const name = normaliseText(entry.name);
-  const brand = normaliseText(entry.brand);
-  if (name.length < 4 || !brand) return false;
-  const title = normaliseText(String(fileTitle).replace(/^File:/i, "").replace(/\.[a-z0-9]+$/i, ""));
-  const titleWords = title.split(" ").filter(Boolean);
-  const brandPhrases = [brand, ...(BRAND_ALIASES.get(brand) ?? [])];
-  const brandInTitle = brandPhrases.some((phrase) => phraseIn(phrase, title));
-  const nameWords = name.split(" ").filter(Boolean);
-  // Adjacent title words joining to the name, or one title word that is
-  // the house and name run together ("Calvinkleinobsession1"). A plain
-  // substring test would also match Muse inside Musée.
-  const squashedName = squash(name);
-  const squashedBrand = squash(brand);
-  let spacingMatch = false;
-  for (let i = 0; i < titleWords.length && !spacingMatch; i++) {
-    let joined = "";
-    for (let j = i; j < titleWords.length && joined.length < squashedName.length; j++) {
-      joined += titleWords[j];
-      if (joined === squashedName) spacingMatch = true;
+  return commonsCandidatePrepared(
+    prepareCommonsEntry(entry),
+    prepareCommonsFile(fileTitle, categories),
+  );
+}
+
+/**
+ * Every (entry, file) candidate pair, found through a name index
+ * instead of testing every pair. A candidate's name must reach the
+ * title as a phrase or with every name word present (so its first name
+ * word is a title word), as adjacent title words joined together (so
+ * its squashed name is a joined run), or run together with the house
+ * name in one title word; indexing entries under those three keys and
+ * only testing the union per file cannot miss a candidate the pairwise
+ * test would find, and the full test still decides each pair.
+ * Returns { pairs: [{ entry, file }], pairsChecked }.
+ */
+export function findCommonsCandidates(entries, files) {
+  const byFirstWord = new Map();
+  const bySquashedName = new Map();
+  const bySquashedBrandName = new Map();
+  const add = (map, key, prepared) => {
+    if (!key) return;
+    const bucket = map.get(key);
+    if (bucket) bucket.push(prepared);
+    else map.set(key, [prepared]);
+  };
+  for (const entry of entries) {
+    const prepared = prepareCommonsEntry(entry);
+    if (!prepared.valid) continue;
+    add(byFirstWord, prepared.nameWords[0], prepared);
+    add(bySquashedName, prepared.squashedName, prepared);
+    add(bySquashedBrandName, prepared.squashedBrandName, prepared);
+  }
+  const pairs = [];
+  let pairsChecked = 0;
+  for (const file of files) {
+    const preparedFile = prepareCommonsFile(file.title, file.categories);
+    const candidates = new Set();
+    for (const word of preparedFile.titleWordSet) {
+      for (const prepared of byFirstWord.get(word) ?? []) candidates.add(prepared);
     }
-    const word = titleWords[i];
-    if (
-      word === `${squashedBrand}${squashedName}` ||
-      word.replace(/\d+$/, "") === `${squashedBrand}${squashedName}`
-    ) {
-      spacingMatch = true;
+    for (const joined of preparedFile.joined) {
+      for (const prepared of bySquashedName.get(joined) ?? []) candidates.add(prepared);
+    }
+    for (const word of preparedFile.singleWords) {
+      for (const prepared of bySquashedBrandName.get(word) ?? []) candidates.add(prepared);
+    }
+    for (const prepared of candidates) {
+      pairsChecked++;
+      if (commonsCandidatePrepared(prepared, preparedFile)) {
+        pairs.push({ entry: prepared.entry, file });
+      }
     }
   }
-  const nameInTitle =
-    phraseIn(name, title) ||
-    spacingMatch ||
-    (brandInTitle &&
-      nameWords.length > 1 &&
-      nameWords.every((word) => titleWords.includes(word)));
-  if (!nameInTitle) return false;
-  const normalisedCategories = categories.map((category) =>
-    normaliseText(String(category).replace(/^Category:/i, "")),
-  );
-  const brandWords = brand.split(" ").filter((word) => word.length > 2);
-  const brandAgrees =
-    brandInTitle ||
-    normalisedCategories.some(
-      (normalised) =>
-        brandPhrases.some((phrase) => phraseIn(phrase, normalised)) ||
-        brandWords.some((word) => phraseIn(word, normalised)),
-    );
-  if (!brandAgrees) return false;
-  const hasContext =
-    FRAGRANCE_CONTEXT.test(title) ||
-    normalisedCategories.some((normalised) => FRAGRANCE_CONTEXT.test(normalised));
-  if (hasContext) return true;
-  const brandWordSet = new Set(brand.split(" "));
-  const nameIsHouseWords = nameWords.every((word) => brandWordSet.has(word));
-  if (nameIsHouseWords) return false;
-  const hasDistinctiveWord = nameWords.some(
-    (word) => word.length >= 3 && !brandWordSet.has(word),
-  );
-  return hasDistinctiveWord && titleWords.length <= 6;
+  return { pairs, pairsChecked };
 }
 
 /** Parse one reviewed apply spec: "<catalogue-id>=<File:Title>". */
@@ -434,21 +529,19 @@ export async function runCommons(options = {}) {
     ].sort();
     const files = options.files ?? (await scanCommonsFiles(fetchImpl, brands));
     report.filesScanned = files.length;
-    for (const entry of catalogue) {
-      if (photos[entry.id]?.path) continue;
-      for (const file of files) {
-        if (rejected[`${entry.id}|${file.title}`]) continue;
-        if (commonsCandidateFor(entry, file.title, file.categories)) {
-          report.candidates.push({
-            id: entry.id,
-            file: file.title,
-            licence: file.licence,
-            artist: file.artist,
-            source: file.source,
-            imageUrl: file.url,
-          });
-        }
-      }
+    const photoLess = catalogue.filter((entry) => !photos[entry.id]?.path);
+    const { pairs, pairsChecked } = findCommonsCandidates(photoLess, files);
+    report.candidatePairsChecked = pairsChecked;
+    for (const { entry, file } of pairs) {
+      if (rejected[`${entry.id}|${file.title}`]) continue;
+      report.candidates.push({
+        id: entry.id,
+        file: file.title,
+        licence: file.licence,
+        artist: file.artist,
+        source: file.source,
+        imageUrl: file.url,
+      });
     }
     report.candidates.sort((a, b) => a.id.localeCompare(b.id) || a.file.localeCompare(b.file));
   } else {
@@ -467,7 +560,7 @@ export async function runCommons(options = {}) {
       const relative = `assets/bottles/${id}${validated.extension}`;
       const destination = join(explorerDir, relative);
       mkdirSync(dirname(destination), { recursive: true });
-      writeFileSync(destination, buffer);
+      writeFileAtomic(destination, buffer);
       photos[id] = {
         url: file.url,
         source: file.source,
@@ -486,11 +579,11 @@ export async function runCommons(options = {}) {
       report.matched.push({ id, file: title, licence: file.licence, artist: file.artist });
     }
     const sorted = Object.fromEntries(Object.entries(photos).sort(([a], [b]) => a.localeCompare(b)));
-    writeFileSync(photosPath, JSON.stringify(sorted, null, 1) + "\n");
+    writeFileAtomic(photosPath, JSON.stringify(sorted, null, 1) + "\n");
   }
 
   if (apply || (options.reject ?? []).length) {
-    writeFileSync(statePath, JSON.stringify({ version: 1, rejected }, null, 1) + "\n");
+    writeFileAtomic(statePath, JSON.stringify({ version: 1, rejected }, null, 1) + "\n");
   }
   report.withPhotoAfter = catalogue.filter((entry) => photos[entry.id]?.path).length;
   return report;

@@ -6,7 +6,8 @@
 // Entries that duplicate a hand-written entry in catalogue/data (same id, or same
 // brand + name) are skipped — the hand-written one wins. Output is deterministic,
 // so re-running on an unchanged snapshot produces no diff.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { writeFileAtomic } from "./atomic-write.mjs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadCatalogueFiles, DATA_DIR } from "./catalogue-lib.mjs";
@@ -80,9 +81,9 @@ const diff = diffCatalogue(previous, fragrances);
 const lines = (xs) => "[\n" + xs.map((x) => JSON.stringify(x)).join(",\n") + "\n]\n";
 mkdirSync(join(root, "imported"), { recursive: true });
 mkdirSync(join(root, "notes"), { recursive: true });
-writeFileSync(join(root, "imported", "scento.json"), lines(fragrances));
-writeFileSync(join(root, "notes", "scento-notes.json"), lines(notes));
-writeFileSync(
+writeFileAtomic(join(root, "imported", "scento.json"), lines(fragrances));
+writeFileAtomic(join(root, "notes", "scento-notes.json"), lines(notes));
+writeFileAtomic(
   join(root, "imported", "_scento-snapshot.json"),
   JSON.stringify(
     {

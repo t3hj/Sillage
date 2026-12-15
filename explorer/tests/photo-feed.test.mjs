@@ -2,9 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   brandMatches,
+  buildRowIndex,
   comparableRowName,
   concentrationFromText,
   isExcludedRow,
+  matchEntryToIndex,
   matchEntryToRows,
   normaliseText,
   parseCsv,
@@ -142,6 +144,67 @@ test("a short brand in the row name still matches the full house name", () => {
   assert.equal(matchEntryToRows(grisCharnel, rows)?.confidence, "exact");
 });
 
+test("indexed matching makes the same decision as scanning every row", () => {
+  const rows = [
+    row("Dior Sauvage Eau de Parfum 50ml", "Dior", "https://example.test/50.jpg"),
+    row("Dior Sauvage Eau de Parfum 100ml", "Dior", "https://example.test/100.jpg"),
+    row("Dior Sauvage Parfum 100ml", "Dior", "https://example.test/parfum.jpg"),
+    row("Jo Malone London Wood Sage & Sea Salt Cologne 100ml", "Jo Malone", "https://example.test/wood.jpg"),
+    row("BDK Gris Charnel EDP 100ml", "BDK Parfums", "https://example.test/gris.jpg"),
+    row("Amouage Reflection Man 100ml", "Amouage", "https://example.test/reflection.jpg"),
+    row("Dior Sauvage Eau de Parfum Gift Set", "Dior", "https://example.test/set.jpg"),
+    row("Nishane Wulong Cha Extrait 100ml", "Nishane", "http://example.test/insecure.jpg"),
+    row("Chanel Bleu de Chanel Eau de Parfum 100ml", "Chanel", "https://example.test/bleu.jpg"),
+  ];
+  const entries = [
+    sauvageEdp,
+    sauvageParfum,
+    wulongCha,
+    reflectionMan,
+    { id: "jo-malone-wood", brand: "Jo Malone London", name: "Wood Sage & Sea Salt", concentration: "Eau de Cologne" },
+    { id: "bdk-gris", brand: "BDK Parfums", name: "Gris Charnel", concentration: "Eau de Parfum" },
+    { id: "chanel-bleu", brand: "Chanel", name: "Bleu de Chanel", concentration: "Eau de Parfum" },
+    { id: "z-absent", brand: "Dior", name: "Not In Feed", concentration: "Eau de Parfum" },
+    { id: "no-brand", brand: "", name: "Sauvage", concentration: null },
+  ];
+  const index = buildRowIndex(rows);
+  // Gift set and non-HTTPS rows can never match, so they are not indexed.
+  assert.equal(index.rows, rows.length);
+  assert.equal(index.prepared, rows.length - 2);
+  for (const entry of entries) {
+    assert.deepEqual(
+      matchEntryToIndex(entry, index),
+      matchEntryToRows(entry, rows),
+      entry.id,
+    );
+  }
+  const ambiguous = buildRowIndex([
+    row("Dior Sauvage Eau de Parfum 100ml", "Dior", "https://example.test/one.jpg"),
+    row("Dior Sauvage Eau de Parfum 100ml", "Dior", "https://example.test/two.jpg"),
+  ]);
+  assert.equal(matchEntryToIndex(sauvageEdp, ambiguous)?.ambiguous, true);
+});
+
+test("indexed matching stays fast against a large retailer feed", () => {
+  const rows = [];
+  for (let i = 0; i < 20000; i++) {
+    rows.push(row(`Brand${i % 500} Scent ${i} Eau de Parfum 100ml`, `Brand${i % 500}`, `https://example.test/${i}.jpg`));
+  }
+  rows.push(row("Dior Sauvage Eau de Parfum 100ml", "Dior", "https://example.test/sauvage.jpg"));
+  const index = buildRowIndex(rows);
+  const started = Date.now();
+  let matched = 0;
+  for (let i = 0; i < 2000; i++) {
+    const entry = { id: `e-${i}`, brand: `Brand${i % 500}`, name: `Scent ${i}`, concentration: "Eau de Parfum" };
+    if (matchEntryToIndex(entry, index)) matched++;
+  }
+  assert.equal(matched, 2000);
+  assert.equal(matchEntryToIndex(sauvageEdp, index)?.row.imageUrl, "https://example.test/sauvage.jpg");
+  // The unindexed scan took ~31s for 200 entries against this feed size;
+  // the bound is deliberately loose so slow CI does not flake.
+  assert.ok(Date.now() - started < 5000, "indexed lookup should not scan the feed per entry");
+});
+
 test("CSV parsing keeps quoted commas inside a field", () => {
   const parsed = parseCsv('product_name,brand,aw_image_url\r\n"Dior, Sauvage Eau de Parfum",Dior,https://example.test/a.jpg\r\n');
   assert.equal(parsed[1][0], "Dior, Sauvage Eau de Parfum");
@@ -234,7 +297,14 @@ test("coverage is computed from catalogue and manifest, with provenance gaps", (
   assert.match(renderCoverageMarkdown(coverage), /With a verified bottle photo: \*\*1\*\*/);
 });
 
-import { matchOpenSourceEntry, obfProductToRow, reviewOpenSourceCandidate } from "../../scripts/photo-feed/open-sources.mjs";
+import {
+  buildOpenSourceIndex,
+  matchOpenSourceEntry,
+  matchOpenSourceEntryIndexed,
+  obfProductToRow,
+  reviewOpenSourceCandidate,
+  reviewOpenSourceCandidateIndexed,
+} from "../../scripts/photo-feed/open-sources.mjs";
 
 test("Open Beauty Facts products map to rows only with brand and HTTPS image", () => {
   const row = obfProductToRow({
@@ -299,6 +369,57 @@ test("open-source review candidates ignore word spacing in the name alone", () =
     reviewOpenSourceCandidate(nectar, [row("Flower Bomb Nectar Intense", "Viktor & Rolf")]),
     null,
   );
+});
+
+test("indexed Open Beauty Facts matching matches the row scan", () => {
+  const catalogue = loadCatalogue(new URL("../../", import.meta.url).pathname);
+  const entries = catalogue.slice(0, 200);
+  const rows = [
+    ...entries.slice(0, 40).map((entry, i) => ({
+      name: `${entry.brand} ${entry.name} ${entry.concentration ?? ""} 100ml`,
+      brand: entry.brand,
+      ean: String(1000 + i),
+      imageUrl: `https://example.test/${entry.id}.jpg`,
+      deepLink: "https://example.test/product",
+      price: "",
+    })),
+    // Spacing-only and concentration-unstated variants are review
+    // candidates, never strict matches.
+    { name: "Viktor&Rolf Flower Bomb", brand: "Viktor&Rolf", ean: "1", imageUrl: "https://example.test/flower.jpg", deepLink: "", price: "" },
+    { name: "Dior Sauvage", brand: "Dior", ean: "2", imageUrl: "https://example.test/sauvage.jpg", deepLink: "", price: "" },
+    { name: "Dior Sauvage Eau de Toilette", brand: "Dior", ean: "3", imageUrl: "https://example.test/sauvage-edt.jpg", deepLink: "", price: "" },
+    ...Array.from({ length: 300 }, (_, i) => ({
+      name: `Brand${i % 80} Scent ${i} Eau de Parfum`,
+      brand: `Brand${i % 80}`,
+      ean: String(2000 + i),
+      imageUrl: `https://example.test/noise-${i}.jpg`,
+      deepLink: "",
+      price: "",
+    })),
+  ];
+  const index = buildOpenSourceIndex(rows);
+  const probe = [
+    ...entries,
+    { id: "flowerbomb", brand: "Viktor&Rolf", name: "Flowerbomb", concentration: "Eau de Parfum" },
+    sauvageEdp,
+  ];
+  let strict = 0;
+  let review = 0;
+  for (const entry of probe) {
+    assert.deepEqual(
+      matchOpenSourceEntryIndexed(entry, index),
+      matchOpenSourceEntry(entry, rows),
+      `strict ${entry.id}`,
+    );
+    assert.deepEqual(
+      reviewOpenSourceCandidateIndexed(entry, index),
+      reviewOpenSourceCandidate(entry, rows),
+      `review ${entry.id}`,
+    );
+    if (matchOpenSourceEntryIndexed(entry, index)) strict++;
+    else if (reviewOpenSourceCandidateIndexed(entry, index)) review++;
+  }
+  assert.ok(strict > 0 && review > 0, `strict ${strict}, review ${review}`);
 });
 
 import { runOpenSources } from "../../scripts/photo-feed/open-sources.mjs";
@@ -459,6 +580,7 @@ test("Open Beauty Facts uploaded images are listed as reviewable alternates", ()
 import {
   commonsBrandSearchQueries,
   commonsCandidateFor,
+  findCommonsCandidates,
   commonsLicenceAllowed,
   mapWithConcurrency,
   parseCommonsApplySpec,
@@ -561,6 +683,62 @@ test("Commons brand search quotes the house and asks for perfume files", () => {
   ]);
 });
 
+test("indexed Commons candidates match the pairwise test", () => {
+  const catalogue = loadCatalogue(new URL("../../", import.meta.url).pathname);
+  const entries = catalogue.slice(0, 300);
+  // Files derived from real entries (the plausible candidates) plus
+  // noise files that share house and name words with the catalogue.
+  const files = [
+    ...entries.slice(0, 60).map((entry) => ({
+      title: `File:${entry.brand} ${entry.name} perfume bottle.jpg`,
+      categories: [`Category:${entry.brand} perfumes`],
+    })),
+    ...entries.slice(60, 90).map((entry) => ({
+      title: `File:${entry.name.replace(/ /g, "")} by ${entry.brand}.jpg`,
+      categories: [],
+    })),
+    ...Array.from({ length: 400 }, (_, i) => ({
+      title: `File:Brand${i % 50} Scent ${i} perfume bottle.jpg`,
+      categories: ["Category:Perfumes"],
+    })),
+    { title: "File:Calvinkleinobsession1.jpg", categories: ["Category:Calvin Klein perfumes"] },
+    { title: "File:Viktor and Rolf Flower Bomb Nectar.jpg", categories: [] },
+    { title: "File:Musée Yves Saint Laurent Paris.jpg", categories: [] },
+  ];
+  const bruteForce = [];
+  for (const entry of entries) {
+    for (const file of files) {
+      if (commonsCandidateFor(entry, file.title, file.categories)) {
+        bruteForce.push(`${entry.id}|${file.title}`);
+      }
+    }
+  }
+  const { pairs, pairsChecked } = findCommonsCandidates(entries, files);
+  assert.deepEqual(
+    pairs.map(({ entry, file }) => `${entry.id}|${file.title}`).sort(),
+    bruteForce.sort(),
+  );
+  assert.ok(bruteForce.length > 0, "fixture should produce candidates");
+  assert.ok(
+    pairsChecked < (entries.length * files.length) / 10,
+    `checked ${pairsChecked} of ${entries.length * files.length} pairs`,
+  );
+});
+
+test("indexed Commons scan stays fast at catalogue scale", () => {
+  const catalogue = loadCatalogue(new URL("../../", import.meta.url).pathname);
+  const files = Array.from({ length: 8463 }, (_, i) => ({
+    title: `File:Brand${i % 300} Scent ${i} perfume bottle.jpg`,
+    categories: ["Category:Perfumes", `Category:Brand${i % 300} scent bottles`],
+  }));
+  const started = Date.now();
+  const { pairsChecked } = findCommonsCandidates(catalogue, files);
+  // The pairwise scan took ~22s for 200 entries against this file count;
+  // the bound is deliberately loose so slow CI does not flake.
+  assert.ok(Date.now() - started < 5000, "indexed scan should not test every pair");
+  assert.ok(pairsChecked < catalogue.length * files.length / 100);
+});
+
 test("Commons scan concurrency is bounded and order-preserving", async () => {
   let inFlight = 0;
   let peak = 0;
@@ -603,5 +781,125 @@ test("Commons apply specs pin one reviewed file per entry", async () => {
   await assert.rejects(
     () => runCommons({ root: "/nonexistent", apply: true }),
     /visually reviewed/,
+  );
+});
+
+import { mkdtempSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { writeFileAtomic } from "../../scripts/atomic-write.mjs";
+import { runMatcher } from "../../scripts/photo-feed/match-photos.mjs";
+
+test("atomic writes replace the file and leave no temporary behind", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sillage-atomic-"));
+  const path = join(dir, "nested", "photos.json");
+  writeFileAtomic(path, "{}\n");
+  writeFileAtomic(path, "{\"a\":1}\n");
+  assert.equal(readFileSync(path, "utf8"), "{\"a\":1}\n");
+  assert.deepEqual(readdirSync(join(dir, "nested")), ["photos.json"]);
+});
+
+// A throwaway repo root: unified catalogue, empty manifest, one feed.
+function matcherFixture() {
+  const root = mkdtempSync(join(tmpdir(), "sillage-matcher-"));
+  mkdirSync(join(root, "explorer", "dist"), { recursive: true });
+  mkdirSync(join(root, "scripts", "photo-feed", "feeds"), { recursive: true });
+  const catalogue = [
+    { id: "a-one", brand: "Dior", name: "One", concentration: "Eau de Parfum" },
+    { id: "b-two", brand: "Dior", name: "Two", concentration: "Eau de Parfum" },
+    { id: "c-three", brand: "Dior", name: "Three", concentration: "Eau de Parfum" },
+    { id: "z-absent", brand: "Dior", name: "Absent", concentration: "Eau de Parfum" },
+  ];
+  writeFileSync(
+    join(root, "explorer", "dist", "catalogue-all.json"),
+    JSON.stringify({ version: "test", count: catalogue.length, fragrances: catalogue }),
+  );
+  writeFileSync(join(root, "explorer", "dist", "photos.json"), "{}\n");
+  const feed = [
+    "product_name,brand,aw_image_url,aw_deep_link",
+    ...["One", "Two", "Three"].map(
+      (name) =>
+        `Dior ${name} Eau de Parfum 100ml,Dior,https://example.test/${name.toLowerCase()}.png,https://example.test/${name.toLowerCase()}`,
+    ),
+  ].join("\n") + "\n";
+  writeFileSync(join(root, "scripts", "photo-feed", "feeds", "retailer.csv"), feed);
+  // Distinct bytes per image so the duplicate-packshot guard stays quiet.
+  const downloadImage = async (url) => {
+    const buffer = pngHeader(400, 500);
+    buffer[32] = [...url].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 251;
+    return buffer;
+  };
+  return { root, downloadImage };
+}
+
+const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
+
+test("matcher batches with --limit and resumes from state", async () => {
+  const { root, downloadImage } = matcherFixture();
+  const options = { root, downloadImage, today: "2026-12-15" };
+
+  const first = await runMatcher({ ...options, limit: 2 });
+  assert.equal(first.checked, 2);
+  assert.equal(first.matched, 2);
+  assert.equal(first.deferred, 2);
+  assert.equal(Object.keys(readJson(join(root, "explorer", "dist", "photos.json"))).length, 2);
+
+  // The next run does not re-check or re-download the first batch: the
+  // photographed entries are skipped and only the remainder is checked.
+  const second = await runMatcher({ ...options, limit: 2 });
+  assert.equal(second.checked, 2);
+  assert.equal(second.matched, 1);
+  assert.equal(second.unmatched, 1);
+  assert.equal(second.deferred, 0);
+  assert.equal(second.withPhoto, 3);
+
+  // A third run on the same feed checks nothing: matched entries have a
+  // photo and the unmatched entry is recorded against this feed hash.
+  const third = await runMatcher(options);
+  assert.equal(third.checked, 0);
+  assert.equal(third.skippedAlreadyPhoto, 3);
+  assert.equal(third.skippedUnchanged, 1);
+  assert.equal(third.downloads, 0);
+
+  const photos = readJson(join(root, "explorer", "dist", "photos.json"));
+  assert.match(photos["a-one"].sha256, /^[0-9a-f]{64}$/);
+  assert.equal(photos["a-one"].sourceType, "awin-feed");
+  assert.ok(photos["a-one"].licence.includes("Awin"));
+});
+
+test("matcher checkpoints matched photos before the run ends", async () => {
+  const { root } = matcherFixture();
+  let seenAtThirdDownload = null;
+  const downloadImage = async (url) => {
+    if (url.includes("three")) {
+      // By the third download, the first two matches must already be on
+      // disk: a crash here would keep them instead of losing the run.
+      seenAtThirdDownload = Object.keys(
+        readJson(join(root, "explorer", "dist", "photos.json")),
+      ).sort();
+    }
+    const buffer = pngHeader(400, 500);
+    buffer[32] = [...url].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 251;
+    return buffer;
+  };
+  const report = await runMatcher({
+    root,
+    downloadImage,
+    today: "2026-12-15",
+    checkpointEvery: 1,
+  });
+  assert.equal(report.matched, 3);
+  assert.ok(report.checkpoints >= 3);
+  assert.deepEqual(seenAtThirdDownload, ["a-one", "b-two"]);
+  const state = readJson(join(root, "scripts", "photo-feed", "state.json"));
+  assert.equal(state.entries["z-absent"].status, "unmatched");
+  assert.equal(state.feeds.retailer.rows, 3);
+});
+
+test("matcher rejects a non-positive batch limit", async () => {
+  const { root, downloadImage } = matcherFixture();
+  await assert.rejects(
+    () => runMatcher({ root, downloadImage, limit: 0 }),
+    /limit must be a positive integer/,
   );
 });

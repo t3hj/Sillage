@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 import {
   emptySearchFilters, normaliseSearchFilters, activeFilterCount, facetOptions,
   matchesFilters, searchCatalogue, sortProfiles, closestNoteMatches, strengthRank,
+  matchExplanation,
 } from '../dist/search.mjs';
+import { mainAccords } from '../dist/accords.mjs';
 
 const catalogue = JSON.parse(
   readFileSync(new URL('../dist/catalogue-all.json', import.meta.url))).fragrances;
@@ -153,4 +155,87 @@ test('advanced search over the real catalogue stays consistent', () => {
     && strengthRank(f.longevity) >= strengthRank('Strong')));
   const dior = searchCatalogue(catalogue, { brands: ['Dior'], query: 'sauvage' });
   assert.ok(dior.length > 0 && dior.every(f => f.brand === 'Dior'));
+});
+
+test('accord filters read main accords, not family labels', () => {
+  // Alpha is woody-led; gamma has a Woody subfamily but is floral/musky-led.
+  assert.deepEqual(ids(searchCatalogue(pool, { accords: ['woody'] })), ['a']);
+  assert.deepEqual(ids(searchCatalogue(pool, { accords: ['Musky & powdery'] })), ['b', 'c']);
+  assert.deepEqual(ids(searchCatalogue(pool, { accords: ['woody', 'musky'] })), ['a', 'b', 'c']);
+  assert.deepEqual(ids(searchCatalogue(pool, { excludeAccords: ['musky'] })), ['a']);
+  assert.deepEqual(ids(searchCatalogue(pool, { accords: ['woody'], excludeAccords: ['Woody'] })), []);
+  // Labels, label words and single strings resolve; unknowns drop out.
+  const cleaned = normaliseSearchFilters({
+    accord: 'Sweet & gourmand', excludeAccords: ['leather', 'nonsense', 'smoky'], noteTier: 'sideways',
+  });
+  assert.deepEqual(cleaned.accords, ['sweet']);
+  assert.deepEqual(cleaned.excludeAccords, ['smoky']);
+  assert.equal(cleaned.noteTier, '');
+  assert.equal(activeFilterCount({ accords: ['woody'], excludeAccords: ['smoky'], noteTier: 'base' }), 3);
+
+  const facets = facetOptions(pool);
+  assert.deepEqual(facets.accords.find(row => row.value === 'Musky & powdery'),
+    { value: 'Musky & powdery', count: 2 });
+  // Text search reaches main-accord labels too.
+  assert.deepEqual(ids(searchCatalogue(pool, { query: 'powdery' })), ['b', 'c']);
+});
+
+test('note tier filter reads one pyramid position only', () => {
+  assert.deepEqual(ids(searchCatalogue(pool, { notes: ['Bergamot'], noteTier: 'top' })), ['a', 'c']);
+  assert.deepEqual(ids(searchCatalogue(pool, { notes: ['Bergamot'], noteTier: 'base' })), []);
+  assert.deepEqual(ids(searchCatalogue(pool, { notes: ['Musk'], noteTier: 'base' })), ['b', 'c']);
+  assert.deepEqual(ids(searchCatalogue(pool,
+    { notes: ['Bergamot', 'Iris'], noteMode: 'all', noteTier: 'top' })), []);
+  // A flat note list claims no position, so a tier filter cannot match it.
+  const flat = profile({ id: 'flat', notesAreFlat: true, topNotes: [], middleNotes: ['Vanilla'], baseNotes: [] });
+  assert.equal(matchesFilters(flat, { notes: ['Vanilla'] }), true);
+  assert.equal(matchesFilters(flat, { notes: ['Vanilla'], noteTier: 'middle' }), false);
+});
+
+test('accord strength sort and match explanations', () => {
+  assert.deepEqual(ids(sortProfiles(pool, 'accord', [], ['musky'])), ['b', 'c', 'a']);
+  assert.deepEqual(ids(searchCatalogue(pool, { accords: ['musky'], sort: 'accord' })), ['b', 'c']);
+  assert.deepEqual(ids(sortProfiles(pool, 'accord')), ['b', 'a', 'c']); // popularity fallback
+
+  const why = matchExplanation(alpha, { accords: ['woody'], notes: ['Vetiver'] });
+  assert.match(why, /Woody 55% of accord profile \(Vetiver\)/);
+  assert.match(why, /Vetiver in the dry-down/);
+  assert.equal(matchExplanation(alpha, {}), '');
+  const both = profile({ topNotes: ['Bergamot'], baseNotes: ['Bergamot'] });
+  assert.match(matchExplanation(both, { notes: ['Bergamot'], noteTier: 'top' }), /in the opening/);
+  assert.match(matchExplanation(both, { notes: ['Bergamot'] }), /in the dry-down/);
+  const flat = profile({ notesAreFlat: true, topNotes: [], middleNotes: ['Vanilla'], baseNotes: [] });
+  assert.match(matchExplanation(flat, { notes: ['Vanilla'] }), /position not given/);
+});
+
+test('accord search over the real catalogue matches the guides', () => {
+  const woody = searchCatalogue(catalogue, { accords: ['woody'] });
+  assert.equal(woody.length, 968); // the woody accord guide's own count
+  assert.ok(woody.every(f => mainAccords(f).some(row => row.accord === 'woody')));
+  const noSmoky = searchCatalogue(catalogue, { excludeAccords: ['smoky'] });
+  assert.ok(noSmoky.every(f => !mainAccords(f).some(row => row.accord === 'smoky')));
+  assert.equal(facetOptions(catalogue).accords.find(row => row.value === 'Woody').count, 968);
+  const ranked = searchCatalogue(catalogue, { accords: ['citrus'], sort: 'accord' });
+  const share = f => mainAccords(f).find(row => row.accord === 'citrus').share;
+  assert.ok(ranked.length > 100 && share(ranked[0]) >= share(ranked[ranked.length - 1]));
+  const powdery = new Set(ids(searchCatalogue(catalogue, { query: 'powdery' })));
+  assert.ok(catalogue.filter(f => mainAccords(f).some(row => row.accord === 'musky'))
+    .every(f => powdery.has(f.id)));
+  const baseVetiver = searchCatalogue(catalogue, { notes: ['Vetiver'], noteTier: 'base' });
+  assert.ok(baseVetiver.length > 0 && baseVetiver.length
+    < searchCatalogue(catalogue, { notes: ['Vetiver'] }).length);
+  assert.ok(baseVetiver.every(f => !f.notesAreFlat
+    && f.baseNotes.some(note => note.toLowerCase().includes('vetiver'))));
+});
+
+test('Explore wires accord, note-position and explanation controls', () => {
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.match(app, /facetSelect\('accord','Accord',options\.accords,state\.accord/);
+  assert.match(app, /facetSelect\('excludeAccord','Exclude accord',options\.accords/);
+  assert.match(app, /aria-label="Note position"/);
+  assert.match(app, /data-note-tier="\$\{value\}"/);
+  assert.match(app, /aria-pressed="\$\{state\.noteTier===value\}"/);
+  assert.match(app, /matchExplanation\(f,searchFiltersFromState\(\)\)/);
+  assert.match(app, /noteTier:'',accord:'',excludeAccord:''/); // reset clears them
+  assert.match(app, /Main accord: a fifth or more of the computed profile/);
 });

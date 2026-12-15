@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { accordBars, accordSummary, accordForNote, accordLabels } from '../dist/accords.mjs';
+import { accordBars, accordSummary, accordForNote, accordLabels, accordIds, mainAccords, mainAccordShare } from '../dist/accords.mjs';
 
 const catalogue = JSON.parse(
   readFileSync(new URL('../dist/catalogue-all.json', import.meta.url))).fragrances;
@@ -68,4 +68,30 @@ test('every catalogue profile gets deterministic accord bars', () => {
   }
   const sample = catalogue.slice(0, 50);
   assert.deepEqual(sample.map(f => accordBars(f)), sample.map(f => accordBars(f)));
+});
+
+test('main accords are the bars at or over a fifth of the profile', () => {
+  assert.equal(mainAccordShare, 0.2);
+  assert.equal(accordIds.length, 12);
+  const scent = profile({ family: 'Woody', baseNotes: ['Cedarwood', 'Vetiver'], topNotes: ['Bergamot'] });
+  const main = mainAccords(scent);
+  assert.ok(main.length >= 1 && main.every(row => row.share >= mainAccordShare));
+  assert.equal(main[0].accord, 'woody');
+  assert.deepEqual(mainAccords(profile()), []);
+  // Real catalogue: counts match the accord guides' threshold reading.
+  const woody = catalogue.filter(f => mainAccords(f).some(row => row.accord === 'woody'));
+  assert.equal(woody.length, 968);
+});
+
+test('bars are cached per profile but recompute after an edit', () => {
+  const scent = profile({ baseNotes: ['Vanilla'] });
+  const first = accordBars(scent);
+  first[0].notes.push('Poison');
+  assert.deepEqual(accordBars(scent)[0].notes, ['Vanilla']); // caller edits do not stick
+  scent.baseNotes = ['Cedarwood'];
+  assert.equal(accordBars(scent)[0].accord, 'woody');
+  scent.baseNotes = []; scent.topNotes = ['Cedarwood'];
+  assert.equal(accordBars(scent)[0].score, 1); // moving tier recomputes too
+  scent.family = 'Citrus';
+  assert.ok(accordBars(scent).some(row => row.accord === 'citrus'));
 });

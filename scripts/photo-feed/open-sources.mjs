@@ -57,20 +57,20 @@
 // match, so a box-only photo is not re-proposed monthly; applying a
 // reviewed alternate image for a rejected id clears its rejection.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { writeFileAtomic } from "../atomic-write.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadCatalogue } from "./coverage.mjs";
 import {
-  brandMatches,
+  brandKey,
   comparableName,
-  comparableRowName,
   concentrationFromText,
   downloadImage,
-  isExcludedRow,
   matchEntryToRows,
   normaliseText,
-  sizeMlFromText,
+  pickBestCandidate,
+  prepareRow,
   validateImageBytes,
 } from "./match-photos.mjs";
 
@@ -213,43 +213,72 @@ export function matchOpenSourceEntry(entry, rows) {
 const squash = (text) => text.replace(/ /g, "");
 
 /**
- * Review candidate for one entry: brand agrees, the name agrees exactly
- * once word spacing is ignored, and no stated concentration disagrees.
- * This only surfaces a product for the mandatory visual review (where the
- * bottle label settles a concentration the product title omitted); it is
- * never an apply decision on its own. Returns { row, confidence:
- * "reviewed", reviewReason }, { ambiguous: true, candidates } on a tie
- * between different images, or null.
+ * Index Open Beauty Facts rows by brand + squashed comparable name.
+ * The weekly report tests ~2,000 photo-less entries against the whole
+ * perfumes facet; scanning and re-normalising every row per entry took
+ * ~19s for the shipped catalogue against a synthetic 374-row facet.
+ * The squashed-name bucket is a superset of both the strict match
+ * (exact comparable name) and the review candidate (spacing ignored),
+ * so one index serves both and the full tests still decide.
  */
-export function reviewOpenSourceCandidate(entry, rows) {
-  const entryConc = (entry.concentration ?? "").trim() || null;
-  const entryName = comparableName(entry);
-  if (!entryName) return null;
-  const candidates = [];
+export function buildOpenSourceIndex(rows) {
+  const buckets = new Map();
+  let prepared = 0;
   for (const row of rows) {
-    const rowName = row.matchName ?? row.name;
-    if (!rowName || isExcludedRow(rowName)) continue;
-    if (!String(row.imageUrl ?? "").startsWith("https://")) continue;
-    if (!brandMatches(row.brand, entry.brand)) continue;
-    const rowConc = concentrationFromText(rowName);
+    const entry = prepareRow(row);
+    if (!entry) continue;
+    prepared++;
+    const key = `${entry.brandKey}\n${squash(entry.comparable)}`;
+    const bucket = buckets.get(key);
+    if (bucket) bucket.push(entry);
+    else buckets.set(key, [entry]);
+  }
+  return { buckets, rows: rows.length, prepared };
+}
+
+function openSourceBucket(entry, index) {
+  const entryName = comparableName(entry);
+  const key = brandKey(entry.brand);
+  if (!entryName || !key) return { entryName, bucket: [] };
+  return {
+    entryName,
+    bucket: index.buckets.get(`${key}\n${squash(entryName)}`) ?? [],
+  };
+}
+
+/** matchOpenSourceEntry() against a buildOpenSourceIndex() index. */
+export function matchOpenSourceEntryIndexed(entry, index) {
+  const { entryName, bucket } = openSourceBucket(entry, index);
+  if (!entryName) return null;
+  const result = pickBestCandidate(
+    entry,
+    bucket.filter((prepared) => prepared.comparable === entryName),
+  );
+  if (!result || result.ambiguous) return result;
+  if ((entry.concentration ?? "").trim() && result.confidence !== "exact") return null;
+  return result;
+}
+
+function reviewFromPrepared(entry, entryName, preparedRows) {
+  const entryConc = (entry.concentration ?? "").trim() || null;
+  const candidates = [];
+  for (const prepared of preparedRows) {
+    const { row, rowConc } = prepared;
     if (rowConc && entryConc && rowConc !== entryConc) continue;
-    const comparable = comparableRowName(row);
-    if (squash(comparable) !== squash(entryName)) continue;
+    if (squash(prepared.comparable) !== squash(entryName)) continue;
     const reasons = [];
-    if (comparable !== entryName) reasons.push("name spacing differs");
+    if (prepared.comparable !== entryName) reasons.push("name spacing differs");
     if (entryConc && !rowConc) reasons.push("concentration unstated in product title");
     candidates.push({
       row,
       confidence: "reviewed",
       reviewReason: reasons.join("; ") || "name-only match",
       rowConc,
+      size: prepared.size,
     });
   }
   if (!candidates.length) return null;
-  const rank = (c) => {
-    const size = sizeMlFromText(c.row.matchName ?? c.row.name);
-    return [c.rowConc ? 0 : 1, size === 100 ? 0 : 1, size ? -size : 0];
-  };
+  const rank = (c) => [c.rowConc ? 0 : 1, c.size === 100 ? 0 : 1, c.size ? -c.size : 0];
   candidates.sort((a, b) => {
     const ra = rank(a);
     const rb = rank(b);
@@ -262,6 +291,34 @@ export function reviewOpenSourceCandidate(entry, rows) {
     return { ambiguous: true, candidates: tied };
   }
   return best;
+}
+
+/**
+ * Review candidate for one entry: brand agrees, the name agrees exactly
+ * once word spacing is ignored, and no stated concentration disagrees.
+ * This only surfaces a product for the mandatory visual review (where the
+ * bottle label settles a concentration the product title omitted); it is
+ * never an apply decision on its own. Returns { row, confidence:
+ * "reviewed", reviewReason }, { ambiguous: true, candidates } on a tie
+ * between different images, or null.
+ */
+export function reviewOpenSourceCandidate(entry, rows) {
+  const entryName = comparableName(entry);
+  if (!entryName || !brandKey(entry.brand)) return null;
+  const prepared = rows
+    .map((row) => prepareRow(row))
+    .filter(
+      (candidate) =>
+        candidate && candidate.brandKey === brandKey(entry.brand),
+    );
+  return reviewFromPrepared(entry, entryName, prepared);
+}
+
+/** reviewOpenSourceCandidate() against a buildOpenSourceIndex() index. */
+export function reviewOpenSourceCandidateIndexed(entry, index) {
+  const { entryName, bucket } = openSourceBucket(entry, index);
+  if (!entryName) return null;
+  return reviewFromPrepared(entry, entryName, bucket);
 }
 
 function sha256Hex(data) {
@@ -324,6 +381,7 @@ export async function runOpenSources(options = {}) {
 
   const catalogueBrands = [...new Set(catalogue.map((entry) => entry.brand))];
   const rows = options.rows ?? (await fetchObfRows(fetchImpl, catalogueBrands));
+  const rowIndex = buildOpenSourceIndex(rows);
   const snapshotSha256 = sha256Hex(
     JSON.stringify(
       rows.map((row) => [row.ean, row.imageUrl, (row.alternateImages ?? []).map((image) => image.id)]),
@@ -360,7 +418,8 @@ export async function runOpenSources(options = {}) {
     if (report.matched.length >= limit) break;
     report.checked++;
     const result =
-      matchOpenSourceEntry(entry, rows) ?? reviewOpenSourceCandidate(entry, rows);
+      matchOpenSourceEntryIndexed(entry, rowIndex) ??
+      reviewOpenSourceCandidateIndexed(entry, rowIndex);
     if (!result) {
       unmatched.push(entry.id);
       continue;
@@ -418,7 +477,7 @@ export async function runOpenSources(options = {}) {
       const relative = `assets/bottles/${entry.id}${validated.extension}`;
       const destination = join(explorerDir, relative);
       mkdirSync(dirname(destination), { recursive: true });
-      writeFileSync(destination, buffer);
+      writeFileAtomic(destination, buffer);
       photos[entry.id] = {
         url: imageUrl,
         source: row.deepLink,
@@ -447,9 +506,9 @@ export async function runOpenSources(options = {}) {
   if (apply || Object.keys(reject).length) {
     if (apply) {
       const sorted = Object.fromEntries(Object.entries(photos).sort(([a], [b]) => a.localeCompare(b)));
-      writeFileSync(photosPath, JSON.stringify(sorted, null, 1) + "\n");
+      writeFileAtomic(photosPath, JSON.stringify(sorted, null, 1) + "\n");
     }
-    writeFileSync(
+    writeFileAtomic(
       statePath,
       JSON.stringify(
         {

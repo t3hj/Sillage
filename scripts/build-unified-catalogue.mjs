@@ -16,7 +16,8 @@
 // detail file still precaches for offline use.
 // Generated: do not edit by hand; re-run `npm run catalogue:unified`.
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
+import { writeFileAtomic } from "./atomic-write.mjs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -80,7 +81,7 @@ if (isMain) {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..");
   const read = (name) => JSON.parse(readFileSync(join(root, "explorer/dist", name), "utf8"));
   const write = (name, value) =>
-    writeFileSync(join(root, "explorer/dist", name), JSON.stringify(value) + "\n");
+    writeFileAtomic(join(root, "explorer/dist", name), JSON.stringify(value) + "\n");
   const { version, count, fragrances, skipped } = buildUnifiedCatalogue([
     ["core", read("catalogue.json")],
     ["extra", read("catalogue-extra.json")],

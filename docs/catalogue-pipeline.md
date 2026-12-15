@@ -72,6 +72,15 @@ a Fragrantica mirror, both already registered as rejected.
 5. `catalogue:unified` — `explorer/dist/catalogue-all.json`, the single
    file the app loads.
 6. `guides` — regenerates the guide pages and sitemap.
+7. `catalogue:health` — regenerates `docs/catalogue-health.md` (entries
+   by source, snapshot licences and dates, known field gaps, duplicates,
+   photo provenance and shipped payload sizes against their gzip
+   budgets). The report is a pure function of the shipped data, so an
+   unchanged catalogue produces no diff. The weekly workflow also runs
+   it with `--strict` after photo matching, failing the run on hard
+   problems (duplicate ids/aliases, orphan or duplicated photos, missing
+   core photo provenance, an unexpected snapshot licence) instead of
+   opening a pull request with them.
 
 Each import is defensive because it runs unattended:
 
@@ -110,8 +119,9 @@ regresses any of them fails CI instead of shipping.
 
 `.github/workflows/refresh-catalogue.yml` runs weekly (Mondays 04:17
 UTC) and on demand: it re-imports both sources, matches bottle photos
-from any approved retailer feeds, reports Open Beauty Facts candidates,
-regenerates photo coverage, runs the full test suite, and opens one
+from any approved retailer feeds, reports Open Beauty Facts and
+Wikimedia Commons candidates, regenerates photo coverage and catalogue
+health, runs the full test suite, and opens one
 pull request — with the refresh diff summary in the body — when the
 data changes. Workflow files cannot be pushed through every route, so
 the same change is also kept as `docs/refresh-catalogue-workflow.patch`:

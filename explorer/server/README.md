@@ -36,3 +36,18 @@ node --test explorer/tests/*.test.mjs
 The server tests use in-memory SQLite and synthetic identities. The client tests
 exercise initial upload, loading on another device, conflicting edits, offline
 retention and changes made while an upload is in progress.
+
+## Community votes (Supabase)
+
+`community-votes.sql` is a one-time migration for the Supabase project
+the explorer syncs to. Apply it in the SQL editor (or your migration
+tool) before expecting results: until then the client keeps votes on
+the device and profiles say community results are not available yet.
+It creates `scent_votes` (one row per account, scent and dimension;
+row level security on, no policies, table privileges revoked) and
+three security-definer functions — `scent_vote_summary` (anonymous,
+thresholded aggregates plus the caller's own votes),
+`cast_scent_vote` (signed-in only, rate limited) and
+`delete_my_scent_votes`. Verification queries and a rollback are at
+the end of the file. No seed votes: results appear only once five
+real voters have voted on a question.

@@ -11,7 +11,8 @@
 // monthly refresh workflow does this, so a new Scento snapshot reaches the
 // live explorer instead of stopping at catalogue/imported/.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
+import { writeFileAtomic } from "./atomic-write.mjs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadCatalogueFiles, validateCatalogue, DATA_DIR } from "./catalogue-lib.mjs";
@@ -38,7 +39,7 @@ if (errors.length) {
 }
 
 const lines = (xs) => "[\n" + xs.map((x) => JSON.stringify(x)).join(",\n") + "\n]\n";
-writeFileSync(join(root, "explorer/dist/catalogue-scento.json"), lines(entries));
+writeFileAtomic(join(root, "explorer/dist/catalogue-scento.json"), lines(entries));
 
 const byReason = skipped.reduce((acc, s) => {
   acc[s.reason] = (acc[s.reason] ?? 0) + 1;

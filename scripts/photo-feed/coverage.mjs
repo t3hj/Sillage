@@ -8,7 +8,8 @@
 // docs/photo-coverage.md. The monthly refresh workflow regenerates it, so
 // coverage, provenance gaps and the biggest missing brands stay visible
 // without anyone maintaining a list by hand.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { writeFileAtomic } from "../atomic-write.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -208,7 +209,7 @@ if (isMain) {
   const today = args.today ?? new Date().toISOString().slice(0, 10);
   const coverage = buildCoverage({ catalogue, photos, retailers, today });
   if (args.write) {
-    writeFileSync(join(root, "docs", "photo-coverage.md"), renderCoverageMarkdown(coverage));
+    writeFileAtomic(join(root, "docs", "photo-coverage.md"), renderCoverageMarkdown(coverage));
   }
   console.log(args.json ? JSON.stringify(coverage, null, 1) : renderCoverageMarkdown(coverage));
 }
