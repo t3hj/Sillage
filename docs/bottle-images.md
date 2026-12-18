@@ -17,7 +17,15 @@ catalogue entries need no manual step).
 - Exact variant or nothing: brand + name must agree, concentration must
   agree when stated, ambiguous matches are skipped, gift sets/refills/
   testers/body products are excluded, and the same image bytes are never
-  used for two entries.
+  used for two entries. A name-only match (one side states no
+  concentration) auto-applies only when no sibling entry shares the
+  brand + name at a different stated concentration; with a sibling
+  (39 photo-less entries, checked 18 Dec 2026) it is recorded for
+  review instead, because the photo could show the sibling's bottle.
+  Feed EANs are recorded when GTIN-shaped, and a programme whose terms
+  forbid promoting named brands (Boots: Jo Malone, Dior, Chanel)
+  carries them as `excludeBrands` in `feeds.example.json`, enforced by
+  the matcher before matching.
 - Downloaded bytes are validated before they enter `photos.json`: format
   sniffed from the bytes (JPEG/PNG/WebP), readable dimensions, at least
   360px on the long side and 230px on the short side, bottle-like aspect
@@ -32,7 +40,8 @@ catalogue entries need no manual step).
 
 | Source | Rights basis | Automation |
 | --- | --- | --- |
-| Awin retailer datafeeds (Escentual, LOOKFANTASTIC, Cult Beauty — applications pending at 13 Dec 2026) | Awin: once an advertiser accepts a publisher, product images in the datafeed may be used. Images from the advertiser's website outside the feed are not covered. | Fully automatic in the weekly refresh once the advertiser accepts and its feed URL is stored as an Actions secret (`AWIN_FEED_*`). Retailer packshots, so no visual review needed. |
+| Awin retailer datafeeds (Escentual, LOOKFANTASTIC, Cult Beauty — applications pending; allbeauty, Fragrance Click, BEAUTY BAY, The Perfume Shop, Niche-Beauty, The Fragrance Counter and Boots wired in config and workflow but not yet applied to, checked 18 Dec 2026) | Awin: once an advertiser accepts a publisher, product images in the datafeed may be used. Images from the advertiser's website outside the feed are not covered. | Fully automatic in the weekly refresh once the advertiser accepts and its feed URL is stored as an Actions secret (`AWIN_FEED_*`). Retailer packshots, so no visual review needed beyond the name-only sibling guard above. Each acceptance is only a Create-a-Feed URL stored as its `AWIN_FEED_*` secret; measure a new feed with `--preview` and eyeball a sample before the first real run. |
+| Notino via VIVnetworks (XML feed; not yet applied to) | Not yet captured — deliberately. The programme lists an XML feed (checked 16-18 Dec 2026), but its image terms are not Awin's and must not be assumed. | Adapter built (`scripts/photo-feed/xml-feed.mjs`, Heureka-style and Google Merchant shapes) and wired into the weekly workflow, but the matcher refuses the feed until `licence` + `licenceUrl` are captured in `feeds.example.json` from the programme terms after acceptance. Niche depth (Nishane, BDK, Amouage) is why this route matters. |
 | Open Beauty Facts contributor photos | CC BY-SA 3.0 for product photos (database is ODbL). Attribution + licence link rendered in the detail view; images used unmodified. | Candidate finder only. The weekly workflow lists exact matches in the refresh pull request; a human visually reviews (contributor "front" photos are often box-only — 8 of the first 17 exact matches) and applies reviewed ids with `node scripts/photo-feed/open-sources.mjs --apply --only <id,...>`. Reviewed rejections persist in `scripts/photo-feed/open-state.json` (`--reject <id>=<reason>`). Products with an empty contributor brand field are included when the product name starts with a catalogue house name (322 → 372 usable products), a concentration filed in the product's category tags counts as stated evidence, and every uploaded image is listed for review because a later upload sometimes shows the bottle the front image hides: `--only <id>@<imageId>` applies that upload. Reviewed batches: 79 → 88 → 90 → 96 → 109 → 115 → 118. The brand field is a comma list that often leads with the parent company ("L'Oréal, L'Oreal Luxe, Giorgio Armani"), so the catalogue house in the list is picked over the parent — that alone surfaced nine candidates on 13 Dec 2026, three of them clear bottles — and the eau-de-parfum facet is scanned alongside perfumes (374 usable products) for the few products filed only there. A brand + name match whose product title omits the concentration is surfaced as a labelled review candidate rather than discarded — review is mandatory anyway and the bottle label usually states what the title omitted — as are names differing only in word spacing ("Flower Bomb", "L'Interdit"); a stated concentration that disagrees is never a candidate. That widening surfaced 13 candidates on 13 Dec 2026: three clear bottles applied (Amber Oud Gold Edition, Odyssey Spectra, L'Interdit Absolu Intense) and ten box-only or wrong-concentration rejections recorded. The state file records the matcher version, so widened matching re-checks entries an older matcher left unmatched. The full Open Beauty Facts export (82,886 products) was also checked for perfume products filed outside the perfumes facet: none matched a catalogue house with a fragrance title, so the facet scan is not missing a hidden pool. Re-checked 14 Dec 2026: the snapshot is unchanged (374 usable products) and no new candidate matched, so coverage stays at 118 until a new contributor photo or an accepted retailer feed lands. |
 | Wikimedia Commons | Per-file CC0, public domain, CC BY or CC BY-SA; the file's own licence and author are recorded and rendered as credit. Non-commercial and no-derivatives licences are refused by the ingest. | Candidate finder only (`npm run photos:commons`): scans the "Perfumes and colognes by brand", "Perfumes", "Colognes", "Fragrances", "Scent bottles" and "Eau de toilette" category trees and runs Commons searches per photo-less brand for each of perfume and parfum, plus a house-title search, because many bottle files sit outside the brand tree (Daisy by Marc Jacobs is filed only under "Perfumes") or are titled with the house and fragrance alone and carry neither word. It reports licensed files whose title names a photo-less catalogue entry with the brand agreeing in title or category, and applies visually reviewed files with `--apply --only <id>=<File:Title>`; `--reject-only` records a review batch without another full scan. Reviewed rejections persist in `scripts/photo-feed/commons-state.json`. First scan: 1,137 licensed files, 37 candidates, 10 bottles applied (96 → 106). Wider scan 13 Dec 2026: 3,031 licensed files before the last two trees were added, 6 more bottles applied (109 → 115) and the rest rejected on review — wrong concentration is the commonest reason (the L'Air du Temps bottle reads Eau de Toilette against an Eau de Parfum entry; the Guerlain classics' museum and vintage bottles state no concentration, so they are not used for Eau de Parfum entries). Commons rate-limited the scan with HTTP 429 on 13 Dec 2026, so requests back off and retry, fetching runs three in flight, and the weekly step is report-only and `continue-on-error`. The first widened scan that day covered 8,431 licensed files and returned 260 candidates, nearly all fashion, people and places from generic names (Muse inside Musée, Paris in dress titles, every Dolce & Gabbana file for Dolce); the candidate test now needs fragrance context in the title or categories, or a short product-style title, and spacing matches must join adjacent title words to the name. The two plausible bottles in that scan were the wrong concentration (men's Burberry London, Obsession for Men) and are recorded as rejections. Re-scan 14 Dec 2026: 8,463 licensed files, one candidate — a Montblanc Starwalker ballpoint pen, reviewed and recorded as a rejection; no new bottle. |
 | Legacy photos (79) | Credited per entry (`credit` + `source` product page) with pinned checksums; they predate licence provenance fields, which the coverage report counts explicitly. | Restored and checksum-verified at deploy. If a source image changes, verification fails and the entry needs re-verification rather than a silent swap. |
@@ -75,11 +84,17 @@ step summary when nothing else changed, for the same visual review.
 
 ## What unblocks the next jump
 
-1. **Escentual / LOOKFANTASTIC / Cult Beauty acceptance on Awin**, then
-   adding each Create-a-Feed URL as the matching `AWIN_FEED_*` Actions
-   secret. This is the only route to hundreds of packshots, and it needs
-   no code change — the matcher, validation, provenance and workflow are
-   already in place.
+1. **Advertiser acceptance**, then adding each feed URL as its Actions
+   secret. Escentual / LOOKFANTASTIC / Cult Beauty are pending on Awin;
+   allbeauty, Fragrance Click and BEAUTY BAY (daily product feeds on
+   their Awin profiles, checked 18 Dec 2026), The Perfume Shop,
+   Niche-Beauty, The Fragrance Counter and Boots still need applying
+   to, as does Notino on VIVnetworks (capture its image terms first).
+   This is the only route to hundreds of packshots, and it needs no
+   further code change — matcher, validation, provenance, brand
+   exclusions, the XML adapter and the workflow are already in place.
+   Preview each new feed (`--preview`) and sample-check it before the
+   first real run.
 2. Reviewing the Open Beauty Facts and Wikimedia Commons candidates each
    week (a few minutes; expect single-digit additions per run — the whole
    Open Beauty Facts perfumes category is only a few hundred products,

@@ -66,6 +66,7 @@ import { writeFileAtomic } from "../atomic-write.mjs";
 import { basename, dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadCatalogue } from "./coverage.mjs";
+import { parseFeedXml } from "./xml-feed.mjs";
 
 export const MAX_IMAGE_BYTES = 15_000_000;
 // A bottle shot must be legible on a card and in the detail view, and must
@@ -356,8 +357,54 @@ export function matchEntryToIndex(entry, index) {
   return pickBestCandidate(entry, index.buckets.get(`${key}\n${entryName}`) ?? []);
 }
 
+/**
+ * Catalogue entries grouped by brand + comparable name, for the
+ * name-only sibling guard below. Built once per run: the catalogue is
+ * ~2,000 entries and the guard is a bucket lookup, not a scan.
+ */
+export function buildSiblingIndex(catalogue) {
+  const index = new Map();
+  for (const entry of catalogue) {
+    const key = `${brandKey(entry.brand)}\n${comparableName(entry)}`;
+    const bucket = index.get(key);
+    if (bucket) bucket.push(entry);
+    else index.set(key, [entry]);
+  }
+  return index;
+}
+
+/**
+ * True when another catalogue entry shares this entry's brand and
+ * comparable name but states a different concentration. A name-only
+ * feed match for such an entry is unsafe to auto-apply: the row does
+ * not state its concentration (or the entry does not), so the bottle
+ * in the photo could be the sibling variant. 39 photo-less entries in
+ * the shipped catalogue have such a sibling (checked 18 Dec 2026).
+ */
+export function hasConcentrationSibling(entry, siblingIndex) {
+  const key = `${brandKey(entry.brand)}\n${comparableName(entry)}`;
+  const own = (entry.concentration ?? "").trim();
+  return (siblingIndex.get(key) ?? []).some(
+    (sibling) =>
+      sibling.id !== entry.id &&
+      (sibling.concentration ?? "").trim() !== "" &&
+      (sibling.concentration ?? "").trim() !== own,
+  );
+}
+
 export function normaliseImageUrl(url) {
   return String(url ?? "").trim();
+}
+
+/**
+ * A feed EAN worth recording: 8-14 digits once spaces and hyphens are
+ * removed, else null. The catalogue carries no EANs today, so this is
+ * not a join key yet; it is cross-feed identity for de-duplication and
+ * the future barcode join, recorded only when it looks like a GTIN.
+ */
+export function normaliseEan(value) {
+  const digits = String(value ?? "").replace(/[\s-]/g, "");
+  return /^\d{8,14}$/.test(digits) ? digits : null;
 }
 
 /** Minimal RFC 4180 CSV parser: quoted fields, embedded commas, CRLF. */
@@ -610,6 +657,28 @@ function sortKeys(obj) {
 }
 
 /**
+ * Per-retailer feed config from scripts/photo-feed/feeds.example.json:
+ * display name and any brands a programme's terms forbid promoting
+ * (Boots forbids Jo Malone, Dior and Chanel without brand permission),
+ * so a terms restriction is enforced in code, not remembered. A missing
+ * or unreadable config means no exclusions, never a guessed list.
+ */
+export function loadRetailerConfig(root) {
+  const path = join(root, "scripts", "photo-feed", "feeds.example.json");
+  if (!existsSync(path)) return new Map();
+  try {
+    const config = loadJson(path);
+    return new Map(
+      (config.retailers ?? [])
+        .filter((retailer) => retailer?.slug)
+        .map((retailer) => [retailer.slug, retailer]),
+    );
+  } catch {
+    return new Map();
+  }
+}
+
+/**
  * Run the matcher. Returns a report object; writes photos.json, the state
  * file and downloaded images unless dryRun/preview is set.
  */
@@ -632,27 +701,52 @@ export async function runMatcher(options) {
   const fetchImage = options.downloadImage ?? downloadImage;
 
   // Feed inputs: one CSV per retailer, or a single file in preview mode.
+  const retailerConfig = options.retailers ?? loadRetailerConfig(root);
   const feeds = [];
   if (options.preview) {
     const text = readFileSync(options.feed, "utf8");
+    const slug = basename(options.feed, extname(options.feed));
+    const isXml = extname(options.feed).toLowerCase() === ".xml";
     feeds.push({
-      slug: basename(options.feed, extname(options.feed)),
-      name: basename(options.feed, extname(options.feed)),
-      rows: parseFeedCsv(text),
+      slug,
+      name: retailerConfig.get(slug)?.name ?? slug,
+      excludeBrands: options.excludeBrands ?? retailerConfig.get(slug)?.excludeBrands ?? [],
+      config: retailerConfig.get(slug) ?? null,
+      rows: isXml ? parseFeedXml(text) : parseFeedCsv(text),
       sha256: sha256Hex(text),
     });
   } else {
     const feedsDir = options.feedsDir ?? join(root, "scripts", "photo-feed", "feeds");
     if (existsSync(feedsDir)) {
-      for (const file of readdirSync(feedsDir).filter((f) => f.endsWith(".csv")).sort()) {
+      for (const file of readdirSync(feedsDir).filter((f) => /\.(csv|xml)$/i.test(f)).sort()) {
         const text = readFileSync(join(feedsDir, file), "utf8");
+        const slug = basename(file, extname(file));
+        const isXml = extname(file).toLowerCase() === ".xml";
         feeds.push({
-          slug: basename(file, ".csv"),
-          name: basename(file, ".csv"),
-          rows: parseFeedCsv(text),
+          slug,
+          name: retailerConfig.get(slug)?.name ?? slug,
+          excludeBrands: retailerConfig.get(slug)?.excludeBrands ?? [],
+          config: retailerConfig.get(slug) ?? null,
+          rows: isXml ? parseFeedXml(text) : parseFeedCsv(text),
           sha256: sha256Hex(text),
         });
       }
+    }
+  }
+
+  // A feed whose programme image terms have not been captured in the
+  // retailer config is never ingested, however it arrived: acceptance
+  // into a programme is not by itself a recorded licence to use its
+  // images. Capture licence + licenceUrl in feeds.example.json first.
+  const skippedFeeds = [];
+  for (let i = feeds.length - 1; i >= 0; i--) {
+    const config = feeds[i].config;
+    if (config?.requiresLicenceTerms && !(config.licence && config.licenceUrl)) {
+      skippedFeeds.push({
+        retailer: feeds[i].slug,
+        reason: "programme image terms not captured in feeds.example.json (licence + licenceUrl required)",
+      });
+      feeds.splice(i, 1);
     }
   }
 
@@ -662,9 +756,12 @@ export async function runMatcher(options) {
     withPhoto: 0,
     onMonogram: 0,
     feedsAvailable: feeds.map((f) => ({ retailer: f.slug, rows: f.rows.length })),
+    skippedFeeds,
     checked: 0,
     matched: 0,
     ambiguous: 0,
+    review: 0,
+    reviewIds: [],
     unmatched: 0,
     notChecked: 0,
     skippedAlreadyPhoto: 0,
@@ -678,9 +775,22 @@ export async function runMatcher(options) {
 
   // Index every feed row once; per-entry matching is then a bucket lookup
   // instead of a fresh scan (and re-normalisation) of the whole feed.
-  const rowIndex = buildRowIndex(
-    feeds.flatMap((f) => f.rows.map((row) => ({ ...row, _feed: f }))),
-  );
+  const siblingIndex = buildSiblingIndex(catalogue);
+  let excludedBrandRows = 0;
+  const matchableRows = feeds.flatMap((f) => {
+    const excluded = new Set((f.excludeBrands ?? []).map((brand) => brandKey(brand)));
+    return f.rows
+      .filter((row) => {
+        if (excluded.size && excluded.has(brandKey(row.brand))) {
+          excludedBrandRows++;
+          return false;
+        }
+        return true;
+      })
+      .map((row) => ({ ...row, _feed: f }));
+  });
+  const rowIndex = buildRowIndex(matchableRows);
+  report.excludedBrandRows = excludedBrandRows;
   report.feedRows = rowIndex.rows;
   report.feedRowsMatchable = rowIndex.prepared;
   const feedHashes = feeds.map((f) => f.sha256).sort().join("|");
@@ -732,7 +842,7 @@ export async function runMatcher(options) {
     const prior = state.entries[entry.id];
     if (
       prior &&
-      (prior.status === "unmatched" || prior.status === "ambiguous") &&
+      (prior.status === "unmatched" || prior.status === "ambiguous" || prior.status === "review") &&
       prior.entrySha256 === hash &&
       prior.feedSha256 === feedHashes &&
       feeds.length > 0
@@ -778,6 +888,23 @@ export async function runMatcher(options) {
       noteChange();
       continue;
     }
+    if (result.confidence === "name-only" && hasConcentrationSibling(entry, siblingIndex)) {
+      // The row (or the entry) states no concentration and a sibling
+      // variant exists, so this photo could show the sibling's bottle.
+      // Record it for review; never auto-apply a guessed variant.
+      report.onMonogram++;
+      report.review++;
+      report.reviewIds.push(entry.id);
+      state.entries[entry.id] = {
+        status: "review",
+        entrySha256: hash,
+        feedSha256: feedHashes,
+        checkedAt: today,
+        reason: "Name-only match with a different-concentration sibling in the catalogue; concentration must be confirmed before this photo is used.",
+      };
+      noteChange();
+      continue;
+    }
     const { row } = result;
     const feed = row._feed;
     const imageUrl = normaliseImageUrl(row.imageUrl);
@@ -794,6 +921,7 @@ export async function runMatcher(options) {
           height: null,
           sha256: null,
           retrieved: today,
+          ...(normaliseEan(row.ean) ? { ean: normaliseEan(row.ean) } : {}),
           preview: true,
         };
       }
@@ -824,11 +952,12 @@ export async function runMatcher(options) {
         retrieved: today,
         // Provenance: why Sillage may use this image, recorded per photo
         // so coverage can be audited without re-deriving it from the URL.
-        sourceType: "awin-feed",
+        sourceType: feed.config?.sourceType ?? "awin-feed",
         retailer: feed.name,
-        licence: "Awin advertiser programme: product image from the accepted publisher datafeed",
-        licenceUrl: "https://success.awin.com/s/article/Can-I-use-any-images-from-the-advertiser-s-website",
+        licence: feed.config?.licence ?? "Awin advertiser programme: product image from the accepted publisher datafeed",
+        licenceUrl: feed.config?.licenceUrl ?? "https://success.awin.com/s/article/Can-I-use-any-images-from-the-advertiser-s-website",
         matchConfidence: result.confidence,
+        ...(normaliseEan(row.ean) ? { ean: normaliseEan(row.ean) } : {}),
       };
       report.matched++;
       report.matchedIds.push(entry.id);
@@ -876,7 +1005,7 @@ function printReport(report) {
     }`,
   );
   console.log(
-    `Checked: ${report.checked} · matched: ${report.matched} · ambiguous: ${report.ambiguous} · unmatched: ${report.unmatched} · not checked (no feeds): ${report.notChecked} · already photographed (skipped): ${report.skippedAlreadyPhoto} · unchanged (skipped): ${report.skippedUnchanged} · deferred (batch limit): ${report.deferred} · downloads: ${report.downloads} · checkpoints: ${report.checkpoints}`,
+    `Checked: ${report.checked} · matched: ${report.matched} · ambiguous: ${report.ambiguous} · review (name-only with a concentration sibling): ${report.review} · unmatched: ${report.unmatched} · not checked (no feeds): ${report.notChecked} · already photographed (skipped): ${report.skippedAlreadyPhoto} · unchanged (skipped): ${report.skippedUnchanged} · deferred (batch limit): ${report.deferred} · downloads: ${report.downloads} · checkpoints: ${report.checkpoints}`,
   );
   if (report.failures.length) {
     console.log(`Failures: ${report.failures.length}`);

@@ -3,11 +3,14 @@ import assert from "node:assert/strict";
 import {
   brandMatches,
   buildRowIndex,
+  buildSiblingIndex,
+  hasConcentrationSibling,
   comparableRowName,
   concentrationFromText,
   isExcludedRow,
   matchEntryToIndex,
   matchEntryToRows,
+  normaliseEan,
   normaliseText,
   parseCsv,
   parseFeedCsv,
@@ -902,4 +905,203 @@ test("matcher rejects a non-positive batch limit", async () => {
     () => runMatcher({ root, downloadImage, limit: 0 }),
     /limit must be a positive integer/,
   );
+});
+
+test("a concentration sibling makes a name-only match unsafe to auto-apply", () => {
+  const catalogue = [
+    sauvageEdp,
+    sauvageParfum,
+    reflectionMan,
+    { id: "amouage-reflection-woman", brand: "Amouage", name: "Reflection Woman", concentration: "Eau de Parfum" },
+  ];
+  const index = buildSiblingIndex(catalogue);
+  // Sauvage exists at two concentrations: an unstated row could be either.
+  assert.equal(hasConcentrationSibling(sauvageEdp, index), true);
+  assert.equal(hasConcentrationSibling(sauvageParfum, index), true);
+  // Reflection Man has no same-name sibling at another concentration.
+  assert.equal(hasConcentrationSibling(reflectionMan, index), false);
+});
+
+test("matcher records name-only sibling matches for review, never as photos", async () => {
+  const root = mkdtempSync(join(tmpdir(), "sillage-review-"));
+  mkdirSync(join(root, "explorer", "dist"), { recursive: true });
+  mkdirSync(join(root, "scripts", "photo-feed", "feeds"), { recursive: true });
+  const catalogue = [sauvageEdp, sauvageParfum, reflectionMan];
+  writeFileSync(
+    join(root, "explorer", "dist", "catalogue-all.json"),
+    JSON.stringify({ version: "test", count: catalogue.length, fragrances: catalogue }),
+  );
+  writeFileSync(join(root, "explorer", "dist", "photos.json"), "{}\n");
+  writeFileSync(
+    join(root, "scripts", "photo-feed", "feeds", "retailer.csv"),
+    [
+      "product_name,brand,aw_image_url,aw_deep_link",
+      // No concentration stated, and Sauvage has EDP + Parfum siblings.
+      "Dior Sauvage 100ml,Dior,https://example.test/sauvage.png,https://example.test/sauvage",
+      // No concentration stated, but no sibling: safe to auto-apply.
+      "Amouage Reflection Man 100ml,Amouage,https://example.test/reflection.png,https://example.test/reflection",
+    ].join("\n") + "\n",
+  );
+  const downloadImage = async (url) => {
+    const buffer = pngHeader(400, 500);
+    buffer[32] = [...url].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 251;
+    return buffer;
+  };
+  const report = await runMatcher({ root, downloadImage, today: "2026-12-18" });
+  assert.equal(report.matched, 1);
+  assert.deepEqual(report.matchedIds, ["amouage-reflection-man"]);
+  assert.equal(report.review, 2);
+  assert.deepEqual(report.reviewIds.sort(), ["dior-sauvage-eau-de-parfum", "dior-sauvage-parfum"]);
+  const photos = readJson(join(root, "explorer", "dist", "photos.json"));
+  assert.deepEqual(Object.keys(photos), ["amouage-reflection-man"]);
+  const state = readJson(join(root, "scripts", "photo-feed", "state.json"));
+  assert.equal(state.entries["dior-sauvage-eau-de-parfum"].status, "review");
+  // Preview is equally honest: the sibling matches are not would-be photos.
+  const preview = await runMatcher({
+    root,
+    downloadImage,
+    today: "2026-12-18",
+    preview: true,
+    feed: join(root, "scripts", "photo-feed", "feeds", "retailer.csv"),
+    outDir: join(root, "preview"),
+  });
+  assert.equal(preview.review, 2);
+  assert.deepEqual(
+    Object.keys(readJson(join(root, "preview", "preview-photos.json"))),
+    [],
+  );
+});
+
+test("only GTIN-shaped feed EANs are recorded", () => {
+  assert.equal(normaliseEan("3348901419470"), "3348901419470");
+  assert.equal(normaliseEan("3348 9014-19470"), "3348901419470");
+  assert.equal(normaliseEan("123"), null);
+  assert.equal(normaliseEan("not-a-barcode"), null);
+  assert.equal(normaliseEan(""), null);
+  assert.equal(normaliseEan(undefined), null);
+});
+
+test("per-feed brand exclusions and EAN provenance are enforced", async () => {
+  const root = mkdtempSync(join(tmpdir(), "sillage-excluded-"));
+  mkdirSync(join(root, "explorer", "dist"), { recursive: true });
+  mkdirSync(join(root, "scripts", "photo-feed", "feeds"), { recursive: true });
+  const catalogue = [
+    sauvageEdp,
+    { id: "amouage-reflection-man", brand: "Amouage", name: "Reflection Man", concentration: "Eau de Parfum" },
+  ];
+  writeFileSync(
+    join(root, "explorer", "dist", "catalogue-all.json"),
+    JSON.stringify({ version: "test", count: catalogue.length, fragrances: catalogue }),
+  );
+  writeFileSync(join(root, "explorer", "dist", "photos.json"), "{}\n");
+  // Programme terms that forbid promoting a brand are config, enforced
+  // before matching: the Dior row can never become a photo from here.
+  writeFileSync(
+    join(root, "scripts", "photo-feed", "feeds.example.json"),
+    JSON.stringify({
+      retailers: [
+        { slug: "boots", name: "Boots.com", excludeBrands: ["Dior", "Chanel", "Jo Malone"] },
+      ],
+    }),
+  );
+  writeFileSync(
+    join(root, "scripts", "photo-feed", "feeds", "boots.csv"),
+    [
+      "product_name,brand,ean,aw_image_url,aw_deep_link",
+      "Dior Sauvage Eau de Parfum 100ml,Dior,3348901419470,https://example.test/sauvage.png,https://example.test/sauvage",
+      "Amouage Reflection Man Eau de Parfum 100ml,Amouage,701666410095,https://example.test/reflection.png,https://example.test/reflection",
+    ].join("\n") + "\n",
+  );
+  const downloadImage = async (url) => {
+    const buffer = pngHeader(400, 500);
+    buffer[32] = [...url].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 251;
+    return buffer;
+  };
+  const report = await runMatcher({ root, downloadImage, today: "2026-12-18" });
+  assert.equal(report.excludedBrandRows, 1);
+  assert.deepEqual(report.matchedIds, ["amouage-reflection-man"]);
+  const photos = readJson(join(root, "explorer", "dist", "photos.json"));
+  assert.equal(photos["amouage-reflection-man"].ean, "701666410095");
+  assert.equal(photos["amouage-reflection-man"].credit, "Amouage / Boots.com");
+  assert.equal(photos["dior-sauvage-eau-de-parfum"], undefined);
+});
+
+import { parseFeedXml } from "../../scripts/photo-feed/xml-feed.mjs";
+
+test("Heureka-style XML feeds map to matcher rows", () => {
+  const rows = parseFeedXml(`<?xml version="1.0" encoding="UTF-8"?>
+<SHOP>
+  <SHOPITEM>
+    <PRODUCTNAME>Nishane Wulong Cha Extrait de Parfum 100 ml</PRODUCTNAME>
+    <MANUFACTURER>Nishane</MANUFACTURER>
+    <EAN>8681000000000</EAN>
+    <IMGURL>https://example.test/wulong.jpg</IMGURL>
+    <URL>https://example.test/wulong?a=1&amp;b=2</URL>
+    <PRICE_VAT>280.00</PRICE_VAT>
+  </SHOPITEM>
+  <SHOPITEM>
+    <PRODUCTNAME><![CDATA[BDK Gris Charnel Eau de Parfum 100 ml]]></PRODUCTNAME>
+    <MANUFACTURER>BDK Parfums</MANUFACTURER>
+    <IMGURL>https://example.test/gris.jpg</IMGURL>
+    <URL>https://example.test/gris</URL>
+  </SHOPITEM>
+</SHOP>`);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].brand, "Nishane");
+  assert.equal(rows[0].ean, "8681000000000");
+  assert.equal(rows[0].deepLink, "https://example.test/wulong?a=1&b=2");
+  assert.equal(matchEntryToRows(wulongCha, rows)?.confidence, "exact");
+});
+
+test("Google Merchant RSS feeds map to matcher rows", () => {
+  const rows = parseFeedXml(`<rss><channel><item>
+    <title>Dior Sauvage Eau de Parfum 100ml</title>
+    <g:brand>Dior</g:brand>
+    <g:gtin>3348901419470</g:gtin>
+    <g:image_link>https://example.test/sauvage.jpg</g:image_link>
+    <link>https://example.test/sauvage</link>
+    <g:price>100.00 GBP</g:price>
+  </item></channel></rss>`);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].brand, "Dior");
+  assert.equal(rows[0].imageUrl, "https://example.test/sauvage.jpg");
+  assert.deepEqual(parseFeedXml("<html>not a feed</html>"), []);
+});
+
+test("an XML feed without captured programme terms is refused, then accepted once captured", async () => {
+  const root = mkdtempSync(join(tmpdir(), "sillage-xml-"));
+  mkdirSync(join(root, "explorer", "dist"), { recursive: true });
+  mkdirSync(join(root, "scripts", "photo-feed", "feeds"), { recursive: true });
+  writeFileSync(
+    join(root, "explorer", "dist", "catalogue-all.json"),
+    JSON.stringify({ version: "test", count: 1, fragrances: [wulongCha] }),
+  );
+  writeFileSync(join(root, "explorer", "dist", "photos.json"), "{}\n");
+  writeFileSync(
+    join(root, "scripts", "photo-feed", "feeds", "notino.xml"),
+    `<SHOP><SHOPITEM><PRODUCTNAME>Nishane Wulong Cha Extrait de Parfum 100 ml</PRODUCTNAME><MANUFACTURER>Nishane</MANUFACTURER><EAN>8681000000000</EAN><IMGURL>https://example.test/wulong.png</IMGURL><URL>https://example.test/wulong</URL></SHOPITEM></SHOP>`,
+  );
+  const configPath = join(root, "scripts", "photo-feed", "feeds.example.json");
+  const retailer = {
+    slug: "notino", name: "Notino", sourceType: "vivnetworks-feed",
+    requiresLicenceTerms: true,
+  };
+  writeFileSync(configPath, JSON.stringify({ retailers: [retailer] }));
+  const downloadImage = async () => pngHeader(400, 500);
+  const refused = await runMatcher({ root, downloadImage, today: "2026-12-18" });
+  assert.equal(refused.matched, 0);
+  assert.equal(refused.skippedFeeds.length, 1);
+  assert.match(refused.skippedFeeds[0].reason, /licence/);
+  assert.deepEqual(readJson(join(root, "explorer", "dist", "photos.json")), {});
+
+  retailer.licence = "VIVnetworks Notino programme: product image from the accepted publisher XML feed";
+  retailer.licenceUrl = "https://example.test/programme-terms";
+  writeFileSync(configPath, JSON.stringify({ retailers: [retailer] }));
+  const accepted = await runMatcher({ root, downloadImage, today: "2026-12-18" });
+  assert.equal(accepted.matched, 1);
+  const photo = readJson(join(root, "explorer", "dist", "photos.json"))["nishane-wulong-cha"];
+  assert.equal(photo.sourceType, "vivnetworks-feed");
+  assert.equal(photo.credit, "Nishane / Notino");
+  assert.equal(photo.ean, "8681000000000");
+  assert.equal(photo.licenceUrl, "https://example.test/programme-terms");
 });
