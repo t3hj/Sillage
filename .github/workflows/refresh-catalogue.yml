@@ -73,12 +73,14 @@ jobs:
           AWIN_FEED_NICHE_BEAUTY: ${{ secrets.AWIN_FEED_NICHE_BEAUTY }}
           AWIN_FEED_THE_FRAGRANCE_COUNTER: ${{ secrets.AWIN_FEED_THE_FRAGRANCE_COUNTER }}
           AWIN_FEED_BOOTS: ${{ secrets.AWIN_FEED_BOOTS }}
+          VIVNETWORKS_FEED_NOTINO: ${{ secrets.VIVNETWORKS_FEED_NOTINO }}
         run: |
           mkdir -p scripts/photo-feed/feeds
-          for pair in "escentual:$AWIN_FEED_ESCENTUAL" "lookfantastic:$AWIN_FEED_LOOKFANTASTIC" "cult-beauty:$AWIN_FEED_CULT_BEAUTY" "allbeauty:$AWIN_FEED_ALLBEAUTY" "fragrance-click:$AWIN_FEED_FRAGRANCE_CLICK" "beauty-bay:$AWIN_FEED_BEAUTY_BAY" "the-perfume-shop:$AWIN_FEED_THE_PERFUME_SHOP" "niche-beauty:$AWIN_FEED_NICHE_BEAUTY" "the-fragrance-counter:$AWIN_FEED_THE_FRAGRANCE_COUNTER" "boots:$AWIN_FEED_BOOTS"; do
+          for pair in "escentual:$AWIN_FEED_ESCENTUAL" "lookfantastic:$AWIN_FEED_LOOKFANTASTIC" "cult-beauty:$AWIN_FEED_CULT_BEAUTY" "allbeauty:$AWIN_FEED_ALLBEAUTY" "fragrance-click:$AWIN_FEED_FRAGRANCE_CLICK" "beauty-bay:$AWIN_FEED_BEAUTY_BAY" "the-perfume-shop:$AWIN_FEED_THE_PERFUME_SHOP" "niche-beauty:$AWIN_FEED_NICHE_BEAUTY" "the-fragrance-counter:$AWIN_FEED_THE_FRAGRANCE_COUNTER" "boots:$AWIN_FEED_BOOTS" "notino.xml:$VIVNETWORKS_FEED_NOTINO"; do
             name="${pair%%:*}"; url="${pair#*:}"
             if [ -n "$url" ]; then
-              curl --fail --silent --show-error "$url" -o "scripts/photo-feed/feeds/$name.csv" || echo "Feed download failed for $name; skipping."
+              case "$name" in *.xml) file="$name" ;; *) file="$name.csv" ;; esac
+              curl --fail --silent --show-error "$url" -o "scripts/photo-feed/feeds/$file" || echo "Feed download failed for $name; skipping."
             else
               echo "No feed secret for $name (advertiser not accepted yet); skipping."
             fi

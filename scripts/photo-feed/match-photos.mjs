@@ -66,6 +66,7 @@ import { writeFileAtomic } from "../atomic-write.mjs";
 import { basename, dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadCatalogue } from "./coverage.mjs";
+import { parseFeedXml } from "./xml-feed.mjs";
 
 export const MAX_IMAGE_BYTES = 15_000_000;
 // A bottle shot must be legible on a card and in the detail view, and must
@@ -705,27 +706,47 @@ export async function runMatcher(options) {
   if (options.preview) {
     const text = readFileSync(options.feed, "utf8");
     const slug = basename(options.feed, extname(options.feed));
+    const isXml = extname(options.feed).toLowerCase() === ".xml";
     feeds.push({
       slug,
       name: retailerConfig.get(slug)?.name ?? slug,
       excludeBrands: options.excludeBrands ?? retailerConfig.get(slug)?.excludeBrands ?? [],
-      rows: parseFeedCsv(text),
+      config: retailerConfig.get(slug) ?? null,
+      rows: isXml ? parseFeedXml(text) : parseFeedCsv(text),
       sha256: sha256Hex(text),
     });
   } else {
     const feedsDir = options.feedsDir ?? join(root, "scripts", "photo-feed", "feeds");
     if (existsSync(feedsDir)) {
-      for (const file of readdirSync(feedsDir).filter((f) => f.endsWith(".csv")).sort()) {
+      for (const file of readdirSync(feedsDir).filter((f) => /\.(csv|xml)$/i.test(f)).sort()) {
         const text = readFileSync(join(feedsDir, file), "utf8");
-        const slug = basename(file, ".csv");
+        const slug = basename(file, extname(file));
+        const isXml = extname(file).toLowerCase() === ".xml";
         feeds.push({
           slug,
           name: retailerConfig.get(slug)?.name ?? slug,
           excludeBrands: retailerConfig.get(slug)?.excludeBrands ?? [],
-          rows: parseFeedCsv(text),
+          config: retailerConfig.get(slug) ?? null,
+          rows: isXml ? parseFeedXml(text) : parseFeedCsv(text),
           sha256: sha256Hex(text),
         });
       }
+    }
+  }
+
+  // A feed whose programme image terms have not been captured in the
+  // retailer config is never ingested, however it arrived: acceptance
+  // into a programme is not by itself a recorded licence to use its
+  // images. Capture licence + licenceUrl in feeds.example.json first.
+  const skippedFeeds = [];
+  for (let i = feeds.length - 1; i >= 0; i--) {
+    const config = feeds[i].config;
+    if (config?.requiresLicenceTerms && !(config.licence && config.licenceUrl)) {
+      skippedFeeds.push({
+        retailer: feeds[i].slug,
+        reason: "programme image terms not captured in feeds.example.json (licence + licenceUrl required)",
+      });
+      feeds.splice(i, 1);
     }
   }
 
@@ -735,6 +756,7 @@ export async function runMatcher(options) {
     withPhoto: 0,
     onMonogram: 0,
     feedsAvailable: feeds.map((f) => ({ retailer: f.slug, rows: f.rows.length })),
+    skippedFeeds,
     checked: 0,
     matched: 0,
     ambiguous: 0,
@@ -930,10 +952,10 @@ export async function runMatcher(options) {
         retrieved: today,
         // Provenance: why Sillage may use this image, recorded per photo
         // so coverage can be audited without re-deriving it from the URL.
-        sourceType: "awin-feed",
+        sourceType: feed.config?.sourceType ?? "awin-feed",
         retailer: feed.name,
-        licence: "Awin advertiser programme: product image from the accepted publisher datafeed",
-        licenceUrl: "https://success.awin.com/s/article/Can-I-use-any-images-from-the-advertiser-s-website",
+        licence: feed.config?.licence ?? "Awin advertiser programme: product image from the accepted publisher datafeed",
+        licenceUrl: feed.config?.licenceUrl ?? "https://success.awin.com/s/article/Can-I-use-any-images-from-the-advertiser-s-website",
         matchConfidence: result.confidence,
         ...(normaliseEan(row.ean) ? { ean: normaliseEan(row.ean) } : {}),
       };

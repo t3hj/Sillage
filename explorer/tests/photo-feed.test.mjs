@@ -1025,3 +1025,83 @@ test("per-feed brand exclusions and EAN provenance are enforced", async () => {
   assert.equal(photos["amouage-reflection-man"].credit, "Amouage / Boots.com");
   assert.equal(photos["dior-sauvage-eau-de-parfum"], undefined);
 });
+
+import { parseFeedXml } from "../../scripts/photo-feed/xml-feed.mjs";
+
+test("Heureka-style XML feeds map to matcher rows", () => {
+  const rows = parseFeedXml(`<?xml version="1.0" encoding="UTF-8"?>
+<SHOP>
+  <SHOPITEM>
+    <PRODUCTNAME>Nishane Wulong Cha Extrait de Parfum 100 ml</PRODUCTNAME>
+    <MANUFACTURER>Nishane</MANUFACTURER>
+    <EAN>8681000000000</EAN>
+    <IMGURL>https://example.test/wulong.jpg</IMGURL>
+    <URL>https://example.test/wulong?a=1&amp;b=2</URL>
+    <PRICE_VAT>280.00</PRICE_VAT>
+  </SHOPITEM>
+  <SHOPITEM>
+    <PRODUCTNAME><![CDATA[BDK Gris Charnel Eau de Parfum 100 ml]]></PRODUCTNAME>
+    <MANUFACTURER>BDK Parfums</MANUFACTURER>
+    <IMGURL>https://example.test/gris.jpg</IMGURL>
+    <URL>https://example.test/gris</URL>
+  </SHOPITEM>
+</SHOP>`);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].brand, "Nishane");
+  assert.equal(rows[0].ean, "8681000000000");
+  assert.equal(rows[0].deepLink, "https://example.test/wulong?a=1&b=2");
+  assert.equal(matchEntryToRows(wulongCha, rows)?.confidence, "exact");
+});
+
+test("Google Merchant RSS feeds map to matcher rows", () => {
+  const rows = parseFeedXml(`<rss><channel><item>
+    <title>Dior Sauvage Eau de Parfum 100ml</title>
+    <g:brand>Dior</g:brand>
+    <g:gtin>3348901419470</g:gtin>
+    <g:image_link>https://example.test/sauvage.jpg</g:image_link>
+    <link>https://example.test/sauvage</link>
+    <g:price>100.00 GBP</g:price>
+  </item></channel></rss>`);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].brand, "Dior");
+  assert.equal(rows[0].imageUrl, "https://example.test/sauvage.jpg");
+  assert.deepEqual(parseFeedXml("<html>not a feed</html>"), []);
+});
+
+test("an XML feed without captured programme terms is refused, then accepted once captured", async () => {
+  const root = mkdtempSync(join(tmpdir(), "sillage-xml-"));
+  mkdirSync(join(root, "explorer", "dist"), { recursive: true });
+  mkdirSync(join(root, "scripts", "photo-feed", "feeds"), { recursive: true });
+  writeFileSync(
+    join(root, "explorer", "dist", "catalogue-all.json"),
+    JSON.stringify({ version: "test", count: 1, fragrances: [wulongCha] }),
+  );
+  writeFileSync(join(root, "explorer", "dist", "photos.json"), "{}\n");
+  writeFileSync(
+    join(root, "scripts", "photo-feed", "feeds", "notino.xml"),
+    `<SHOP><SHOPITEM><PRODUCTNAME>Nishane Wulong Cha Extrait de Parfum 100 ml</PRODUCTNAME><MANUFACTURER>Nishane</MANUFACTURER><EAN>8681000000000</EAN><IMGURL>https://example.test/wulong.png</IMGURL><URL>https://example.test/wulong</URL></SHOPITEM></SHOP>`,
+  );
+  const configPath = join(root, "scripts", "photo-feed", "feeds.example.json");
+  const retailer = {
+    slug: "notino", name: "Notino", sourceType: "vivnetworks-feed",
+    requiresLicenceTerms: true,
+  };
+  writeFileSync(configPath, JSON.stringify({ retailers: [retailer] }));
+  const downloadImage = async () => pngHeader(400, 500);
+  const refused = await runMatcher({ root, downloadImage, today: "2026-12-18" });
+  assert.equal(refused.matched, 0);
+  assert.equal(refused.skippedFeeds.length, 1);
+  assert.match(refused.skippedFeeds[0].reason, /licence/);
+  assert.deepEqual(readJson(join(root, "explorer", "dist", "photos.json")), {});
+
+  retailer.licence = "VIVnetworks Notino programme: product image from the accepted publisher XML feed";
+  retailer.licenceUrl = "https://example.test/programme-terms";
+  writeFileSync(configPath, JSON.stringify({ retailers: [retailer] }));
+  const accepted = await runMatcher({ root, downloadImage, today: "2026-12-18" });
+  assert.equal(accepted.matched, 1);
+  const photo = readJson(join(root, "explorer", "dist", "photos.json"))["nishane-wulong-cha"];
+  assert.equal(photo.sourceType, "vivnetworks-feed");
+  assert.equal(photo.credit, "Nishane / Notino");
+  assert.equal(photo.ean, "8681000000000");
+  assert.equal(photo.licenceUrl, "https://example.test/programme-terms");
+});
