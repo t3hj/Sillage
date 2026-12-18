@@ -395,6 +395,17 @@ export function normaliseImageUrl(url) {
   return String(url ?? "").trim();
 }
 
+/**
+ * A feed EAN worth recording: 8-14 digits once spaces and hyphens are
+ * removed, else null. The catalogue carries no EANs today, so this is
+ * not a join key yet; it is cross-feed identity for de-duplication and
+ * the future barcode join, recorded only when it looks like a GTIN.
+ */
+export function normaliseEan(value) {
+  const digits = String(value ?? "").replace(/[\s-]/g, "");
+  return /^\d{8,14}$/.test(digits) ? digits : null;
+}
+
 /** Minimal RFC 4180 CSV parser: quoted fields, embedded commas, CRLF. */
 export function parseCsv(text) {
   const rows = [];
@@ -645,6 +656,28 @@ function sortKeys(obj) {
 }
 
 /**
+ * Per-retailer feed config from scripts/photo-feed/feeds.example.json:
+ * display name and any brands a programme's terms forbid promoting
+ * (Boots forbids Jo Malone, Dior and Chanel without brand permission),
+ * so a terms restriction is enforced in code, not remembered. A missing
+ * or unreadable config means no exclusions, never a guessed list.
+ */
+export function loadRetailerConfig(root) {
+  const path = join(root, "scripts", "photo-feed", "feeds.example.json");
+  if (!existsSync(path)) return new Map();
+  try {
+    const config = loadJson(path);
+    return new Map(
+      (config.retailers ?? [])
+        .filter((retailer) => retailer?.slug)
+        .map((retailer) => [retailer.slug, retailer]),
+    );
+  } catch {
+    return new Map();
+  }
+}
+
+/**
  * Run the matcher. Returns a report object; writes photos.json, the state
  * file and downloaded images unless dryRun/preview is set.
  */
@@ -667,12 +700,15 @@ export async function runMatcher(options) {
   const fetchImage = options.downloadImage ?? downloadImage;
 
   // Feed inputs: one CSV per retailer, or a single file in preview mode.
+  const retailerConfig = options.retailers ?? loadRetailerConfig(root);
   const feeds = [];
   if (options.preview) {
     const text = readFileSync(options.feed, "utf8");
+    const slug = basename(options.feed, extname(options.feed));
     feeds.push({
-      slug: basename(options.feed, extname(options.feed)),
-      name: basename(options.feed, extname(options.feed)),
+      slug,
+      name: retailerConfig.get(slug)?.name ?? slug,
+      excludeBrands: options.excludeBrands ?? retailerConfig.get(slug)?.excludeBrands ?? [],
       rows: parseFeedCsv(text),
       sha256: sha256Hex(text),
     });
@@ -681,9 +717,11 @@ export async function runMatcher(options) {
     if (existsSync(feedsDir)) {
       for (const file of readdirSync(feedsDir).filter((f) => f.endsWith(".csv")).sort()) {
         const text = readFileSync(join(feedsDir, file), "utf8");
+        const slug = basename(file, ".csv");
         feeds.push({
-          slug: basename(file, ".csv"),
-          name: basename(file, ".csv"),
+          slug,
+          name: retailerConfig.get(slug)?.name ?? slug,
+          excludeBrands: retailerConfig.get(slug)?.excludeBrands ?? [],
           rows: parseFeedCsv(text),
           sha256: sha256Hex(text),
         });
@@ -716,9 +754,21 @@ export async function runMatcher(options) {
   // Index every feed row once; per-entry matching is then a bucket lookup
   // instead of a fresh scan (and re-normalisation) of the whole feed.
   const siblingIndex = buildSiblingIndex(catalogue);
-  const rowIndex = buildRowIndex(
-    feeds.flatMap((f) => f.rows.map((row) => ({ ...row, _feed: f }))),
-  );
+  let excludedBrandRows = 0;
+  const matchableRows = feeds.flatMap((f) => {
+    const excluded = new Set((f.excludeBrands ?? []).map((brand) => brandKey(brand)));
+    return f.rows
+      .filter((row) => {
+        if (excluded.size && excluded.has(brandKey(row.brand))) {
+          excludedBrandRows++;
+          return false;
+        }
+        return true;
+      })
+      .map((row) => ({ ...row, _feed: f }));
+  });
+  const rowIndex = buildRowIndex(matchableRows);
+  report.excludedBrandRows = excludedBrandRows;
   report.feedRows = rowIndex.rows;
   report.feedRowsMatchable = rowIndex.prepared;
   const feedHashes = feeds.map((f) => f.sha256).sort().join("|");
@@ -849,6 +899,7 @@ export async function runMatcher(options) {
           height: null,
           sha256: null,
           retrieved: today,
+          ...(normaliseEan(row.ean) ? { ean: normaliseEan(row.ean) } : {}),
           preview: true,
         };
       }
@@ -884,6 +935,7 @@ export async function runMatcher(options) {
         licence: "Awin advertiser programme: product image from the accepted publisher datafeed",
         licenceUrl: "https://success.awin.com/s/article/Can-I-use-any-images-from-the-advertiser-s-website",
         matchConfidence: result.confidence,
+        ...(normaliseEan(row.ean) ? { ean: normaliseEan(row.ean) } : {}),
       };
       report.matched++;
       report.matchedIds.push(entry.id);

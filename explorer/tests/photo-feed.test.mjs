@@ -10,6 +10,7 @@ import {
   isExcludedRow,
   matchEntryToIndex,
   matchEntryToRows,
+  normaliseEan,
   normaliseText,
   parseCsv,
   parseFeedCsv,
@@ -969,4 +970,58 @@ test("matcher records name-only sibling matches for review, never as photos", as
     Object.keys(readJson(join(root, "preview", "preview-photos.json"))),
     [],
   );
+});
+
+test("only GTIN-shaped feed EANs are recorded", () => {
+  assert.equal(normaliseEan("3348901419470"), "3348901419470");
+  assert.equal(normaliseEan("3348 9014-19470"), "3348901419470");
+  assert.equal(normaliseEan("123"), null);
+  assert.equal(normaliseEan("not-a-barcode"), null);
+  assert.equal(normaliseEan(""), null);
+  assert.equal(normaliseEan(undefined), null);
+});
+
+test("per-feed brand exclusions and EAN provenance are enforced", async () => {
+  const root = mkdtempSync(join(tmpdir(), "sillage-excluded-"));
+  mkdirSync(join(root, "explorer", "dist"), { recursive: true });
+  mkdirSync(join(root, "scripts", "photo-feed", "feeds"), { recursive: true });
+  const catalogue = [
+    sauvageEdp,
+    { id: "amouage-reflection-man", brand: "Amouage", name: "Reflection Man", concentration: "Eau de Parfum" },
+  ];
+  writeFileSync(
+    join(root, "explorer", "dist", "catalogue-all.json"),
+    JSON.stringify({ version: "test", count: catalogue.length, fragrances: catalogue }),
+  );
+  writeFileSync(join(root, "explorer", "dist", "photos.json"), "{}\n");
+  // Programme terms that forbid promoting a brand are config, enforced
+  // before matching: the Dior row can never become a photo from here.
+  writeFileSync(
+    join(root, "scripts", "photo-feed", "feeds.example.json"),
+    JSON.stringify({
+      retailers: [
+        { slug: "boots", name: "Boots.com", excludeBrands: ["Dior", "Chanel", "Jo Malone"] },
+      ],
+    }),
+  );
+  writeFileSync(
+    join(root, "scripts", "photo-feed", "feeds", "boots.csv"),
+    [
+      "product_name,brand,ean,aw_image_url,aw_deep_link",
+      "Dior Sauvage Eau de Parfum 100ml,Dior,3348901419470,https://example.test/sauvage.png,https://example.test/sauvage",
+      "Amouage Reflection Man Eau de Parfum 100ml,Amouage,701666410095,https://example.test/reflection.png,https://example.test/reflection",
+    ].join("\n") + "\n",
+  );
+  const downloadImage = async (url) => {
+    const buffer = pngHeader(400, 500);
+    buffer[32] = [...url].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 251;
+    return buffer;
+  };
+  const report = await runMatcher({ root, downloadImage, today: "2026-12-18" });
+  assert.equal(report.excludedBrandRows, 1);
+  assert.deepEqual(report.matchedIds, ["amouage-reflection-man"]);
+  const photos = readJson(join(root, "explorer", "dist", "photos.json"));
+  assert.equal(photos["amouage-reflection-man"].ean, "701666410095");
+  assert.equal(photos["amouage-reflection-man"].credit, "Amouage / Boots.com");
+  assert.equal(photos["dior-sauvage-eau-de-parfum"], undefined);
 });
