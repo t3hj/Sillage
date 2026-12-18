@@ -14,11 +14,13 @@ name: Refresh catalogue
 # The guides step renders guide images with Playwright Chromium, so
 # Chromium is installed below (after npm ci) before the refresh runs.
 # That is also why the job timeout is 45 minutes, not 20.  
-# Awin feed URLs live in Actions secrets (AWIN_FEED_ESCENTUAL,
-# AWIN_FEED_LOOKFANTASTIC, AWIN_FEED_CULT_BEAUTY) and are only added once
-# that advertiser has accepted Sillage; a missing secret simply skips that
+# Awin feed URLs live in Actions secrets (one AWIN_FEED_* per retailer in
+# scripts/photo-feed/feeds.example.json) and are only added once that
+# advertiser has accepted Sillage; a missing secret simply skips that
 # retailer. Space NK and Parfumdreams rejected Sillage: never add secrets
-# for them unless a later application is accepted.
+# for them unless a later application is accepted. Boots terms forbid
+# promoting Jo Malone, Dior and Chanel; feeds.example.json carries that
+# as excludeBrands and the matcher enforces it.
 # One-time repo setting needed: Settings → Actions → General → Workflow permissions →
 # "Allow GitHub Actions to create and approve pull requests".
 on:
@@ -64,9 +66,16 @@ jobs:
           AWIN_FEED_ESCENTUAL: ${{ secrets.AWIN_FEED_ESCENTUAL }}
           AWIN_FEED_LOOKFANTASTIC: ${{ secrets.AWIN_FEED_LOOKFANTASTIC }}
           AWIN_FEED_CULT_BEAUTY: ${{ secrets.AWIN_FEED_CULT_BEAUTY }}
+          AWIN_FEED_ALLBEAUTY: ${{ secrets.AWIN_FEED_ALLBEAUTY }}
+          AWIN_FEED_FRAGRANCE_CLICK: ${{ secrets.AWIN_FEED_FRAGRANCE_CLICK }}
+          AWIN_FEED_BEAUTY_BAY: ${{ secrets.AWIN_FEED_BEAUTY_BAY }}
+          AWIN_FEED_THE_PERFUME_SHOP: ${{ secrets.AWIN_FEED_THE_PERFUME_SHOP }}
+          AWIN_FEED_NICHE_BEAUTY: ${{ secrets.AWIN_FEED_NICHE_BEAUTY }}
+          AWIN_FEED_THE_FRAGRANCE_COUNTER: ${{ secrets.AWIN_FEED_THE_FRAGRANCE_COUNTER }}
+          AWIN_FEED_BOOTS: ${{ secrets.AWIN_FEED_BOOTS }}
         run: |
           mkdir -p scripts/photo-feed/feeds
-          for pair in "escentual:$AWIN_FEED_ESCENTUAL" "lookfantastic:$AWIN_FEED_LOOKFANTASTIC" "cult-beauty:$AWIN_FEED_CULT_BEAUTY"; do
+          for pair in "escentual:$AWIN_FEED_ESCENTUAL" "lookfantastic:$AWIN_FEED_LOOKFANTASTIC" "cult-beauty:$AWIN_FEED_CULT_BEAUTY" "allbeauty:$AWIN_FEED_ALLBEAUTY" "fragrance-click:$AWIN_FEED_FRAGRANCE_CLICK" "beauty-bay:$AWIN_FEED_BEAUTY_BAY" "the-perfume-shop:$AWIN_FEED_THE_PERFUME_SHOP" "niche-beauty:$AWIN_FEED_NICHE_BEAUTY" "the-fragrance-counter:$AWIN_FEED_THE_FRAGRANCE_COUNTER" "boots:$AWIN_FEED_BOOTS"; do
             name="${pair%%:*}"; url="${pair#*:}"
             if [ -n "$url" ]; then
               curl --fail --silent --show-error "$url" -o "scripts/photo-feed/feeds/$name.csv" || echo "Feed download failed for $name; skipping."
