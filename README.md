@@ -11,11 +11,11 @@ The live app uses a near-black green, gold and cream theme.
 
 ![Sillage public fragrance explorer](https://raw.githubusercontent.com/t3hj/portfolio-website/main/assets/projects/sillage-current.jpg)
 
-Public explorer capture from 29 October 2026; catalogue demonstration only.
+Earlier public explorer capture from 29 October 2026, before the current
+theme and catalogue; open the live app for the current interface.
 
 ## Use the app
 
-- Add bottles from the catalogue or enter an unlisted fragrance manually.
 - New here? Try the demo wardrobe: twelve bottles generated from the
   catalogue, clearly labelled as not yours, one tap to clear, and never
   synced or included in backups.
