@@ -356,6 +356,41 @@ export function matchEntryToIndex(entry, index) {
   return pickBestCandidate(entry, index.buckets.get(`${key}\n${entryName}`) ?? []);
 }
 
+/**
+ * Catalogue entries grouped by brand + comparable name, for the
+ * name-only sibling guard below. Built once per run: the catalogue is
+ * ~2,000 entries and the guard is a bucket lookup, not a scan.
+ */
+export function buildSiblingIndex(catalogue) {
+  const index = new Map();
+  for (const entry of catalogue) {
+    const key = `${brandKey(entry.brand)}\n${comparableName(entry)}`;
+    const bucket = index.get(key);
+    if (bucket) bucket.push(entry);
+    else index.set(key, [entry]);
+  }
+  return index;
+}
+
+/**
+ * True when another catalogue entry shares this entry's brand and
+ * comparable name but states a different concentration. A name-only
+ * feed match for such an entry is unsafe to auto-apply: the row does
+ * not state its concentration (or the entry does not), so the bottle
+ * in the photo could be the sibling variant. 39 photo-less entries in
+ * the shipped catalogue have such a sibling (checked 18 Dec 2026).
+ */
+export function hasConcentrationSibling(entry, siblingIndex) {
+  const key = `${brandKey(entry.brand)}\n${comparableName(entry)}`;
+  const own = (entry.concentration ?? "").trim();
+  return (siblingIndex.get(key) ?? []).some(
+    (sibling) =>
+      sibling.id !== entry.id &&
+      (sibling.concentration ?? "").trim() !== "" &&
+      (sibling.concentration ?? "").trim() !== own,
+  );
+}
+
 export function normaliseImageUrl(url) {
   return String(url ?? "").trim();
 }
@@ -665,6 +700,8 @@ export async function runMatcher(options) {
     checked: 0,
     matched: 0,
     ambiguous: 0,
+    review: 0,
+    reviewIds: [],
     unmatched: 0,
     notChecked: 0,
     skippedAlreadyPhoto: 0,
@@ -678,6 +715,7 @@ export async function runMatcher(options) {
 
   // Index every feed row once; per-entry matching is then a bucket lookup
   // instead of a fresh scan (and re-normalisation) of the whole feed.
+  const siblingIndex = buildSiblingIndex(catalogue);
   const rowIndex = buildRowIndex(
     feeds.flatMap((f) => f.rows.map((row) => ({ ...row, _feed: f }))),
   );
@@ -732,7 +770,7 @@ export async function runMatcher(options) {
     const prior = state.entries[entry.id];
     if (
       prior &&
-      (prior.status === "unmatched" || prior.status === "ambiguous") &&
+      (prior.status === "unmatched" || prior.status === "ambiguous" || prior.status === "review") &&
       prior.entrySha256 === hash &&
       prior.feedSha256 === feedHashes &&
       feeds.length > 0
@@ -774,6 +812,23 @@ export async function runMatcher(options) {
         feedSha256: feedHashes,
         checkedAt: today,
         reason: "Two different images matched with equal confidence; no guess made.",
+      };
+      noteChange();
+      continue;
+    }
+    if (result.confidence === "name-only" && hasConcentrationSibling(entry, siblingIndex)) {
+      // The row (or the entry) states no concentration and a sibling
+      // variant exists, so this photo could show the sibling's bottle.
+      // Record it for review; never auto-apply a guessed variant.
+      report.onMonogram++;
+      report.review++;
+      report.reviewIds.push(entry.id);
+      state.entries[entry.id] = {
+        status: "review",
+        entrySha256: hash,
+        feedSha256: feedHashes,
+        checkedAt: today,
+        reason: "Name-only match with a different-concentration sibling in the catalogue; concentration must be confirmed before this photo is used.",
       };
       noteChange();
       continue;
@@ -876,7 +931,7 @@ function printReport(report) {
     }`,
   );
   console.log(
-    `Checked: ${report.checked} · matched: ${report.matched} · ambiguous: ${report.ambiguous} · unmatched: ${report.unmatched} · not checked (no feeds): ${report.notChecked} · already photographed (skipped): ${report.skippedAlreadyPhoto} · unchanged (skipped): ${report.skippedUnchanged} · deferred (batch limit): ${report.deferred} · downloads: ${report.downloads} · checkpoints: ${report.checkpoints}`,
+    `Checked: ${report.checked} · matched: ${report.matched} · ambiguous: ${report.ambiguous} · review (name-only with a concentration sibling): ${report.review} · unmatched: ${report.unmatched} · not checked (no feeds): ${report.notChecked} · already photographed (skipped): ${report.skippedAlreadyPhoto} · unchanged (skipped): ${report.skippedUnchanged} · deferred (batch limit): ${report.deferred} · downloads: ${report.downloads} · checkpoints: ${report.checkpoints}`,
   );
   if (report.failures.length) {
     console.log(`Failures: ${report.failures.length}`);

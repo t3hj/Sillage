@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   brandMatches,
   buildRowIndex,
+  buildSiblingIndex,
+  hasConcentrationSibling,
   comparableRowName,
   concentrationFromText,
   isExcludedRow,
@@ -901,5 +903,70 @@ test("matcher rejects a non-positive batch limit", async () => {
   await assert.rejects(
     () => runMatcher({ root, downloadImage, limit: 0 }),
     /limit must be a positive integer/,
+  );
+});
+
+test("a concentration sibling makes a name-only match unsafe to auto-apply", () => {
+  const catalogue = [
+    sauvageEdp,
+    sauvageParfum,
+    reflectionMan,
+    { id: "amouage-reflection-woman", brand: "Amouage", name: "Reflection Woman", concentration: "Eau de Parfum" },
+  ];
+  const index = buildSiblingIndex(catalogue);
+  // Sauvage exists at two concentrations: an unstated row could be either.
+  assert.equal(hasConcentrationSibling(sauvageEdp, index), true);
+  assert.equal(hasConcentrationSibling(sauvageParfum, index), true);
+  // Reflection Man has no same-name sibling at another concentration.
+  assert.equal(hasConcentrationSibling(reflectionMan, index), false);
+});
+
+test("matcher records name-only sibling matches for review, never as photos", async () => {
+  const root = mkdtempSync(join(tmpdir(), "sillage-review-"));
+  mkdirSync(join(root, "explorer", "dist"), { recursive: true });
+  mkdirSync(join(root, "scripts", "photo-feed", "feeds"), { recursive: true });
+  const catalogue = [sauvageEdp, sauvageParfum, reflectionMan];
+  writeFileSync(
+    join(root, "explorer", "dist", "catalogue-all.json"),
+    JSON.stringify({ version: "test", count: catalogue.length, fragrances: catalogue }),
+  );
+  writeFileSync(join(root, "explorer", "dist", "photos.json"), "{}\n");
+  writeFileSync(
+    join(root, "scripts", "photo-feed", "feeds", "retailer.csv"),
+    [
+      "product_name,brand,aw_image_url,aw_deep_link",
+      // No concentration stated, and Sauvage has EDP + Parfum siblings.
+      "Dior Sauvage 100ml,Dior,https://example.test/sauvage.png,https://example.test/sauvage",
+      // No concentration stated, but no sibling: safe to auto-apply.
+      "Amouage Reflection Man 100ml,Amouage,https://example.test/reflection.png,https://example.test/reflection",
+    ].join("\n") + "\n",
+  );
+  const downloadImage = async (url) => {
+    const buffer = pngHeader(400, 500);
+    buffer[32] = [...url].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 251;
+    return buffer;
+  };
+  const report = await runMatcher({ root, downloadImage, today: "2026-12-18" });
+  assert.equal(report.matched, 1);
+  assert.deepEqual(report.matchedIds, ["amouage-reflection-man"]);
+  assert.equal(report.review, 2);
+  assert.deepEqual(report.reviewIds.sort(), ["dior-sauvage-eau-de-parfum", "dior-sauvage-parfum"]);
+  const photos = readJson(join(root, "explorer", "dist", "photos.json"));
+  assert.deepEqual(Object.keys(photos), ["amouage-reflection-man"]);
+  const state = readJson(join(root, "scripts", "photo-feed", "state.json"));
+  assert.equal(state.entries["dior-sauvage-eau-de-parfum"].status, "review");
+  // Preview is equally honest: the sibling matches are not would-be photos.
+  const preview = await runMatcher({
+    root,
+    downloadImage,
+    today: "2026-12-18",
+    preview: true,
+    feed: join(root, "scripts", "photo-feed", "feeds", "retailer.csv"),
+    outDir: join(root, "preview"),
+  });
+  assert.equal(preview.review, 2);
+  assert.deepEqual(
+    Object.keys(readJson(join(root, "preview", "preview-photos.json"))),
+    [],
   );
 });
