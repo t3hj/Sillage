@@ -1196,8 +1196,8 @@ try {
   render();
   if(linkedScent)openDetail(linkedScent);
   else if(staleScentLink)toast('That scent link is no longer in the catalogue.');
-  startAccountSync();
-  startOfflineSupport();
+  try {  startAccountSync();} catch (error) {  console.error(error);}
+  try { startOfflineSupport(); } catch (error) { console.error(error); }
   prefetchCatalogueDetails();
   if(weatherMode==='live')refreshRememberedLocation();
   setInterval(()=>{if(document.visibilityState==='visible'&&weatherMode==='live')refreshWeather();},30*60*1000);
