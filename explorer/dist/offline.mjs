@@ -7,9 +7,16 @@ export const installDismissedKey = 'sillage-install-dismissed-v1';
 const SNOOZE_MS = 30 * 24 * 60 * 60 * 1000;
 const UPDATE_CHECK_MS = 60 * 60 * 1000;
 
-export const isStandalone = (win = globalThis) =>
-  win.matchMedia?.('(display-mode: standalone)').matches === true ||
-  win.navigator?.standalone === true;
+export const isStandalone = (win = globalThis) => {
+  try {
+    return (
+      win.matchMedia?.('(display-mode: standalone)').matches === true ||
+      win.navigator?.standalone === true
+    );
+  } catch {
+    return win?.navigator?.standalone === true;
+  }
+};
 
 export function installSnoozed(storage, now = Date.now()) {
   try {
@@ -39,7 +46,7 @@ export class OfflineSupport {
     this.status = {
       message: 'Preparing offline access…',
       installable: false,
-      installed: isStandalone({ matchMedia: this.window?.matchMedia, navigator: this.navigator }),
+      installed: isStandalone({ matchMedia: this.window?.matchMedia?.bind(this.window), navigator: this.navigator }),
       update: false,
     };
   }
