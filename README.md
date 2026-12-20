@@ -11,10 +11,6 @@ The live app uses a near-black green, gold and cream theme.
 
 ![Sillage demo](docs/demo.gif)
 
-![Sillage public fragrance explorer](https://raw.githubusercontent.com/t3hj/portfolio-website/main/assets/projects/sillage-current.jpg)
-
-Earlier public explorer capture from 29 October 2026, before the current
-theme and catalogue; open the live app for the current interface.
 
 ## Use the app
 
