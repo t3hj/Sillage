@@ -11,13 +11,13 @@ Thanks for helping improve Sillage.
 ## Local setup
 
 ```bash
-npm install
-npm run dev
+node --test explorer/tests/*.test.mjs
+python -m http.server 8000 --directory explorer
 ```
 
 ## Checks
 
-Run the test suite before opening a pull request:
+For the original React app, run the test suite before opening a pull request:
 
 ```bash
 npm test
