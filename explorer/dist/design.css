@@ -814,3 +814,12 @@ button.card-name { width: fit-content; max-width: 100%; }
 .cal-dots{display:flex}
 }
 @media (forced-colors:active){.cal-day.worn{border:2px solid Highlight}.cal-dots i{background:Highlight}}
+/* Press feedback and reduced motion */
+:where(button,a,summary,[role="button"]){-webkit-tap-highlight-color:transparent}
+:where(button:not(:disabled),summary,[role="button"]):active{transform:scale(.98)}
+:where(a):active{opacity:.75}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto!important}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  :where(button,a,summary,[role="button"]):active,:where(button,a,summary,[role="button"]):hover{transform:none!important}
+}
