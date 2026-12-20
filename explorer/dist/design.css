@@ -823,3 +823,12 @@ button.card-name { width: fit-content; max-width: 100%; }
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   :where(button,a,summary,[role="button"]):active,:where(button,a,summary,[role="button"]):hover{transform:none!important}
 }
+/* Focus visibility and touch targets */
+:where(button,summary,[role="button"]){min-height:44px}
+summary{display:flex;align-items:center;cursor:pointer}
+label:has(>input[type="checkbox"]),label:has(>input[type="radio"]){min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer}
+input[type="range"]{min-height:44px}
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--cobalt);outline-offset:3px;scroll-margin:96px}
+@media (max-width:640px){
+  input,select,textarea{font-size:16px}
+}
