@@ -366,9 +366,9 @@ function tryDemoWardrobe() {
   const stored=persistDemoState();if($('#detail').open)$('#detail').close();render();
   toast(stored?'Demo wardrobe ready — not your bottles, and it never syncs.':'Demo wardrobe ready for this visit; browser storage is unavailable.');
 }
-function clearDemoWardrobe() {
+function clearDemoWardrobe() { const previousDemo=demoState;
   demoState=clearedDemoState();persistDemoState();if($('#detail').open)$('#detail').close();render();
-  toast('Demo wardrobe cleared. Your own bottles are untouched.');
+  clearTimeout(toastTimer);const toastEl=$('#toast');toastEl.innerHTML='Demo wardrobe cleared. Your own bottles are untouched. <button type="button" data-undo-demo>Undo</button>';toastEl.classList.add('show');toastTimer=setTimeout(()=>toastEl.classList.remove('show'),8000);toastEl.querySelector('[data-undo-demo]').addEventListener('click',()=>{demoState=previousDemo;persistDemoState();render();toast('Demo wardrobe restored.');});
 }
 function replaceDemoWardrobe() {
   if($('#detail').open)$('#detail').close();
@@ -628,7 +628,7 @@ function toggleCompare(id) {
   }
   renderTray();
 }
-function toggleSaved(id) {
+function toggleSaved(id) { const previousSaved=[...state.saved];
   const aliases=findProfile(catalogue,id)?.aliases||[];
   const nowSaved=!state.saved.some(x=>x===id||aliases.includes(x));
   state.saved=nowSaved?[...state.saved.filter(x=>x!==id&&!aliases.includes(x)),id]:state.saved.filter(x=>x!==id&&!aliases.includes(x));
@@ -637,7 +637,7 @@ function toggleSaved(id) {
   document.querySelectorAll('[data-save]').forEach(button=>{const f=findProfile(catalogue,button.dataset.save),selected=f?isSaved(f):state.saved.includes(button.dataset.save);button.classList.toggle('saved',selected);button.setAttribute('aria-pressed',selected);if(f) button.setAttribute('aria-label',`${selected?'Unsave':'Save'} ${f.name}`);if(button.classList.contains('detail-save')) button.innerHTML=selected?'Saved to discoveries ✓':'Save for later';});
   if($('#saved-count')) $('#saved-count').textContent=state.saved.length;
   if(state.view==='explore'&&state.category==='saved') renderResults();
-  toast(stored?(nowSaved?'Saved to your discoveries on this browser.':'Removed from saved discoveries.'):'Saved for this visit. Browser storage is unavailable.');
+  if (!nowSaved) { clearTimeout(toastTimer); const toastEl=$('#toast'); toastEl.innerHTML=(stored?'Removed from saved discoveries.':'Removed for this visit. Browser storage is unavailable.')+' <button type="button" data-undo-saved>Undo</button>'; toastEl.classList.add('show'); toastTimer=setTimeout(()=>toastEl.classList.remove('show'),8000); toastEl.querySelector('[data-undo-saved]').addEventListener('click',()=>{ state.saved=previousSaved; try{localStorage.setItem(storageKeys.saved,JSON.stringify(state.saved));}catch{} queueAccountSync(); document.querySelectorAll('[data-save]').forEach(button=>{ const f=findProfile(catalogue,button.dataset.save),selected=f?isSaved(f):state.saved.includes(button.dataset.save); button.classList.toggle('saved',selected); button.setAttribute('aria-pressed',selected); if(f)button.setAttribute('aria-label',selected?`Unsave ${f.name}`:`Save ${f.name}`); if(button.classList.contains('detail-save'))button.innerHTML=selected?'Saved to discoveries':'Save for later'; }); if($('#saved-count'))$('#saved-count').textContent=state.saved.length; if(state.view==='explore'&&state.category==='saved')renderResults(); toast('Restored to your saved discoveries.'); }); } else toast(stored?'Saved to your discoveries on this browser.':'Saved for this visit. Browser storage is unavailable.');
 }
 async function shareCompare() {
   const url=`${location.origin}${location.pathname}${compareHashOf(state.compare)}`;
