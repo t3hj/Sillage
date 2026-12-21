@@ -4,7 +4,7 @@
   "Parfumdreams UK (merchant 84335) is deliberately not listed: its application was rejected on 1 Dec 2026 and the standing rule is to leave it alone \u2014 no appeal, no reapplication.",
   "A feed file that is missing or empty is skipped, never treated as a match. The matcher only adds a photo on a genuine brand + name + concentration match, and only from a feed of an advertiser that accepted Sillage into its programme.",
   "Space NK rejected Sillage on 11 Dec 2026, like Parfumdreams on 1 Dec. Its entry stays only so the rejection is recorded; a feed secret must not be added for a rejected advertiser.",
-  "Retailers below the first four have not been applied to yet. Their entries exist so acceptance is only an Actions secret away: apply inside Awin, and on acceptance create the Create-a-Feed, store its URL as the named secret, and update status here. Boots programme terms forbid promoting Jo Malone, Dior and Chanel without brand permission, so its entry carries excludeBrands and the matcher refuses those brands from that feed.",
+  "Applications to allbeauty, BEAUTY BAY, The Perfume Shop, Niche-Beauty, The Fragrance Counter and Boots were submitted inside Awin on 18 Dec 2026 and are pending; Fragrance Click UK rejected Sillage the same day, so its entry stays only to record the rejection and no feed secret must be added for it. On acceptance create the Create-a-Feed, store its URL as the named secret, and update status here. Boots programme terms forbid promoting Jo Malone, Dior and Chanel without brand permission, so its entry carries excludeBrands and the matcher refuses those brands from that feed.",
   "Notino (VIVnetworks) is the niche-depth route, but its image terms are not Awin's and must not be assumed: the matcher refuses its XML feed until licence and licenceUrl below are filled from the programme terms after acceptance."
  ],
  "retailers": [
@@ -14,7 +14,7 @@
    "merchantId": 2991,
    "name": "Escentual",
    "slug": "escentual",
-   "status": "pending (live Awin check 7 Dec 2026)"
+   "status": "pending (applied 30 Nov 2026, nudged 18 Dec 2026)"
   },
   {
    "feedFile": "lookfantastic.csv",
@@ -22,7 +22,7 @@
    "merchantId": 2082,
    "name": "LOOKFANTASTIC UK",
    "slug": "lookfantastic",
-   "status": "pending (live Awin check 7 Dec 2026)"
+   "status": "pending (applied 30 Nov 2026, nudged 18 Dec 2026)"
   },
   {
    "feedFile": "space-nk.csv",
@@ -38,7 +38,7 @@
    "merchantId": 29063,
    "name": "Cult Beauty Global",
    "slug": "cult-beauty",
-   "status": "pending (live Awin check 7 Dec 2026)"
+   "status": "pending (applied 30 Nov 2026, nudged 18 Dec 2026)"
   },
   {
    "feedFile": "allbeauty.csv",
@@ -46,7 +46,7 @@
    "merchantId": 911,
    "name": "allbeauty.com UK",
    "slug": "allbeauty",
-   "status": "not applied yet (Awin profile checked 18 Dec 2026: thousands of products through a daily product feed, case-by-case review)"
+   "status": "pending (applied 18 Dec 2026; thousands of products through a daily product feed, case-by-case review)"
   },
   {
    "feedFile": "fragrance-click.csv",
@@ -54,7 +54,7 @@
    "merchantId": 124166,
    "name": "Fragrance Click UK",
    "slug": "fragrance-click",
-   "status": "not applied yet (Awin profile checked 18 Dec 2026: automated product feed updated daily, case-by-case review)"
+   "status": "rejected 18 Dec 2026 (\"Site does not complement advertiser brand\") - do not use its feed unless a later application is accepted"
   },
   {
    "feedFile": "beauty-bay.csv",
@@ -62,7 +62,7 @@
    "merchantId": 15526,
    "name": "BEAUTY BAY",
    "slug": "beauty-bay",
-   "status": "not applied yet (Awin profile checked 18 Dec 2026: product feeds updated daily, publisher-by-publisher review)"
+   "status": "pending (applied 18 Dec 2026; product feeds updated daily, publisher-by-publisher review)"
   },
   {
    "feedFile": "the-perfume-shop.csv",
@@ -70,7 +70,7 @@
    "merchantId": 127757,
    "name": "The Perfume Shop UK",
    "slug": "the-perfume-shop",
-   "status": "not applied yet; product-feed availability to confirm inside Awin (profile checked 16 Dec 2026)"
+   "status": "pending (applied 18 Dec 2026; product-feed availability to confirm inside Awin)"
   },
   {
    "feedFile": "niche-beauty.csv",
@@ -78,7 +78,7 @@
    "merchantId": 114576,
    "name": "Niche-Beauty UK",
    "slug": "niche-beauty",
-   "status": "not applied yet; product-feed availability to confirm inside Awin (profile checked 16 Dec 2026)"
+   "status": "pending (applied 18 Dec 2026; product-feed availability to confirm inside Awin)"
   },
   {
    "feedFile": "the-fragrance-counter.csv",
@@ -86,7 +86,7 @@
    "merchantId": 20978,
    "name": "The Fragrance Counter",
    "slug": "the-fragrance-counter",
-   "status": "not applied yet; product-feed availability to confirm inside Awin (profile checked 16 Dec 2026)"
+   "status": "pending (applied 18 Dec 2026; product-feed availability to confirm inside Awin)"
   },
   {
    "excludeBrands": [
@@ -99,7 +99,7 @@
    "merchantId": 2041,
    "name": "Boots.com",
    "slug": "boots",
-   "status": "not applied yet (Awin profile checked 18 Dec 2026: do not promote Jo Malone, Dior or Chanel without brand permission; excludeBrands enforces that in the matcher)"
+   "status": "pending (applied 18 Dec 2026; do not promote Jo Malone, Dior or Chanel without brand permission; excludeBrands enforces that in the matcher)"
   },
   {
    "feedFile": "notino.xml",
