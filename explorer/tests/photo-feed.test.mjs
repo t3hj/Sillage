@@ -589,6 +589,7 @@ import {
   commonsLicenceAllowed,
   mapWithConcurrency,
   parseCommonsApplySpec,
+  parseCommonsArgs,
   scanCommonsFiles,
   trimCommonsResponse,
   runCommons,
@@ -940,6 +941,148 @@ test("Commons cache honours no-cache and refresh modes", () => {
   assert.deepEqual(createCommonsCache({ path }).get(params), {
     query: { pages: { 2: { title: "File:New.jpg" } } },
   });
+});
+
+test("Commons command line parses cache flags and rejects bad ones", () => {
+  assert.deepEqual(parseCommonsArgs([]), {
+    root: null,
+    apply: false,
+    only: [],
+    reject: [],
+    rejectOnly: false,
+    cacheTtlDays: 7,
+    noCache: false,
+    refreshCache: false,
+  });
+  const args = parseCommonsArgs([
+    "--root", "/repo",
+    "--reject", "a-one|File:A.jpg|wrong variant",
+    "--reject-only",
+    "--cache-ttl-days", "14",
+  ]);
+  assert.equal(args.root, "/repo");
+  assert.deepEqual(args.reject, ["a-one|File:A.jpg|wrong variant"]);
+  assert.equal(args.rejectOnly, true);
+  assert.equal(args.cacheTtlDays, 14);
+  assert.equal(parseCommonsArgs(["--no-cache"]).noCache, true);
+  assert.equal(parseCommonsArgs(["--refresh-cache"]).refreshCache, true);
+  assert.throws(() => parseCommonsArgs(["--cache-ttl-days", "soon"]), /non-negative/);
+  assert.throws(() => parseCommonsArgs(["--cache-ttl-days", "-2"]), /non-negative/);
+  assert.throws(() => parseCommonsArgs(["--cache-ttl-days"]), /needs a value/);
+  assert.throws(
+    () => parseCommonsArgs(["--no-cache", "--refresh-cache"]),
+    /cannot be combined/,
+  );
+  assert.throws(() => parseCommonsArgs(["--apply-everything"]), /Unknown argument/);
+});
+
+// A Commons API stand-in: empty category trees, one licensed file per
+// category listing and per brand search.
+function commonsScanFetch(counter) {
+  const page = (title) => ({
+    title,
+    categories: [{ title: "Category:Dior perfumes" }],
+    imageinfo: [
+      {
+        width: 800,
+        height: 1000,
+        url: "https://upload.wikimedia.org/sauvage.jpg",
+        thumburl: "https://upload.wikimedia.org/thumb/sauvage.jpg",
+        descriptionurl: "https://commons.wikimedia.org/wiki/File:Dior_Sauvage.jpg",
+        extmetadata: {
+          LicenseShortName: { value: "CC BY 4.0" },
+          Artist: { value: "A Photographer" },
+          Credit: { value: "drop me before caching" },
+        },
+      },
+    ],
+  });
+  return async (url) => {
+    counter.calls++;
+    counter.inFlight = (counter.inFlight ?? 0) + 1;
+    counter.peak = Math.max(counter.peak ?? 0, counter.inFlight);
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    counter.inFlight--;
+    const params = new URL(url).searchParams;
+    assert.equal(params.get("maxlag"), "5");
+    let data;
+    if (params.get("list") === "categorymembers") {
+      data = { query: { categorymembers: [] } };
+    } else if (params.get("generator") === "categorymembers") {
+      data = { query: { pages: { 1: page("File:Dior Sauvage perfume.jpg") } } };
+    } else {
+      data = { query: { pages: { 2: page("File:Dior Sauvage bottle.jpg") } } };
+    }
+    return { ok: true, status: 200, json: async () => data };
+  };
+}
+
+test("a cached Commons scan resumes without refetching", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "sillage-commons-cache-"));
+  const path = join(dir, ".commons-cache.json");
+  const counter = { calls: 0 };
+  const progress = [];
+  const first = await scanCommonsFiles(commonsScanFetch(counter), ["Dior"], {
+    cache: createCommonsCache({ path }),
+    onProgress: (line) => progress.push(line),
+  });
+  assert.deepEqual(
+    first.map((file) => file.title).sort(),
+    ["File:Dior Sauvage bottle.jpg", "File:Dior Sauvage perfume.jpg"],
+  );
+  // Six roots, six category listings, three brand searches.
+  assert.equal(counter.calls, 15);
+  assert.ok(counter.peak <= 4, `peak in flight ${counter.peak}`);
+  assert.ok(progress.some((line) => line.startsWith("Commons root Category:Perfumes:")));
+  assert.ok(
+    progress.some((line) => line.includes("Commons brand 1/1 Dior: 3 files (0 cached, 3 fetched)")),
+    progress.join("\n"),
+  );
+  assert.ok(!readFileSync(path, "utf8").includes("drop me before caching"));
+
+  counter.calls = 0;
+  progress.length = 0;
+  const second = await scanCommonsFiles(commonsScanFetch(counter), ["Dior"], {
+    cache: createCommonsCache({ path }),
+    onProgress: (line) => progress.push(line),
+  });
+  assert.equal(counter.calls, 0, "every response came from cache");
+  assert.deepEqual(
+    second.map((file) => file.title).sort(),
+    first.map((file) => file.title).sort(),
+  );
+  assert.ok(
+    progress.some((line) => line.includes("Commons brand 1/1 Dior: 3 files (3 cached, 0 fetched)")),
+    progress.join("\n"),
+  );
+
+  counter.calls = 0;
+  await scanCommonsFiles(commonsScanFetch(counter), ["Dior"], {
+    cache: createCommonsCache({ path, refresh: true }),
+  });
+  assert.equal(counter.calls, 15, "refresh refetches everything");
+});
+
+test("Commons scan retries a maxlag refusal instead of reading it as empty", async () => {
+  let calls = 0;
+  const fetchImpl = async () => {
+    calls++;
+    if (calls === 1) {
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => "0" },
+        json: async () => ({ error: { code: "maxlag", info: "Waiting for a replica" } }),
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ query: { pages: {}, categorymembers: [] } }),
+    };
+  };
+  assert.deepEqual(await scanCommonsFiles(fetchImpl, []), []);
+  assert.ok(calls > 6, "the refused request was retried");
 });
 
 // A throwaway repo root: unified catalogue, empty manifest, one feed.
