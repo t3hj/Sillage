@@ -75,8 +75,10 @@ export function buildShareCard({ catalogue = [], collection = [], journal = null
 function gatedPhoto(photo, photoUrl, photoCredit) {
   const fromObject = photo && typeof photo === 'object' && !Array.isArray(photo);
   if (fromObject && photo.verified === false) return null;
-  const url = typeof (fromObject ? photo.url || photo.path : photoUrl) === 'string'
-    ? (fromObject ? photo.url || photo.path : photoUrl).trim() : '';
+  // Prefer the same-site path from the verified photo feed over its remote
+  // source URL, so the canvas stays untainted and works offline.
+  const candidate = fromObject ? photo.path || photo.url : photoUrl;
+  const url = typeof candidate === 'string' ? candidate.trim() : '';
   const credit = clean(fromObject ? photo.credit : photoCredit, 80);
   const usable = /^https:\/\/\S+$/.test(url)
     || (/^(?!\/\/)[a-z0-9._~/-]+$/i.test(url) && !url.split('/').includes('..'));

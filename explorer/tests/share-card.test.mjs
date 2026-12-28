@@ -124,6 +124,9 @@ test('scent of the day photo needs a verified url and a credit, both', () => {
   const photo = { path: 'assets/bottles/woody.jpg', credit: 'Brand / Retailer' };
   assert.deepEqual(buildSotdCard(sotdInput({ photo })).photo,
     { url: 'assets/bottles/woody.jpg', credit: 'Brand / Retailer' });
+  assert.equal(buildSotdCard(sotdInput({
+    photo: { path: 'assets/bottles/woody.jpg', url: 'https://example.test/woody.jpg', credit: 'Brand' },
+  })).photo.url, 'assets/bottles/woody.jpg');
   assert.deepEqual(buildSotdCard(sotdInput({ photoUrl: 'https://example.test/woody.jpg', photoCredit: 'Brand' })).photo,
     { url: 'https://example.test/woody.jpg', credit: 'Brand' });
   assert.equal(buildSotdCard(sotdInput({ photo: { path: 'assets/bottles/woody.jpg' } })).photo, null);
