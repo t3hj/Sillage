@@ -582,12 +582,15 @@ test("Open Beauty Facts uploaded images are listed as reviewable alternates", ()
 
 import {
   commonsBrandSearchQueries,
+  commonsCacheKey,
   commonsCandidateFor,
+  createCommonsCache,
   findCommonsCandidates,
   commonsLicenceAllowed,
   mapWithConcurrency,
   parseCommonsApplySpec,
   scanCommonsFiles,
+  trimCommonsResponse,
   runCommons,
 } from "../../scripts/photo-feed/commons.mjs";
 
@@ -800,6 +803,143 @@ test("atomic writes replace the file and leave no temporary behind", () => {
   writeFileAtomic(path, "{\"a\":1}\n");
   assert.equal(readFileSync(path, "utf8"), "{\"a\":1}\n");
   assert.deepEqual(readdirSync(join(dir, "nested")), ["photos.json"]);
+});
+
+test("Commons cache keys ignore parameter order and value types", () => {
+  assert.equal(
+    commonsCacheKey({ action: "query", cmlimit: "500", cmtitle: "Category:Perfumes" }),
+    commonsCacheKey({ cmtitle: "Category:Perfumes", cmlimit: 500, action: "query" }),
+  );
+  assert.notEqual(
+    commonsCacheKey({ cmtitle: "Category:Perfumes" }),
+    commonsCacheKey({ cmtitle: "Category:Colognes" }),
+  );
+});
+
+test("Commons cache keeps only the response fields the scan reads", () => {
+  const trimmed = trimCommonsResponse({
+    batchcomplete: "",
+    continue: { cmcontinue: "page|123" },
+    query: {
+      categorymembers: [{ pageid: 1, ns: 14, title: "Category:Dior perfumes" }],
+      pages: {
+        42: {
+          pageid: 42,
+          title: "File:Dior Sauvage perfume.jpg",
+          categories: [{ ns: 14, title: "Category:Dior perfumes" }],
+          imageinfo: [
+            {
+              width: 800,
+              height: 1000,
+              url: "https://upload.wikimedia.org/sauvage.jpg",
+              thumburl: "https://upload.wikimedia.org/thumb/sauvage.jpg",
+              descriptionurl: "https://commons.wikimedia.org/wiki/File:Dior_Sauvage_perfume.jpg",
+              extmetadata: {
+                LicenseShortName: { value: "CC BY 4.0", source: "commons-desc-page" },
+                Artist: { value: "A Photographer" },
+                Credit: { value: "Own work, with a long history attached" },
+              },
+            },
+          ],
+        },
+      },
+    },
+  });
+  assert.deepEqual(trimmed.continue, { cmcontinue: "page|123" });
+  assert.deepEqual(trimmed.query.categorymembers, [{ title: "Category:Dior perfumes" }]);
+  const page = trimmed.query.pages["42"];
+  assert.deepEqual(page.categories, [{ title: "Category:Dior perfumes" }]);
+  assert.deepEqual(Object.keys(page.imageinfo[0].extmetadata).sort(), [
+    "Artist",
+    "LicenseShortName",
+  ]);
+  assert.equal(page.imageinfo[0].extmetadata.LicenseShortName.value, "CC BY 4.0");
+});
+
+test("Commons cache hits, misses and persists across instances", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sillage-commons-cache-"));
+  const path = join(dir, ".commons-cache.json");
+  const params = { action: "query", list: "categorymembers", cmtitle: "Category:Perfumes" };
+  const data = { query: { categorymembers: [{ title: "Category:Dior perfumes" }] } };
+  const cache = createCommonsCache({ path });
+  assert.equal(cache.get(params), undefined);
+  cache.set(params, data);
+  assert.deepEqual(cache.get(params), data);
+  assert.deepEqual(cache.stats, { hits: 1, misses: 1, stored: 1, flushes: 0 });
+  assert.equal(cache.flush(), true);
+  assert.deepEqual(readdirSync(dir), [".commons-cache.json"]);
+
+  const reopened = createCommonsCache({ path });
+  assert.deepEqual(reopened.get(params), data);
+  assert.equal(reopened.size, 1);
+  const saved = JSON.parse(readFileSync(path, "utf8"));
+  assert.equal(saved.version, 1);
+  assert.ok(Date.parse(Object.values(saved.entries)[0].fetchedAt) > 0);
+});
+
+test("Commons cache entries expire after the TTL", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sillage-commons-cache-"));
+  const path = join(dir, ".commons-cache.json");
+  let now = Date.parse("2026-12-28T00:00:00Z");
+  const params = { action: "query", generator: "search", gsrsearch: '"Dior" perfume' };
+  const cache = createCommonsCache({ path, ttlDays: 7, now: () => now });
+  cache.set(params, { query: { pages: {} } });
+  cache.flush();
+
+  now += 6 * 24 * 60 * 60 * 1000;
+  assert.deepEqual(createCommonsCache({ path, ttlDays: 7, now: () => now }).get(params), {
+    query: { pages: {} },
+  });
+  // A shorter TTL makes the same entry stale.
+  assert.equal(createCommonsCache({ path, ttlDays: 3, now: () => now }).get(params), undefined);
+
+  now += 2 * 24 * 60 * 60 * 1000;
+  const expired = createCommonsCache({ path, ttlDays: 7, now: () => now });
+  assert.equal(expired.get(params), undefined);
+  assert.equal(expired.size, 0);
+  assert.throws(() => createCommonsCache({ path, ttlDays: -1 }), /non-negative/);
+});
+
+test("a corrupt Commons cache is ignored, then overwritten cleanly", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sillage-commons-cache-"));
+  const path = join(dir, ".commons-cache.json");
+  const warnings = [];
+  for (const corrupt of ["not json{", "{\"entries\": []}", "\"a string\""]) {
+    writeFileSync(path, corrupt);
+    const cache = createCommonsCache({ path, onWarn: (warning) => warnings.push(warning) });
+    assert.equal(cache.get({ action: "query" }), undefined);
+    assert.equal(cache.size, 0);
+  }
+  assert.equal(warnings.length, 3);
+  const cache = createCommonsCache({ path });
+  cache.set({ action: "query" }, { query: { pages: {} } });
+  cache.flush();
+  assert.deepEqual(createCommonsCache({ path }).get({ action: "query" }), {
+    query: { pages: {} },
+  });
+});
+
+test("Commons cache honours no-cache and refresh modes", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sillage-commons-cache-"));
+  const path = join(dir, ".commons-cache.json");
+  const params = { action: "query", titles: "File:Dior Sauvage perfume.jpg" };
+
+  const disabled = createCommonsCache({ path, enabled: false });
+  disabled.set(params, { query: { pages: {} } });
+  assert.equal(disabled.get(params), undefined);
+  assert.equal(disabled.flush(), false);
+  assert.deepEqual(readdirSync(dir), []);
+
+  const cache = createCommonsCache({ path });
+  cache.set(params, { query: { pages: { 1: { title: "File:Old.jpg" } } } });
+  cache.flush();
+  const refreshed = createCommonsCache({ path, refresh: true });
+  assert.equal(refreshed.get(params), undefined, "refresh ignores what is on disk");
+  refreshed.set(params, { query: { pages: { 2: { title: "File:New.jpg" } } } });
+  refreshed.flush();
+  assert.deepEqual(createCommonsCache({ path }).get(params), {
+    query: { pages: { 2: { title: "File:New.jpg" } } },
+  });
 });
 
 // A throwaway repo root: unified catalogue, empty manifest, one feed.

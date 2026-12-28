@@ -59,6 +59,194 @@ export function commonsLicenceAllowed(licenceShortName) {
   return ALLOWED_LICENCE.test(String(licenceShortName ?? "").trim());
 }
 
+// On-disk cache of Commons API responses. A full scan is hundreds of
+// requests (six category trees plus three searches per photo-less
+// brand) and has timed out part-way, losing every response it had
+// already fetched. Caching each response keyed by its request
+// parameters means a rerun only fetches what is missing or stale, so
+// an interrupted scan resumes instead of starting again. Only public
+// Commons API JSON is stored — no credentials are involved in these
+// requests — and only the fields the scan reads, so the file stays a
+// few megabytes rather than tens. The cache file is gitignored; it is
+// a local accelerator, never a source of truth, and a corrupt or
+// unreadable one is ignored rather than failing the scan.
+export const COMMONS_CACHE_TTL_DAYS = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const CACHED_EXTMETADATA_KEYS = ["LicenseShortName", "LicenseUrl", "Artist"];
+
+/** Stable cache key for one Commons API request's parameters. */
+export function commonsCacheKey(params) {
+  return JSON.stringify(
+    Object.entries(params)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, value]) => [key, String(value)]),
+  );
+}
+
+/**
+ * The parts of a Commons API response the scan reads: continuation,
+ * category members, and each page's title, categories and imageinfo
+ * (with only the licence and artist metadata). Everything else the
+ * API returns is dropped before caching.
+ */
+export function trimCommonsResponse(data) {
+  if (!data || typeof data !== "object") return data;
+  const trimmed = {};
+  if (data.continue) trimmed.continue = data.continue;
+  const query = {};
+  if (data.query?.categorymembers) {
+    query.categorymembers = data.query.categorymembers.map((member) => ({
+      title: member.title,
+    }));
+  }
+  if (data.query?.pages) {
+    query.pages = Object.fromEntries(
+      Object.entries(data.query.pages).map(([pageId, page]) => {
+        const kept = { title: page.title };
+        if (page.categories) {
+          kept.categories = page.categories.map((category) => ({
+            title: category.title,
+          }));
+        }
+        if (page.imageinfo) {
+          kept.imageinfo = page.imageinfo.map((info) => {
+            const keptInfo = {};
+            for (const key of ["width", "height", "url", "thumburl", "descriptionurl"]) {
+              if (info[key] !== undefined) keptInfo[key] = info[key];
+            }
+            if (info.extmetadata) {
+              keptInfo.extmetadata = Object.fromEntries(
+                CACHED_EXTMETADATA_KEYS.filter(
+                  (key) => info.extmetadata[key] !== undefined,
+                ).map((key) => [key, { value: info.extmetadata[key].value }]),
+              );
+            }
+            return keptInfo;
+          });
+        }
+        return [pageId, kept];
+      }),
+    );
+  }
+  trimmed.query = query;
+  return trimmed;
+}
+
+/**
+ * A TTL cache for Commons API responses, persisted atomically to
+ * `path` (in memory only when no path is given). Entries older than
+ * `ttlDays` count as misses. `enabled: false` (--no-cache) reads and
+ * writes nothing; `refresh: true` (--refresh-cache) ignores what is
+ * on disk and overwrites it with fresh responses. The file is
+ * flushed periodically as responses arrive, not just at the end, so
+ * a scan killed by a timeout still leaves a usable cache behind.
+ * Flush failures warn and let the scan continue: losing the cache
+ * must never lose the report.
+ */
+export function createCommonsCache(options = {}) {
+  const {
+    path = null,
+    ttlDays = COMMONS_CACHE_TTL_DAYS,
+    enabled = true,
+    refresh = false,
+    now = () => Date.now(),
+    onWarn = null,
+    flushEveryEntries = 25,
+    flushIntervalMs = 5000,
+  } = options;
+  if (!Number.isFinite(ttlDays) || ttlDays < 0) {
+    throw new Error(`Cache TTL must be a non-negative number of days, got ${ttlDays}`);
+  }
+  const stats = { hits: 0, misses: 0, stored: 0, flushes: 0 };
+  let entries = {};
+  if (enabled && path && !refresh && existsSync(path)) {
+    try {
+      const parsed = JSON.parse(readFileSync(path, "utf8"));
+      if (
+        !parsed ||
+        typeof parsed !== "object" ||
+        !parsed.entries ||
+        typeof parsed.entries !== "object" ||
+        Array.isArray(parsed.entries)
+      ) {
+        throw new Error("unexpected cache shape");
+      }
+      entries = parsed.entries;
+    } catch (error) {
+      entries = {};
+      onWarn?.(`Ignoring unreadable Commons cache ${path}: ${error.message}`);
+    }
+  }
+  const isFresh = (entry) => {
+    if (!entry || typeof entry !== "object" || !("data" in entry)) return false;
+    const fetchedAt = Date.parse(entry.fetchedAt);
+    return Number.isFinite(fetchedAt) && now() - fetchedAt <= ttlDays * DAY_MS;
+  };
+  let dirty = false;
+  let dirtyCount = 0;
+  let lastFlushAt = now();
+  for (const [key, entry] of Object.entries(entries)) {
+    if (!isFresh(entry)) {
+      delete entries[key];
+      dirty = true;
+      dirtyCount++;
+    }
+  }
+  function flush() {
+    if (!enabled || !path || !dirty) return false;
+    try {
+      writeFileAtomic(path, JSON.stringify({ version: 1, entries }) + "\n");
+    } catch (error) {
+      onWarn?.(`Could not write Commons cache ${path}: ${error.message}`);
+      return false;
+    }
+    dirty = false;
+    dirtyCount = 0;
+    lastFlushAt = now();
+    stats.flushes++;
+    return true;
+  }
+  return {
+    stats,
+    get size() {
+      return Object.keys(entries).length;
+    },
+    get(params) {
+      if (!enabled) {
+        stats.misses++;
+        return undefined;
+      }
+      const key = commonsCacheKey(params);
+      const entry = entries[key];
+      if (entry && isFresh(entry)) {
+        stats.hits++;
+        return entry.data;
+      }
+      if (entry) {
+        delete entries[key];
+        dirty = true;
+        dirtyCount++;
+      }
+      stats.misses++;
+      return undefined;
+    },
+    set(params, data) {
+      if (!enabled) return;
+      entries[commonsCacheKey(params)] = {
+        fetchedAt: new Date(now()).toISOString(),
+        data: trimCommonsResponse(data),
+      };
+      stats.stored++;
+      dirty = true;
+      dirtyCount++;
+      if (dirtyCount >= flushEveryEntries || now() - lastFlushAt >= flushIntervalMs) {
+        flush();
+      }
+    },
+    flush,
+  };
+}
+
 export function stripHtml(value) {
   return String(value ?? "")
     .replace(/<[^>]*>/g, " ")
