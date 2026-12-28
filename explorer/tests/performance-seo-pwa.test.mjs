@@ -95,6 +95,28 @@ test('structured data is valid and makes no invented claims', () => {
   assert.match(notFound, /href="\/Sillage\/#collection"/);
 });
 
+test('search listings name what the app does, without stuffing', () => {
+  const html = read('index.html');
+  const title = html.match(/<title>([^<]+)<\/title>/)[1];
+  const description = html.match(/<meta name="description" content="([^"]+)">/)[1];
+  assert.match(title, /Perfume Collection Organizer/);
+  assert.match(title, /Scent of the Day Tracker/);
+  for (const term of [/cologne tracker/i, /scent of the day \(SOTD\)/i, /fragrance wardrobe/i,
+    /wishlist/i, /decants/i, /free/i]) {
+    assert.match(description, term);
+  }
+  assert.ok(description.length <= 220, `description ${description.length} chars reads stuffed`);
+  assert.match(html, /property="og:title" content="Sillage — Perfume Collection Organizer/);
+  assert.match(html, /name="twitter:description" content="Your fragrance wardrobe, not a forum/);
+  const data = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.match(data.keywords, /decant tracker/);
+  assert.ok(data.featureList.some(feature => /SOTD/.test(feature)));
+  assert.ok(data.featureList.some(feature => /decants and samples/.test(feature)));
+  const manifest = json('manifest.webmanifest');
+  assert.match(manifest.description, /scent of the day tracker/i);
+  assert.ok(manifest.shortcuts.some(shortcut => shortcut.url.endsWith('#wishlist')));
+});
+
 test('manifest is installable with working shortcuts', () => {
   const manifest = json('manifest.webmanifest');
   assert.equal(manifest.lang, 'en-GB');
