@@ -720,6 +720,23 @@
   "sha256": "0f0099de320a28793f2569275e9aede2ca9fb9e08afe8512712225cd457cd71f",
   "retrieved": "2026-12-28"
  },
+ "givenchy-blue-label": {
+  "url": "https://images.openbeautyfacts.org/images/products/327/487/248/2326/1.jpg",
+  "source": "https://world.openbeautyfacts.org/product/3274872482326",
+  "credit": "Givenchy / Open Beauty Facts contributors",
+  "path": "assets/bottles/givenchy-blue-label.jpg",
+  "width": 750,
+  "height": 750,
+  "format": "jpeg",
+  "sha256": "b199e3209b2886b751d67b931c38d65a7d921bd4588df868fa7306d15654a739",
+  "retrieved": "2026-12-28",
+  "sourceType": "open-beauty-facts",
+  "licence": "CC BY-SA 3.0 (Open Beauty Facts contributors)",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "barcode": "3274872482326",
+  "imageId": "1",
+  "matchConfidence": "reviewed"
+ },
  "givenchy-gentleman-original-edt": {
   "url": "https://www.givenchybeauty.com/dw/image/v2/BBZW_PRD/on/demandware.static/-/Sites-givenchy-beauty-master/default/dwa1641a9a/images/P000378/3274872487376_P000378_GIVENCHY_GENTLEMAN_EDT_ORIGINALE_100ML_REPACK_a_3.png?sh=1500&sm=fit&sw=1200",
   "source": "https://www.givenchybeauty.com/gb/p/gentleman-original-F10100020.html",
@@ -1243,6 +1260,23 @@
   "height": 2000,
   "sha256": "1d9ef73bfdc17aa02152d066732245c59d947a2e65c431c7cab12c59b3a1758b",
   "retrieved": "2026-10-25"
+ },
+ "montblanc-legend": {
+  "url": "https://images.openbeautyfacts.org/images/products/338/646/003/2681/1.jpg",
+  "source": "https://world.openbeautyfacts.org/product/3386460032681",
+  "credit": "Montblanc / Open Beauty Facts contributors",
+  "path": "assets/bottles/montblanc-legend.jpg",
+  "width": 600,
+  "height": 600,
+  "format": "jpeg",
+  "sha256": "40134e14d674748cfd0406d63ad45109b6ae3566d4c7a789ad692cb5b9c0b720",
+  "retrieved": "2026-12-28",
+  "sourceType": "open-beauty-facts",
+  "licence": "CC BY-SA 3.0 (Open Beauty Facts contributors)",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "barcode": "3386460032681",
+  "imageId": "1",
+  "matchConfidence": "reviewed"
  },
  "montblanc-legend-spirit": {
   "url": "https://casademonaco.com/cdn/shop/files/Untitled_-_2025-07-23T161856.019.png?v=1753301979",
