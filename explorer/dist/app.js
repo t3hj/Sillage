@@ -959,10 +959,13 @@ const syncSnapshot=()=>makeSyncPayload(ownedRecords(),state.saved,journal,wishli
 function changesFromRecords(records){const ids=new Map(records.map(r=>[r.id,r])),changes=emptyChanges(),seedIds=new Set(collectionSeed.map(r=>r.id));for(const seed of collectionSeed){if(ids.has(seed.id)){changes.edits[seed.id]=ids.get(seed.id);changes.bases[seed.id]=seed;}else changes.removed.push(seed.id);}changes.added=records.filter(r=>!seedIds.has(r.id));return changes;}
 async function applyAccountCopy(payload){
   if(!validSyncPayload(payload))throw Error('The account copy could not be validated. Your device data has not changed.');
-  const incomingWishlist=Array.isArray(payload.wishlist)?normaliseWishlist(payload.wishlist):[];
+  // Payloads from older clients omit wishlist/verdicts entirely; absent
+  // means "not carried", not "empty" — keep this device's copies and let
+  // the next push carry them up instead of wiping them here.
+  const incomingWishlist=Array.isArray(payload.wishlist)?normaliseWishlist(payload.wishlist):wishlist;
   const previous=makeBackup(collectionChanges,state.saved,{...state.context,weatherMode,locationMode,location:weatherLocation,weather:manualWeather},new Date(),journal,wishlist,verdicts);
   localStorage.setItem('sillage-sync-recovery-v1',JSON.stringify(previous));
-  const incomingVerdicts=normaliseVerdicts(payload.verdicts);
+  const incomingVerdicts=payload.verdicts===undefined?verdicts:normaliseVerdicts(payload.verdicts);
   const changes=changesFromRecords(withoutDemoRecords(payload.records)),backup=makeBackup(changes,payload.saved,{...state.context,weatherMode,locationMode,location:weatherLocation,weather:manualWeather},new Date(),withoutDemoJournal(payload.journal),incomingWishlist,incomingVerdicts);
   restoreBackup(localStorage,backup);collectionChanges=changes;state.saved=payload.saved.filter(id=>findProfile(catalogue,id));journal=normaliseJournal(withoutDemoJournal(payload.journal));wishlist=incomingWishlist;verdicts=incomingVerdicts;pruneDemoForReal();render();
 }
