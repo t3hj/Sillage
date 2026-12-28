@@ -25,7 +25,15 @@ jobs:
       - run: node --test explorer/tests/*.test.mjs
       - name: Restore verified bottle photos
         run: python3 explorer/scripts/fetch-photos.py
-        continue-on-error: true
+continue-on-error: true
+      - name: Guard against an incomplete photo library
+        run: |
+          count=$(find explorer/dist/assets/bottles -type f 2>/dev/null | wc -l)
+          echo "Restored bottle photos: $count"
+          if [ "$count" -lt 110 ]; then
+            echo "::error::Only $count bottle photos restored (need at least 110); refusing to deploy an incomplete photo library."
+            exit 1
+          fi
       - run: npm run build:pages
       - uses: actions/upload-pages-artifact@v3
         with:
