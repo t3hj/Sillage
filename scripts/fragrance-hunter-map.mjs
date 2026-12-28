@@ -100,7 +100,9 @@ const BRAND_ABBREVIATIONS = {
  * strips repeat until the name stops changing.
  */
 export function cleanName(brand, rawName) {
-  let name = String(rawName ?? "").replace(/\s+/g, " ").trim();
+  let name = String(rawName ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
   if (!name) return null;
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const abbreviations = BRAND_ABBREVIATIONS[brand] ?? [];
@@ -133,10 +135,7 @@ export function cleanName(brand, rawName) {
       .replace(/\s+(EAU DE PARFUM|EAU DE TOILETTE|EAU DE COLOGNE|EXTRAIT DE PARFUM)\s*$/, "")
       .replace(/\s*[-–—]\s*(le|la|the)\s*$/i, "")
       .replace(/\s+(eau de parfum|eau de toilette)\s+spray\s*&.*$/i, "")
-      .replace(
-        /\s+(cologne|perfume|fragrance)\s+for\s+(men|women|unisex|him|her)\s*[-–—].*$/i,
-        "",
-      )
+      .replace(/\s+(cologne|perfume|fragrance)\s+for\s+(men|women|unisex|him|her)\s*[-–—].*$/i, "")
       .replace(
         /\s+(cologne|perfume|fragrance)\s+for\s+(men|women|unisex|him|her)(\s+by\s+.+)?\s*$/i,
         "",
@@ -360,7 +359,9 @@ export function comparableEntryName(entry) {
     brandKey(brand),
     initials.length > 1 ? initials : "",
     ...(BRAND_ABBREVIATIONS[brand] ?? []).map(normalise),
-  ]).filter(Boolean).sort((a, b) => b.length - a.length);
+  ])
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
   for (const prefix of prefixes) {
     if (name.startsWith(prefix) && name.length > prefix.length) {
       name = name.slice(prefix.length);
@@ -410,7 +411,9 @@ export function buildFragranceHunter({ rows, existing, noteLabels = new Map() })
       continue;
     }
     const match = existing.find(
-      (f) => comparableEntryName(f) === comparableEntryName(entry) && sameHouse(f.brand, entry.brand) &&
+      (f) =>
+        comparableEntryName(f) === comparableEntryName(entry) &&
+        sameHouse(f.brand, entry.brand) &&
         (!entry.concentration || !f.concentration || entry.concentration === f.concentration),
     );
     if (match) {

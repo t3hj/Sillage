@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
-const css=readFileSync(new URL('../dist/midnight.css',import.meta.url),'utf8');
+const css=readFileSync(new URL('../dist/theme.css',import.meta.url),'utf8');
 
 test('first paint is a meaningful static shell, not a loading line',()=>{
   assert.match(html,/What will you wear today\?/);

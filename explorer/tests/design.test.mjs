@@ -12,10 +12,10 @@ const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8'
 const sw = readFileSync(new URL('../dist/sw.js', import.meta.url), 'utf8');
 
 test('the design layer loads last and is precached for offline use', () => {
-  const order = ['style.css', 'midnight.css', 'design.css']
+  const order = ['style.css', 'theme.css', 'design.css']
     .map(name => html.indexOf(`href="${name}"`));
   assert.ok(order.every(index => index >= 0), 'all three sheets are linked');
-  assert.deepEqual([...order].sort((a, b) => a - b), order, 'design.css loads after midnight.css');
+  assert.deepEqual([...order].sort((a, b) => a - b), order, 'design.css loads after theme.css');
   assert.match(sw, /'design\.css'/, 'the service worker precaches design.css');
 });
 
@@ -50,7 +50,7 @@ test('motion is opt-in and stills completely for reduced-motion users', () => {
 });
 
 test('keyframes animate transform and opacity only, never layout', () => {
-  const keyframes = [...css.matchAll(/@keyframes [^{]+\{([\s\S]*?)\n  \}/g)]
+  const keyframes = [...css.matchAll(/@keyframes [^{]+\{([\s\S]*?)\n {2}\}/g)]
     .map(([, body]) => body).join('\n');
   assert.ok(keyframes.length > 0);
   assert.doesNotMatch(keyframes, /(?:^|[;{]\s*)(?:width|height|top|left|right|bottom|margin|padding)\s*:/m);
@@ -79,7 +79,7 @@ test('community-lite sections share the design layer and keep 44px targets', () 
 });
 
 test('focus ring, off-screen rendering skip and print layout stay pinned', () => {
-  assert.match(css, /:focus-visible \{\s*\n\s*outline: 2px solid var\(--lime\)/);
+  assert.match(css, /:focus-visible \{\s*\n\s*outline: 2px solid var\(--gold\)/);
   assert.match(css, /content-visibility:\s*auto/);
   assert.match(css, /contain-intrinsic-height: auto 420px/);
   assert.doesNotMatch(css, /contain-intrinsic-size: auto 420px/, 'no intrinsic width to overflow phones');
@@ -114,7 +114,7 @@ test('daily-pick reasons and profile facts are set to read', () => {
 });
 
 test('keyboard focus is never suppressed or hidden under the chrome', () => {
-  assert.match(css, /\.search-wrap input:focus-visible \{[\s\S]*?outline: 2px solid var\(--lime\)/,
+  assert.match(css, /\.search-wrap input:focus-visible \{[\s\S]*?outline: 2px solid var\(--gold\)/,
     'the search field gets the same focus ring as every other control');
   assert.match(css, /html \{ scroll-padding-top: 92px; \}/,
     'focused content clears the sticky header');

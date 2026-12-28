@@ -13,7 +13,16 @@ import { writeFileAtomic } from "../atomic-write.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const PROVENANCE_FIELDS = ["url", "source", "credit", "path", "width", "height", "sha256", "retrieved"];
+const PROVENANCE_FIELDS = [
+  "url",
+  "source",
+  "credit",
+  "path",
+  "width",
+  "height",
+  "sha256",
+  "retrieved",
+];
 const LICENCE_FIELDS = ["sourceType", "licence"];
 const STALE_DAYS = 365;
 
@@ -110,22 +119,25 @@ export function buildCoverage({ catalogue, photos, retailers = [], today }) {
       : 0,
     unavailableNotes: unavailable.length,
     orphanPhotos: photoEntries.filter(([id]) => !ids.has(id)).map(([id]) => id),
-    bySourceType: countBy(photoEntries.map(([, photo]) => photo.sourceType ?? "legacy (pre-provenance)")),
+    bySourceType: countBy(
+      photoEntries.map(([, photo]) => photo.sourceType ?? "legacy (pre-provenance)"),
+    ),
     byLicence: countBy(photoEntries.map(([, photo]) => photo.licence ?? "not recorded")),
     byFormat: countBy(
-      photoEntries.map(([, photo]) => (photo.format ?? photo.path.split(".").pop()).replace(/^jpg$/, "jpeg")),
+      photoEntries.map(([, photo]) =>
+        (photo.format ?? photo.path.split(".").pop()).replace(/^jpg$/, "jpeg"),
+      ),
     ),
     smallestShortSide: shortSides.length ? Math.min(...shortSides) : null,
-    medianWidth: widths.length
-      ? widths.sort((a, b) => a - b)[Math.floor(widths.length / 2)]
-      : null,
+    medianWidth: widths.length ? widths.sort((a, b) => a - b)[Math.floor(widths.length / 2)] : null,
     missingProvenance,
     missingLicence,
     duplicateHashes,
     stale,
     topMissingBrands: countBy(withoutPhoto.map((entry) => entry.brand)).slice(0, 20),
-    brandsFullyCovered: countBy(catalogue.map((entry) => entry.brand))
-      .filter(({ key }) => !withoutPhoto.some((entry) => entry.brand === key)).length,
+    brandsFullyCovered: countBy(catalogue.map((entry) => entry.brand)).filter(
+      ({ key }) => !withoutPhoto.some((entry) => entry.brand === key),
+    ).length,
     retailers,
   };
 }
@@ -205,7 +217,7 @@ if (isMain) {
   const catalogue = loadCatalogue(root);
   const photos = loadJson(join(root, "explorer", "dist", "photos.json"));
   const feedConfigPath = join(root, "scripts", "photo-feed", "feeds.example.json");
-  const retailers = existsSync(feedConfigPath) ? loadJson(feedConfigPath).retailers ?? [] : [];
+  const retailers = existsSync(feedConfigPath) ? (loadJson(feedConfigPath).retailers ?? []) : [];
   const today = args.today ?? new Date().toISOString().slice(0, 10);
   const coverage = buildCoverage({ catalogue, photos, retailers, today });
   if (args.write) {

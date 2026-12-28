@@ -1,9 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {emptyChanges,normaliseChanges,makeBackup,parseBackup,backupSummary,restoreBackup,storageKeys} from '../dist/storage.mjs';
 import {mergeCollection,searchCollection} from '../dist/collection.mjs';
-import {filterFragrances,applyWearingGuidance,rankFragrances} from '../dist/engine.mjs';
+import {filterFragrances,rankFragrances} from '../dist/engine.mjs';
 import {seed,catalogue} from './fixtures.mjs';
 const prefs={weatherMode:'manual',weather:'Warm',occasion:'University',note:'Iris',location:{name:'London',latitude:51.5,longitude:-0.1},snapshot:{current:{temperature_2m:12}}};
 const memory=()=>{const data=new Map();return {data,getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};};

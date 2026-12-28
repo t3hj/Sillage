@@ -12,6 +12,7 @@ function fakePostgrest(){
     const method=options.method||'GET',parsed=new URL(url);
     calls.push({method,path:parsed.pathname,query:parsed.search});
     if(parsed.pathname.endsWith('/rpc/delete_my_scent_votes'))return Response.json(0);
+    if(parsed.pathname.endsWith('/ugc_bottle_photos'))return new Response(null,{status:204});
     if(method==='GET')return Response.json(row?[{revision:row.revision,payload:row.payload}]:[]);
     if(method==='POST'){
       const body=JSON.parse(options.body);
@@ -159,6 +160,8 @@ test('deleteSyncedData removes the account row and signs out',async()=>{
   assert.equal(calls.signOut,1);
   assert.ok(postgrest.calls.some(call=>call.path.endsWith('/rpc/delete_my_scent_votes')),
     'community votes are deleted with the synced copy');
+  assert.ok(postgrest.calls.some(call=>call.method==='DELETE'&&call.path.endsWith('/ugc_bottle_photos')),
+    'unpublished bottle photo submissions are deleted with the synced copy');
   const again=await sync.deleteSyncedData();
   assert.equal(again.error,null);
   assert.equal(again.deleted,0);

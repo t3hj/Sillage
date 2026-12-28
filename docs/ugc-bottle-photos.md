@@ -151,38 +151,47 @@ So:
   gone. The private originals are deleted with the account's storage
   folder.
 
-## Wiring it into the explorer (integrator notes)
+## Wiring it into the explorer
 
-The validation module, schema and tests are in place; the interface
-hook is deliberately left to whoever next edits `explorer/dist/app.js`,
-following the community-votes pattern:
+The interface hook is built, following the community-votes pattern:
 
-- Lazy-load the module like votes and blind buy
-  (`const loadUgcPhoto = () => import('./ugc-photo.mjs')…`, beside
-  `loadVotes`), so it stays off the first paint.
-- In the scent detail dialog, add `<div id="ugc-photo-slot"></div>`
-  beside `<div id="votes-slot"></div>` in the detail body, and render
-  the submission entry point there only for signed-in wearers and only
-  once `ugc-photos.sql` is applied to the live project — until then
-  there is nowhere for a submission to go. Entries with no photo are
-  the natural place to invite one; `photoCredit(f)` already knows
-  whether a verified photo exists.
-- The form collects the file, credit name and the three checkboxes
-  labelled from `ugcAttestations`, reads the image dimensions from the
-  decoded image, and runs `validateUgcPhotoSubmission` (with the
-  catalogue ids) before uploading anything. Upload to
-  `ugc-bottle-photos/<auth.uid()>/<uuid>.<ext>`, then insert
-  `buildSubmissionRecord(...)` plus that `storage_path`. Show
-  validation errors by field; on success say the photo is awaiting
-  review and will only appear if approved — never imply it is live.
-- Keep the submission entry point hidden until the schema is applied
-  and a reviewer is actually watching the queue. An unmoderated queue
-  that silently swallows photos is worse than no feature.
+- `explorer/dist/ugc-upload.mjs` is lazy-loaded on first profile view
+  (`loadUgc` beside `loadVotes` in `app.js`), and the scent detail
+  dialog carries `<div id="ugc-photo-slot"></div>` beside the votes
+  slot. Profiles that already have a verified photo do not ask.
+- The section stays hidden until the backend exists. Signed out, it
+  probes the public `ugc_bottle_photos_approved` view; signed in, it
+  reads the wearer's own rows for that scent. A missing table (the
+  state until `ugc-photos.sql` is applied by hand), an offline device
+  or any other failure leaves the slot empty rather than collecting
+  photos it cannot store. Signed out with the table present, it
+  invites sign-in and offers no upload. A wearer with a photo already
+  awaiting review is told so, and a rejection reason is shown with the
+  invitation to offer another.
+- The form collects the file, credit name, optional reviewer note and
+  the three checkboxes labelled from `ugcAttestations`. The photo is
+  re-encoded through a canvas on the device first — EXIF, including
+  GPS, never leaves it, and a photo that cannot be re-encoded is not
+  uploaded as the original. Dimensions and size are read from the
+  prepared bytes, `validateUgcPhotoSubmission` runs with the catalogue
+  ids, and only then do the bytes go to
+  `ugc-bottle-photos/<auth.uid()>/<uuid>.<ext>` followed by the
+  `buildSubmissionRecord(...)` insert. Validation errors are shown by
+  message; success says the photo is awaiting review and will only
+  appear if approved — never that it is live.
+- Deleting synced data also deletes the wearer's unpublished
+  submissions (pending and rejected; row level security allows no
+  more). An approved photo's record stays until a takedown, which the
+  privacy page states.
+
+Keep the schema unapplied until a reviewer is actually watching the
+queue: applying `ugc-photos.sql` is what turns the section on. An
+unmoderated queue that silently swallows photos is worse than no
+feature.
 
 ## What is not built yet
 
-- The `app.js` interface hook above, and any reviewer tooling beyond
-  the SQL editor / service-role queries.
+- Any reviewer tooling beyond the SQL editor / service-role queries.
 - Applying `ugc-photos.sql` to the live Supabase project (a deliberate
   manual step, like `community-votes.sql`), and the ingest script step
   that copies an approved original to its EXIF-stripped published file.

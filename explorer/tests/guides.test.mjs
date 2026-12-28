@@ -422,7 +422,6 @@ test('figures on the pages are the catalogue counts', () => {
   const springSummerPage = pages.get('guides/comparisons/spring-vs-summer.html');
   assert.ok(springSummerPage.includes(`with ${springSummer.toLocaleString('en-GB')} carrying both tags`));
   const fresh = catalogue.fragrances.filter(entry => entry.vibes?.includes('Fresh'));
-  const sweet = catalogue.fragrances.filter(entry => entry.vibes?.includes('Sweet'));
   const bothVibes = fresh.filter(entry => entry.vibes.includes('Sweet')).length;
   const vibeComparison = pages.get('guides/comparisons/fresh-vs-sweet.html');
   assert.ok(vibeComparison.includes(`${fresh.length} fragrances that are tagged fresh`));

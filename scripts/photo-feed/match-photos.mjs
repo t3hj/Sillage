@@ -56,12 +56,7 @@
 //   and report into --out-dir only. It never touches the repo and never
 //   downloads images; its output is labelled as a preview.
 import { createHash } from "node:crypto";
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { writeFileAtomic } from "../atomic-write.mjs";
 import { basename, dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -505,13 +500,26 @@ export function imageDimensions(buffer) {
         if (buffer[offset] !== 0xff) break;
         const marker = buffer[offset + 1];
         const length = buffer.readUInt16BE(offset + 2);
-        if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
-          return { height: buffer.readUInt16BE(offset + 5), width: buffer.readUInt16BE(offset + 7) };
+        if (
+          marker >= 0xc0 &&
+          marker <= 0xcf &&
+          marker !== 0xc4 &&
+          marker !== 0xc8 &&
+          marker !== 0xcc
+        ) {
+          return {
+            height: buffer.readUInt16BE(offset + 5),
+            width: buffer.readUInt16BE(offset + 7),
+          };
         }
         offset += 2 + length;
       }
     }
-    if (buffer.length > 30 && buffer.toString("ascii", 0, 4) === "RIFF" && buffer.toString("ascii", 8, 12) === "WEBP") {
+    if (
+      buffer.length > 30 &&
+      buffer.toString("ascii", 0, 4) === "RIFF" &&
+      buffer.toString("ascii", 8, 12) === "WEBP"
+    ) {
       const chunk = buffer.toString("ascii", 12, 16);
       if (chunk === "VP8X") {
         return {
@@ -538,16 +546,22 @@ export function imageDimensions(buffer) {
 
 /** Format sniffed from the bytes themselves, never from the URL or header. */
 export function sniffImageFormat(buffer) {
-  if (buffer.length > 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return "jpeg";
+  if (buffer.length > 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff)
+    return "jpeg";
   if (
     buffer.length > 8 &&
-    buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47
-  ) return "png";
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47
+  )
+    return "png";
   if (
     buffer.length > 12 &&
     buffer.toString("ascii", 0, 4) === "RIFF" &&
     buffer.toString("ascii", 8, 12) === "WEBP"
-  ) return "webp";
+  )
+    return "webp";
   return null;
 }
 
@@ -569,7 +583,10 @@ export function validateImageBytes(buffer) {
     throw new Error(`Could not read ${format} dimensions`);
   }
   const { width, height } = dimensions;
-  if (Math.min(width, height) < MIN_IMAGE_SHORT_SIDE || Math.max(width, height) < MIN_IMAGE_LONG_SIDE) {
+  if (
+    Math.min(width, height) < MIN_IMAGE_SHORT_SIDE ||
+    Math.max(width, height) < MIN_IMAGE_LONG_SIDE
+  ) {
     throw new Error(`Image is too small (${width}x${height})`);
   }
   const aspect = width / height;
@@ -628,7 +645,17 @@ function positiveIntFlag(argv, i, flag) {
 }
 
 function parseArgs(argv) {
-  const args = { root: null, feedsDir: null, state: null, dryRun: false, preview: false, feed: null, outDir: null, limit: null, checkpointEvery: null };
+  const args = {
+    root: null,
+    feedsDir: null,
+    state: null,
+    dryRun: false,
+    preview: false,
+    feed: null,
+    outDir: null,
+    limit: null,
+    checkpointEvery: null,
+  };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--dry-run") args.dryRun = true;
@@ -638,8 +665,13 @@ function parseArgs(argv) {
     else if (arg === "--state") args.state = argv[++i];
     else if (arg === "--feed") args.feed = argv[++i];
     else if (arg === "--out-dir") args.outDir = argv[++i];
-    else if (arg === "--limit") { args.limit = positiveIntFlag(argv, i, arg); i++; }
-    else if (arg === "--checkpoint-every") { args.checkpointEvery = positiveIntFlag(argv, i, arg); i++; }
+    else if (arg === "--limit") {
+      args.limit = positiveIntFlag(argv, i, arg);
+      i++;
+    } else if (arg === "--checkpoint-every") {
+      args.checkpointEvery = positiveIntFlag(argv, i, arg);
+      i++;
+    }
   }
   return args;
 }
@@ -689,11 +721,16 @@ export async function runMatcher(options) {
   const photosPath = join(explorerDir, "photos.json");
   const photos = existsSync(photosPath) ? loadJson(photosPath) : {};
   const statePath = options.state ?? join(root, "scripts", "photo-feed", "state.json");
-  const state = options.preview ? { version: 1, updatedAt: null, feeds: {}, entries: {} } : loadState(statePath);
+  const state = options.preview
+    ? { version: 1, updatedAt: null, feeds: {}, entries: {} }
+    : loadState(statePath);
   const today = options.today ?? todayIso();
   const limit = options.limit ?? Infinity;
   const checkpointEvery = options.checkpointEvery ?? 25;
-  for (const [name, value] of [["limit", limit], ["checkpointEvery", checkpointEvery]]) {
+  for (const [name, value] of [
+    ["limit", limit],
+    ["checkpointEvery", checkpointEvery],
+  ]) {
     if (value !== Infinity && (!Number.isInteger(value) || value < 1)) {
       throw new Error(`${name} must be a positive integer`);
     }
@@ -718,7 +755,9 @@ export async function runMatcher(options) {
   } else {
     const feedsDir = options.feedsDir ?? join(root, "scripts", "photo-feed", "feeds");
     if (existsSync(feedsDir)) {
-      for (const file of readdirSync(feedsDir).filter((f) => /\.(csv|xml)$/i.test(f)).sort()) {
+      for (const file of readdirSync(feedsDir)
+        .filter((f) => /\.(csv|xml)$/i.test(f))
+        .sort()) {
         const text = readFileSync(join(feedsDir, file), "utf8");
         const slug = basename(file, extname(file));
         const isXml = extname(file).toLowerCase() === ".xml";
@@ -744,7 +783,8 @@ export async function runMatcher(options) {
     if (config?.requiresLicenceTerms && !(config.licence && config.licenceUrl)) {
       skippedFeeds.push({
         retailer: feeds[i].slug,
-        reason: "programme image terms not captured in feeds.example.json (licence + licenceUrl required)",
+        reason:
+          "programme image terms not captured in feeds.example.json (licence + licenceUrl required)",
       });
       feeds.splice(i, 1);
     }
@@ -793,7 +833,10 @@ export async function runMatcher(options) {
   report.excludedBrandRows = excludedBrandRows;
   report.feedRows = rowIndex.rows;
   report.feedRowsMatchable = rowIndex.prepared;
-  const feedHashes = feeds.map((f) => f.sha256).sort().join("|");
+  const feedHashes = feeds
+    .map((f) => f.sha256)
+    .sort()
+    .join("|");
   // Recorded before the loop so a checkpointed state file is complete
   // even if the run never reaches the end.
   for (const feed of feeds) {
@@ -821,11 +864,7 @@ export async function runMatcher(options) {
   const noteChange = () => {
     stateChanged.value = true;
     changesSinceCheckpoint++;
-    if (
-      !options.preview &&
-      !options.dryRun &&
-      changesSinceCheckpoint >= checkpointEvery
-    ) {
+    if (!options.preview && !options.dryRun && changesSinceCheckpoint >= checkpointEvery) {
       persist();
       report.checkpoints++;
       changesSinceCheckpoint = 0;
@@ -900,7 +939,8 @@ export async function runMatcher(options) {
         entrySha256: hash,
         feedSha256: feedHashes,
         checkedAt: today,
-        reason: "Name-only match with a different-concentration sibling in the catalogue; concentration must be confirmed before this photo is used.",
+        reason:
+          "Name-only match with a different-concentration sibling in the catalogue; concentration must be confirmed before this photo is used.",
       };
       noteChange();
       continue;
@@ -954,8 +994,12 @@ export async function runMatcher(options) {
         // so coverage can be audited without re-deriving it from the URL.
         sourceType: feed.config?.sourceType ?? "awin-feed",
         retailer: feed.name,
-        licence: feed.config?.licence ?? "Awin advertiser programme: product image from the accepted publisher datafeed",
-        licenceUrl: feed.config?.licenceUrl ?? "https://success.awin.com/s/article/Can-I-use-any-images-from-the-advertiser-s-website",
+        licence:
+          feed.config?.licence ??
+          "Awin advertiser programme: product image from the accepted publisher datafeed",
+        licenceUrl:
+          feed.config?.licenceUrl ??
+          "https://success.awin.com/s/article/Can-I-use-any-images-from-the-advertiser-s-website",
         matchConfidence: result.confidence,
         ...(normaliseEan(row.ean) ? { ean: normaliseEan(row.ean) } : {}),
       };
@@ -974,14 +1018,24 @@ export async function runMatcher(options) {
       noteChange();
     } catch (error) {
       report.onMonogram++;
-      report.failures.push({ id: entry.id, feed: feed.slug, error: String(error?.message ?? error) });
+      report.failures.push({
+        id: entry.id,
+        feed: feed.slug,
+        error: String(error?.message ?? error),
+      });
     }
   }
 
   if (options.preview) {
     mkdirSync(options.outDir, { recursive: true });
-    writeFileAtomic(join(options.outDir, "preview-photos.json"), JSON.stringify(sortKeys(newPhotos), null, 1) + "\n");
-    writeFileAtomic(join(options.outDir, "preview-report.json"), JSON.stringify({ preview: true, ...report }, null, 1) + "\n");
+    writeFileAtomic(
+      join(options.outDir, "preview-photos.json"),
+      JSON.stringify(sortKeys(newPhotos), null, 1) + "\n",
+    );
+    writeFileAtomic(
+      join(options.outDir, "preview-report.json"),
+      JSON.stringify({ preview: true, ...report }, null, 1) + "\n",
+    );
   } else if (!options.dryRun) {
     if (stateChanged.value || !existsSync(photosPath) || !existsSync(statePath)) {
       persist();
@@ -1009,7 +1063,8 @@ function printReport(report) {
   );
   if (report.failures.length) {
     console.log(`Failures: ${report.failures.length}`);
-    for (const failure of report.failures) console.log(`  - ${failure.id} (${failure.feed}): ${failure.error}`);
+    for (const failure of report.failures)
+      console.log(`  - ${failure.id} (${failure.feed}): ${failure.error}`);
   }
 }
 

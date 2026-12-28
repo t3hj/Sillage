@@ -1,8 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {rankFragrances,applyWearingGuidance,notesOf} from '../dist/engine.mjs';
-import {eligibleOwnedProfiles} from '../dist/collection.mjs';
+import {rankFragrances,notesOf} from '../dist/engine.mjs';
 import {reviewedPool as pool} from './fixtures.mjs';
 test('hot gym, rainy work and vanilla date night produce suitable different selections',()=>{
   const gym=rankFragrances(pool,{weather:'Hot',occasion:'Gym',temperature:28}).slice(0,3);

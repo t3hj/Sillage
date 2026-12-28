@@ -220,21 +220,21 @@ export function wrappedCardText(card) {
 }
 
 // Drawing helpers shared by every card, so they all wear the app's
-// midnight-and-lime style. Kept separate from the models so tests can
+// near-black green, gold and cream style. Kept separate from the models so tests can
 // drive them with a recording fake; the app passes a real canvas sized
 // to shareCardSize.
-const ink = '#f4f1e8', muted = '#a9b2c3', accent = '#c8f169', cobalt = '#3556e8';
+const ink = '#f4f1e8', muted = '#b3bda6', accent = '#d9b45c', forest = '#1d5c3d';
 const left = 84, right = shareCardSize.width - 84;
 
 function paintBackdrop(ctx) {
   const { width, height } = shareCardSize;
-  ctx.fillStyle = '#070a12';
+  ctx.fillStyle = '#0a0f0c';
   ctx.fillRect(0, 0, width, height);
-  ctx.fillStyle = cobalt;
+  ctx.fillStyle = forest;
   ctx.beginPath();
   ctx.arc(width - 120, 150, 300, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#070a12';
+  ctx.fillStyle = '#0a0f0c';
   ctx.beginPath();
   ctx.arc(width - 120, 150, 210, 0, Math.PI * 2);
   ctx.fill();

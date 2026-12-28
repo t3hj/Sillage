@@ -180,7 +180,7 @@ python3 scripts/fetch-photos.py --verify-only
   nothing extra is stored beyond the dismissal, and it never appears once
   all three exist. Empty collection, wishlist, journal, search, daily-pick
   and layering states each offer the next action.
-- The midnight theme is held to WCAG AA contrast by tests
+- The near-black green, gold and cream theme is held to WCAG AA contrast by tests
   (`tests/contrast.test.mjs`): text pairs at 4.5:1 or better, control
   boundaries and chart bars at 3:1 or better, including every monogram
   family ink on its tint.

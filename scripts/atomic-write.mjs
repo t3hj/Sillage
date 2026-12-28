@@ -15,10 +15,7 @@ let counter = 0;
 export function writeFileAtomic(path, content) {
   const dir = dirname(path);
   mkdirSync(dir, { recursive: true });
-  const temporary = join(
-    dir,
-    `.${basename(path)}.${process.pid}.${counter++}.tmp`,
-  );
+  const temporary = join(dir, `.${basename(path)}.${process.pid}.${counter++}.tmp`);
   try {
     writeFileSync(temporary, content);
     renameSync(temporary, path);

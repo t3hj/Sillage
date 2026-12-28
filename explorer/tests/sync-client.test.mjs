@@ -36,3 +36,32 @@ test('applying an older account copy keeps wishlist and verdicts it does not car
   assert.match(app,/Array\.isArray\(payload\.wishlist\)\?normaliseWishlist\(payload\.wishlist\):wishlist/);
   assert.match(app,/payload\.verdicts===undefined\?verdicts:normaliseVerdicts\(payload\.verdicts\)/);
 });
+test('the stored baseline is a hash, not a second copy of the collection',async()=>{
+  const {baselineHash,payloadHash}=await import('../dist/sync.mjs');
+  const data=new Map();
+  const client=new AccountSync({storage:{getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)},snapshot:()=>payload(['a-very-recognisable-bottle']),apply:async()=>{},hasLocalEdits:()=>false,fetcher:async()=>Response.json({account:'alice',revision:1,payload:payload(['a-very-recognisable-bottle'])})});
+  await client.run();
+  const stored=data.get('sillage-sync-meta-v1');
+  assert.ok(stored.length<200,'sync meta stays small however large the collection is');
+  assert.ok(!stored.includes('a-very-recognisable-bottle'),'no payload text in the baseline');
+  assert.equal(JSON.parse(stored).baselineHash,payloadHash(payload(['a-very-recognisable-bottle'])));
+  assert.equal(baselineHash('{"a":1}'),baselineHash('{"a":1}'));
+  assert.notEqual(payloadHash(payload(['a'])),payloadHash(payload(['b'])));
+  assert.ok(client.matchesBaseline(payload(['a-very-recognisable-bottle'])));
+  assert.ok(!client.matchesBaseline(payload(['changed'])));
+});
+test('an older full-payload baseline is shrunk to its hash on load',async()=>{
+  const {canonical,payloadHash}=await import('../dist/sync.mjs');
+  const data=new Map([['sillage-sync-meta-v1',JSON.stringify({revision:2,baseline:canonical(payload(['old'])),account:'alice'})]]);
+  const client=new AccountSync({storage:{getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)},snapshot:()=>payload(['old']),apply:async()=>{},hasLocalEdits:()=>false,fetcher:async()=>Response.json({account:'alice',revision:2,payload:payload(['old'])})});
+  assert.equal(client.meta.baselineHash,payloadHash(payload(['old'])));
+  assert.ok(!data.get('sillage-sync-meta-v1').includes('old'),'stored copy no longer carries the payload');
+  await client.run();
+  assert.equal(client.state,'synced');
+});
+test('a full store does not turn a successful sync into an offline error',async()=>{
+  const client=new AccountSync({storage:{getItem:()=>null,setItem:()=>{throw Error('quota');}},snapshot:()=>payload(['a']),apply:async()=>{},hasLocalEdits:()=>true,fetcher:async(url,options)=>options.method==='GET'?Response.json({account:'alice',revision:0,payload:null}):Response.json({revision:1})});
+  await client.run();
+  assert.equal(client.state,'synced');
+  assert.ok(client.matchesBaseline(payload(['a'])),'the in-memory baseline still guards the session');
+});

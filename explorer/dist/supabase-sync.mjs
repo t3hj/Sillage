@@ -8,6 +8,9 @@ export const SUPABASE_URL='https://gjczheydytnntjgdiqfx.supabase.co';
 export const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdqY3poZXlkeXRubnRqZ2RpcWZ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyOTU5NDQsImV4cCI6MjExMTg3MTk0NH0.BsGEOkjRALi3f48G2AiGYLnl-0cMv6Pc1DTKIPS6fbs';
 const SITE_URL='https://t3hj.github.io/Sillage/';
 const TABLE='sync_state';
+// Pinned exactly: an unpinned "@2" would let a CDN-side minor release
+// (or a compromised one) reach signed-in wearers unreviewed. Bump this
+// deliberately, with the sync tests, never by drift.
 const CLIENT_MODULE='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm';
 const MAX_PAYLOAD_BYTES=1800000;
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json'}});
@@ -128,6 +131,14 @@ export function createSupabaseSync({clientFactory=loadClient,fetchImpl=globalThi
     try{
       const votes=await fetchImpl(`${SUPABASE_URL}/rest/v1/rpc/delete_my_scent_votes`,{method:'POST',headers:restHeaders(session),body:'{}'});
       if(!votes.ok&&votes.status!==404)return {error:new Error('Your synced data could not be deleted. Nothing has changed; try again.')};
+    }catch{return {error:new Error('Your synced data could not be deleted. Nothing has changed; try again.')};}
+    // Unpublished bottle photo submissions go too; row level security
+    // only lets a wearer delete their pending or rejected rows, so an
+    // approved photo's provenance record survives until a takedown.
+    // A 404 means the submissions table was never applied.
+    try{
+      const photos=await fetchImpl(`${SUPABASE_URL}/rest/v1/ugc_bottle_photos?status=in.(pending-moderation,rejected)`,{method:'DELETE',headers:{...restHeaders(session),Prefer:'return=minimal'}});
+      if(!photos.ok&&photos.status!==404)return {error:new Error('Your synced data could not be deleted. Nothing has changed; try again.')};
     }catch{return {error:new Error('Your synced data could not be deleted. Nothing has changed; try again.')};}
     const response=await fetchImpl(restUrl(`?user_id=eq.${session.user.id}`),{method:'DELETE',headers:{...restHeaders(session),Prefer:'return=representation'}});
     if(!response.ok)return {error:new Error('Your synced data could not be deleted. Nothing has changed; try again.')};

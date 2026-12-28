@@ -6,7 +6,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", ".output", ".vinxi", "explorer/**"] },
+  { ignores: ["dist", ".output", ".vinxi"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
@@ -37,4 +37,38 @@ export default tseslint.config(
     },
   },
   eslintPluginPrettier,
+  // The shipped explorer keeps its own compact format (see
+  // .prettierignore), so it gets a light correctness lint instead of
+  // the formatter: undefined names, unused imports and the like.
+  // Empty catches are deliberate throughout — storage and network
+  // failures fail soft by design — and rest-sibling destructuring is
+  // how fields are omitted, so both are allowed explicitly.
+  {
+    extends: [js.configs.recommended],
+    files: ["explorer/dist/**/*.mjs", "explorer/dist/app.js", "explorer/dist/sw.js"],
+    languageOptions: {
+      ecmaVersion: 2024,
+      sourceType: "module",
+      globals: { ...globals.browser, ...globals.serviceworker },
+    },
+    rules: {
+      "prettier/prettier": "off",
+      "no-empty": ["error", { allowEmptyCatch: true }],
+      "no-unused-vars": ["error", { ignoreRestSiblings: true, caughtErrors: "none" }],
+    },
+  },
+  {
+    extends: [js.configs.recommended],
+    files: ["explorer/tests/**/*.mjs"],
+    languageOptions: {
+      ecmaVersion: 2024,
+      sourceType: "module",
+      globals: globals.node,
+    },
+    rules: {
+      "prettier/prettier": "off",
+      "no-empty": ["error", { allowEmptyCatch: true }],
+      "no-unused-vars": ["error", { ignoreRestSiblings: true, caughtErrors: "none" }],
+    },
+  },
 );
