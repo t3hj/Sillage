@@ -75,7 +75,28 @@ catalogue entries need no manual step).
   could be verified that day; requests are spaced, cached for seven
   days, and a 429 stops the scan with its retry-after reported. It
   stays registered as rejected for catalogue import in
-  `scripts/catalogue-sources.mjs`.
+  `scripts/catalogue-sources.mjs`. Free-key route (researched
+  28 Dec 2026): register an OAuth2 application with
+  `POST https://api.openverse.org/v1/auth_tokens/register/` (name,
+  description, email — use the Sillage brand email), verify the email,
+  then exchange client_id/client_secret at `/v1/auth_tokens/token/`
+  (grant_type=client_credentials) for a bearer token. Registration is
+  free and raises the anonymous search allowance (as low as 10/day on
+  a shared network) to slightly higher published-as-unstated limits,
+  checkable at `/v1/rate_limit/`; larger increases are by request to
+  openverse@wordpress.org. Store the credentials as Actions secrets
+  only, never in the repo; the finder does not read them yet.
+- **Europeana** — not yet a finder. Free API key (researched
+  28 Dec 2026): create a free Europeana account, a personal key is
+  issued instantly under Manage API keys; project keys for services
+  need approval (1–5 working days) and carry higher limits. Send the
+  key in the `X-Api-Key` header (the `wskey` parameter is deprecated)
+  and never expose it in client code — Actions secret only. Search
+  with `reusability=open` restricts to Public Domain Mark, CC0,
+  CC BY and CC BY-SA items; metadata is CC0, media rights are
+  per-item, so the same licence gate and visual review would apply.
+  Museum holdings skew vintage, so expect single-digit candidates;
+  worth wiring only after the Openverse key.
 - **Space NK and Parfumdreams** — both rejected Sillage (11 Dec and
   1 Dec 2026). Their feeds must not be used unless a later application is
   accepted. Parfumdreams is left alone entirely (no appeal).
@@ -89,6 +110,9 @@ Beauty Facts candidates, regenerates coverage, runs the full test suite,
 and opens one pull request if anything changed. A missing feed secret
 skips that retailer without failing the run. The same workflow also
 reports Wikimedia Commons candidates (`npm run photos:commons`,
+including a per-brand structured-data depicts (P180) search added
+28 Dec 2026 after it surfaced Bvlgari Aqva, which title and category
+scans had missed,
 report-only and `continue-on-error` because Commons rate-limits the
 scan); candidates land in the refresh pull request, or in the run's
 step summary when nothing else changed, for the same visual review.
