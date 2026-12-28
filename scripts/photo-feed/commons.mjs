@@ -9,9 +9,18 @@
 //   node scripts/photo-feed/commons.mjs [--root <repo>]
 //     [--apply --only <id>=<File:Title> ...]
 //     [--reject "<id>|<File:Title>|<reason>" ...] [--reject-only]
+//     [--cache-ttl-days <days>] [--no-cache] [--refresh-cache]
 //
 // --reject-only records reviewed rejections without scanning, for
 // recording a review batch without another full Commons pass.
+//
+// Scan responses are cached on disk (scripts/photo-feed/
+// .commons-cache.json, gitignored) for seven days by default, so a
+// scan that times out resumes from what it already fetched instead
+// of starting again; --no-cache bypasses the cache entirely and
+// --refresh-cache refetches everything and overwrites it. Applying a
+// reviewed file always fetches it fresh, so the licence recorded is
+// the licence in force at apply time.
 //
 // The dry-run scans the "Perfumes and colognes by brand" category tree
 // plus the wider "Perfumes", "Colognes", "Fragrances", "Scent
@@ -57,6 +66,194 @@ const ALLOWED_LICENCE = /^(cc0|public domain|cc by(?!-nc|-nd)(-sa)? \d\.\d)$/i;
 /** True for licences Sillage may reuse with the recorded attribution. */
 export function commonsLicenceAllowed(licenceShortName) {
   return ALLOWED_LICENCE.test(String(licenceShortName ?? "").trim());
+}
+
+// On-disk cache of Commons API responses. A full scan is hundreds of
+// requests (six category trees plus three searches per photo-less
+// brand) and has timed out part-way, losing every response it had
+// already fetched. Caching each response keyed by its request
+// parameters means a rerun only fetches what is missing or stale, so
+// an interrupted scan resumes instead of starting again. Only public
+// Commons API JSON is stored — no credentials are involved in these
+// requests — and only the fields the scan reads, so the file stays a
+// few megabytes rather than tens. The cache file is gitignored; it is
+// a local accelerator, never a source of truth, and a corrupt or
+// unreadable one is ignored rather than failing the scan.
+export const COMMONS_CACHE_TTL_DAYS = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const CACHED_EXTMETADATA_KEYS = ["LicenseShortName", "LicenseUrl", "Artist"];
+
+/** Stable cache key for one Commons API request's parameters. */
+export function commonsCacheKey(params) {
+  return JSON.stringify(
+    Object.entries(params)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, value]) => [key, String(value)]),
+  );
+}
+
+/**
+ * The parts of a Commons API response the scan reads: continuation,
+ * category members, and each page's title, categories and imageinfo
+ * (with only the licence and artist metadata). Everything else the
+ * API returns is dropped before caching.
+ */
+export function trimCommonsResponse(data) {
+  if (!data || typeof data !== "object") return data;
+  const trimmed = {};
+  if (data.continue) trimmed.continue = data.continue;
+  const query = {};
+  if (data.query?.categorymembers) {
+    query.categorymembers = data.query.categorymembers.map((member) => ({
+      title: member.title,
+    }));
+  }
+  if (data.query?.pages) {
+    query.pages = Object.fromEntries(
+      Object.entries(data.query.pages).map(([pageId, page]) => {
+        const kept = { title: page.title };
+        if (page.categories) {
+          kept.categories = page.categories.map((category) => ({
+            title: category.title,
+          }));
+        }
+        if (page.imageinfo) {
+          kept.imageinfo = page.imageinfo.map((info) => {
+            const keptInfo = {};
+            for (const key of ["width", "height", "url", "thumburl", "descriptionurl"]) {
+              if (info[key] !== undefined) keptInfo[key] = info[key];
+            }
+            if (info.extmetadata) {
+              keptInfo.extmetadata = Object.fromEntries(
+                CACHED_EXTMETADATA_KEYS.filter((key) => info.extmetadata[key] !== undefined).map(
+                  (key) => [key, { value: info.extmetadata[key].value }],
+                ),
+              );
+            }
+            return keptInfo;
+          });
+        }
+        return [pageId, kept];
+      }),
+    );
+  }
+  trimmed.query = query;
+  return trimmed;
+}
+
+/**
+ * A TTL cache for Commons API responses, persisted atomically to
+ * `path` (in memory only when no path is given). Entries older than
+ * `ttlDays` count as misses. `enabled: false` (--no-cache) reads and
+ * writes nothing; `refresh: true` (--refresh-cache) ignores what is
+ * on disk and overwrites it with fresh responses. The file is
+ * flushed periodically as responses arrive, not just at the end, so
+ * a scan killed by a timeout still leaves a usable cache behind.
+ * Flush failures warn and let the scan continue: losing the cache
+ * must never lose the report.
+ */
+export function createCommonsCache(options = {}) {
+  const {
+    path = null,
+    ttlDays = COMMONS_CACHE_TTL_DAYS,
+    enabled = true,
+    refresh = false,
+    now = () => Date.now(),
+    onWarn = null,
+    flushEveryEntries = 25,
+    flushIntervalMs = 5000,
+  } = options;
+  if (!Number.isFinite(ttlDays) || ttlDays < 0) {
+    throw new Error(`Cache TTL must be a non-negative number of days, got ${ttlDays}`);
+  }
+  const stats = { hits: 0, misses: 0, stored: 0, flushes: 0 };
+  let entries = {};
+  if (enabled && path && !refresh && existsSync(path)) {
+    try {
+      const parsed = JSON.parse(readFileSync(path, "utf8"));
+      if (
+        !parsed ||
+        typeof parsed !== "object" ||
+        !parsed.entries ||
+        typeof parsed.entries !== "object" ||
+        Array.isArray(parsed.entries)
+      ) {
+        throw new Error("unexpected cache shape");
+      }
+      entries = parsed.entries;
+    } catch (error) {
+      entries = {};
+      onWarn?.(`Ignoring unreadable Commons cache ${path}: ${error.message}`);
+    }
+  }
+  const isFresh = (entry) => {
+    if (!entry || typeof entry !== "object" || !("data" in entry)) return false;
+    const fetchedAt = Date.parse(entry.fetchedAt);
+    return Number.isFinite(fetchedAt) && now() - fetchedAt <= ttlDays * DAY_MS;
+  };
+  let dirty = false;
+  let dirtyCount = 0;
+  let lastFlushAt = now();
+  for (const [key, entry] of Object.entries(entries)) {
+    if (!isFresh(entry)) {
+      delete entries[key];
+      dirty = true;
+      dirtyCount++;
+    }
+  }
+  function flush() {
+    if (!enabled || !path || !dirty) return false;
+    try {
+      writeFileAtomic(path, JSON.stringify({ version: 1, entries }) + "\n");
+    } catch (error) {
+      onWarn?.(`Could not write Commons cache ${path}: ${error.message}`);
+      return false;
+    }
+    dirty = false;
+    dirtyCount = 0;
+    lastFlushAt = now();
+    stats.flushes++;
+    return true;
+  }
+  return {
+    stats,
+    get size() {
+      return Object.keys(entries).length;
+    },
+    get(params) {
+      if (!enabled) {
+        stats.misses++;
+        return undefined;
+      }
+      const key = commonsCacheKey(params);
+      const entry = entries[key];
+      if (entry && isFresh(entry)) {
+        stats.hits++;
+        return entry.data;
+      }
+      if (entry) {
+        delete entries[key];
+        dirty = true;
+        dirtyCount++;
+      }
+      stats.misses++;
+      return undefined;
+    },
+    set(params, data) {
+      if (!enabled) return;
+      entries[commonsCacheKey(params)] = {
+        fetchedAt: new Date(now()).toISOString(),
+        data: trimCommonsResponse(data),
+      };
+      stats.stored++;
+      dirty = true;
+      dirtyCount++;
+      if (dirtyCount >= flushEveryEntries || now() - lastFlushAt >= flushIntervalMs) {
+        flush();
+      }
+    },
+    flush,
+  };
 }
 
 export function stripHtml(value) {
@@ -285,37 +482,113 @@ function sha256Hex(data) {
   return createHash("sha256").update(data).digest("hex");
 }
 
-async function commonsApi(fetchImpl, params) {
-  const url = `${COMMONS_API}?${new URLSearchParams({ format: "json", ...params })}`;
+/**
+ * A counting semaphore: at most `limit` requests in flight across the
+ * whole scan, however the category and brand work is fanned out.
+ * Commons is volunteer-run and has rate-limited this scan before, so
+ * the bound is a hard cap, not a per-phase one.
+ */
+function createRequestLimiter(limit) {
+  let active = 0;
+  const waiting = [];
+  return async function limited(task) {
+    if (active < limit && waiting.length === 0) {
+      active++;
+    } else {
+      // The finishing request hands its slot straight to this one, so
+      // `active` already counts it when it resumes.
+      await new Promise((resolve) => waiting.push(resolve));
+    }
+    try {
+      return await task();
+    } finally {
+      const next = waiting.shift();
+      if (next) next();
+      else active--;
+    }
+  };
+}
+
+function createCommonsClient(fetchImpl, { cache = null, concurrency = 4, onWarn = null } = {}) {
+  return { fetchImpl, cache, onWarn, limited: createRequestLimiter(concurrency) };
+}
+
+async function commonsApi(client, params, tracker = null) {
+  const cached = client.cache?.get(params);
+  if (cached !== undefined) {
+    if (tracker) tracker.cached++;
+    return cached;
+  }
+  if (tracker) tracker.fetched++;
+  // maxlag asks Commons to refuse the request rather than serve it
+  // from a lagging replica; the refusal is retried below like a 429.
+  const url = `${COMMONS_API}?${new URLSearchParams({ format: "json", maxlag: "5", ...params })}`;
   // Commons rate-limits this scan with HTTP 429; back off and retry a
   // few times instead of losing the whole weekly report to one refusal.
   for (let attempt = 0; ; attempt++) {
-    const response = await fetchImpl(url, { headers: { "User-Agent": USER_AGENT } });
-    if (response.ok) return response.json();
-    if ((response.status !== 429 && response.status !== 503) || attempt >= 3) {
-      throw new Error(`Wikimedia Commons request failed: HTTP ${response.status}`);
+    const { response, data } = await client.limited(async () => {
+      const fetched = await client.fetchImpl(url, {
+        headers: { "User-Agent": USER_AGENT },
+      });
+      return { response: fetched, data: fetched.ok ? await fetched.json() : null };
+    });
+    if (response.ok && !data?.error) {
+      client.cache?.set(params, data);
+      return data;
+    }
+    const retryable =
+      response.status === 429 ||
+      response.status === 503 ||
+      data?.error?.code === "maxlag" ||
+      data?.error?.code === "ratelimited" ||
+      data?.error?.code === "cirrussearch-too-busy-error";
+    // Search load-shedding gets one retry after a longer pause, not
+    // three quick ones: hammering a busy search cluster helps nobody,
+    // and the skipped request is retried on the next run anyway.
+    const busySearch = data?.error?.code === "cirrussearch-too-busy-error";
+    if (!retryable || attempt >= (busySearch ? 1 : 3)) {
+      if (busySearch) {
+        // Search stayed busy through every retry. Skip this one
+        // request rather than losing the whole report to it, warn so
+        // the gap is visible, and cache nothing so the next run
+        // retries it instead of remembering an empty result.
+        client.onWarn?.(
+          `Commons search too busy, skipping for this run: ${params.gsrsearch ?? JSON.stringify(params)}`,
+        );
+        return { query: {} };
+      }
+      const detail = data?.error
+        ? `${data.error.code}: ${data.error.info ?? "no detail"}`
+        : `HTTP ${response.status}`;
+      throw new Error(`Wikimedia Commons request failed: ${detail}`);
     }
     const retryAfter = Number(response.headers?.get?.("retry-after"));
     const waitMs =
       Number.isFinite(retryAfter) && retryAfter >= 0
         ? Math.min(retryAfter, 30) * 1000
-        : 2000 * 2 ** attempt;
+        : busySearch
+          ? 10000
+          : 2000 * 2 ** attempt;
     await new Promise((resolve) => setTimeout(resolve, waitMs));
   }
 }
 
-async function categoryMembers(fetchImpl, category, type) {
+async function categoryMembers(client, category, type, tracker = null) {
   const titles = [];
   let continuation = {};
   for (;;) {
-    const data = await commonsApi(fetchImpl, {
-      action: "query",
-      list: "categorymembers",
-      cmtitle: category,
-      cmtype: type,
-      cmlimit: "500",
-      ...continuation,
-    });
+    const data = await commonsApi(
+      client,
+      {
+        action: "query",
+        list: "categorymembers",
+        cmtitle: category,
+        cmtype: type,
+        cmlimit: "500",
+        ...continuation,
+      },
+      tracker,
+    );
     titles.push(...(data.query?.categorymembers ?? []).map((member) => member.title));
     if (!data.continue) break;
     continuation = data.continue;
@@ -342,21 +615,25 @@ function imageInfoToFile(page, categories) {
   };
 }
 
-async function categoryFiles(fetchImpl, category) {
+async function categoryFiles(client, category, tracker = null) {
   const files = [];
   let continuation = {};
   for (;;) {
-    const data = await commonsApi(fetchImpl, {
-      action: "query",
-      generator: "categorymembers",
-      gcmtitle: category,
-      gcmtype: "file",
-      gcmlimit: "500",
-      prop: "imageinfo",
-      iiprop: "url|size|extmetadata",
-      iiurlwidth: "800",
-      ...continuation,
-    });
+    const data = await commonsApi(
+      client,
+      {
+        action: "query",
+        generator: "categorymembers",
+        gcmtitle: category,
+        gcmtype: "file",
+        gcmlimit: "500",
+        prop: "imageinfo",
+        iiprop: "url|size|extmetadata",
+        iiurlwidth: "800",
+        ...continuation,
+      },
+      tracker,
+    );
     for (const page of Object.values(data.query?.pages ?? {})) {
       const file = imageInfoToFile(page, [category]);
       if (file) files.push(file);
@@ -402,20 +679,24 @@ export async function mapWithConcurrency(items, limit, fn) {
   return results;
 }
 
-async function brandSearchFiles(fetchImpl, brand) {
+async function brandSearchFiles(client, brand, tracker = null) {
   const files = [];
   for (const query of commonsBrandSearchQueries(brand)) {
-    const data = await commonsApi(fetchImpl, {
-      action: "query",
-      generator: "search",
-      gsrsearch: query,
-      gsrnamespace: "6",
-      gsrlimit: "100",
-      prop: "imageinfo|categories",
-      iiprop: "url|size|extmetadata",
-      iiurlwidth: "800",
-      cllimit: "50",
-    });
+    const data = await commonsApi(
+      client,
+      {
+        action: "query",
+        generator: "search",
+        gsrsearch: query,
+        gsrnamespace: "6",
+        gsrlimit: "100",
+        prop: "imageinfo|categories",
+        iiprop: "url|size|extmetadata",
+        iiurlwidth: "800",
+        cllimit: "50",
+      },
+      tracker,
+    );
     for (const page of Object.values(data.query?.pages ?? {})) {
       const categories = (page.categories ?? []).map((category) => category.title);
       const file = imageInfoToFile(page, categories);
@@ -430,42 +711,122 @@ async function brandSearchFiles(fetchImpl, brand) {
  * per brand that still needs photos, deduped by title. The brand tree
  * keeps its second subcategory level; the wider roots are scanned one
  * level deep so the weekly run stays bounded.
+ *
+ * Requests go through `options.cache` when one is given (see
+ * createCommonsCache), so a rerun skips brand searches and category
+ * listings already fetched within the TTL and only pays for what is
+ * missing. `options.onProgress` receives one line per category root
+ * and per brand, with file counts and how much came from cache, so a
+ * run that times out still shows how far it got — and the cache it
+ * flushed along the way makes the next run shorter. At most
+ * `options.concurrency` (default 4) requests are in flight at once
+ * across the whole scan.
  */
-export async function scanCommonsFiles(fetchImpl = fetch, brands = []) {
-  const categories = new Set();
-  for (const root of CATEGORY_ROOTS) {
-    categories.add(root);
-    const subcategories = await categoryMembers(fetchImpl, root, "subcat");
-    for (const category of subcategories) categories.add(category);
-    if (root === CATEGORY_ROOTS[0]) {
-      for (const category of subcategories) {
-        for (const nested of await categoryMembers(fetchImpl, category, "subcat")) {
-          categories.add(nested);
+export async function scanCommonsFiles(fetchImpl = fetch, brands = [], options = {}) {
+  const concurrency = options.concurrency ?? 4;
+  if (!Number.isInteger(concurrency) || concurrency < 1) {
+    throw new Error(`Concurrency must be a positive integer, got ${concurrency}`);
+  }
+  const cache = options.cache ?? null;
+  const onProgress = options.onProgress ?? null;
+  const client = createCommonsClient(fetchImpl, {
+    cache,
+    concurrency,
+    onWarn: options.onWarn ?? onProgress,
+  });
+  const requestCounts = (tracker) =>
+    cache ? ` (${tracker.cached} cached, ${tracker.fetched} fetched)` : "";
+  try {
+    const categories = new Set();
+    await mapWithConcurrency(CATEGORY_ROOTS, concurrency, async (root) => {
+      const tracker = { cached: 0, fetched: 0 };
+      const subcategories = await categoryMembers(client, root, "subcat", tracker);
+      categories.add(root);
+      for (const category of subcategories) categories.add(category);
+      let nestedCount = 0;
+      if (root === CATEGORY_ROOTS[0]) {
+        const nestedLists = await mapWithConcurrency(subcategories, concurrency, (category) =>
+          categoryMembers(client, category, "subcat", tracker),
+        );
+        for (const nested of nestedLists) {
+          nestedCount += nested.length;
+          for (const category of nested) categories.add(category);
         }
       }
+      onProgress?.(
+        `Commons root ${root}: ${subcategories.length} subcategories` +
+          (root === CATEGORY_ROOTS[0] ? `, ${nestedCount} nested` : "") +
+          requestCounts(tracker),
+      );
+    });
+    cache?.flush();
+
+    const byTitle = new Map();
+    const add = (file) => {
+      const existing = byTitle.get(file.title);
+      if (existing) existing.categories.push(...file.categories);
+      else byTitle.set(file.title, file);
+    };
+    const categoryList = [...categories].sort();
+    onProgress?.(`Commons categories: scanning ${categoryList.length} categories for files`);
+    let categoriesDone = 0;
+    let categoryFileCount = 0;
+    const categoryFileLists = await mapWithConcurrency(
+      categoryList,
+      concurrency,
+      async (category) => {
+        const tracker = { cached: 0, fetched: 0 };
+        const files = await categoryFiles(client, category, tracker);
+        categoriesDone++;
+        categoryFileCount += files.length;
+        if (categoriesDone % 50 === 0 || categoriesDone === categoryList.length) {
+          onProgress?.(
+            `Commons categories: ${categoriesDone}/${categoryList.length} done, ` +
+              `${categoryFileCount} files so far`,
+          );
+        }
+        return files;
+      },
+    );
+    for (const files of categoryFileLists) {
+      for (const file of files) add(file);
     }
+    cache?.flush();
+
+    let brandsDone = 0;
+    const brandFileLists = await mapWithConcurrency(brands, concurrency, async (brand) => {
+      const tracker = { cached: 0, fetched: 0 };
+      const files = await brandSearchFiles(client, brand, tracker);
+      brandsDone++;
+      onProgress?.(
+        `Commons brand ${brandsDone}/${brands.length} ${brand}: ` +
+          `${files.length} files${requestCounts(tracker)}`,
+      );
+      return files;
+    });
+    for (const files of brandFileLists) {
+      for (const file of files) add(file);
+    }
+
+    const licensed = [...byTitle.values()].filter((file) => commonsLicenceAllowed(file.licence));
+    onProgress?.(
+      `Commons scan: ${byTitle.size} files, ${licensed.length} under an allowed licence` +
+        (cache
+          ? `; cache ${cache.stats.hits} hits, ${cache.stats.misses} misses, ` +
+            `${cache.size} entries`
+          : ""),
+    );
+    return licensed;
+  } finally {
+    // Even when the scan fails part-way, keep what it fetched.
+    cache?.flush();
   }
-  const byTitle = new Map();
-  const add = (file) => {
-    const existing = byTitle.get(file.title);
-    if (existing) existing.categories.push(...file.categories);
-    else byTitle.set(file.title, file);
-  };
-  for (const files of await mapWithConcurrency([...categories], 3, (category) =>
-    categoryFiles(fetchImpl, category),
-  )) {
-    for (const file of files) add(file);
-  }
-  for (const files of await mapWithConcurrency(brands, 3, (brand) =>
-    brandSearchFiles(fetchImpl, brand),
-  )) {
-    for (const file of files) add(file);
-  }
-  return [...byTitle.values()].filter((file) => commonsLicenceAllowed(file.licence));
 }
 
 async function fetchCommonsFile(fetchImpl, title) {
-  const data = await commonsApi(fetchImpl, {
+  // No cache here: applying a reviewed file re-checks its licence
+  // against Commons as it stands now, not as a cached scan saw it.
+  const data = await commonsApi(createCommonsClient(fetchImpl), {
     action: "query",
     titles: title,
     prop: "imageinfo",
@@ -527,7 +888,32 @@ export async function runCommons(options = {}) {
         catalogue.filter((entry) => !photos[entry.id]?.path).map((entry) => entry.brand),
       ),
     ].sort();
-    const files = options.files ?? (await scanCommonsFiles(fetchImpl, brands));
+    const cache = options.files
+      ? null
+      : createCommonsCache({
+          path: options.cachePath ?? join(root, "scripts", "photo-feed", ".commons-cache.json"),
+          ttlDays: options.cacheTtlDays ?? COMMONS_CACHE_TTL_DAYS,
+          enabled: !options.noCache,
+          refresh: options.refreshCache ?? false,
+          now: options.now,
+          onWarn: options.onWarn ?? options.onProgress ?? null,
+        });
+    const files =
+      options.files ??
+      (await scanCommonsFiles(fetchImpl, brands, {
+        cache,
+        concurrency: options.concurrency,
+        onProgress: options.onProgress,
+        onWarn: options.onWarn,
+      }));
+    if (cache) {
+      report.cache = {
+        hits: cache.stats.hits,
+        misses: cache.stats.misses,
+        stored: cache.stats.stored,
+        entries: cache.size,
+      };
+    }
     report.filesScanned = files.length;
     const photoLess = catalogue.filter((entry) => !photos[entry.id]?.path);
     const { pairs, pairsChecked } = findCommonsCandidates(photoLess, files);
@@ -589,29 +975,61 @@ export async function runCommons(options = {}) {
   return report;
 }
 
-function parseArgs(argv) {
-  const args = { root: null, apply: false, only: [], reject: [], rejectOnly: false };
+/** Parse the commons.mjs command line. Unknown flags are an error. */
+export function parseCommonsArgs(argv) {
+  const args = {
+    root: null,
+    apply: false,
+    only: [],
+    reject: [],
+    rejectOnly: false,
+    cacheTtlDays: COMMONS_CACHE_TTL_DAYS,
+    noCache: false,
+    refreshCache: false,
+  };
+  const value = (flag, index) => {
+    if (index + 1 >= argv.length) throw new Error(`${flag} needs a value`);
+    return argv[index + 1];
+  };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--apply") args.apply = true;
     else if (argv[i] === "--reject-only") args.rejectOnly = true;
-    else if (argv[i] === "--root") args.root = argv[++i];
-    else if (argv[i] === "--only") args.only.push(argv[++i]);
-    else if (argv[i] === "--reject") args.reject.push(argv[++i]);
+    else if (argv[i] === "--no-cache") args.noCache = true;
+    else if (argv[i] === "--refresh-cache") args.refreshCache = true;
+    else if (argv[i] === "--root") args.root = value(argv[i], i++);
+    else if (argv[i] === "--only") args.only.push(value(argv[i], i++));
+    else if (argv[i] === "--reject") args.reject.push(value(argv[i], i++));
+    else if (argv[i] === "--cache-ttl-days") {
+      const days = Number(value(argv[i], i++));
+      if (!Number.isFinite(days) || days < 0) {
+        throw new Error("--cache-ttl-days needs a non-negative number of days");
+      }
+      args.cacheTtlDays = days;
+    } else {
+      throw new Error(`Unknown argument: ${argv[i]}`);
+    }
+  }
+  if (args.noCache && args.refreshCache) {
+    throw new Error("--no-cache and --refresh-cache cannot be combined");
   }
   return args;
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 if (isMain) {
-  const args = parseArgs(process.argv.slice(2));
-  const root = args.root ?? join(dirname(fileURLToPath(import.meta.url)), "..", "..");
   try {
+    const args = parseCommonsArgs(process.argv.slice(2));
+    const root = args.root ?? join(dirname(fileURLToPath(import.meta.url)), "..", "..");
     const report = await runCommons({
       root,
       apply: args.apply,
       only: args.only,
       reject: args.reject,
       rejectOnly: args.rejectOnly,
+      cacheTtlDays: args.cacheTtlDays,
+      noCache: args.noCache,
+      refreshCache: args.refreshCache,
+      onProgress: (line) => console.log(line),
     });
     console.log(
       `Wikimedia Commons: catalogue ${report.catalogueTotal}, photos ${report.withPhotoBefore} -> ` +

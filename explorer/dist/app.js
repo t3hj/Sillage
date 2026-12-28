@@ -366,9 +366,9 @@ function tryDemoWardrobe() {
   const stored=persistDemoState();if($('#detail').open)$('#detail').close();render();
   toast(stored?'Demo wardrobe ready — not your bottles, and it never syncs.':'Demo wardrobe ready for this visit; browser storage is unavailable.');
 }
-function clearDemoWardrobe() {
+function clearDemoWardrobe() { const previousDemo=demoState;
   demoState=clearedDemoState();persistDemoState();if($('#detail').open)$('#detail').close();render();
-  toast('Demo wardrobe cleared. Your own bottles are untouched.');
+  clearTimeout(toastTimer);const toastEl=$('#toast');toastEl.innerHTML='Demo wardrobe cleared. Your own bottles are untouched. <button type="button" data-undo-demo>Undo</button>';toastEl.classList.add('show');toastTimer=setTimeout(()=>toastEl.classList.remove('show'),8000);toastEl.querySelector('[data-undo-demo]').addEventListener('click',()=>{demoState=previousDemo;persistDemoState();render();toast('Demo wardrobe restored.');});
 }
 function replaceDemoWardrobe() {
   if($('#detail').open)$('#detail').close();
@@ -628,7 +628,7 @@ function toggleCompare(id) {
   }
   renderTray();
 }
-function toggleSaved(id) {
+function toggleSaved(id) { const previousSaved=[...state.saved];
   const aliases=findProfile(catalogue,id)?.aliases||[];
   const nowSaved=!state.saved.some(x=>x===id||aliases.includes(x));
   state.saved=nowSaved?[...state.saved.filter(x=>x!==id&&!aliases.includes(x)),id]:state.saved.filter(x=>x!==id&&!aliases.includes(x));
@@ -637,7 +637,7 @@ function toggleSaved(id) {
   document.querySelectorAll('[data-save]').forEach(button=>{const f=findProfile(catalogue,button.dataset.save),selected=f?isSaved(f):state.saved.includes(button.dataset.save);button.classList.toggle('saved',selected);button.setAttribute('aria-pressed',selected);if(f) button.setAttribute('aria-label',`${selected?'Unsave':'Save'} ${f.name}`);if(button.classList.contains('detail-save')) button.innerHTML=selected?'Saved to discoveries ✓':'Save for later';});
   if($('#saved-count')) $('#saved-count').textContent=state.saved.length;
   if(state.view==='explore'&&state.category==='saved') renderResults();
-  toast(stored?(nowSaved?'Saved to your discoveries on this browser.':'Removed from saved discoveries.'):'Saved for this visit. Browser storage is unavailable.');
+  if (!nowSaved) { clearTimeout(toastTimer); const toastEl=$('#toast'); toastEl.innerHTML=(stored?'Removed from saved discoveries.':'Removed for this visit. Browser storage is unavailable.')+' <button type="button" data-undo-saved>Undo</button>'; toastEl.classList.add('show'); toastTimer=setTimeout(()=>toastEl.classList.remove('show'),8000); toastEl.querySelector('[data-undo-saved]').addEventListener('click',()=>{ state.saved=previousSaved; try{localStorage.setItem(storageKeys.saved,JSON.stringify(state.saved));}catch{} queueAccountSync(); document.querySelectorAll('[data-save]').forEach(button=>{ const f=findProfile(catalogue,button.dataset.save),selected=f?isSaved(f):state.saved.includes(button.dataset.save); button.classList.toggle('saved',selected); button.setAttribute('aria-pressed',selected); if(f)button.setAttribute('aria-label',selected?`Unsave ${f.name}`:`Save ${f.name}`); if(button.classList.contains('detail-save'))button.innerHTML=selected?'Saved to discoveries':'Save for later'; }); if($('#saved-count'))$('#saved-count').textContent=state.saved.length; if(state.view==='explore'&&state.category==='saved')renderResults(); toast('Restored to your saved discoveries.'); }); } else toast(stored?'Saved to your discoveries on this browser.':'Saved for this visit. Browser storage is unavailable.');
 }
 async function shareCompare() {
   const url=`${location.origin}${location.pathname}${compareHashOf(state.compare)}`;
@@ -720,8 +720,8 @@ function storeJournal(next) {
 }
 function journalControls(record) {
   if(record.productType!=='fragrance'||isDemoRecord(record))return '';
-  const rating=journal.ratings[record.id]||0,worn=journal.entries.some(e=>e.recordId===record.id&&localDay(e.when)===localDay());
-  return `<div class="journal-controls"><button class="button small" data-log-wear="${esc(record.id)}" ${worn?'disabled':''}>${worn?'Worn today ✓':'Wore today +'}</button><label>Your rating<select data-rating="${esc(record.id)}" aria-label="Your rating for ${esc(record.name)}"><option value="0">Not rated</option>${[1,2,3,4,5].map(n=>`<option value="${n}" ${rating===n?'selected':''}>${n} / 5 ${'★'.repeat(n)}</option>`).join('')}</select></label><button class="text-button" data-go="journal">Open journal ↗</button></div>`;
+  const rating=journal.ratings[record.id]||0,todayWear=journal.entries.find(e=>e.recordId===record.id&&localDay(e.when)===localDay()),worn=!!todayWear;
+  return `<div class="journal-controls"><button class="button small" data-log-wear="${esc(record.id)}" ${worn?'disabled':''}>${worn?'Worn today ✓':'Wore today +'}</button>${worn?`<button class="text-button" data-share-sotd="${esc(todayWear.id)}">Share scent of the day ↗</button>`:''}<label>Your rating<select data-rating="${esc(record.id)}" aria-label="Your rating for ${esc(record.name)}"><option value="0">Not rated</option>${[1,2,3,4,5].map(n=>`<option value="${n}" ${rating===n?'selected':''}>${n} / 5 ${'★'.repeat(n)}</option>`).join('')}</select></label><button class="text-button" data-go="journal">Open journal ↗</button></div>`;
 }
 function wearToday(id) {
   const record=ownedRecords().find(r=>r.id===id);if(!record)return;
@@ -761,7 +761,7 @@ function renderInsights(records){
   const windowDays=insightsPeriod==='all'?null:Number(insightsPeriod);
   const ins=wearInsights(journal,records,{windowDays});
   const periodControl=`<div class="insights-period" role="group" aria-label="Insights period">${[['30','30 days'],['90','90 days'],['all','All time']].map(([value,label])=>`<button type="button" data-insights-period="${value}" aria-pressed="${insightsPeriod===value}" class="${insightsPeriod===value?'active':''}">${label}</button>`).join('')}</div>`;
-  const head=`<section class="insights" aria-labelledby="insights-title"><div class="insights-head"><div><p class="eyebrow">INSIGHTS</p><h2 id="insights-title">What you actually wear.</h2></div>${periodControl}</div>`;
+  const head=`<section class="insights" aria-labelledby="insights-title"><div class="insights-head"><div><p class="eyebrow">INSIGHTS</p><h2 id="insights-title">What you actually wear.</h2></div><div class="collection-actions">${periodControl}${ins.totalWears?'<button type="button" class="button outline small" data-share-wrapped>Wrapped card ↗</button>':''}</div></div>`;
   const foot=`<p class="data-note">Insights are worked out on this device from your journal. Nothing is uploaded.${authSession?' Your journal syncs to your account; insights still run locally.':''}</p></section>`;
   if(!ins.totalWears)
     return `${head}<div class="empty"><h2>Insights grow from your journal.</h2><p>Log a few wears and Sillage will show your most-worn scents, neglected gems and when you reach for them.</p><button class="button outline small" data-go="collection">Log today's wear ↗</button></div>${foot}`;
@@ -819,29 +819,47 @@ function renderShelfBalance(records){
   if(!workhorses&&!sole&&!neighbours&&!family)return '';
   return `<section class="insights shelf-balance" aria-labelledby="shelf-balance-title"><div class="insights-head"><div><p class="eyebrow">SHELF BALANCE · FROM YOUR SHELF</p><h2 id="shelf-balance-title">Where your shelf is deep or thin.</h2></div></div><p class="taste-basis" role="status">From ${balance.shelf} linked owned ${balance.shelf===1?'bottle':'bottles'}${balance.unlinked?` · ${balance.unlinked} not linked yet, so not counted`:''}.</p>${family}<div class="insights-grid">${workhorses}${sole}${neighbours}</div><p class="data-note">Computed on this device from your bottles' profiles and journal. “Listed for” is guidance, not a promise; close neighbours share listed notes on paper — it does not mean they smell the same. Your demo wardrobe is not counted; nothing extra is stored.</p></section>`;
 }
-async function shareTasteCard() {
-  const {buildShareCard,drawShareCard,shareCardFileName,shareCardSize,shareCardText}=await import('./share-card.mjs');
-  const card=buildShareCard({catalogue,collection:ownedRecords(),journal,wishlist});
-  if(!card.hasData){toast('Add a bottle or log a wear first — your share card grows from your shelf.');return;}
+async function deliverShareCard({card,draw,fileName,size,title,text,emptyToast}) {
+  if(!card.hasData){toast(emptyToast);return;}
   try{
     const canvas=document.createElement('canvas');
-    canvas.width=shareCardSize.width;canvas.height=shareCardSize.height;
-    drawShareCard(canvas.getContext('2d'),card);
+    canvas.width=size.width;canvas.height=size.height;
+    draw(canvas.getContext('2d'));
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
     if(!blob)throw Error('card unavailable');
-    const file=new File([blob],shareCardFileName,{type:'image/png'});
+    const file=new File([blob],fileName,{type:'image/png'});
     if(navigator.canShare?.({files:[file]})){
-      await navigator.share({files:[file],title:'My Sillage taste profile',text:shareCardText(card)});
+      await navigator.share({files:[file],title,text});
       toast('Share card ready.');
     }else{
       const url=URL.createObjectURL(blob),link=document.createElement('a');
-      link.href=url;link.download=shareCardFileName;document.body.append(link);link.click();link.remove();
+      link.href=url;link.download=fileName;document.body.append(link);link.click();link.remove();
       setTimeout(()=>URL.revokeObjectURL(url),30000);
       toast('Share card downloaded — made on this device, nothing uploaded.');
     }
   }catch(error){
     if(error?.name!=='AbortError')toast('Your share card could not be made on this browser.');
   }
+}
+async function shareTasteCard() {
+  const m=await import('./share-card.mjs');
+  const card=m.buildShareCard({catalogue,collection:ownedRecords(),journal,wishlist});
+  deliverShareCard({card,draw:ctx=>m.drawShareCard(ctx,card),fileName:m.shareCardFileName,size:m.shareCardSize,title:'My Sillage taste profile',text:m.shareCardText(card),emptyToast:'Add a bottle or log a wear first — your share card grows from your shelf.'});
+}
+async function shareSotdCard(entryId) {
+  const m=await import('./share-card.mjs');
+  const entry=journal.entries.find(e=>e.id===entryId);
+  const record=entry?ownedRecords().find(r=>r.id===entry.recordId):null;
+  const catalogueId=entry?.catalogueId||record?.catalogueId;
+  const card=m.buildSotdCard({entry,record,catalogue,journal,photo:catalogueId?photos[catalogueId]:null});
+  let photoImage=null;
+  if(card.photo)photoImage=await new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=card.photo.url;});
+  deliverShareCard({card,draw:ctx=>m.drawSotdCard(ctx,card,{photoImage}),fileName:m.sotdCardFileName,size:m.shareCardSize,title:'My scent of the day',text:m.sotdCardText(card),emptyToast:'Log a wear first — then your scent of the day card is ready to share.'});
+}
+async function shareWrappedCard() {
+  const m=await import('./share-card.mjs');
+  const card=m.buildWrappedCard({catalogue,collection:ownedRecords(),journal});
+  deliverShareCard({card,draw:ctx=>m.drawWrappedCard(ctx,card),fileName:m.wrappedCardFileName,size:m.shareCardSize,title:'My Sillage wrapped',text:m.wrappedCardText(card),emptyToast:'Log a wear first — your wrapped card grows from your journal.'});
 }
 function renderScentOfDay(){
   const pick=scentOfTheDay(catalogue);
@@ -924,7 +942,7 @@ function wearMeta(e) {
 }
 function renderJournalResults() {
   const entries=journal.entries.filter(e=>matchesSearch([e.name,e.brand,e.note].join(' '),journalQuery)&&(!journalOccasion||e.occasion===journalOccasion)&&(!journalDate||localDay(e.when)===journalDate)).sort((a,b)=>b.when.localeCompare(a.when));
-  $('#journal-results').innerHTML=entries.length?`<p class="results-heading" role="status">${entries.length} ${entries.length===1?'wear':'wears'}</p><div class="journal-list">${entries.map(e=>`<article class="journal-entry"><div><p class="eyebrow">${esc(new Date(e.when).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))}</p><p class="card-brand">${esc(e.brand)}</p><h2>${esc(e.name)}</h2><p>${esc(e.occasion)} · ${esc(e.weather)}</p>${e.note?`<p>${esc(e.note)}</p>`:''}${wearMeta(e)}</div><div class="journal-entry-actions"><button class="text-button" data-edit-wear="${esc(e.id)}">Edit wear</button><button class="text-button remove-owned" data-remove-wear="${esc(e.id)}">Remove</button></div></article>`).join('')}</div>`:journal.entries.length?'<div class="empty"><h2>No wears in this view yet.</h2><p>Try another search, occasion or date.</p><button class="button outline" data-reset-journal>Reset filters</button></div>':'<div class="empty"><h2>No wears logged yet.</h2><p>Your first entry takes ten seconds, and it is what makes insights and daily picks personal.</p><button class="button" data-go="collection">Log today\'s wear ↗</button></div>';
+  $('#journal-results').innerHTML=entries.length?`<p class="results-heading" role="status">${entries.length} ${entries.length===1?'wear':'wears'}</p><div class="journal-list">${entries.map(e=>`<article class="journal-entry"><div><p class="eyebrow">${esc(new Date(e.when).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))}</p><p class="card-brand">${esc(e.brand)}</p><h2>${esc(e.name)}</h2><p>${esc(e.occasion)} · ${esc(e.weather)}</p>${e.note?`<p>${esc(e.note)}</p>`:''}${wearMeta(e)}</div><div class="journal-entry-actions">${localDay(e.when)===localDay()?`<button class="text-button" data-share-sotd="${esc(e.id)}">Share scent of the day</button>`:''}<button class="text-button" data-edit-wear="${esc(e.id)}">Edit wear</button><button class="text-button remove-owned" data-remove-wear="${esc(e.id)}">Remove</button></div></article>`).join('')}</div>`:journal.entries.length?'<div class="empty"><h2>No wears in this view yet.</h2><p>Try another search, occasion or date.</p><button class="button outline" data-reset-journal>Reset filters</button></div>':'<div class="empty"><h2>No wears logged yet.</h2><p>Your first entry takes ten seconds, and it is what makes insights and daily picks personal.</p><button class="button" data-go="collection">Log today\'s wear ↗</button></div>';
 }
 function editWear(id) {
   const entry=journal.entries.find(e=>e.id===id);if(!entry)return;
@@ -959,10 +977,13 @@ const syncSnapshot=()=>makeSyncPayload(ownedRecords(),state.saved,journal,wishli
 function changesFromRecords(records){const ids=new Map(records.map(r=>[r.id,r])),changes=emptyChanges(),seedIds=new Set(collectionSeed.map(r=>r.id));for(const seed of collectionSeed){if(ids.has(seed.id)){changes.edits[seed.id]=ids.get(seed.id);changes.bases[seed.id]=seed;}else changes.removed.push(seed.id);}changes.added=records.filter(r=>!seedIds.has(r.id));return changes;}
 async function applyAccountCopy(payload){
   if(!validSyncPayload(payload))throw Error('The account copy could not be validated. Your device data has not changed.');
-  const incomingWishlist=Array.isArray(payload.wishlist)?normaliseWishlist(payload.wishlist):[];
+  // Payloads from older clients omit wishlist/verdicts entirely; absent
+  // means "not carried", not "empty" — keep this device's copies and let
+  // the next push carry them up instead of wiping them here.
+  const incomingWishlist=Array.isArray(payload.wishlist)?normaliseWishlist(payload.wishlist):wishlist;
   const previous=makeBackup(collectionChanges,state.saved,{...state.context,weatherMode,locationMode,location:weatherLocation,weather:manualWeather},new Date(),journal,wishlist,verdicts);
   localStorage.setItem('sillage-sync-recovery-v1',JSON.stringify(previous));
-  const incomingVerdicts=normaliseVerdicts(payload.verdicts);
+  const incomingVerdicts=payload.verdicts===undefined?verdicts:normaliseVerdicts(payload.verdicts);
   const changes=changesFromRecords(withoutDemoRecords(payload.records)),backup=makeBackup(changes,payload.saved,{...state.context,weatherMode,locationMode,location:weatherLocation,weather:manualWeather},new Date(),withoutDemoJournal(payload.journal),incomingWishlist,incomingVerdicts);
   restoreBackup(localStorage,backup);collectionChanges=changes;state.saved=payload.saved.filter(id=>findProfile(catalogue,id));journal=normaliseJournal(withoutDemoJournal(payload.journal));wishlist=incomingWishlist;verdicts=incomingVerdicts;pruneDemoForReal();render();
 }
@@ -1059,6 +1080,8 @@ document.addEventListener('click',e=>{
   else if(b.dataset.calFilter){journalDate=b.dataset.calFilter;journalQuery='';journalOccasion='';renderJournal();$('#journal-results')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
   else if(b.dataset.insightsPeriod) {insightsPeriod=b.dataset.insightsPeriod;try{localStorage.setItem('sillage-insights-period-v1',insightsPeriod);}catch{}renderJournal();}
   else if(b.hasAttribute('data-share-card'))shareTasteCard();
+  else if(b.dataset.shareSotd)shareSotdCard(b.dataset.shareSotd);
+  else if(b.hasAttribute('data-share-wrapped'))shareWrappedCard();
   else if(b.hasAttribute('data-share-scent-of-day'))shareScentOfDay();
   else if(b.dataset.shareVerdict)shareVerdictCard(b.dataset.shareVerdict);
   else if(b.hasAttribute('data-open-backup'))dataBackup();
@@ -1180,9 +1203,11 @@ try {
   const seedsPromise=Promise.all(['./collection.json','./wearing.json','./wishlist.json','./photos.json'].map(file=>fetch(file).catch(()=>null)));
   catalogue=await cataloguePromise;
   const [collectionResponse,wearingResponse,wishlistResponse,photoResponse]=await seedsPromise;
-  if(wearingResponse?.ok) catalogue=applyWearingGuidance(catalogue,await wearingResponse.json());
-  if(collectionResponse?.ok) collectionSeed=(await collectionResponse.json()).records||[];
-  if(wishlistResponse?.ok) {const seed=await wishlistResponse.json();wishlistObservedAt=typeof seed.observedAt==='string'?seed.observedAt:'';wishlistSeed=normaliseWishlist(Array.isArray(seed)?seed:seed.items||[]);}
+  // Each seed is optional dressing around the catalogue: a corrupt or
+  // truncated seed file must never take the whole app down with it.
+  try {if(wearingResponse?.ok){const guidance=await wearingResponse.json();if(guidance&&typeof guidance==='object'&&!Array.isArray(guidance))catalogue=applyWearingGuidance(catalogue,guidance);}} catch {}
+  try {if(collectionResponse?.ok) collectionSeed=(await collectionResponse.json()).records||[];} catch {}
+  try {if(wishlistResponse?.ok) {const seed=await wishlistResponse.json();wishlistObservedAt=typeof seed.observedAt==='string'?seed.observedAt:'';wishlistSeed=normaliseWishlist(Array.isArray(seed)?seed:seed.items||[]);}} catch {}
   try {const stored=localStorage.getItem(storageKeys.wishlist);if(stored!==null)wishlist=normaliseWishlist(JSON.parse(stored));else {wishlist=[...wishlistSeed];persistWishlist();}} catch {wishlist=[...wishlistSeed];}
   try {if(photoResponse?.ok) photos=await photoResponse.json();} catch {}
   popularNotes=noteCatalogue(catalogue,{limit:10}).map(n=>n.note);
@@ -1196,8 +1221,8 @@ try {
   render();
   if(linkedScent)openDetail(linkedScent);
   else if(staleScentLink)toast('That scent link is no longer in the catalogue.');
-  startAccountSync();
-  startOfflineSupport();
+  try {  startAccountSync();} catch (error) {  console.error(error);}
+  try { startOfflineSupport(); } catch (error) { console.error(error); }
   prefetchCatalogueDetails();
   if(weatherMode==='live')refreshRememberedLocation();
   setInterval(()=>{if(document.visibilityState==='visible'&&weatherMode==='live')refreshWeather();},30*60*1000);

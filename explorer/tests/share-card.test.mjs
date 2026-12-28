@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildShareCard, drawShareCard, shareCardFileName, shareCardSize, shareCardText } from '../dist/share-card.mjs';
+import { buildShareCard, buildSotdCard, buildWrappedCard, drawShareCard, drawSotdCard, drawWrappedCard, shareCardFileName, shareCardSize, shareCardText, sotdCardFileName, sotdCardText, wrappedCardFileName, wrappedCardText } from '../dist/share-card.mjs';
 
 const profile = (over = {}) => ({
   id: 'a', name: 'Alpha', brand: 'Brand', family: 'Woody', subfamily: '',
@@ -80,4 +80,137 @@ test('drawing the card paints the model onto a 1080x1350 canvas', () => {
   assert(texts.includes('Cedar'));
   assert(texts.some(text => text.includes('Made on my device')));
   assert.equal(shareCardFileName, 'sillage-taste-card.png');
+});
+
+const sotdInput = (over = {}) => ({
+  catalogue,
+  entry: wear('rec-woody', 'woody'),
+  record: record('woody'),
+  journal: input().journal,
+  ...over,
+});
+
+test('scent of the day card carries name, brand, notes, rating and wear context', () => {
+  const card = buildSotdCard(sotdInput());
+  assert.equal(card.hasData, true);
+  assert.equal(card.kind, 'sotd');
+  assert.equal(card.title, 'Scent of the day');
+  assert.equal(card.name, 'woody');
+  assert.equal(card.scentBrand, 'Brand');
+  assert.deepEqual(card.notes, ['Cedar']);
+  assert.equal(card.rating, 5);
+  assert.equal(card.occasion, 'Work');
+  assert.equal(card.weather, 'Cool');
+  assert.equal(card.photo, null);
+  assert.equal(card.dateLabel, null);
+  assert.match(sotdCardText(card), /Scent of the day — Brand woody/);
+  assert.match(sotdCardText(card), /My rating 5 \/ 5 · Work · Cool/);
+  assert.equal(sotdCardFileName, 'sillage-scent-of-the-day.png');
+});
+
+test('scent of the day card leaks no journal note, id or date unless a label is passed', () => {
+  const serialised = JSON.stringify(buildSotdCard(sotdInput()));
+  for (const forbidden of ['rec-woody', 'wear-', '2026-12', 'private journal note', '@']) {
+    assert(!serialised.includes(forbidden), `sotd card leaked ${forbidden}`);
+  }
+  assert.equal(buildSotdCard(sotdInput({ dateLabel: 'Monday 28 December' })).dateLabel, 'Monday 28 December');
+  assert.match(sotdCardText(buildSotdCard(sotdInput({ dateLabel: 'Monday 28 December' }))), /Monday 28 December/);
+  const unrecorded = buildSotdCard(sotdInput({ entry: wear('rec-woody', 'woody', { weather: 'Not recorded', occasion: '' }) }));
+  assert.equal(unrecorded.weather, '');
+  assert.equal(unrecorded.occasion, '');
+});
+
+test('scent of the day photo needs a verified url and a credit, both', () => {
+  const photo = { path: 'assets/bottles/woody.jpg', credit: 'Brand / Retailer' };
+  assert.deepEqual(buildSotdCard(sotdInput({ photo })).photo,
+    { url: 'assets/bottles/woody.jpg', credit: 'Brand / Retailer' });
+  assert.equal(buildSotdCard(sotdInput({
+    photo: { path: 'assets/bottles/woody.jpg', url: 'https://example.test/woody.jpg', credit: 'Brand' },
+  })).photo.url, 'assets/bottles/woody.jpg');
+  assert.deepEqual(buildSotdCard(sotdInput({ photoUrl: 'https://example.test/woody.jpg', photoCredit: 'Brand' })).photo,
+    { url: 'https://example.test/woody.jpg', credit: 'Brand' });
+  assert.equal(buildSotdCard(sotdInput({ photo: { path: 'assets/bottles/woody.jpg' } })).photo, null);
+  assert.equal(buildSotdCard(sotdInput({ photo: { credit: 'Brand' } })).photo, null);
+  assert.equal(buildSotdCard(sotdInput({ photoUrl: 'https://example.test/woody.jpg' })).photo, null);
+  assert.equal(buildSotdCard(sotdInput({ photoCredit: 'Brand' })).photo, null);
+  assert.equal(buildSotdCard(sotdInput({ photo: { ...photo, verified: false } })).photo, null);
+  assert.equal(buildSotdCard(sotdInput({ photoUrl: 'javascript:alert(1)', photoCredit: 'Brand' })).photo, null);
+  assert.match(sotdCardText(buildSotdCard(sotdInput({ photo }))), /Photo: Brand \/ Retailer/);
+});
+
+test('demo wears never become a scent of the day card', () => {
+  assert.equal(buildSotdCard(sotdInput({
+    entry: wear('demo-woody', 'woody'), record: record('woody', { id: 'demo-woody', demo: true }),
+  })).hasData, false);
+  assert.equal(buildSotdCard({}).hasData, false);
+  assert.match(sotdCardText(buildSotdCard({})), /No scent of the day/);
+  // A record alone still works, for sharing straight after logging a wear.
+  const fromRecord = buildSotdCard({ catalogue, record: record('citrus'), journal: input().journal });
+  assert.equal(fromRecord.name, 'citrus');
+  assert.deepEqual(fromRecord.notes, ['Bergamot']);
+  assert.equal(fromRecord.rating, null);
+});
+
+test('wrapped card counts wears, distinct scents, most worn and top notes', () => {
+  const card = buildWrappedCard(input());
+  assert.equal(card.hasData, true);
+  assert.equal(card.kind, 'wrapped');
+  assert.equal(card.title, 'My fragrance wrapped');
+  assert.deepEqual(card.stats.map(stat => stat.value), ['3', '2', '2']);
+  assert.deepEqual(card.mostWorn[0], { label: 'woody', detail: 'Brand · 2 wears' });
+  assert.deepEqual(card.topNotes[0], { label: 'Cedar', detail: '2 wears' });
+  assert.match(wrappedCardText(card), /My fragrance wrapped — Sillage/);
+  assert.match(wrappedCardText(card), /3 wears logged · 2 scents worn/);
+  assert.equal(wrappedCardFileName, 'sillage-wrapped.png');
+  assert.equal(buildWrappedCard({ ...input(), label: 'My 2026 wrapped' }).title, 'My 2026 wrapped');
+});
+
+test('wrapped card strips demo wears and carries no notes, ids or dates', () => {
+  const withDemo = input();
+  withDemo.collection.push(record('citrus', { id: 'demo-citrus', demo: true, name: 'Demo Bottle' }));
+  withDemo.journal.entries.push(wear('demo-citrus', 'citrus', { name: 'Demo Bottle' }));
+  withDemo.journal.ratings['demo-citrus'] = 5;
+  assert.deepEqual(buildWrappedCard(withDemo), buildWrappedCard(input()));
+  const serialised = JSON.stringify(buildWrappedCard(input()));
+  for (const forbidden of ['rec-woody', 'wear-', '2026-12', 'private journal note', 'Work', '@']) {
+    assert(!serialised.includes(forbidden), `wrapped card leaked ${forbidden}`);
+  }
+  const empty = buildWrappedCard({});
+  assert.equal(empty.hasData, false);
+  assert.deepEqual(empty.mostWorn, []);
+  assert.match(wrappedCardText(empty), /still growing/);
+});
+
+test('drawing scent of the day and wrapped cards paints their models', () => {
+  const fakeCtx = () => {
+    const texts = [], images = [];
+    return {
+      texts, images, fillStyle: '', strokeStyle: '', font: '', lineWidth: 0, textBaseline: '',
+      fillRect() {}, beginPath() {}, arc() {}, fill() {}, moveTo() {}, lineTo() {}, stroke() {},
+      measureText: text => ({ width: text.length * 10 }),
+      fillText: text => texts.push(text),
+      drawImage: (...args) => images.push(args),
+    };
+  };
+  const sotdCtx = fakeCtx();
+  const sotd = buildSotdCard(sotdInput({ photo: { path: 'assets/bottles/woody.jpg', credit: 'Brand / Retailer' } }));
+  assert.deepEqual(drawSotdCard(sotdCtx, sotd, { photoImage: { width: 800, height: 800 } }), shareCardSize);
+  assert(sotdCtx.texts.includes('Scent of the day'));
+  assert(sotdCtx.texts.includes('woody'));
+  assert(sotdCtx.texts.some(text => text.includes('Cedar')));
+  assert(sotdCtx.texts.some(text => text.includes('Photo: Brand / Retailer')));
+  assert.equal(sotdCtx.images.length, 1);
+
+  // No gated photo on the card: a supplied image is still never painted.
+  const bareCtx = fakeCtx();
+  drawSotdCard(bareCtx, buildSotdCard(sotdInput()), { photoImage: { width: 800, height: 800 } });
+  assert.equal(bareCtx.images.length, 0);
+  assert(!bareCtx.texts.some(text => text.startsWith('Photo:')));
+
+  const wrappedCtx = fakeCtx();
+  assert.deepEqual(drawWrappedCard(wrappedCtx, buildWrappedCard(input())), shareCardSize);
+  assert(wrappedCtx.texts.includes('My fragrance wrapped'));
+  assert(wrappedCtx.texts.includes('MOST WORN'));
+  assert(wrappedCtx.texts.includes('Cedar'));
+  assert(wrappedCtx.texts.some(text => text.includes('Made on my device')));
 });

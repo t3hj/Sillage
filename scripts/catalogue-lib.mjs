@@ -85,5 +85,14 @@ export function validateCatalogue(items, { maxYear = new Date().getFullYear() + 
     if (f?.concentration !== undefined && !CONCENTRATIONS.includes(f.concentration))
       bad(`unknown concentration ${f.concentration}`);
   }
+  // Second pass: cross-references can only be checked once every id is known.
+  for (const { file, entry: f } of items) {
+    if (f?.similar === undefined) continue;
+    const where = `${file}:${f?.id ?? "<no id>"}`;
+    if (!isStringList(f.similar)) errors.push(`${where} — similar must be a string list`);
+    else
+      for (const id of f.similar)
+        if (!ids.has(id)) errors.push(`${where} — similar references unknown id "${id}"`);
+  }
   return errors;
 }

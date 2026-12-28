@@ -50,3 +50,7 @@ Sillage-recovery-backup*.json
 # Retailer feed downloads contain secret feed URLs in their request, and
 # the feed data itself is licensed for matching, not redistribution.
 scripts/photo-feed/feeds/
+
+# Cached Wikimedia Commons API responses for the photo scan; a local
+# accelerator that a rerun resumes from, never a source of truth.
+scripts/photo-feed/.commons-cache.json*

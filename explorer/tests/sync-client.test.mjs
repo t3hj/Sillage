@@ -28,3 +28,11 @@ test('the default browser fetch adapter retains the global receiver',async()=>{
     await client.run();assert.equal(client.state,'synced');
   }finally{globalThis.fetch=original;}
 });
+test('applying an older account copy keeps wishlist and verdicts it does not carry',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const app=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');
+  // Absent wishlist/verdicts in a payload means an older client did not
+  // carry them, not that they are empty: applying must not wipe them.
+  assert.match(app,/Array\.isArray\(payload\.wishlist\)\?normaliseWishlist\(payload\.wishlist\):wishlist/);
+  assert.match(app,/payload\.verdicts===undefined\?verdicts:normaliseVerdicts\(payload\.verdicts\)/);
+});

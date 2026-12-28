@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Sillage — Your Fragrance Wardrobe",
   "short_name": "Sillage",
-  "description": "Explore your fragrances, choose today's scent and keep a wear journal.",
+  "description": "Free perfume collection organizer and scent of the day tracker for your fragrance wardrobe, wishlist, decants and samples.",
   "lang": "en-GB",
   "dir": "ltr",
   "categories": ["lifestyle", "utilities"],
@@ -23,7 +23,7 @@
     {
       "name": "For your day",
       "short_name": "Daily pick",
-      "description": "Today's explained fragrance pick for the weather and your plans",
+      "description": "Today's scent of the day pick for the weather and your plans",
       "url": "./index.html#recommend",
       "icons": [{ "src": "app-icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
@@ -37,8 +37,15 @@
     {
       "name": "Wear journal",
       "short_name": "Journal",
-      "description": "Log what you wore and see what you actually reach for",
+      "description": "Log your scent of the day (SOTD) and see what you actually reach for",
       "url": "./index.html#journal",
+      "icons": [{ "src": "app-icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Wishlist",
+      "short_name": "Wishlist",
+      "description": "Track scents you want, from full bottles to decants",
+      "url": "./index.html#wishlist",
       "icons": [{ "src": "app-icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]

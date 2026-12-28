@@ -3,11 +3,14 @@ import assert from "node:assert/strict";
 import {
   brandMatches,
   buildRowIndex,
+  buildSiblingIndex,
+  hasConcentrationSibling,
   comparableRowName,
   concentrationFromText,
   isExcludedRow,
   matchEntryToIndex,
   matchEntryToRows,
+  normaliseEan,
   normaliseText,
   parseCsv,
   parseFeedCsv,
@@ -579,12 +582,16 @@ test("Open Beauty Facts uploaded images are listed as reviewable alternates", ()
 
 import {
   commonsBrandSearchQueries,
+  commonsCacheKey,
   commonsCandidateFor,
+  createCommonsCache,
   findCommonsCandidates,
   commonsLicenceAllowed,
   mapWithConcurrency,
   parseCommonsApplySpec,
+  parseCommonsArgs,
   scanCommonsFiles,
+  trimCommonsResponse,
   runCommons,
 } from "../../scripts/photo-feed/commons.mjs";
 
@@ -799,6 +806,328 @@ test("atomic writes replace the file and leave no temporary behind", () => {
   assert.deepEqual(readdirSync(join(dir, "nested")), ["photos.json"]);
 });
 
+test("Commons cache keys ignore parameter order and value types", () => {
+  assert.equal(
+    commonsCacheKey({ action: "query", cmlimit: "500", cmtitle: "Category:Perfumes" }),
+    commonsCacheKey({ cmtitle: "Category:Perfumes", cmlimit: 500, action: "query" }),
+  );
+  assert.notEqual(
+    commonsCacheKey({ cmtitle: "Category:Perfumes" }),
+    commonsCacheKey({ cmtitle: "Category:Colognes" }),
+  );
+});
+
+test("Commons cache keeps only the response fields the scan reads", () => {
+  const trimmed = trimCommonsResponse({
+    batchcomplete: "",
+    continue: { cmcontinue: "page|123" },
+    query: {
+      categorymembers: [{ pageid: 1, ns: 14, title: "Category:Dior perfumes" }],
+      pages: {
+        42: {
+          pageid: 42,
+          title: "File:Dior Sauvage perfume.jpg",
+          categories: [{ ns: 14, title: "Category:Dior perfumes" }],
+          imageinfo: [
+            {
+              width: 800,
+              height: 1000,
+              url: "https://upload.wikimedia.org/sauvage.jpg",
+              thumburl: "https://upload.wikimedia.org/thumb/sauvage.jpg",
+              descriptionurl: "https://commons.wikimedia.org/wiki/File:Dior_Sauvage_perfume.jpg",
+              extmetadata: {
+                LicenseShortName: { value: "CC BY 4.0", source: "commons-desc-page" },
+                Artist: { value: "A Photographer" },
+                Credit: { value: "Own work, with a long history attached" },
+              },
+            },
+          ],
+        },
+      },
+    },
+  });
+  assert.deepEqual(trimmed.continue, { cmcontinue: "page|123" });
+  assert.deepEqual(trimmed.query.categorymembers, [{ title: "Category:Dior perfumes" }]);
+  const page = trimmed.query.pages["42"];
+  assert.deepEqual(page.categories, [{ title: "Category:Dior perfumes" }]);
+  assert.deepEqual(Object.keys(page.imageinfo[0].extmetadata).sort(), [
+    "Artist",
+    "LicenseShortName",
+  ]);
+  assert.equal(page.imageinfo[0].extmetadata.LicenseShortName.value, "CC BY 4.0");
+});
+
+test("Commons cache hits, misses and persists across instances", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sillage-commons-cache-"));
+  const path = join(dir, ".commons-cache.json");
+  const params = { action: "query", list: "categorymembers", cmtitle: "Category:Perfumes" };
+  const data = { query: { categorymembers: [{ title: "Category:Dior perfumes" }] } };
+  const cache = createCommonsCache({ path });
+  assert.equal(cache.get(params), undefined);
+  cache.set(params, data);
+  assert.deepEqual(cache.get(params), data);
+  assert.deepEqual(cache.stats, { hits: 1, misses: 1, stored: 1, flushes: 0 });
+  assert.equal(cache.flush(), true);
+  assert.deepEqual(readdirSync(dir), [".commons-cache.json"]);
+
+  const reopened = createCommonsCache({ path });
+  assert.deepEqual(reopened.get(params), data);
+  assert.equal(reopened.size, 1);
+  const saved = JSON.parse(readFileSync(path, "utf8"));
+  assert.equal(saved.version, 1);
+  assert.ok(Date.parse(Object.values(saved.entries)[0].fetchedAt) > 0);
+});
+
+test("Commons cache entries expire after the TTL", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sillage-commons-cache-"));
+  const path = join(dir, ".commons-cache.json");
+  let now = Date.parse("2026-12-28T00:00:00Z");
+  const params = { action: "query", generator: "search", gsrsearch: '"Dior" perfume' };
+  const cache = createCommonsCache({ path, ttlDays: 7, now: () => now });
+  cache.set(params, { query: { pages: {} } });
+  cache.flush();
+
+  now += 6 * 24 * 60 * 60 * 1000;
+  assert.deepEqual(createCommonsCache({ path, ttlDays: 7, now: () => now }).get(params), {
+    query: { pages: {} },
+  });
+  // A shorter TTL makes the same entry stale.
+  assert.equal(createCommonsCache({ path, ttlDays: 3, now: () => now }).get(params), undefined);
+
+  now += 2 * 24 * 60 * 60 * 1000;
+  const expired = createCommonsCache({ path, ttlDays: 7, now: () => now });
+  assert.equal(expired.get(params), undefined);
+  assert.equal(expired.size, 0);
+  assert.throws(() => createCommonsCache({ path, ttlDays: -1 }), /non-negative/);
+});
+
+test("a corrupt Commons cache is ignored, then overwritten cleanly", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sillage-commons-cache-"));
+  const path = join(dir, ".commons-cache.json");
+  const warnings = [];
+  for (const corrupt of ["not json{", "{\"entries\": []}", "\"a string\""]) {
+    writeFileSync(path, corrupt);
+    const cache = createCommonsCache({ path, onWarn: (warning) => warnings.push(warning) });
+    assert.equal(cache.get({ action: "query" }), undefined);
+    assert.equal(cache.size, 0);
+  }
+  assert.equal(warnings.length, 3);
+  const cache = createCommonsCache({ path });
+  cache.set({ action: "query" }, { query: { pages: {} } });
+  cache.flush();
+  assert.deepEqual(createCommonsCache({ path }).get({ action: "query" }), {
+    query: { pages: {} },
+  });
+});
+
+test("Commons cache honours no-cache and refresh modes", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sillage-commons-cache-"));
+  const path = join(dir, ".commons-cache.json");
+  const params = { action: "query", titles: "File:Dior Sauvage perfume.jpg" };
+
+  const disabled = createCommonsCache({ path, enabled: false });
+  disabled.set(params, { query: { pages: {} } });
+  assert.equal(disabled.get(params), undefined);
+  assert.equal(disabled.flush(), false);
+  assert.deepEqual(readdirSync(dir), []);
+
+  const cache = createCommonsCache({ path });
+  cache.set(params, { query: { pages: { 1: { title: "File:Old.jpg" } } } });
+  cache.flush();
+  const refreshed = createCommonsCache({ path, refresh: true });
+  assert.equal(refreshed.get(params), undefined, "refresh ignores what is on disk");
+  refreshed.set(params, { query: { pages: { 2: { title: "File:New.jpg" } } } });
+  refreshed.flush();
+  assert.deepEqual(createCommonsCache({ path }).get(params), {
+    query: { pages: { 2: { title: "File:New.jpg" } } },
+  });
+});
+
+test("Commons command line parses cache flags and rejects bad ones", () => {
+  assert.deepEqual(parseCommonsArgs([]), {
+    root: null,
+    apply: false,
+    only: [],
+    reject: [],
+    rejectOnly: false,
+    cacheTtlDays: 7,
+    noCache: false,
+    refreshCache: false,
+  });
+  const args = parseCommonsArgs([
+    "--root", "/repo",
+    "--reject", "a-one|File:A.jpg|wrong variant",
+    "--reject-only",
+    "--cache-ttl-days", "14",
+  ]);
+  assert.equal(args.root, "/repo");
+  assert.deepEqual(args.reject, ["a-one|File:A.jpg|wrong variant"]);
+  assert.equal(args.rejectOnly, true);
+  assert.equal(args.cacheTtlDays, 14);
+  assert.equal(parseCommonsArgs(["--no-cache"]).noCache, true);
+  assert.equal(parseCommonsArgs(["--refresh-cache"]).refreshCache, true);
+  assert.throws(() => parseCommonsArgs(["--cache-ttl-days", "soon"]), /non-negative/);
+  assert.throws(() => parseCommonsArgs(["--cache-ttl-days", "-2"]), /non-negative/);
+  assert.throws(() => parseCommonsArgs(["--cache-ttl-days"]), /needs a value/);
+  assert.throws(
+    () => parseCommonsArgs(["--no-cache", "--refresh-cache"]),
+    /cannot be combined/,
+  );
+  assert.throws(() => parseCommonsArgs(["--apply-everything"]), /Unknown argument/);
+});
+
+// A Commons API stand-in: empty category trees, one licensed file per
+// category listing and per brand search.
+function commonsScanFetch(counter) {
+  const page = (title) => ({
+    title,
+    categories: [{ title: "Category:Dior perfumes" }],
+    imageinfo: [
+      {
+        width: 800,
+        height: 1000,
+        url: "https://upload.wikimedia.org/sauvage.jpg",
+        thumburl: "https://upload.wikimedia.org/thumb/sauvage.jpg",
+        descriptionurl: "https://commons.wikimedia.org/wiki/File:Dior_Sauvage.jpg",
+        extmetadata: {
+          LicenseShortName: { value: "CC BY 4.0" },
+          Artist: { value: "A Photographer" },
+          Credit: { value: "drop me before caching" },
+        },
+      },
+    ],
+  });
+  return async (url) => {
+    counter.calls++;
+    counter.inFlight = (counter.inFlight ?? 0) + 1;
+    counter.peak = Math.max(counter.peak ?? 0, counter.inFlight);
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    counter.inFlight--;
+    const params = new URL(url).searchParams;
+    assert.equal(params.get("maxlag"), "5");
+    let data;
+    if (params.get("list") === "categorymembers") {
+      data = { query: { categorymembers: [] } };
+    } else if (params.get("generator") === "categorymembers") {
+      data = { query: { pages: { 1: page("File:Dior Sauvage perfume.jpg") } } };
+    } else {
+      data = { query: { pages: { 2: page("File:Dior Sauvage bottle.jpg") } } };
+    }
+    return { ok: true, status: 200, json: async () => data };
+  };
+}
+
+test("a cached Commons scan resumes without refetching", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "sillage-commons-cache-"));
+  const path = join(dir, ".commons-cache.json");
+  const counter = { calls: 0 };
+  const progress = [];
+  const first = await scanCommonsFiles(commonsScanFetch(counter), ["Dior"], {
+    cache: createCommonsCache({ path }),
+    onProgress: (line) => progress.push(line),
+  });
+  assert.deepEqual(
+    first.map((file) => file.title).sort(),
+    ["File:Dior Sauvage bottle.jpg", "File:Dior Sauvage perfume.jpg"],
+  );
+  // Six roots, six category listings, three brand searches.
+  assert.equal(counter.calls, 15);
+  assert.ok(counter.peak <= 4, `peak in flight ${counter.peak}`);
+  assert.ok(progress.some((line) => line.startsWith("Commons root Category:Perfumes:")));
+  assert.ok(
+    progress.some((line) => line.includes("Commons brand 1/1 Dior: 3 files (0 cached, 3 fetched)")),
+    progress.join("\n"),
+  );
+  assert.ok(!readFileSync(path, "utf8").includes("drop me before caching"));
+
+  counter.calls = 0;
+  progress.length = 0;
+  const second = await scanCommonsFiles(commonsScanFetch(counter), ["Dior"], {
+    cache: createCommonsCache({ path }),
+    onProgress: (line) => progress.push(line),
+  });
+  assert.equal(counter.calls, 0, "every response came from cache");
+  assert.deepEqual(
+    second.map((file) => file.title).sort(),
+    first.map((file) => file.title).sort(),
+  );
+  assert.ok(
+    progress.some((line) => line.includes("Commons brand 1/1 Dior: 3 files (3 cached, 0 fetched)")),
+    progress.join("\n"),
+  );
+
+  counter.calls = 0;
+  await scanCommonsFiles(commonsScanFetch(counter), ["Dior"], {
+    cache: createCommonsCache({ path, refresh: true }),
+  });
+  assert.equal(counter.calls, 15, "refresh refetches everything");
+});
+
+test("Commons scan retries a maxlag refusal instead of reading it as empty", async () => {
+  let calls = 0;
+  const fetchImpl = async () => {
+    calls++;
+    if (calls === 1) {
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => "0" },
+        json: async () => ({ error: { code: "maxlag", info: "Waiting for a replica" } }),
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ query: { pages: {}, categorymembers: [] } }),
+    };
+  };
+  assert.deepEqual(await scanCommonsFiles(fetchImpl, []), []);
+  assert.ok(calls > 6, "the refused request was retried");
+});
+
+test("a Commons search that stays busy is skipped, warned about and not cached", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "sillage-commons-cache-"));
+  const path = join(dir, ".commons-cache.json");
+  let searchCalls = 0;
+  const fetchImpl = async (url) => {
+    const params = new URL(url).searchParams;
+    if (params.get("generator") === "search") {
+      searchCalls++;
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => "0" },
+        json: async () => ({
+          error: { code: "cirrussearch-too-busy-error", info: "Search is currently too busy" },
+        }),
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ query: { pages: {}, categorymembers: [] } }),
+    };
+  };
+  const warnings = [];
+  const cache = createCommonsCache({ path });
+  const files = await scanCommonsFiles(fetchImpl, ["Dior"], {
+    cache,
+    onWarn: (warning) => warnings.push(warning),
+  });
+  assert.deepEqual(files, []);
+  assert.equal(warnings.length, 3, "one warning per skipped brand search");
+  assert.match(warnings[0], /too busy, skipping/);
+  // Six roots and six category listings cached; the busy searches are not.
+  assert.equal(cache.size, 12);
+
+  searchCalls = 0;
+  await scanCommonsFiles(fetchImpl, ["Dior"], {
+    cache: createCommonsCache({ path }),
+    onWarn: () => {},
+  });
+  assert.equal(searchCalls, 6, "busy searches are retried next run, two attempts each");
+});
+
 // A throwaway repo root: unified catalogue, empty manifest, one feed.
 function matcherFixture() {
   const root = mkdtempSync(join(tmpdir(), "sillage-matcher-"));
@@ -902,4 +1231,203 @@ test("matcher rejects a non-positive batch limit", async () => {
     () => runMatcher({ root, downloadImage, limit: 0 }),
     /limit must be a positive integer/,
   );
+});
+
+test("a concentration sibling makes a name-only match unsafe to auto-apply", () => {
+  const catalogue = [
+    sauvageEdp,
+    sauvageParfum,
+    reflectionMan,
+    { id: "amouage-reflection-woman", brand: "Amouage", name: "Reflection Woman", concentration: "Eau de Parfum" },
+  ];
+  const index = buildSiblingIndex(catalogue);
+  // Sauvage exists at two concentrations: an unstated row could be either.
+  assert.equal(hasConcentrationSibling(sauvageEdp, index), true);
+  assert.equal(hasConcentrationSibling(sauvageParfum, index), true);
+  // Reflection Man has no same-name sibling at another concentration.
+  assert.equal(hasConcentrationSibling(reflectionMan, index), false);
+});
+
+test("matcher records name-only sibling matches for review, never as photos", async () => {
+  const root = mkdtempSync(join(tmpdir(), "sillage-review-"));
+  mkdirSync(join(root, "explorer", "dist"), { recursive: true });
+  mkdirSync(join(root, "scripts", "photo-feed", "feeds"), { recursive: true });
+  const catalogue = [sauvageEdp, sauvageParfum, reflectionMan];
+  writeFileSync(
+    join(root, "explorer", "dist", "catalogue-all.json"),
+    JSON.stringify({ version: "test", count: catalogue.length, fragrances: catalogue }),
+  );
+  writeFileSync(join(root, "explorer", "dist", "photos.json"), "{}\n");
+  writeFileSync(
+    join(root, "scripts", "photo-feed", "feeds", "retailer.csv"),
+    [
+      "product_name,brand,aw_image_url,aw_deep_link",
+      // No concentration stated, and Sauvage has EDP + Parfum siblings.
+      "Dior Sauvage 100ml,Dior,https://example.test/sauvage.png,https://example.test/sauvage",
+      // No concentration stated, but no sibling: safe to auto-apply.
+      "Amouage Reflection Man 100ml,Amouage,https://example.test/reflection.png,https://example.test/reflection",
+    ].join("\n") + "\n",
+  );
+  const downloadImage = async (url) => {
+    const buffer = pngHeader(400, 500);
+    buffer[32] = [...url].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 251;
+    return buffer;
+  };
+  const report = await runMatcher({ root, downloadImage, today: "2026-12-18" });
+  assert.equal(report.matched, 1);
+  assert.deepEqual(report.matchedIds, ["amouage-reflection-man"]);
+  assert.equal(report.review, 2);
+  assert.deepEqual(report.reviewIds.sort(), ["dior-sauvage-eau-de-parfum", "dior-sauvage-parfum"]);
+  const photos = readJson(join(root, "explorer", "dist", "photos.json"));
+  assert.deepEqual(Object.keys(photos), ["amouage-reflection-man"]);
+  const state = readJson(join(root, "scripts", "photo-feed", "state.json"));
+  assert.equal(state.entries["dior-sauvage-eau-de-parfum"].status, "review");
+  // Preview is equally honest: the sibling matches are not would-be photos.
+  const preview = await runMatcher({
+    root,
+    downloadImage,
+    today: "2026-12-18",
+    preview: true,
+    feed: join(root, "scripts", "photo-feed", "feeds", "retailer.csv"),
+    outDir: join(root, "preview"),
+  });
+  assert.equal(preview.review, 2);
+  assert.deepEqual(
+    Object.keys(readJson(join(root, "preview", "preview-photos.json"))),
+    [],
+  );
+});
+
+test("only GTIN-shaped feed EANs are recorded", () => {
+  assert.equal(normaliseEan("3348901419470"), "3348901419470");
+  assert.equal(normaliseEan("3348 9014-19470"), "3348901419470");
+  assert.equal(normaliseEan("123"), null);
+  assert.equal(normaliseEan("not-a-barcode"), null);
+  assert.equal(normaliseEan(""), null);
+  assert.equal(normaliseEan(undefined), null);
+});
+
+test("per-feed brand exclusions and EAN provenance are enforced", async () => {
+  const root = mkdtempSync(join(tmpdir(), "sillage-excluded-"));
+  mkdirSync(join(root, "explorer", "dist"), { recursive: true });
+  mkdirSync(join(root, "scripts", "photo-feed", "feeds"), { recursive: true });
+  const catalogue = [
+    sauvageEdp,
+    { id: "amouage-reflection-man", brand: "Amouage", name: "Reflection Man", concentration: "Eau de Parfum" },
+  ];
+  writeFileSync(
+    join(root, "explorer", "dist", "catalogue-all.json"),
+    JSON.stringify({ version: "test", count: catalogue.length, fragrances: catalogue }),
+  );
+  writeFileSync(join(root, "explorer", "dist", "photos.json"), "{}\n");
+  // Programme terms that forbid promoting a brand are config, enforced
+  // before matching: the Dior row can never become a photo from here.
+  writeFileSync(
+    join(root, "scripts", "photo-feed", "feeds.example.json"),
+    JSON.stringify({
+      retailers: [
+        { slug: "boots", name: "Boots.com", excludeBrands: ["Dior", "Chanel", "Jo Malone"] },
+      ],
+    }),
+  );
+  writeFileSync(
+    join(root, "scripts", "photo-feed", "feeds", "boots.csv"),
+    [
+      "product_name,brand,ean,aw_image_url,aw_deep_link",
+      "Dior Sauvage Eau de Parfum 100ml,Dior,3348901419470,https://example.test/sauvage.png,https://example.test/sauvage",
+      "Amouage Reflection Man Eau de Parfum 100ml,Amouage,701666410095,https://example.test/reflection.png,https://example.test/reflection",
+    ].join("\n") + "\n",
+  );
+  const downloadImage = async (url) => {
+    const buffer = pngHeader(400, 500);
+    buffer[32] = [...url].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 251;
+    return buffer;
+  };
+  const report = await runMatcher({ root, downloadImage, today: "2026-12-18" });
+  assert.equal(report.excludedBrandRows, 1);
+  assert.deepEqual(report.matchedIds, ["amouage-reflection-man"]);
+  const photos = readJson(join(root, "explorer", "dist", "photos.json"));
+  assert.equal(photos["amouage-reflection-man"].ean, "701666410095");
+  assert.equal(photos["amouage-reflection-man"].credit, "Amouage / Boots.com");
+  assert.equal(photos["dior-sauvage-eau-de-parfum"], undefined);
+});
+
+import { parseFeedXml } from "../../scripts/photo-feed/xml-feed.mjs";
+
+test("Heureka-style XML feeds map to matcher rows", () => {
+  const rows = parseFeedXml(`<?xml version="1.0" encoding="UTF-8"?>
+<SHOP>
+  <SHOPITEM>
+    <PRODUCTNAME>Nishane Wulong Cha Extrait de Parfum 100 ml</PRODUCTNAME>
+    <MANUFACTURER>Nishane</MANUFACTURER>
+    <EAN>8681000000000</EAN>
+    <IMGURL>https://example.test/wulong.jpg</IMGURL>
+    <URL>https://example.test/wulong?a=1&amp;b=2</URL>
+    <PRICE_VAT>280.00</PRICE_VAT>
+  </SHOPITEM>
+  <SHOPITEM>
+    <PRODUCTNAME><![CDATA[BDK Gris Charnel Eau de Parfum 100 ml]]></PRODUCTNAME>
+    <MANUFACTURER>BDK Parfums</MANUFACTURER>
+    <IMGURL>https://example.test/gris.jpg</IMGURL>
+    <URL>https://example.test/gris</URL>
+  </SHOPITEM>
+</SHOP>`);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].brand, "Nishane");
+  assert.equal(rows[0].ean, "8681000000000");
+  assert.equal(rows[0].deepLink, "https://example.test/wulong?a=1&b=2");
+  assert.equal(matchEntryToRows(wulongCha, rows)?.confidence, "exact");
+});
+
+test("Google Merchant RSS feeds map to matcher rows", () => {
+  const rows = parseFeedXml(`<rss><channel><item>
+    <title>Dior Sauvage Eau de Parfum 100ml</title>
+    <g:brand>Dior</g:brand>
+    <g:gtin>3348901419470</g:gtin>
+    <g:image_link>https://example.test/sauvage.jpg</g:image_link>
+    <link>https://example.test/sauvage</link>
+    <g:price>100.00 GBP</g:price>
+  </item></channel></rss>`);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].brand, "Dior");
+  assert.equal(rows[0].imageUrl, "https://example.test/sauvage.jpg");
+  assert.deepEqual(parseFeedXml("<html>not a feed</html>"), []);
+});
+
+test("an XML feed without captured programme terms is refused, then accepted once captured", async () => {
+  const root = mkdtempSync(join(tmpdir(), "sillage-xml-"));
+  mkdirSync(join(root, "explorer", "dist"), { recursive: true });
+  mkdirSync(join(root, "scripts", "photo-feed", "feeds"), { recursive: true });
+  writeFileSync(
+    join(root, "explorer", "dist", "catalogue-all.json"),
+    JSON.stringify({ version: "test", count: 1, fragrances: [wulongCha] }),
+  );
+  writeFileSync(join(root, "explorer", "dist", "photos.json"), "{}\n");
+  writeFileSync(
+    join(root, "scripts", "photo-feed", "feeds", "notino.xml"),
+    `<SHOP><SHOPITEM><PRODUCTNAME>Nishane Wulong Cha Extrait de Parfum 100 ml</PRODUCTNAME><MANUFACTURER>Nishane</MANUFACTURER><EAN>8681000000000</EAN><IMGURL>https://example.test/wulong.png</IMGURL><URL>https://example.test/wulong</URL></SHOPITEM></SHOP>`,
+  );
+  const configPath = join(root, "scripts", "photo-feed", "feeds.example.json");
+  const retailer = {
+    slug: "notino", name: "Notino", sourceType: "vivnetworks-feed",
+    requiresLicenceTerms: true,
+  };
+  writeFileSync(configPath, JSON.stringify({ retailers: [retailer] }));
+  const downloadImage = async () => pngHeader(400, 500);
+  const refused = await runMatcher({ root, downloadImage, today: "2026-12-18" });
+  assert.equal(refused.matched, 0);
+  assert.equal(refused.skippedFeeds.length, 1);
+  assert.match(refused.skippedFeeds[0].reason, /licence/);
+  assert.deepEqual(readJson(join(root, "explorer", "dist", "photos.json")), {});
+
+  retailer.licence = "VIVnetworks Notino programme: product image from the accepted publisher XML feed";
+  retailer.licenceUrl = "https://example.test/programme-terms";
+  writeFileSync(configPath, JSON.stringify({ retailers: [retailer] }));
+  const accepted = await runMatcher({ root, downloadImage, today: "2026-12-18" });
+  assert.equal(accepted.matched, 1);
+  const photo = readJson(join(root, "explorer", "dist", "photos.json"))["nishane-wulong-cha"];
+  assert.equal(photo.sourceType, "vivnetworks-feed");
+  assert.equal(photo.credit, "Nishane / Notino");
+  assert.equal(photo.ean, "8681000000000");
+  assert.equal(photo.licenceUrl, "https://example.test/programme-terms");
 });

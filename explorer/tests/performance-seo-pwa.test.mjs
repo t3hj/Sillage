@@ -45,6 +45,10 @@ test('app loads the slim index first, seeds in parallel, details lazily', () => 
   const app = read('app.js');
   assert.ok(app.indexOf('catalogue-index.json') < app.indexOf('catalogue-all.json'));
   assert.match(app, /seedsPromise=Promise\.all/);
+  // Every seed parse is guarded: one corrupt seed file cannot kill the app.
+  for (const seed of ['wearingResponse', 'collectionResponse', 'wishlistResponse', 'photoResponse']) {
+    assert.match(app, new RegExp(`try \\{if\\(${seed}\\?\\.ok\\)`), `${seed} parse is not guarded`);
+  }
   assert.match(app, /loadCatalogueDetails/);
   assert.match(app, /saveData/);
   const html = read('index.html');
@@ -89,6 +93,28 @@ test('structured data is valid and makes no invented claims', () => {
   const notFound = read('404.html');
   assert.match(notFound, /name="robots" content="noindex,follow"/);
   assert.match(notFound, /href="\/Sillage\/#collection"/);
+});
+
+test('search listings name what the app does, without stuffing', () => {
+  const html = read('index.html');
+  const title = html.match(/<title>([^<]+)<\/title>/)[1];
+  const description = html.match(/<meta name="description" content="([^"]+)">/)[1];
+  assert.match(title, /Perfume Collection Organizer/);
+  assert.match(title, /Scent of the Day Tracker/);
+  for (const term of [/cologne tracker/i, /scent of the day \(SOTD\)/i, /fragrance wardrobe/i,
+    /wishlist/i, /decants/i, /free/i]) {
+    assert.match(description, term);
+  }
+  assert.ok(description.length <= 220, `description ${description.length} chars reads stuffed`);
+  assert.match(html, /property="og:title" content="Sillage — Perfume Collection Organizer/);
+  assert.match(html, /name="twitter:description" content="Your fragrance wardrobe, not a forum/);
+  const data = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.match(data.keywords, /decant tracker/);
+  assert.ok(data.featureList.some(feature => /SOTD/.test(feature)));
+  assert.ok(data.featureList.some(feature => /decants and samples/.test(feature)));
+  const manifest = json('manifest.webmanifest');
+  assert.match(manifest.description, /scent of the day tracker/i);
+  assert.ok(manifest.shortcuts.some(shortcut => shortcut.url.endsWith('#wishlist')));
 });
 
 test('manifest is installable with working shortcuts', () => {

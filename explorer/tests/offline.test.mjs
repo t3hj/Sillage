@@ -74,6 +74,20 @@ test('install prompt is held, snoozed on dismissal and cleared on install',async
   assert.ok(installSnoozed(again.env.storage,again.env.clock));
 });
 
+test('offline setup keeps matchMedia bound to its window',()=>{
+  const {env}=fakeEnv({standalone:true});
+  env.window.matchMedia=function(query){
+    if(this!==env.window)throw new TypeError('Illegal invocation');
+    return {matches:query==='(display-mode: standalone)'};
+  };
+  const support=new OfflineSupport(()=>{},env);
+  assert.equal(support.status.installed,true);
+});
+test('standalone detection fails safe when matchMedia throws',()=>{
+  const matchMedia=()=>{throw new TypeError('Illegal invocation');};
+  assert.equal(isStandalone({matchMedia,navigator:{standalone:true}}),true);
+  assert.equal(isStandalone({matchMedia,navigator:{}}),false);
+});
 test('standalone installs are recognised and never offered install again',async()=>{
   assert.equal(isStandalone({matchMedia:()=>({matches:true}),navigator:{}}),true);
   assert.equal(isStandalone({matchMedia:()=>({matches:false}),navigator:{standalone:true}}),true,'iOS home-screen');

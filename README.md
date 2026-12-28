@@ -2,18 +2,18 @@
 
 [Open Sillage](https://t3hj.github.io/Sillage/)
 
-A fragrance wardrobe for organising bottles from a 1,515-fragrance catalogue,
-finding what to wear and keeping a wear journal. The live app uses midnight black, cobalt blue and lime accents.
+A fragrance wardrobe for organising bottles from a 2,098-fragrance catalogue
+(206 brands, 579 guides and 118 verified bottle photos as of
+18 December 2026), finding what to wear and keeping a wear journal.
+The live app uses a near-black green, gold and cream theme.
 
 ## Interface preview
 
-![Sillage public fragrance explorer](https://raw.githubusercontent.com/t3hj/portfolio-website/main/assets/projects/sillage-current.jpg)
+![Sillage demo](docs/demo.gif)
 
-Public explorer capture from 29 October 2026; catalogue demonstration only.
 
 ## Use the app
 
-- Add bottles from the catalogue or enter an unlisted fragrance manually.
 - New here? Try the demo wardrobe: twelve bottles generated from the
   catalogue, clearly labelled as not yours, one tap to clear, and never
   synced or included in backups.
