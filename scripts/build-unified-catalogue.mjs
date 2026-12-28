@@ -34,6 +34,7 @@ export const DETAIL_FIELDS = [
   "estimated",
   "year",
   "yearSourceUrl",
+  "perfumerSourceUrl",
   "perfumer",
   "popularity",
   "performance",
@@ -50,7 +51,10 @@ export function buildUnifiedCatalogue(sources) {
       if (!entry || typeof entry.id !== "string" || !entry.id) {
         throw new Error(`${source} catalogue has an entry without an id`);
       }
-      if (seen.has(entry.id)) { skipped.push({ id: entry.id, source }); continue; }
+      if (seen.has(entry.id)) {
+        skipped.push({ id: entry.id, source });
+        continue;
+      }
       seen.add(entry.id);
       fragrances.push(entry);
     }
@@ -92,5 +96,7 @@ if (isMain) {
   write("catalogue-all.json", { version, count, fragrances });
   write("catalogue-index.json", { version, count, fragrances: index });
   write("catalogue-details.json", { version, count, details });
-  console.log(`Unified catalogue ${version}: ${count} fragrances (${skipped.length} duplicate ids skipped) → catalogue-all.json, catalogue-index.json, catalogue-details.json`);
+  console.log(
+    `Unified catalogue ${version}: ${count} fragrances (${skipped.length} duplicate ids skipped) → catalogue-all.json, catalogue-index.json, catalogue-details.json`,
+  );
 }

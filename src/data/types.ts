@@ -13,6 +13,8 @@ export interface Fragrance {
   name: string;
   brand: string;
   year?: number;
+  /** Provenance for `year` when it came from a different source than the entry. */
+  yearSourceUrl?: string;
   description?: string;
   concentration?: string;
   family?: string;
@@ -31,6 +33,8 @@ export interface Fragrance {
   performance?: Performance;
   gender?: "Masculine" | "Feminine" | "Unisex";
   perfumer?: string;
+  /** Provenance for `perfumer` when it came from a different source than the entry. */
+  perfumerSourceUrl?: string;
   similar?: string[];
   image?: string;
   /** Where the entry's data comes from, e.g. "Scento". Shown as attribution. */

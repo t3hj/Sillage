@@ -80,6 +80,14 @@ export function validateCatalogue(items, { maxYear = new Date().getFullYear() + 
     if (f?.source !== undefined && typeof f.source !== "string") bad("source must be a string");
     if (f?.sourceUrl !== undefined && !/^https:\/\//.test(f.sourceUrl))
       bad("sourceUrl must be https");
+    for (const k of ["yearSourceUrl", "perfumerSourceUrl"])
+      if (f?.[k] !== undefined && !/^https:\/\//.test(f[k])) bad(`${k} must be https`);
+    if (f?.yearSourceUrl !== undefined && f?.year === undefined)
+      bad("yearSourceUrl without a year");
+    if (f?.perfumer !== undefined && (typeof f.perfumer !== "string" || !f.perfumer.trim()))
+      bad("perfumer must be a non-empty string");
+    if (f?.perfumerSourceUrl !== undefined && !f?.perfumer)
+      bad("perfumerSourceUrl without a perfumer");
     if (f?.gender !== undefined && !GENDERS.includes(f.gender)) bad("invalid gender");
     if (f?.family !== undefined && !FAMILIES.includes(f.family)) bad(`unknown family ${f.family}`);
     if (f?.concentration !== undefined && !CONCENTRATIONS.includes(f.concentration))

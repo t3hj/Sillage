@@ -36,3 +36,14 @@ seasons, times of day, occasions, weather, vibes and strength ratings were
 `estimated` on each entry. Each entry keeps the URL of the house or retailer
 page its note list was sourced from. Fragrance Hunter does not endorse
 Sillage.
+
+## Wikidata
+
+Some launch years in the generated import files are filled or
+corroborated from **Wikidata**, whose structured data is released under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Each
+filled year keeps the Wikidata item URL as `yearSourceUrl`; see
+`imported/_wikidata-years-snapshot.json`. Wikidata never supplies
+entries, notes or perfumers. Brand RSS, Atom and sitemap feeds listed
+in `brand-feeds.json` are new-release leads only (brand, title, URL and
+date); no feed copy, images or note lists are reused.

@@ -3,6 +3,8 @@
 //
 //   node --experimental-strip-types scripts/import-fragrance-hunter.mjs
 //   node --experimental-strip-types scripts/import-fragrance-hunter.mjs --src ./dataset.json
+//   node --experimental-strip-types scripts/import-fragrance-hunter.mjs --dry-run
+//     diff and QA queue only, writes nothing
 //
 // The dataset is a dated snapshot at a stable URL; later versions carry
 // their own date. The import is defensive because it runs unattended on
@@ -20,10 +22,12 @@ import { validateCatalogue } from "./catalogue-lib.mjs";
 import { assertImportable } from "./catalogue-sources.mjs";
 import { diffCatalogue, summariseDiff } from "./catalogue-diff.mjs";
 import { buildFragranceHunter } from "./fragrance-hunter-map.mjs";
+import { nearDuplicatePairs, snapshotAlarms } from "./catalogue-freshness.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const srcFlag = process.argv.indexOf("--src");
 const src = srcFlag > -1 ? process.argv[srcFlag + 1] : null;
+const dryRun = process.argv.includes("--dry-run");
 
 const source = assertImportable("fragrance-hunter");
 
@@ -49,9 +53,7 @@ if (canonical.length < 500) {
   );
 }
 const snapshotDate = dataset.snapshotGeneratedAt ?? dataset.temporalCoverage ?? "unknown";
-const noteLabels = new Map(
-  (dataset.notesIndex ?? []).map((n) => [n.noteSlug, n.displayName]),
-);
+const noteLabels = new Map((dataset.notesIndex ?? []).map((n) => [n.noteSlug, n.displayName]));
 
 const readJson = (path) => JSON.parse(readFileSync(join(root, path), "utf8"));
 const existing = [
@@ -67,7 +69,10 @@ const errors = validateCatalogue(
 );
 if (errors.length) {
   throw new Error(
-    `Mapped entries failed validation:\n${errors.slice(0, 20).map((e) => `  - ${e}`).join("\n")}`,
+    `Mapped entries failed validation:\n${errors
+      .slice(0, 20)
+      .map((e) => `  - ${e}`)
+      .join("\n")}`,
   );
 }
 
@@ -80,6 +85,24 @@ if (previous.length && entries.length < previous.length * 0.8) {
   );
 }
 const diff = diffCatalogue(previous, entries);
+const alarms = snapshotAlarms("Fragrance Hunter", previous.length, diff);
+const addedEntries = entries.filter((entry) => diff.added.includes(entry.id));
+const nearDuplicates = nearDuplicatePairs(addedEntries, [...existing, ...previous]);
+for (const alarm of alarms) console.warn(`Snapshot alarm: ${alarm.reason}`);
+if (nearDuplicates.length) {
+  console.warn(
+    `Near-duplicates queued for review (never auto-merged): ` +
+      nearDuplicates.map((pair) => `${pair.candidate.id} ~ ${pair.existing.id}`).join(", "),
+  );
+}
+if (dryRun) {
+  console.log(
+    `Fragrance Hunter snapshot ${snapshotDate} (dry run, nothing written): ${entries.length} importable ` +
+      `(${canonical.length} canonical rows, ${skipped.length} skipped) — ${summariseDiff(diff)}; ` +
+      `${alarms.length} snapshot alarms, ${nearDuplicates.length} near-duplicates queued.`,
+  );
+  process.exit(0);
+}
 
 const lines = (xs) => "[\n" + xs.map((x) => JSON.stringify(x)).join(",\n") + "\n]\n";
 mkdirSync(join(root, "catalogue/imported"), { recursive: true });

@@ -10,7 +10,8 @@
 // is a pure function of the shipped data — no generated date, no ages —
 // so an unchanged catalogue produces no diff and no empty pull request.
 // --strict exits non-zero on hard problems (duplicate ids or aliases,
-// orphan or duplicated photos, missing core photo provenance, a source
+// orphan or duplicated photos, missing core photo provenance, an entry
+// sourced from an off-limits database, a source
 // snapshot declaring an unexpected licence); the refresh workflow runs
 // it so a bad import fails there instead of reaching a pull request.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -137,7 +138,17 @@ export function buildCatalogueHealth({ catalogue, photos, snapshots = [], payloa
       payload.gzipBytes > PAYLOAD_BUDGETS[payload.name],
   }));
 
+  const prohibitedSource = catalogue.filter(
+    (entry) =>
+      /fragrantica|parfumo/i.test(entry.source ?? "") ||
+      /fragrantica|parfumo/i.test(entry.sourceUrl ?? ""),
+  );
   const problems = [];
+  if (prohibitedSource.length) {
+    problems.push(
+      `${prohibitedSource.length} entr${prohibitedSource.length === 1 ? "y" : "ies"} sourced from an off-limits database (${prohibitedSource.map((entry) => entry.id).join(", ")})`,
+    );
+  }
   if (duplicates.ids.length) problems.push(`${duplicates.ids.length} duplicate catalogue id(s)`);
   if (duplicates.aliases.length) problems.push(`${duplicates.aliases.length} duplicate alias(es)`);
   if (duplicates.aliasCollisions.length) {
@@ -359,7 +370,10 @@ if (isMain) {
     today: new Date().toISOString().slice(0, 10),
   });
   if (args.write) {
-    writeFileAtomic(join(root, "docs", "catalogue-health.md"), renderCatalogueHealthMarkdown(health));
+    writeFileAtomic(
+      join(root, "docs", "catalogue-health.md"),
+      renderCatalogueHealthMarkdown(health),
+    );
   }
   console.log(args.json ? JSON.stringify(health, null, 1) : renderCatalogueHealthMarkdown(health));
   if (args.strict && health.problems.length) {

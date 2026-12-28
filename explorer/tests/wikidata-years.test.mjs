@@ -112,3 +112,35 @@ test('wikidata years: registered as enrich-only, never importable', () => {
   assert.equal(catalogueSource('wikidata').licence, 'CC0');
   assert.throws(() => assertImportable('wikidata'), /not "import"/);
 });
+
+test('wikidata years: an agreeing item corroborates an existing year', () => {
+  const records = wikidataYearRecords([
+    binding('Q1', 'Shalimar', 'Guerlain', '1925-01-01T00:00:00Z'),
+  ]);
+  const { fills, corroborated, conflicts } = matchWikidataYears(
+    records,
+    [entry({ year: 1925 })],
+    { now },
+  );
+  assert.deepEqual(fills, []);
+  assert.deepEqual(corroborated, [
+    { id: 'guerlain-shalimar', year: 1925, yearSourceUrl: 'https://www.wikidata.org/entity/Q1' },
+  ]);
+  assert.deepEqual(conflicts, []);
+});
+
+test('wikidata years: a disagreeing item queues a conflict, never overwrites', () => {
+  const records = wikidataYearRecords([
+    binding('Q1', 'Shalimar', 'Guerlain', '1921-01-01T00:00:00Z'),
+  ]);
+  const { fills, corroborated, conflicts } = matchWikidataYears(
+    records,
+    [entry({ year: 1925 })],
+    { now },
+  );
+  assert.deepEqual(fills, []);
+  assert.deepEqual(corroborated, []);
+  assert.equal(conflicts.length, 1);
+  assert.equal(conflicts[0].catalogueYear, 1925);
+  assert.deepEqual(conflicts[0].wikidataYears, [1921]);
+});

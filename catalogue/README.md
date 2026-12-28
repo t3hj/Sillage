@@ -37,6 +37,12 @@ as a fallback for an older cached copy:
   `npm run catalogue:import:fragrance-hunter`, deduped against core, curated
   and Scento entries. Never hand-edit it; re-run the import instead.
 
+`brand-feeds.json` is the allowlist for brand RSS, Atom and sitemap
+new-release leads (title, URL and date only; a feed grants no licence
+to reuse its copy, images or note lists). `npm run catalogue:freshness`
+queues those leads, near-duplicates and provenance items for review
+without writing to the catalogue; see `docs/catalogue-pipeline.md`.
+
 Run `npm run catalogue:refresh` after any import — the scheduled refresh
 workflow does this, so a new snapshot from either source reaches the live
 explorer instead of stopping at `catalogue/imported/`.

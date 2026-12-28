@@ -172,13 +172,27 @@ test('every pre-existing catalogue id still resolves in the merged catalogue', (
   assert.equal(findProfile(merged, 'mfk-bacarat-rouge-540')?.id, 'mfk-baccarat-rouge-540');
 });
 
-test('Gucci Guilty Black is sourced from Gucci, not an aggregator', () => {
+test('Gucci Guilty Black cites a Guilty Black listing, not Guilty Essence', () => {
   const f = findProfile(merged, 'gucci-guilty-black-pour-homme-edt');
-  assert.equal(f.source, 'Gucci');
-  assert.equal(
-    f.sourceUrl,
-    'https://www.gucci.com/uk/en_gb/pr/beauty/fragrances/fragrances-for-men/gucci-guilty-for-men/gucci-guilty-essence-pour-homme-eau-de-toilette-90ml-p-802062999990099',
-  );
+  assert.equal(f.source, 'Perfume Click');
+  assert.match(f.sourceUrl, /Gucci-Guilty-Black-Pour-Homme/);
+  assert.ok(!f.sourceUrl.includes('essence'), 'sourceUrl must not point at a different fragrance');
+});
+
+test('Guerlain Herbes Troublantes is sourced from Guerlain, not an aggregator', () => {
+  const f = findProfile(merged, 'guerlain-herbes-troublantes');
+  assert.equal(f.source, 'Guerlain');
+  assert.match(f.sourceUrl, /^https:\/\/www\.guerlain\.com\//);
+  // Its year was only provenanced by the off-limits source it used to
+  // cite; it stays absent until licensed enrichment carries it.
+  assert.equal(f.year, undefined);
+});
+
+test('no merged entry is sourced from an off-limits database', () => {
+  for (const f of merged) {
+    assert.ok(!/fragrantica|parfumo/i.test(f.source ?? ''), `${f.id}: source ${f.source}`);
+    assert.ok(!/fragrantica|parfumo/i.test(f.sourceUrl ?? ''), `${f.id}: sourceUrl ${f.sourceUrl}`);
+  }
 });
 
 test('Davidoff Caribbean Summer keeps its aggregator credit: no brand page exists for the 2018 edition', () => {

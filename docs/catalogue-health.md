@@ -7,9 +7,9 @@ Photo detail lives in [photo-coverage.md](photo-coverage.md); how the
 catalogue grows is in [catalogue-pipeline.md](catalogue-pipeline.md).
 
 - Catalogue entries: **2098** across 206 brands
-- With a verified bottle photo: **118** (5.6%); on a monogram tile: 1980
+- With a verified bottle photo: **132** (6.3%); on a monogram tile: 1966
 - Entries with estimated fields: 2060
-- Launch year known: 123 (1911–2026)
+- Launch year known: 122 (1911–2026)
 - Hard problems: none
 - Warnings: 79 legacy photo(s) predate licence provenance fields
 
@@ -26,12 +26,12 @@ catalogue grows is in [catalogue-pipeline.md](catalogue-pipeline.md).
 | Armani Beauty | 1 |
 | Bonanza Satrangi | 1 |
 | Cerruti 1881 | 1 |
-| Fragrantica | 1 |
 | Givenchy Beauty / Paco Perfumerias | 1 |
-| Gucci | 1 |
+| Guerlain | 1 |
 | Hermès | 1 |
 | John Lewis | 1 |
 | Lacoste | 1 |
+| Perfume Click | 1 |
 | Perfumica | 1 |
 | Prada | 1 |
 | Ralph Lauren | 1 |
@@ -56,7 +56,7 @@ values stay empty rather than being guessed.
 | Field | Missing |
 | --- | ---: |
 | concentration | 800 |
-| year | 1975 |
+| year | 1976 |
 | subfamily | 470 |
 | perfumer | 2019 |
 | gender | 2060 |
@@ -107,9 +107,9 @@ values stay empty rather than being guessed.
 | Brand | Entries without a photo |
 | --- | ---: |
 | Armaf | 208 |
-| Lattafa | 67 |
+| Lattafa | 65 |
 | Al Haramain | 64 |
-| Afnan | 51 |
+| Afnan | 50 |
 | Mancera | 46 |
 | Creed | 45 |
 | Montale | 39 |
@@ -121,7 +121,7 @@ values stay empty rather than being guessed.
 
 | File | Bytes | Gzip bytes | Gzip budget |
 | --- | ---: | ---: | ---: |
-| catalogue-index.json | 1182135 | 114843 | 150000 |
-| catalogue-details.json | 754409 | 111764 | 150000 |
-| catalogue-all.json | 1875498 | 223701 | 300000 |
-| photos.json | 65014 | 15789 | 40000 |
+| catalogue-index.json | 1182135 | 114838 | 150000 |
+| catalogue-details.json | 754331 | 111736 | 150000 |
+| catalogue-all.json | 1875420 | 223675 | 300000 |
+| photos.json | 74746 | 17346 | 40000 |

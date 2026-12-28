@@ -5,6 +5,14 @@
 //
 //   node scripts/wikidata-years.mjs            # SPARQL query, then apply
 //   node scripts/wikidata-years.mjs --src f    # or a saved SPARQL JSON reply
+//   node scripts/wikidata-years.mjs --dry-run  # report only, writes nothing
+//
+// Existing years are corroborated, never overwritten: an item agreeing
+// with the catalogue year is recorded as corroboration, and one
+// disagreeing is queued as a conflict for review. Perfumer is never
+// taken from Wikidata (see the registry note); a perfumer may only be
+// enriched from a licensed dataset row, with perfumerSourceUrl kept
+// when that source differs from the entry's own source.
 //
 // A year is filled only when every guard agrees:
 // - the Wikidata item states a manufacturer/brand (P176) and an
@@ -63,7 +71,10 @@ const brandKey = (brand) => {
 export function wikidataYearRecords(bindings) {
   const byItem = new Map();
   for (const row of bindings ?? []) {
-    const item = row?.item?.value?.replace(/^http:\/\/www\.wikidata\.org\//, "https://www.wikidata.org/");
+    const item = row?.item?.value?.replace(
+      /^http:\/\/www\.wikidata\.org\//,
+      "https://www.wikidata.org/",
+    );
     const label = row?.itemLabel?.value?.trim();
     const brand = row?.brandLabel?.value?.trim();
     const year = /^(\d{4})-/.exec(row?.inception?.value ?? "")?.[1];
@@ -77,8 +88,10 @@ export function wikidataYearRecords(bindings) {
 
 /**
  * Decide which entries gain a year. `entries` is the whole catalogue
- * (for the exactly-one-entry guard); returns { fills, skipped } where
- * a fill is { id, year, yearSourceUrl }.
+ * (for the exactly-one-entry guard); returns { fills, corroborated,
+ * conflicts, skipped } where a fill is { id, year, yearSourceUrl }.
+ * Entries that already carry a year are corroborated or queued as
+ * conflicts, never overwritten.
  */
 export function matchWikidataYears(records, entries, { now = new Date() } = {}) {
   const byBrandName = new Map();
@@ -97,7 +110,6 @@ export function matchWikidataYears(records, entries, { now = new Date() } = {}) 
       continue;
     }
     const [entry] = hits;
-    if (entry.year) continue;
     const years = [...record.years].filter((y) => y >= 1800 && y <= now.getFullYear());
     if (!years.length) {
       skipped.push({ id: entry.id, reason: "implausible-year" });
@@ -109,15 +121,36 @@ export function matchWikidataYears(records, entries, { now = new Date() } = {}) 
     candidates.set(entry.id, candidate);
   }
   const fills = [];
+  const corroborated = [];
+  const conflicts = [];
   for (const { entry, years, items } of candidates.values()) {
-    if (years.size !== 1) {
-      skipped.push({ id: entry.id, reason: "conflicting-years", years: [...years].sort() });
+    const sortedYears = [...years].sort((a, b) => a - b);
+    const yearSourceUrl = items.sort()[0];
+    if (entry.year) {
+      if (sortedYears.length === 1 && sortedYears[0] === entry.year) {
+        corroborated.push({ id: entry.id, year: entry.year, yearSourceUrl });
+      } else {
+        conflicts.push({
+          id: entry.id,
+          catalogueYear: entry.year,
+          wikidataYears: sortedYears,
+          yearSourceUrl,
+          reason: "wikidata year disagrees with the catalogue; review, never auto-overwrite",
+        });
+      }
       continue;
     }
-    fills.push({ id: entry.id, year: [...years][0], yearSourceUrl: items.sort()[0] });
+    if (years.size !== 1) {
+      skipped.push({ id: entry.id, reason: "conflicting-years", years: sortedYears });
+      continue;
+    }
+    fills.push({ id: entry.id, year: sortedYears[0], yearSourceUrl });
   }
-  fills.sort((a, b) => a.id.localeCompare(b.id));
-  return { fills, skipped };
+  const byId = (a, b) => a.id.localeCompare(b.id);
+  fills.sort(byId);
+  corroborated.sort(byId);
+  conflicts.sort(byId);
+  return { fills, corroborated, conflicts, skipped };
 }
 
 const GENERATED_FILES = [
@@ -149,6 +182,7 @@ if (isMain) {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..");
   const srcFlag = process.argv.indexOf("--src");
   const src = srcFlag > -1 ? process.argv[srcFlag + 1] : null;
+  const dryRun = process.argv.includes("--dry-run");
   const source = catalogueSource("wikidata");
   if (source.status !== "enrich") {
     throw new Error(`Wikidata is registered as "${source.status}", not "enrich": ${source.note}`);
@@ -163,7 +197,17 @@ if (isMain) {
     const read = (path) => JSON.parse(readFileSync(join(root, path), "utf8"));
     const catalogue = ALL_FILES.flatMap((path) => read(path));
     const records = wikidataYearRecords(bindings);
-    const { fills, skipped } = matchWikidataYears(records, catalogue);
+    const { fills, corroborated, conflicts, skipped } = matchWikidataYears(records, catalogue);
+    if (dryRun) {
+      console.log(
+        `Wikidata years (dry run, nothing written): ${records.length} perfume items with brand + inception; ` +
+          `${fills.length} missing years would fill (${fills.map((f) => `${f.id} ${f.year}`).join(", ") || "none"}); ` +
+          `${corroborated.length} existing years corroborated; ` +
+          `${conflicts.length} conflicts queued (${conflicts.map((c) => `${c.id}: catalogue ${c.catalogueYear} vs Wikidata ${c.wikidataYears.join("/")}`).join(", ") || "none"}); ` +
+          `${skipped.length} skipped.`,
+      );
+      process.exit(0);
+    }
     const fillById = new Map(fills.map((f) => [f.id, f]));
     const lines = (xs) => "[\n" + xs.map((x) => JSON.stringify(x)).join(",\n") + "\n]\n";
     for (const path of GENERATED_FILES) {
@@ -196,6 +240,8 @@ if (isMain) {
           attribution: source.attribution,
           perfumeItemsWithBrandAndYear: records.length,
           enriched,
+          corroborated,
+          conflicts,
         },
         null,
         2,
@@ -204,6 +250,8 @@ if (isMain) {
     console.log(
       `Wikidata years: ${records.length} perfume items with brand + inception; ` +
         `${fills.length} missing years filled (${fills.map((f) => `${f.id} ${f.year}`).join(", ") || "none"}); ` +
+        `${corroborated.length} existing years corroborated; ` +
+        `${conflicts.length} conflicts queued (${conflicts.map((c) => `${c.id}: catalogue ${c.catalogueYear} vs Wikidata ${c.wikidataYears.join("/")}`).join(", ") || "none"}); ` +
         `${skipped.length} skipped (${skipped.map((s) => `${s.id ?? s.label}: ${s.reason}`).join(", ") || "none"}); ` +
         `${enriched.length} enriched entries shipped.`,
     );

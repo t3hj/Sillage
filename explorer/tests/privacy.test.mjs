@@ -57,7 +57,7 @@ test('external hosts in code are exactly the reviewed allowlist', () => {
   //   the sync backend and its client library (Supabase, jsDelivr — both
   //   loaded only for a session or sign-in), the site's own origin for
   //   sign-in redirects, and credit links (GitHub, Scento, Fragrance
-  //   Hunter, licences).
+  //   Hunter, Wikidata, licences).
   const allowed = new Set([
     'api.open-meteo.com',
     'geocoding-api.open-meteo.com',
@@ -69,6 +69,7 @@ test('external hosts in code are exactly the reviewed allowlist', () => {
     'github.com',
     'www.scento.com',
     'fragrancehunter.ai',
+    'www.wikidata.org',
     'creativecommons.org',
     // JSON-LD @context identifier in index.html; never fetched.
     'schema.org',
@@ -116,9 +117,16 @@ test('privacy page describes the actual behaviour', () => {
     /no ads, no third-party trackers/i,
     /never sold or shared/i,
     /Signed out, Sillage does not load its sync client library/i,
+    /pinned version/i,
+    /jsDelivr/i,
     /one vote per account per question/i,
     /only once at least five people have voted/i,
     /deletes any community votes you cast/i,
+    /Bottle photo submissions are separate and optional/i,
+    /CC BY 4\.0 licence with a chosen credit name/i,
+    /strip location metadata before upload/i,
+    /nothing is published automatically/i,
+    /unpublished bottle photo submissions/i,
   ]) {
     assert.match(privacy, promise);
   }
@@ -128,4 +136,10 @@ test('the share card and taste profile make no network requests', () => {
   for (const file of ['share-card.mjs', 'discovery.mjs', 'insights.mjs']) {
     assert.doesNotMatch(read(file), /fetch\(|XMLHttpRequest|sendBeacon|WebSocket/, file);
   }
+});
+
+test('the sync client library is pinned to an exact version', () => {
+  const sync = read('supabase-sync.mjs');
+  assert.match(sync, /cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@\d+\.\d+\.\d+\/\+esm/);
+  assert.doesNotMatch(sync, /supabase-js@2\/\+esm/, 'a floating major would drift unreviewed');
 });

@@ -2,6 +2,7 @@
 //
 //   node scripts/import-scento.mjs              # downloads the latest snapshot from GitHub
 //   node scripts/import-scento.mjs --src ./dir  # or read a local clone of Scento-com/perfume-dataset
+//   node scripts/import-scento.mjs --dry-run    # diff and QA queue only, writes nothing
 //
 // Entries that duplicate a hand-written entry in catalogue/data (same id, or same
 // brand + name) are skipped — the hand-written one wins. Output is deterministic,
@@ -14,11 +15,13 @@ import { loadCatalogueFiles, DATA_DIR } from "./catalogue-lib.mjs";
 import { mapConcentration, mapMaterial, mapPerfume, normalise, parseCsv } from "./scento-map.mjs";
 import { assertImportable } from "./catalogue-sources.mjs";
 import { diffCatalogue, summariseDiff } from "./catalogue-diff.mjs";
+import { nearDuplicatePairs, snapshotAlarms } from "./catalogue-freshness.mjs";
 
 const RAW = "https://raw.githubusercontent.com/Scento-com/perfume-dataset/main";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "catalogue");
 const srcFlag = process.argv.indexOf("--src");
 const src = srcFlag > -1 ? process.argv[srcFlag + 1] : null;
+const dryRun = process.argv.includes("--dry-run");
 
 async function read(file) {
   if (src) return readFileSync(join(src, file), "utf8");
@@ -77,6 +80,24 @@ if (previous.length && fragrances.length < previous.length * 0.8) {
   );
 }
 const diff = diffCatalogue(previous, fragrances);
+const alarms = snapshotAlarms("Scento", previous.length, diff);
+const addedEntries = fragrances.filter((entry) => diff.added.includes(entry.id));
+const nearDuplicates = nearDuplicatePairs(addedEntries, [...hand, ...previous]);
+for (const alarm of alarms) console.warn(`Snapshot alarm: ${alarm.reason}`);
+if (nearDuplicates.length) {
+  console.warn(
+    `Near-duplicates queued for review (never auto-merged): ` +
+      nearDuplicates.map((pair) => `${pair.candidate.id} ~ ${pair.existing.id}`).join(", "),
+  );
+}
+if (dryRun) {
+  console.log(
+    `Scento snapshot ${snapshotDate} (dry run, nothing written): ${fragrances.length} importable, ` +
+      `${skipped.length} skipped (hand-written), ${notes.length} notes — ${summariseDiff(diff)}; ` +
+      `${alarms.length} snapshot alarms, ${nearDuplicates.length} near-duplicates queued.`,
+  );
+  process.exit(0);
+}
 
 const lines = (xs) => "[\n" + xs.map((x) => JSON.stringify(x)).join(",\n") + "\n]\n";
 mkdirSync(join(root, "imported"), { recursive: true });

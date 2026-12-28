@@ -43,8 +43,10 @@ const BASELINE = {
     baseNotes: 200,
     sourceUrl: 38,
     // 1,981 at the 13 Dec baseline; Wikidata year enrichment (14 Dec)
-    // filled six, so the year gap is ratcheted from here.
-    year: 1975,
+    // filled six. One further year was removed on 28 Dec because its
+    // only provenance was an off-limits source, so the gap is 1,976
+    // until a licensed source carries that year.
+    year: 1976,
   },
 };
 
@@ -77,7 +79,7 @@ const KNOWN_KEYS = new Set([
   ...REQUIRED_STRINGS,
   ...LIST_FIELDS,
   'concentration', 'subfamily', 'sourceUrl', 'estimated', 'popularity',
-  'year', 'yearSourceUrl', 'perfumer', 'profileOrigin', 'performance', 'gender',
+  'year', 'yearSourceUrl', 'perfumer', 'perfumerSourceUrl', 'profileOrigin', 'performance', 'gender',
   'notesAreFlat', 'aliases', 'identitySourceUrl',
   'longevity', 'sillage', 'intensity',
 ]);
@@ -166,6 +168,12 @@ test('gate: every entry matches the catalogue schema', () => {
     if (f.yearSourceUrl !== undefined && f.year === undefined) {
       problems.push(`${at}: yearSourceUrl without a year`);
     }
+    if (f.perfumerSourceUrl !== undefined && !isHttpsUrl(f.perfumerSourceUrl)) {
+      problems.push(`${at}: perfumerSourceUrl must be an https URL`);
+    }
+    if (f.perfumerSourceUrl !== undefined && !f.perfumer) {
+      problems.push(`${at}: perfumerSourceUrl without a perfumer`);
+    }
     if (f.year !== undefined && (!Number.isInteger(f.year) || f.year < 1800 || f.year > 2100)) {
       problems.push(`${at}: year must be a plausible integer`);
     }
@@ -252,6 +260,8 @@ test('gate: Fragrance Hunter attribution is present wherever its data ships', ()
   assert.match(snapshot.url, /^https:\/\/fragrancehunter\.ai\//);
   const dataNotice = read('../dist/data-notice.html');
   assert.ok(dataNotice.includes('Fragrance Hunter'), 'data-notice.html must credit Fragrance Hunter');
+  assert.ok(notice.includes('Wikidata') && notice.includes('CC0'), 'catalogue/NOTICE.md must credit Wikidata CC0 enrichment');
+  assert.ok(dataNotice.includes('Wikidata'), 'data-notice.html must credit Wikidata');
 });
 
 test('gate: every bottle photo is verified, credited and points at a real entry', () => {
