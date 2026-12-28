@@ -8,7 +8,7 @@ export const SUPABASE_URL='https://gjczheydytnntjgdiqfx.supabase.co';
 export const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdqY3poZXlkeXRubnRqZ2RpcWZ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyOTU5NDQsImV4cCI6MjExMTg3MTk0NH0.BsGEOkjRALi3f48G2AiGYLnl-0cMv6Pc1DTKIPS6fbs';
 const SITE_URL='https://t3hj.github.io/Sillage/';
 const TABLE='sync_state';
-const CLIENT_MODULE='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const CLIENT_MODULE='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm';
 const MAX_PAYLOAD_BYTES=1800000;
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json'}});
 const unavailable=()=>json({error:'Account sync is unavailable on this copy of Sillage.'},404);
