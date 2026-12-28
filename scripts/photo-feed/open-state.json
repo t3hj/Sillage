@@ -463,7 +463,6 @@
   "atkinsons-shine-despite-everything",
   "atkinsons-the-other-side-of-oud",
   "azzaro-azzaro-pour-elle",
-  "azzaro-azzaro-pour-homme",
   "azzaro-chrome-extreme",
   "azzaro-chrome-legend-toilette",
   "azzaro-chrome-toilette",
@@ -540,7 +539,6 @@
   "burberry-weekend",
   "bvlgari-allegra-baciami",
   "bvlgari-allegra-chill-sole",
-  "bvlgari-aqva-pour-homme",
   "bvlgari-eau-parfumee-au-the-vert",
   "bvlgari-eau-parfumee-the-imperial",
   "bvlgari-extreme",
@@ -640,7 +638,6 @@
   "chanel-chance-eau-tendre",
   "chanel-chance-eau-vive",
   "chanel-pour-monsieur",
-  "chloe-chloe-eau-de-parfum",
   "chloe-chloe-rose-tangerine",
   "chloe-love-story",
   "chloe-nomade",
@@ -718,7 +715,6 @@
   "creed-wind-flowers",
   "d-s-durga-debaser",
   "davidoff-cool-water-intense",
-  "davidoff-cool-water-woman",
   "davidoff-davidoff-adventure",
   "davidoff-run-wild",
   "davidoff-zino",
@@ -1003,7 +999,6 @@
   "hugo-boss-boss-orange",
   "hugo-boss-boss-selection",
   "hugo-boss-extreme",
-  "hugo-boss-hugo-man",
   "hugo-boss-hugo-woman",
   "hugo-boss-the-scent-for-her",
   "initio-absolute-aphrodisiac",
@@ -2038,11 +2033,6 @@
    "reason": "box only, no bottle",
    "reviewed": "2026-12-13"
   },
-  "montblanc-legend": {
-   "barcode": "3386460032698",
-   "reason": "box only, no bottle in any uploaded image",
-   "reviewed": "2026-12-13"
-  },
   "dior-miss-dior-parfum": {
    "barcode": "3348901365116",
    "reason": "box only, no bottle; box reads Eau de Parfum for a Parfum entry",
@@ -2151,11 +2141,6 @@
   "giorgio-armani-stronger-with-you-intensely": {
    "barcode": "3614274347388",
    "reason": "box only, no bottle in any uploaded image",
-   "reviewed": "2026-12-28"
-  },
-  "givenchy-blue-label": {
-   "barcode": "3274872482326",
-   "reason": "bottle reads only Givenchy Pour Homme, cannot distinguish Blue Label from the Givenchy Pour Homme entry",
    "reviewed": "2026-12-28"
   },
   "prada-l-homme-intense": {

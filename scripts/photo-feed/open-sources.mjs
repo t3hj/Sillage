@@ -145,6 +145,9 @@ function canonicalObfBrand(part, catalogueBrands) {
 // list, decides whether the bottle is the catalogue variant, and a
 // stated concentration that disagrees is still never a candidate.
 const OBF_FILLER_PHRASES = [
+  // The house is filed two words in some contributor titles
+  // ("Mont Blanc Legend EDT Erkek Parfüm") against catalogue Montblanc.
+  "mont blanc",
   "blu mediterraneo",
   "paco rabanne",
   "emporio armani",
@@ -495,6 +498,22 @@ async function fetchObfRows(fetchImpl, catalogueBrands = []) {
   return rows;
 }
 
+/**
+ * One product by barcode, for a reviewed pin whose product is filed
+ * outside the perfumes/eau-de-parfum facets the scan reads (Montblanc
+ * Legend 3386460032681, 28 Dec 2026). Returns a matcher row or null;
+ * the same brand/name/concentration tests still decide the match.
+ */
+export async function fetchObfProductRow(barcode, fetchImpl = fetch, catalogueBrands = []) {
+  const code = String(barcode).replace(/\D/g, "");
+  if (!code) return null;
+  const url = `https://world.openbeautyfacts.org/api/v2/product/${code}.json?fields=${OBF_FIELDS}`;
+  const response = await fetchImpl(url, { headers: { "User-Agent": USER_AGENT } });
+  if (!response.ok) return null;
+  const data = await response.json();
+  return data?.product ? obfProductToRow(data.product, catalogueBrands) : null;
+}
+
 export async function runOpenSources(options = {}) {
   const root = options.root;
   const apply = options.apply ?? false;
@@ -577,7 +596,11 @@ export async function runOpenSources(options = {}) {
     if (report.matched.length >= limit) break;
     report.checked++;
     const pinnedBarcode = only?.get(entry.id)?.barcode ?? null;
-    const pinnedRows = pinnedBarcode ? rows.filter((row) => row.ean === pinnedBarcode) : null;
+    let pinnedRows = pinnedBarcode ? rows.filter((row) => row.ean === pinnedBarcode) : null;
+    if (pinnedBarcode && !pinnedRows.length && !options.rows) {
+      const fetched = await fetchObfProductRow(pinnedBarcode, fetchImpl, catalogueBrands);
+      if (fetched) pinnedRows = [fetched];
+    }
     const result = pinnedRows
       ? (matchOpenSourceEntry(entry, pinnedRows) ?? reviewOpenSourceCandidate(entry, pinnedRows))
       : (matchOpenSourceEntryIndexed(entry, rowIndex) ??
