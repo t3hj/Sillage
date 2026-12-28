@@ -157,7 +157,11 @@ describe("imported data", () => {
   it("is large, sourced and attributed", () => {
     expect(imported.length).toBeGreaterThan(1000);
     expect(
-      imported.every((f) => f.source === "Scento" && f.sourceUrl?.startsWith("https://")),
+      imported.every(
+        (f) =>
+          (f.source === "Scento" || f.source === "Fragrance Hunter") &&
+          f.sourceUrl?.startsWith("https://"),
+      ),
     ).toBe(true);
   });
 
