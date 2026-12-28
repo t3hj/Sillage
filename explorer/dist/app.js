@@ -1180,9 +1180,11 @@ try {
   const seedsPromise=Promise.all(['./collection.json','./wearing.json','./wishlist.json','./photos.json'].map(file=>fetch(file).catch(()=>null)));
   catalogue=await cataloguePromise;
   const [collectionResponse,wearingResponse,wishlistResponse,photoResponse]=await seedsPromise;
-  if(wearingResponse?.ok) catalogue=applyWearingGuidance(catalogue,await wearingResponse.json());
-  if(collectionResponse?.ok) collectionSeed=(await collectionResponse.json()).records||[];
-  if(wishlistResponse?.ok) {const seed=await wishlistResponse.json();wishlistObservedAt=typeof seed.observedAt==='string'?seed.observedAt:'';wishlistSeed=normaliseWishlist(Array.isArray(seed)?seed:seed.items||[]);}
+  // Each seed is optional dressing around the catalogue: a corrupt or
+  // truncated seed file must never take the whole app down with it.
+  try {if(wearingResponse?.ok){const guidance=await wearingResponse.json();if(guidance&&typeof guidance==='object'&&!Array.isArray(guidance))catalogue=applyWearingGuidance(catalogue,guidance);}} catch {}
+  try {if(collectionResponse?.ok) collectionSeed=(await collectionResponse.json()).records||[];} catch {}
+  try {if(wishlistResponse?.ok) {const seed=await wishlistResponse.json();wishlistObservedAt=typeof seed.observedAt==='string'?seed.observedAt:'';wishlistSeed=normaliseWishlist(Array.isArray(seed)?seed:seed.items||[]);}} catch {}
   try {const stored=localStorage.getItem(storageKeys.wishlist);if(stored!==null)wishlist=normaliseWishlist(JSON.parse(stored));else {wishlist=[...wishlistSeed];persistWishlist();}} catch {wishlist=[...wishlistSeed];}
   try {if(photoResponse?.ok) photos=await photoResponse.json();} catch {}
   popularNotes=noteCatalogue(catalogue,{limit:10}).map(n=>n.note);

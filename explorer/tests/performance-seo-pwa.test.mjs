@@ -45,6 +45,10 @@ test('app loads the slim index first, seeds in parallel, details lazily', () => 
   const app = read('app.js');
   assert.ok(app.indexOf('catalogue-index.json') < app.indexOf('catalogue-all.json'));
   assert.match(app, /seedsPromise=Promise\.all/);
+  // Every seed parse is guarded: one corrupt seed file cannot kill the app.
+  for (const seed of ['wearingResponse', 'collectionResponse', 'wishlistResponse', 'photoResponse']) {
+    assert.match(app, new RegExp(`try \\{if\\(${seed}\\?\\.ok\\)`), `${seed} parse is not guarded`);
+  }
   assert.match(app, /loadCatalogueDetails/);
   assert.match(app, /saveData/);
   const html = read('index.html');
