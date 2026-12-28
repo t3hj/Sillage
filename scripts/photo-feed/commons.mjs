@@ -655,6 +655,13 @@ export function commonsBrandSearchQueries(brand) {
     // still requires the fragrance name in the title, which keeps the
     // fashion and people photos this also returns out of the report.
     `intitle:"${house}" filetype:bitmap`,
+    // Structured-data depicts (P180) statements name the fragrance a
+    // file shows even when its title does not: Bvlgari Aqva
+    // (File:Bvlgari AQVA.jpg) was found this way on 28 Dec 2026 after
+    // every title/category scan missed it. The candidate test still
+    // requires the fragrance name in the title, so depicts only widens
+    // which files are read, never what is accepted.
+    `haswbstatement:P180 "${house}" perfume filetype:bitmap`,
   ];
 }
 

@@ -484,7 +484,40 @@ test("indexed Open Beauty Facts matching matches the row scan", () => {
   assert.ok(strict > 0 && review > 0, `strict ${strict}, review ${review}`);
 });
 
-import { runOpenSources } from "../../scripts/photo-feed/open-sources.mjs";
+import {
+  fetchObfProductRow,
+  obfReviewName,
+  runOpenSources,
+} from "../../scripts/photo-feed/open-sources.mjs";
+
+test("pinned Open Beauty Facts barcode fetches outside the scanned facets", async () => {
+  // Montblanc Legend 3386460032681 is filed outside the perfumes facet
+  // and titled with the house two words; both used to lose it.
+  assert.equal(obfReviewName("mont blanc legend edt"), "legend edt");
+  const row = await fetchObfProductRow(
+    "3386460032681",
+    async (url) => {
+      assert.match(url, /\/product\/3386460032681\.json/);
+      return {
+        ok: true,
+        json: async () => ({
+          product: {
+            code: "3386460032681",
+            product_name: "Mont Blanc Legend EDT Erkek Parfüm 100 ml",
+            brands: "Montblanc",
+            image_front_url:
+              "https://images.openbeautyfacts.org/images/products/338/646/003/2681/front_en.5.400.jpg",
+            images: { 1: {} },
+          },
+        }),
+      };
+    },
+    ["Montblanc"],
+  );
+  assert.equal(row.brand, "Montblanc");
+  assert.equal(row.ean, "3386460032681");
+  assert.equal(await fetchObfProductRow("", async () => ({ ok: true })), null);
+});
 
 test("open-source apply refuses to run without reviewed ids", async () => {
   await assert.rejects(
@@ -740,12 +773,14 @@ test("Commons brand search quotes the house and asks for perfume files", () => {
     '"Marc Jacobs" perfume filetype:bitmap',
     '"Marc Jacobs" parfum filetype:bitmap',
     'intitle:"Marc Jacobs" filetype:bitmap',
+    'haswbstatement:P180 "Marc Jacobs" perfume filetype:bitmap',
   ]);
   // A quote in a house name must not break out of the quoted phrase.
   assert.deepEqual(commonsBrandSearchQueries('Penhaligon"s'), [
     '"Penhaligons" perfume filetype:bitmap',
     '"Penhaligons" parfum filetype:bitmap',
     'intitle:"Penhaligons" filetype:bitmap',
+    'haswbstatement:P180 "Penhaligons" perfume filetype:bitmap',
   ]);
 });
 
@@ -1089,12 +1124,12 @@ test("a cached Commons scan resumes without refetching", async () => {
     first.map((file) => file.title).sort(),
     ["File:Dior Sauvage bottle.jpg", "File:Dior Sauvage perfume.jpg"],
   );
-  // Six roots, six category listings, three brand searches.
-  assert.equal(counter.calls, 15);
+  // Six roots, six category listings, four brand searches.
+  assert.equal(counter.calls, 16);
   assert.ok(counter.peak <= 4, `peak in flight ${counter.peak}`);
   assert.ok(progress.some((line) => line.startsWith("Commons root Category:Perfumes:")));
   assert.ok(
-    progress.some((line) => line.includes("Commons brand 1/1 Dior: 3 files (0 cached, 3 fetched)")),
+    progress.some((line) => line.includes("Commons brand 1/1 Dior: 4 files (0 cached, 4 fetched)")),
     progress.join("\n"),
   );
   assert.ok(!readFileSync(path, "utf8").includes("drop me before caching"));
@@ -1111,7 +1146,7 @@ test("a cached Commons scan resumes without refetching", async () => {
     first.map((file) => file.title).sort(),
   );
   assert.ok(
-    progress.some((line) => line.includes("Commons brand 1/1 Dior: 3 files (3 cached, 0 fetched)")),
+    progress.some((line) => line.includes("Commons brand 1/1 Dior: 4 files (4 cached, 0 fetched)")),
     progress.join("\n"),
   );
 
@@ -1119,7 +1154,7 @@ test("a cached Commons scan resumes without refetching", async () => {
   await scanCommonsFiles(commonsScanFetch(counter), ["Dior"], {
     cache: createCommonsCache({ path, refresh: true }),
   });
-  assert.equal(counter.calls, 15, "refresh refetches everything");
+  assert.equal(counter.calls, 16, "refresh refetches everything");
 });
 
 test("Commons brand searches follow pagination past the first page", async () => {
@@ -1157,7 +1192,7 @@ test("Commons brand searches follow pagination past the first page", async () =>
     files.map((file) => file.title).sort(),
     ["File:Dior Sauvage bottle page one.jpg", "File:Dior Sauvage bottle page two.jpg"],
   );
-  assert.equal(searchCalls, 6, "three queries, two pages each");
+  assert.equal(searchCalls, 8, "four queries, two pages each");
 });
 
 test("Commons scan retries a maxlag refusal instead of reading it as empty", async () => {
@@ -1212,7 +1247,7 @@ test("a Commons search that stays busy is skipped, warned about and not cached",
     onWarn: (warning) => warnings.push(warning),
   });
   assert.deepEqual(files, []);
-  assert.equal(warnings.length, 3, "one warning per skipped brand search");
+  assert.equal(warnings.length, 4, "one warning per skipped brand search");
   assert.match(warnings[0], /too busy, skipping/);
   // Six roots and six category listings cached; the busy searches are not.
   assert.equal(cache.size, 12);
@@ -1222,7 +1257,7 @@ test("a Commons search that stays busy is skipped, warned about and not cached",
     cache: createCommonsCache({ path }),
     onWarn: () => {},
   });
-  assert.equal(searchCalls, 6, "busy searches are retried next run, two attempts each");
+  assert.equal(searchCalls, 8, "busy searches are retried next run, two attempts each");
 });
 
 // A throwaway repo root: unified catalogue, empty manifest, one feed.
