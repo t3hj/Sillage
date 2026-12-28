@@ -4,7 +4,7 @@
   "Parfumdreams UK (merchant 84335) is deliberately not listed: its application was rejected on 1 Dec 2026 and the standing rule is to leave it alone \u2014 no appeal, no reapplication.",
   "A feed file that is missing or empty is skipped, never treated as a match. The matcher only adds a photo on a genuine brand + name + concentration match, and only from a feed of an advertiser that accepted Sillage into its programme.",
   "Space NK rejected Sillage on 11 Dec 2026, like Parfumdreams on 1 Dec. Its entry stays only so the rejection is recorded; a feed secret must not be added for a rejected advertiser.",
-  "Applications to allbeauty, BEAUTY BAY, The Perfume Shop, Niche-Beauty, The Fragrance Counter and Boots were submitted inside Awin on 18 Dec 2026 and are pending; Fragrance Click UK rejected Sillage the same day, so its entry stays only to record the rejection and no feed secret must be added for it. On acceptance create the Create-a-Feed, store its URL as the named secret, and update status here. Boots programme terms forbid promoting Jo Malone, Dior and Chanel without brand permission, so its entry carries excludeBrands and the matcher refuses those brands from that feed.",
+  "Applications to allbeauty, BEAUTY BAY, The Perfume Shop, Niche-Beauty, The Fragrance Counter and Boots were submitted inside Awin on 18 Dec 2026; allbeauty, BEAUTY BAY, The Fragrance Counter and Boots are pending, Fragrance Click UK rejected Sillage the same day, The Perfume Shop UK rejected Sillage on 22 Dec 2026 and Niche-Beauty UK rejected Sillage on 24 Dec 2026, so their entries stay only to record the rejections and no feed secret must be added for them. On acceptance create the Create-a-Feed, store its URL as the named secret, and update status here. Boots programme terms forbid promoting Jo Malone, Dior and Chanel without brand permission, so its entry carries excludeBrands and the matcher refuses those brands from that feed.",
   "Notino (VIVnetworks) is the niche-depth route, but its image terms are not Awin's and must not be assumed: the matcher refuses its XML feed until licence and licenceUrl below are filled from the programme terms after acceptance."
  ],
  "retailers": [
@@ -70,7 +70,7 @@
    "merchantId": 127757,
    "name": "The Perfume Shop UK",
    "slug": "the-perfume-shop",
-   "status": "pending (applied 18 Dec 2026; product-feed availability to confirm inside Awin)"
+   "status": "rejected 22 Dec 2026 (\"Site does not complement advertiser brand\") - do not use its feed unless a later application is accepted"
   },
   {
    "feedFile": "niche-beauty.csv",
@@ -78,7 +78,7 @@
    "merchantId": 114576,
    "name": "Niche-Beauty UK",
    "slug": "niche-beauty",
-   "status": "pending (applied 18 Dec 2026; product-feed availability to confirm inside Awin)"
+   "status": "rejected 24 Dec 2026 (\"URL is irrelevant to advertiser brand\") - do not use its feed unless a later application is accepted"
   },
   {
    "feedFile": "the-fragrance-counter.csv",
