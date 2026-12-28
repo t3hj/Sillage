@@ -125,9 +125,9 @@ export function trimCommonsResponse(data) {
             }
             if (info.extmetadata) {
               keptInfo.extmetadata = Object.fromEntries(
-                CACHED_EXTMETADATA_KEYS.filter(
-                  (key) => info.extmetadata[key] !== undefined,
-                ).map((key) => [key, { value: info.extmetadata[key].value }]),
+                CACHED_EXTMETADATA_KEYS.filter((key) => info.extmetadata[key] !== undefined).map(
+                  (key) => [key, { value: info.extmetadata[key].value }],
+                ),
               );
             }
             return keptInfo;
@@ -542,14 +542,18 @@ async function commonsApi(client, params, tracker = null) {
       data?.error?.code === "maxlag" ||
       data?.error?.code === "ratelimited" ||
       data?.error?.code === "cirrussearch-too-busy-error";
-    if (!retryable || attempt >= 3) {
-      if (data?.error?.code === "cirrussearch-too-busy-error") {
+    // Search load-shedding gets one retry after a longer pause, not
+    // three quick ones: hammering a busy search cluster helps nobody,
+    // and the skipped request is retried on the next run anyway.
+    const busySearch = data?.error?.code === "cirrussearch-too-busy-error";
+    if (!retryable || attempt >= (busySearch ? 1 : 3)) {
+      if (busySearch) {
         // Search stayed busy through every retry. Skip this one
         // request rather than losing the whole report to it, warn so
         // the gap is visible, and cache nothing so the next run
         // retries it instead of remembering an empty result.
         client.onWarn?.(
-          `Commons search too busy, skipping for this run: ${JSON.stringify(params)}`,
+          `Commons search too busy, skipping for this run: ${params.gsrsearch ?? JSON.stringify(params)}`,
         );
         return { query: {} };
       }
@@ -562,7 +566,9 @@ async function commonsApi(client, params, tracker = null) {
     const waitMs =
       Number.isFinite(retryAfter) && retryAfter >= 0
         ? Math.min(retryAfter, 30) * 1000
-        : 2000 * 2 ** attempt;
+        : busySearch
+          ? 10000
+          : 2000 * 2 ** attempt;
     await new Promise((resolve) => setTimeout(resolve, waitMs));
   }
 }
@@ -571,14 +577,18 @@ async function categoryMembers(client, category, type, tracker = null) {
   const titles = [];
   let continuation = {};
   for (;;) {
-    const data = await commonsApi(client, {
-      action: "query",
-      list: "categorymembers",
-      cmtitle: category,
-      cmtype: type,
-      cmlimit: "500",
-      ...continuation,
-    }, tracker);
+    const data = await commonsApi(
+      client,
+      {
+        action: "query",
+        list: "categorymembers",
+        cmtitle: category,
+        cmtype: type,
+        cmlimit: "500",
+        ...continuation,
+      },
+      tracker,
+    );
     titles.push(...(data.query?.categorymembers ?? []).map((member) => member.title));
     if (!data.continue) break;
     continuation = data.continue;
@@ -609,17 +619,21 @@ async function categoryFiles(client, category, tracker = null) {
   const files = [];
   let continuation = {};
   for (;;) {
-    const data = await commonsApi(client, {
-      action: "query",
-      generator: "categorymembers",
-      gcmtitle: category,
-      gcmtype: "file",
-      gcmlimit: "500",
-      prop: "imageinfo",
-      iiprop: "url|size|extmetadata",
-      iiurlwidth: "800",
-      ...continuation,
-    }, tracker);
+    const data = await commonsApi(
+      client,
+      {
+        action: "query",
+        generator: "categorymembers",
+        gcmtitle: category,
+        gcmtype: "file",
+        gcmlimit: "500",
+        prop: "imageinfo",
+        iiprop: "url|size|extmetadata",
+        iiurlwidth: "800",
+        ...continuation,
+      },
+      tracker,
+    );
     for (const page of Object.values(data.query?.pages ?? {})) {
       const file = imageInfoToFile(page, [category]);
       if (file) files.push(file);
@@ -668,17 +682,21 @@ export async function mapWithConcurrency(items, limit, fn) {
 async function brandSearchFiles(client, brand, tracker = null) {
   const files = [];
   for (const query of commonsBrandSearchQueries(brand)) {
-    const data = await commonsApi(client, {
-      action: "query",
-      generator: "search",
-      gsrsearch: query,
-      gsrnamespace: "6",
-      gsrlimit: "100",
-      prop: "imageinfo|categories",
-      iiprop: "url|size|extmetadata",
-      iiurlwidth: "800",
-      cllimit: "50",
-    }, tracker);
+    const data = await commonsApi(
+      client,
+      {
+        action: "query",
+        generator: "search",
+        gsrsearch: query,
+        gsrnamespace: "6",
+        gsrlimit: "100",
+        prop: "imageinfo|categories",
+        iiprop: "url|size|extmetadata",
+        iiurlwidth: "800",
+        cllimit: "50",
+      },
+      tracker,
+    );
     for (const page of Object.values(data.query?.pages ?? {})) {
       const categories = (page.categories ?? []).map((category) => category.title);
       const file = imageInfoToFile(page, categories);
@@ -727,10 +745,8 @@ export async function scanCommonsFiles(fetchImpl = fetch, brands = [], options =
       for (const category of subcategories) categories.add(category);
       let nestedCount = 0;
       if (root === CATEGORY_ROOTS[0]) {
-        const nestedLists = await mapWithConcurrency(
-          subcategories,
-          concurrency,
-          (category) => categoryMembers(client, category, "subcat", tracker),
+        const nestedLists = await mapWithConcurrency(subcategories, concurrency, (category) =>
+          categoryMembers(client, category, "subcat", tracker),
         );
         for (const nested of nestedLists) {
           nestedCount += nested.length;
@@ -792,9 +808,7 @@ export async function scanCommonsFiles(fetchImpl = fetch, brands = [], options =
       for (const file of files) add(file);
     }
 
-    const licensed = [...byTitle.values()].filter((file) =>
-      commonsLicenceAllowed(file.licence),
-    );
+    const licensed = [...byTitle.values()].filter((file) => commonsLicenceAllowed(file.licence));
     onProgress?.(
       `Commons scan: ${byTitle.size} files, ${licensed.length} under an allowed licence` +
         (cache
@@ -877,9 +891,7 @@ export async function runCommons(options = {}) {
     const cache = options.files
       ? null
       : createCommonsCache({
-          path:
-            options.cachePath ??
-            join(root, "scripts", "photo-feed", ".commons-cache.json"),
+          path: options.cachePath ?? join(root, "scripts", "photo-feed", ".commons-cache.json"),
           ttlDays: options.cacheTtlDays ?? COMMONS_CACHE_TTL_DAYS,
           enabled: !options.noCache,
           refresh: options.refreshCache ?? false,

@@ -1125,7 +1125,7 @@ test("a Commons search that stays busy is skipped, warned about and not cached",
     cache: createCommonsCache({ path }),
     onWarn: () => {},
   });
-  assert.equal(searchCalls, 12, "busy searches are retried next run, four attempts each");
+  assert.equal(searchCalls, 6, "busy searches are retried next run, two attempts each");
 });
 
 // A throwaway repo root: unified catalogue, empty manifest, one feed.
