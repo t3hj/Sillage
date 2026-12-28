@@ -1,18 +1,43 @@
 // Share cards drawn on device from the wearer's own records, demo bottles
-// stripped first. No account details, ids, dates or journal notes on them.
+// stripped first. No account details, ids, dates or journal notes on them:
+// the scent-of-the-day card only carries a date when the caller passes a
+// date label explicitly, and a bottle photo only when a verified photo URL
+// and its credit are both supplied. Text and notes carry the card otherwise.
 import { tasteProfile } from './discovery.mjs';
 import { wearInsights } from './insights.mjs';
-import { withoutDemoJournal, withoutDemoRecords } from './demo-wardrobe.mjs';
+import { isDemoRecord, withoutDemoJournal, withoutDemoRecords } from './demo-wardrobe.mjs';
 
 export const shareCardSize = { width: 1080, height: 1350 };
 export const shareCardFileName = 'sillage-taste-card.png';
+export const sotdCardFileName = 'sillage-scent-of-the-day.png';
+export const wrappedCardFileName = 'sillage-wrapped.png';
 
+const footer = 'Made on my device with Sillage — my wardrobe, not a forum.';
 const clean = (value, limit = 60) => {
   const text = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
   return text.length > limit ? `${text.slice(0, limit - 1).trimEnd()}…` : text;
 };
 const familyLabel = label => (label === 'Oriental' ? 'Amber' : label);
 const percent = share => `${Math.round((Number.isFinite(share) ? share : 0) * 100)}%`;
+const wearsLabel = count => `${count} ${count === 1 ? 'wear' : 'wears'}`;
+
+// Listed notes for a catalogue profile, opening to dry-down, de-duplicated.
+// A profile whose notes are not verified contributes none — never inferred.
+function profileNotes(profile, limit = 5) {
+  if (!profile || profile.notesUnavailable) return [];
+  const seen = new Set(), notes = [];
+  for (const list of [profile.topNotes, profile.middleNotes, profile.baseNotes]) {
+    for (const note of Array.isArray(list) ? list : []) {
+      const label = clean(note, 40), key = label.toLowerCase();
+      if (label && !seen.has(key)) { seen.add(key); notes.push(label); }
+    }
+  }
+  return notes.slice(0, limit);
+}
+
+const profileFor = (catalogue, catalogueId) => (Array.isArray(catalogue) && catalogueId
+  ? catalogue.find(profile => profile?.id === catalogueId) || null
+  : null);
 
 export function buildShareCard({ catalogue = [], collection = [], journal = null, wishlist = [] } = {}) {
   const records = withoutDemoRecords(collection)
@@ -37,9 +62,117 @@ export function buildShareCard({ catalogue = [], collection = [], journal = null
     topSeasons: taste.topSeasons.slice(0, 2).map(season => ({ label: clean(season.label), detail: percent(season.share) })),
     topWorn: insights.mostWorn.slice(0, 3).map(worn => ({
       label: clean(worn.name),
-      detail: [clean(worn.brand), `${worn.count} ${worn.count === 1 ? 'wear' : 'wears'}`].filter(Boolean).join(' · '),
+      detail: [clean(worn.brand), wearsLabel(worn.count)].filter(Boolean).join(' · '),
     })).filter(row => row.label),
-    footer: 'Made on my device with Sillage — my wardrobe, not a forum.',
+    footer,
+  };
+}
+
+// A bottle photo reaches a card only with both a usable URL (https or a
+// same-site path, as in the verified photo feed) and a credit to print
+// under it. Either one missing, or a photo marked unverified, means the
+// card stays text-only — a bottle is never invented to fill the space.
+function gatedPhoto(photo, photoUrl, photoCredit) {
+  const fromObject = photo && typeof photo === 'object' && !Array.isArray(photo);
+  if (fromObject && photo.verified === false) return null;
+  const url = typeof (fromObject ? photo.url || photo.path : photoUrl) === 'string'
+    ? (fromObject ? photo.url || photo.path : photoUrl).trim() : '';
+  const credit = clean(fromObject ? photo.credit : photoCredit, 80);
+  const usable = /^https:\/\/\S+$/.test(url)
+    || (/^(?!\/\/)[a-z0-9._~/-]+$/i.test(url) && !url.split('/').includes('..'));
+  return usable && credit ? { url, credit } : null;
+}
+
+const validRating = value => (typeof value === 'number' && Number.isFinite(value) && value > 0
+  ? Math.min(5, value) : null);
+
+// Scent of the day, from one journal entry (today's or the latest wear) or
+// a collection record, with notes from its catalogue profile. The entry's
+// own note, id and timestamp never carry over; occasion and weather do,
+// since the wearer chose to share the wear. `dateLabel` is the only way a
+// date appears, and only when the caller passes one explicitly.
+export function buildSotdCard({
+  entry = null, record = null, profile = null, catalogue = [], journal = null,
+  rating, notes, photo = null, photoUrl, photoCredit, dateLabel,
+} = {}) {
+  const empty = {
+    kind: 'sotd', hasData: false, brand: 'SILLAGE', title: 'Scent of the day',
+    name: '', scentBrand: '', notes: [], rating: null, occasion: '', weather: '',
+    dateLabel: null, photo: null, footer,
+  };
+  if (isDemoRecord(record) || (entry && typeof entry.recordId === 'string' && entry.recordId.startsWith('demo-'))) {
+    return empty;
+  }
+  const name = clean(entry?.name || record?.name || profile?.name, 80);
+  if (!name) return empty;
+  const scentProfile = profile || profileFor(catalogue, entry?.catalogueId || record?.catalogueId);
+  const ratings = journal?.ratings && typeof journal.ratings === 'object' ? journal.ratings : {};
+  const weather = clean(entry?.weather, 40);
+  return {
+    ...empty,
+    hasData: true,
+    name,
+    scentBrand: clean(entry?.brand || record?.brand || scentProfile?.brand, 60),
+    notes: Array.isArray(notes)
+      ? [...new Set(notes.map(note => clean(note, 40)).filter(Boolean))].slice(0, 5)
+      : profileNotes(scentProfile),
+    rating: validRating(rating ?? ratings[entry?.recordId] ?? ratings[record?.id]
+      ?? ratings[entry?.catalogueId] ?? ratings[record?.catalogueId]),
+    occasion: clean(entry?.occasion, 40),
+    weather: weather === 'Not recorded' ? '' : weather,
+    dateLabel: clean(dateLabel, 40) || null,
+    photo: gatedPhoto(photo, photoUrl, photoCredit),
+  };
+}
+
+// Wrapped: the wearer's own journal only, demo wears stripped, all time.
+// Totals, distinct scents, most worn and the notes those wears actually
+// carried (from catalogue profiles, counted once per wear).
+export function buildWrappedCard({ catalogue = [], collection = [], journal = null, label } = {}) {
+  const demoIds = new Set((Array.isArray(collection) ? collection : [])
+    .filter(isDemoRecord).map(record => record.id));
+  const realJournal = withoutDemoJournal(journal) || { ratings: {}, entries: [] };
+  const entries = realJournal.entries.filter(entry => entry
+    && clean(entry.name, 80) && !demoIds.has(entry.recordId));
+  const records = withoutDemoRecords(collection)
+    .filter(record => record && (!record.productType || record.productType === 'fragrance'));
+  const insights = wearInsights({ ...realJournal, entries }, records, { windowDays: null });
+  const catalogueIdOf = entry => entry.catalogueId
+    || records.find(record => record.id === entry.recordId)?.catalogueId || null;
+
+  const byScent = new Map(), noteCounts = new Map();
+  for (const entry of entries) {
+    const catalogueId = catalogueIdOf(entry);
+    const key = catalogueId || `${clean(entry.name).toLowerCase()}|${clean(entry.brand).toLowerCase()}`;
+    const scent = byScent.get(key) || { name: clean(entry.name, 80), brand: clean(entry.brand), count: 0 };
+    scent.count += 1;
+    if (!scent.brand) scent.brand = clean(entry.brand);
+    byScent.set(key, scent);
+    for (const note of profileNotes(profileFor(catalogue, catalogueId), 12)) {
+      noteCounts.set(note, (noteCounts.get(note) || 0) + 1);
+    }
+  }
+  const byCountThenName = (a, b) => b.count - a.count || a.label.localeCompare(b.label);
+
+  return {
+    kind: 'wrapped',
+    hasData: entries.length > 0,
+    brand: 'SILLAGE',
+    title: clean(label, 30) || 'My fragrance wrapped',
+    stats: [
+      { label: entries.length === 1 ? 'wear logged' : 'wears logged', value: String(entries.length) },
+      { label: byScent.size === 1 ? 'scent worn' : 'scents worn', value: String(byScent.size) },
+      { label: insights.daysWithScent === 1 ? 'day with a scent' : 'days with a scent', value: String(insights.daysWithScent) },
+    ],
+    mostWorn: [...byScent.values()]
+      .map(scent => ({ label: scent.name, detail: [scent.brand, wearsLabel(scent.count)].filter(Boolean).join(' · '), count: scent.count }))
+      .sort(byCountThenName).slice(0, 3)
+      .map(({ label: rowLabel, detail }) => ({ label: rowLabel, detail })),
+    topNotes: [...noteCounts]
+      .map(([note, count]) => ({ label: note, detail: wearsLabel(count), count }))
+      .sort(byCountThenName).slice(0, 5)
+      .map(({ label: rowLabel, detail }) => ({ label: rowLabel, detail })),
+    footer,
   };
 }
 
@@ -57,12 +190,42 @@ export function shareCardText(card) {
   ].filter(Boolean).join('\n');
 }
 
-// Draws the card onto any canvas-like 2D context. Kept separate from the
-// model so tests can drive it with a recording fake; the app passes a real
-// canvas sized to shareCardSize.
-export function drawShareCard(ctx, card) {
+const ratingText = rating => `My rating ${Number.isInteger(rating) ? rating : rating.toFixed(1)} / 5`;
+
+export function sotdCardText(card) {
+  if (!card?.hasData) return 'No scent of the day logged yet.';
+  return [
+    `Scent of the day — ${[card.scentBrand, card.name].filter(Boolean).join(' ')}`,
+    card.notes.length ? card.notes.join(' · ') : '',
+    [card.rating ? ratingText(card.rating) : '', card.occasion, card.weather, card.dateLabel]
+      .filter(Boolean).join(' · '),
+    card.photo ? `Photo: ${card.photo.credit}` : '',
+    'Tracked in Sillage — my wardrobe, not a forum.',
+  ].filter(Boolean).join('\n');
+}
+
+export function wrappedCardText(card) {
+  if (!card?.hasData) return 'My Sillage wrapped is still growing — no wears logged yet.';
+  const line = (heading, rows) => rows.length
+    ? `${heading}: ${rows.map(row => `${row.label} (${row.detail})`).join(', ')}`
+    : '';
+  return [
+    `${card.title} — Sillage`,
+    card.stats.map(stat => `${stat.value} ${stat.label}`).join(' · '),
+    line('Most worn', card.mostWorn),
+    line('Top notes', card.topNotes),
+  ].filter(Boolean).join('\n');
+}
+
+// Drawing helpers shared by every card, so they all wear the app's
+// midnight-and-lime style. Kept separate from the models so tests can
+// drive them with a recording fake; the app passes a real canvas sized
+// to shareCardSize.
+const ink = '#f4f1e8', muted = '#a9b2c3', accent = '#c8f169', cobalt = '#3556e8';
+const left = 84, right = shareCardSize.width - 84;
+
+function paintBackdrop(ctx) {
   const { width, height } = shareCardSize;
-  const ink = '#f4f1e8', muted = '#a9b2c3', accent = '#c8f169', cobalt = '#3556e8';
   ctx.fillStyle = '#070a12';
   ctx.fillRect(0, 0, width, height);
   ctx.fillStyle = cobalt;
@@ -73,10 +236,11 @@ export function drawShareCard(ctx, card) {
   ctx.beginPath();
   ctx.arc(width - 120, 150, 210, 0, Math.PI * 2);
   ctx.fill();
-
-  const left = 84, right = width - 84;
-  let y = 140;
   ctx.textBaseline = 'alphabetic';
+}
+
+function paintHeader(ctx, card) {
+  let y = 140;
   ctx.fillStyle = accent;
   ctx.font = '700 34px system-ui, sans-serif';
   ctx.fillText(card.brand, left, y);
@@ -91,10 +255,18 @@ export function drawShareCard(ctx, card) {
   ctx.moveTo(left, y);
   ctx.lineTo(left + 120, y);
   ctx.stroke();
+  return y;
+}
 
-  y += 110;
-  const column = (right - left) / card.stats.length;
-  card.stats.forEach((stat, index) => {
+function paintFooter(ctx, card) {
+  ctx.fillStyle = muted;
+  ctx.font = '400 30px system-ui, sans-serif';
+  ctx.fillText(card.footer, left, shareCardSize.height - 84);
+}
+
+function paintStats(ctx, stats, y) {
+  const column = (right - left) / stats.length;
+  stats.forEach((stat, index) => {
     const x = left + index * column;
     ctx.fillStyle = ink;
     ctx.font = '700 72px system-ui, sans-serif';
@@ -103,33 +275,112 @@ export function drawShareCard(ctx, card) {
     ctx.font = '400 30px system-ui, sans-serif';
     ctx.fillText(stat.label, x, y + 46);
   });
-  y += 140;
+  return y + 140;
+}
 
-  const section = (heading, rows) => {
-    if (!rows.length) return;
-    ctx.fillStyle = muted;
-    ctx.font = '700 28px system-ui, sans-serif';
-    ctx.fillText(heading.toUpperCase(), left, y);
-    y += 58;
-    for (const row of rows) {
-      ctx.fillStyle = ink;
-      ctx.font = '600 40px system-ui, sans-serif';
-      ctx.fillText(row.label, left, y);
-      ctx.fillStyle = accent;
-      ctx.font = '600 34px system-ui, sans-serif';
-      const detailWidth = ctx.measureText(row.detail).width;
-      ctx.fillText(row.detail, right - detailWidth, y);
-      y += 56;
-    }
-    y += 44;
-  };
-  section('Notes I reach for', card.topNotes);
-  section('Families', card.topFamilies);
-  section('Seasons', card.topSeasons);
-  section('Most worn', card.topWorn);
-
+function paintSection(ctx, heading, rows, y) {
+  if (!rows.length) return y;
   ctx.fillStyle = muted;
-  ctx.font = '400 30px system-ui, sans-serif';
-  ctx.fillText(card.footer, left, height - 84);
-  return { width, height };
+  ctx.font = '700 28px system-ui, sans-serif';
+  ctx.fillText(heading.toUpperCase(), left, y);
+  y += 58;
+  for (const row of rows) {
+    ctx.fillStyle = ink;
+    ctx.font = '600 40px system-ui, sans-serif';
+    ctx.fillText(row.label, left, y);
+    ctx.fillStyle = accent;
+    ctx.font = '600 34px system-ui, sans-serif';
+    const detailWidth = ctx.measureText(row.detail).width;
+    ctx.fillText(row.detail, right - detailWidth, y);
+    y += 56;
+  }
+  return y + 44;
+}
+
+// Word-wrap at the current font; returns the baseline after the last line.
+function paintWrapped(ctx, text, y, lineHeight) {
+  const words = text.split(' ');
+  let line = '';
+  for (const word of words) {
+    const trial = line ? `${line} ${word}` : word;
+    if (line && ctx.measureText(trial).width > right - left) {
+      ctx.fillText(line, left, y);
+      line = word;
+      y += lineHeight;
+    } else line = trial;
+  }
+  if (line) ctx.fillText(line, left, y);
+  return y + lineHeight;
+}
+
+export function drawShareCard(ctx, card) {
+  paintBackdrop(ctx);
+  let y = paintHeader(ctx, card) + 110;
+  y = paintStats(ctx, card.stats, y);
+  y = paintSection(ctx, 'Notes I reach for', card.topNotes, y);
+  y = paintSection(ctx, 'Families', card.topFamilies, y);
+  y = paintSection(ctx, 'Seasons', card.topSeasons, y);
+  paintSection(ctx, 'Most worn', card.topWorn, y);
+  paintFooter(ctx, card);
+  return { ...shareCardSize };
+}
+
+// The photo image is loaded by the caller from card.photo.url; it is only
+// painted when the card carries a gated photo, with its credit beneath.
+// Without an image the card is complete as text and notes alone.
+export function drawSotdCard(ctx, card, { photoImage = null } = {}) {
+  paintBackdrop(ctx);
+  let y = paintHeader(ctx, card) + 118;
+  ctx.fillStyle = ink;
+  ctx.font = '700 84px Georgia, serif';
+  y = paintWrapped(ctx, card.name, y, 96);
+  if (card.scentBrand) {
+    ctx.fillStyle = muted;
+    ctx.font = '500 44px system-ui, sans-serif';
+    y = paintWrapped(ctx, card.scentBrand, y + 6, 56);
+  }
+  if (card.notes.length) {
+    ctx.fillStyle = accent;
+    ctx.font = '600 40px system-ui, sans-serif';
+    y = paintWrapped(ctx, card.notes.join(' · '), y + 34, 54);
+  }
+  const details = [
+    card.rating ? `${'★'.repeat(Math.round(card.rating))}  ${ratingText(card.rating)}` : '',
+    [card.occasion, card.weather].filter(Boolean).join(' · '),
+    card.dateLabel || '',
+  ].filter(Boolean);
+  if (details.length) {
+    ctx.fillStyle = ink;
+    ctx.font = '500 40px system-ui, sans-serif';
+    y += 30;
+    for (const line of details) y = paintWrapped(ctx, line, y, 56);
+  }
+  if (card.photo && photoImage) {
+    const top = y + 24, room = shareCardSize.height - 170 - top;
+    if (room > 200) {
+      const boxHeight = Math.min(440, room), boxWidth = right - left;
+      const sourceWidth = photoImage.naturalWidth || photoImage.width || boxWidth;
+      const sourceHeight = photoImage.naturalHeight || photoImage.height || boxHeight;
+      const scale = Math.max(boxWidth / sourceWidth, boxHeight / sourceHeight);
+      const cropWidth = boxWidth / scale, cropHeight = boxHeight / scale;
+      ctx.drawImage(photoImage,
+        (sourceWidth - cropWidth) / 2, (sourceHeight - cropHeight) / 2, cropWidth, cropHeight,
+        left, top, boxWidth, boxHeight);
+      ctx.fillStyle = muted;
+      ctx.font = '400 26px system-ui, sans-serif';
+      ctx.fillText(`Photo: ${card.photo.credit}`, left, top + boxHeight + 40);
+    }
+  }
+  paintFooter(ctx, card);
+  return { ...shareCardSize };
+}
+
+export function drawWrappedCard(ctx, card) {
+  paintBackdrop(ctx);
+  let y = paintHeader(ctx, card) + 110;
+  y = paintStats(ctx, card.stats, y);
+  y = paintSection(ctx, 'Most worn', card.mostWorn, y);
+  paintSection(ctx, 'Top notes', card.topNotes, y);
+  paintFooter(ctx, card);
+  return { ...shareCardSize };
 }
