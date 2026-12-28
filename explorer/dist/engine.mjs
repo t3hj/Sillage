@@ -276,7 +276,7 @@ function layeringIndex(catalogue){
   const prepared=catalogue.map(f=>{
     const tiers=tierMapsOf(f);
     const notes=noteWeights(f);
-    return {f,tiers,notes,sumW:totalWeight(notes),all:new Set([...tiers.top.keys(),...tiers.middle.keys(),...tiers.base.keys()])};
+    return {f,tiers,notes,sumW:totalWeight(notes),familyKey:normalise(f.family),vibeSet:new Set(f.vibes||[]),all:new Set([...tiers.top.keys(),...tiers.middle.keys(),...tiers.base.keys()])};
   });
   const byAnchor=new Map();
   prepared.forEach((p,i)=>{for(const k of new Set([...p.tiers.base.keys(),...p.tiers.middle.keys()])){let s=byAnchor.get(k);if(!s){s=new Set();byAnchor.set(k,s);}s.add(i);}});
@@ -294,7 +294,8 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
   if(!tSum) return [];
   const tAll=new Set([...tTiers.top.keys(),...tTiers.middle.keys(),...tTiers.base.keys()]);
   const {prepared,byAnchor,byTop}=layeringIndex(catalogue);
-  const vibeBonus=c=>Math.min(4,LAYER_VIBE*(f.vibes||[]).filter(v=>(c.f.vibes||[]).includes(v)).length);
+  const targetFamilyKey=normalise(f.family);
+  const vibeBonus=c=>Math.min(4,LAYER_VIBE*(f.vibes||[]).filter(v=>c.vibeSet.has(v)).length);
   const bringOf=c=>{
     const bringSrc=c.tiers.top.size?c.tiers.top:c.tiers.middle;
     return {bringSrc,bring:[...bringSrc.keys()].filter(k=>!tAll.has(k))};
@@ -315,11 +316,12 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
     const {bringSrc,bring}=bringOf(c);
     if(!bring.length) continue;
     let score=LAYER_ANCHOR_BASE*Math.min(sharedBase.length,3)+LAYER_ANCHOR_MIDDLE*Math.min(sharedMiddle.length,2)+LAYER_BRING*Math.min(bring.length,3);
-    if(f.family&&c.f.family&&normalise(f.family)!==normalise(c.f.family)) score+=LAYER_FAMILY;
+    if(f.family&&c.f.family&&targetFamilyKey!==c.familyKey) score+=LAYER_FAMILY;
     score+=vibeBonus(c)-dupPenalty(c)+ownedBoost(c);
     const anchorLabels=sharedBase.length?sharedBase.map(k=>tTiers.base.get(k)):sharedMiddle.map(k=>tTiers.middle.get(k));
-    const reason=`Anchored on ${joinList(anchorLabels.slice(0,2))} · brings ${joinList(bring.slice(0,3).map(k=>bringSrc.get(k)))}`;
-    results.push({profile:c.f,score,reason,owned:owned.has(c.f.id)});
+    // Reason text is built only for the results actually shown (below);
+    // common anchors (musk, vanilla) score hundreds of candidates.
+    results.push({profile:c.f,score,owned:owned.has(c.f.id),anchorLabels,bring,bringSrc});
   }
   if(!results.length){
     // Fallback, only when no dry-down anchor exists: a shared opening
@@ -330,19 +332,24 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
     for(const i of topIds){
       const c=prepared[i];
       if(c.f.id===f.id) continue;
-      if(!f.family||!c.f.family||normalise(f.family)!==normalise(c.f.family)) continue;
+      if(!f.family||!c.f.family||targetFamilyKey!==c.familyKey) continue;
       const sharedTop=[...tTiers.top.keys()].filter(k=>c.tiers.top.has(k));
       if(!sharedTop.length) continue;
       const {bringSrc,bring}=bringOf(c);
       if(!bring.length) continue;
       let score=6*Math.min(sharedTop.length,2)+LAYER_BRING*Math.min(bring.length,3);
       score+=vibeBonus(c)-dupPenalty(c)+ownedBoost(c);
-      const reason=`Shares ${joinList(sharedTop.slice(0,2).map(k=>tTiers.top.get(k)))} up top · brings ${joinList(bring.slice(0,3).map(k=>bringSrc.get(k)))}`;
-      results.push({profile:c.f,score,reason,owned:owned.has(c.f.id)});
+      results.push({profile:c.f,score,owned:owned.has(c.f.id),sharedTop,bring,bringSrc});
     }
   }
   results.sort((a,b)=>b.score-a.score||(a.profile.id<b.profile.id?-1:a.profile.id>b.profile.id?1:0));
-  return results.slice(0,limit);
+  return results.slice(0,limit).map(r=>{
+    const brings=joinList(r.bring.slice(0,3).map(k=>r.bringSrc.get(k)));
+    const reason=r.anchorLabels
+      ?`Anchored on ${joinList(r.anchorLabels.slice(0,2))} · brings ${brings}`
+      :`Shares ${joinList(r.sharedTop.slice(0,2).map(k=>tTiers.top.get(k)))} up top · brings ${brings}`;
+    return {profile:r.profile,score:r.score,reason,owned:r.owned};
+  });
 }
 export function applyWearingGuidance(data, guidance={}) {
   return data.map(f=>guidance[f.id]?{...f,...guidance[f.id],estimated:[...new Set([...(f.estimated||[]),'weather','occasions','sillage','intensity','seasons'])]}:f);
