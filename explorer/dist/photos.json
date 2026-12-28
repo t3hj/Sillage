@@ -209,6 +209,21 @@
   "sha256": "da631764a414bd06cc7c84c76f02978d6d59679e8155eaebd48d92d4c2225cfb",
   "retrieved": "2026-10-25"
  },
+ "azzaro-azzaro-pour-homme": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/2022062201_Azzaro-EdT-Flasche_vor_Jalousie_available_light_2022.jpg/960px-2022062201_Azzaro-EdT-Flasche_vor_Jalousie_available_light_2022.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:2022062201_Azzaro-EdT-Flasche_vor_Jalousie_available_light_2022.jpg",
+  "credit": "VSchagow",
+  "path": "assets/bottles/azzaro-azzaro-pour-homme.jpg",
+  "width": 960,
+  "height": 640,
+  "format": "jpeg",
+  "sha256": "4292dd77a372585baa45a972fd5f17b1bb5317cf9093df5fe8ae3b99a375de15",
+  "retrieved": "2026-12-28",
+  "sourceType": "wikimedia-commons",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "matchConfidence": "reviewed"
+ },
  "azzaro-the-most-wanted-eau-de-parfum-intense": {
   "url": "https://media.marionnaud.at/medias/sys_master/prd-images/h71/h82/12437417525278/zoom-side-13409591_2000x2000/zoom-side-13409591-2000x2000",
   "source": "https://www.marionnaud.at/azzaro/the-most-wanted-intense/eau-de-parfum-intense/p/AzzTheMostWantedIntenseEdP?varSel=13409591",
@@ -278,6 +293,21 @@
   "height": 386,
   "sha256": "bdfc2c7f402d45a4e693febdd503b18c69cb0c41afb2399401f60462adfd11b9",
   "retrieved": "2026-10-26"
+ },
+ "bvlgari-aqva-pour-homme": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Bvlgari_AQVA.jpg/960px-Bvlgari_AQVA.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Bvlgari_AQVA.jpg",
+  "credit": "Shack",
+  "path": "assets/bottles/bvlgari-aqva-pour-homme.jpg",
+  "width": 960,
+  "height": 960,
+  "format": "jpeg",
+  "sha256": "e63de127b82239cf1c2996c68b473f2e9f86a6508954ea75be8a68c793efdb74",
+  "retrieved": "2026-12-28",
+  "sourceType": "wikimedia-commons",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "matchConfidence": "reviewed"
  },
  "byredo-gypsy-water": {
   "url": "https://www.doverstreetparfumsmarket.com/cdn/shop/files/962279_NA_1__33004.jpg?v=1698333644",
@@ -442,6 +472,21 @@
   "sha256": "370f714c6950345c5ba0f175a48fc9351f63391e45eb5aa2c63561ad7eb510ba",
   "retrieved": "2026-12-28"
  },
+ "chloe-chloe-eau-de-parfum": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Chloe_perfume_-_Felipe_Valduga.jpg/960px-Chloe_perfume_-_Felipe_Valduga.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Chloe_perfume_-_Felipe_Valduga.jpg",
+  "credit": "Felipe Valduga",
+  "path": "assets/bottles/chloe-chloe-eau-de-parfum.jpg",
+  "width": 960,
+  "height": 868,
+  "format": "jpeg",
+  "sha256": "36e347d6bbdb51dd70f2d040ae74d862828d0d71524b0d6b874f81b141e2c75a",
+  "retrieved": "2026-12-28",
+  "sourceType": "wikimedia-commons",
+  "licence": "CC BY 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "matchConfidence": "reviewed"
+ },
  "creed-aventus": {
   "url": "https://www.scentsangel.com/cdn/shop/files/SENTSANGEL_31_87aab0d6-713e-4b81-841c-8383e61354dd.jpg?v=1777916832",
   "source": "https://www.scentsangel.com/products/creed-aventus-eau-de-parfum",
@@ -471,6 +516,21 @@
   "height": 1500,
   "sha256": "8368cf011563cc207035716ef5d66c7bf9a6e9c0c2b86c6fe13c8a186cb584a7",
   "retrieved": "2026-10-28"
+ },
+ "davidoff-cool-water-woman": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Davidoff_Cool_Water_Women.jpg/960px-Davidoff_Cool_Water_Women.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Davidoff_Cool_Water_Women.jpg",
+  "credit": "Anita Martinz from Klagenfurt, Austria",
+  "path": "assets/bottles/davidoff-cool-water-woman.jpg",
+  "width": 960,
+  "height": 1625,
+  "format": "jpeg",
+  "sha256": "add141894c58147df962b7ed1c1edcdcddbede49c94ae9ecdd908d9c84642a96",
+  "retrieved": "2026-12-28",
+  "sourceType": "wikimedia-commons",
+  "licence": "CC BY 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "matchConfidence": "reviewed"
  },
  "dg-light-blue-pour-homme": {
   "url": "https://www.perfumenz.co.nz/cdn/shop/files/dolce-gabbana-light-blue-men-100ml_1400x1400.png?v=1752722115",
@@ -780,6 +840,21 @@
   "height": 2000,
   "sha256": "39401b1611ea74b9a924e2a96a109cf8a70e670fc663b259c9f48288188c6a2c",
   "retrieved": "2026-12-28"
+ },
+ "hugo-boss-hugo-man": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/70/HUGO_BOSS_Eau_De_Toilette_Spray.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:HUGO_BOSS_Eau_De_Toilette_Spray.jpg",
+  "credit": "Editor182 ( talk )",
+  "path": "assets/bottles/hugo-boss-hugo-man.jpg",
+  "width": 772,
+  "height": 1311,
+  "format": "jpeg",
+  "sha256": "f3eb323d94a9d2fac5d63fbdc4df16136e375bafa561a86d360ee3ffdc61277b",
+  "retrieved": "2026-12-28",
+  "sourceType": "wikimedia-commons",
+  "licence": "Public domain",
+  "licenceUrl": "",
+  "matchConfidence": "reviewed"
  },
  "issey-lemc": {
   "url": "https://marionnaud.ma/cdn/shop/files/IMEHEDT2022-125ml_pack_withoutshadow_3423470311365_800x.png?v=1736263443",
