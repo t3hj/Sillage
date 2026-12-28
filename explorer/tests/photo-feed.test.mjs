@@ -1085,6 +1085,49 @@ test("Commons scan retries a maxlag refusal instead of reading it as empty", asy
   assert.ok(calls > 6, "the refused request was retried");
 });
 
+test("a Commons search that stays busy is skipped, warned about and not cached", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "sillage-commons-cache-"));
+  const path = join(dir, ".commons-cache.json");
+  let searchCalls = 0;
+  const fetchImpl = async (url) => {
+    const params = new URL(url).searchParams;
+    if (params.get("generator") === "search") {
+      searchCalls++;
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => "0" },
+        json: async () => ({
+          error: { code: "cirrussearch-too-busy-error", info: "Search is currently too busy" },
+        }),
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ query: { pages: {}, categorymembers: [] } }),
+    };
+  };
+  const warnings = [];
+  const cache = createCommonsCache({ path });
+  const files = await scanCommonsFiles(fetchImpl, ["Dior"], {
+    cache,
+    onWarn: (warning) => warnings.push(warning),
+  });
+  assert.deepEqual(files, []);
+  assert.equal(warnings.length, 3, "one warning per skipped brand search");
+  assert.match(warnings[0], /too busy, skipping/);
+  // Six roots and six category listings cached; the busy searches are not.
+  assert.equal(cache.size, 12);
+
+  searchCalls = 0;
+  await scanCommonsFiles(fetchImpl, ["Dior"], {
+    cache: createCommonsCache({ path }),
+    onWarn: () => {},
+  });
+  assert.equal(searchCalls, 12, "busy searches are retried next run, four attempts each");
+});
+
 // A throwaway repo root: unified catalogue, empty manifest, one feed.
 function matcherFixture() {
   const root = mkdtempSync(join(tmpdir(), "sillage-matcher-"));

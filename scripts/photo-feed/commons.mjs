@@ -509,8 +509,8 @@ function createRequestLimiter(limit) {
   };
 }
 
-function createCommonsClient(fetchImpl, { cache = null, concurrency = 4 } = {}) {
-  return { fetchImpl, cache, limited: createRequestLimiter(concurrency) };
+function createCommonsClient(fetchImpl, { cache = null, concurrency = 4, onWarn = null } = {}) {
+  return { fetchImpl, cache, onWarn, limited: createRequestLimiter(concurrency) };
 }
 
 async function commonsApi(client, params, tracker = null) {
@@ -540,8 +540,19 @@ async function commonsApi(client, params, tracker = null) {
       response.status === 429 ||
       response.status === 503 ||
       data?.error?.code === "maxlag" ||
-      data?.error?.code === "ratelimited";
+      data?.error?.code === "ratelimited" ||
+      data?.error?.code === "cirrussearch-too-busy-error";
     if (!retryable || attempt >= 3) {
+      if (data?.error?.code === "cirrussearch-too-busy-error") {
+        // Search stayed busy through every retry. Skip this one
+        // request rather than losing the whole report to it, warn so
+        // the gap is visible, and cache nothing so the next run
+        // retries it instead of remembering an empty result.
+        client.onWarn?.(
+          `Commons search too busy, skipping for this run: ${JSON.stringify(params)}`,
+        );
+        return { query: {} };
+      }
       const detail = data?.error
         ? `${data.error.code}: ${data.error.info ?? "no detail"}`
         : `HTTP ${response.status}`;
@@ -700,7 +711,11 @@ export async function scanCommonsFiles(fetchImpl = fetch, brands = [], options =
   }
   const cache = options.cache ?? null;
   const onProgress = options.onProgress ?? null;
-  const client = createCommonsClient(fetchImpl, { cache, concurrency });
+  const client = createCommonsClient(fetchImpl, {
+    cache,
+    concurrency,
+    onWarn: options.onWarn ?? onProgress,
+  });
   const requestCounts = (tracker) =>
     cache ? ` (${tracker.cached} cached, ${tracker.fetched} fetched)` : "";
   try {
@@ -877,6 +892,7 @@ export async function runCommons(options = {}) {
         cache,
         concurrency: options.concurrency,
         onProgress: options.onProgress,
+        onWarn: options.onWarn,
       }));
     if (cache) {
       report.cache = {
