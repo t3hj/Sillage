@@ -82,6 +82,22 @@ export const CATALOGUE_SOURCES = [
       "1 real scan; bulk use goes through the exports).",
   },
   {
+    id: "brand-feed",
+    name: "Brand RSS, Atom and sitemap feeds",
+    status: "candidate",
+    licence: "No reuse licence (leads only)",
+    url: "https://www.sitemaps.org/protocol.html",
+    note:
+      "A house publishing a feed or sitemap does not licence its copy, " +
+      "images or note lists for reuse, so feeds are new-release leads " +
+      "only: brand, title, URL and date are queued for fact-checking and " +
+      "nothing else is kept. Only allowlisted feeds in " +
+      "catalogue/brand-feeds.json are fetched, at most one request per " +
+      "host per run, after a robots.txt check. An entry is created only " +
+      "when a licensed source (or a human-verified house page) supplies " +
+      "the notes.",
+  },
+  {
     id: "scento-fragrance-index",
     name: "Scento Fragrance Index",
     status: "candidate",
@@ -136,15 +152,17 @@ export const CATALOGUE_SOURCES = [
     licence: "Per-item CC licences, aggregated second-hand",
     url: "https://api.openverse.org/v1/",
     note:
-      "Checked 13 December 2026 as a bottle-photo source. The API is " +
-      "free and licence-filterable, but it is an aggregator: titles are " +
-      "generic (\"Perfume Bottles\", \"Chanel Perfume\"), brand + name + " +
-      "concentration are rarely stated, the licence metadata is copied " +
-      "from the origin site rather than verified there, and much of the " +
-      "usable stock duplicates Wikimedia Commons files Sillage already " +
-      "scans directly. Identity and licence cannot be verified from " +
-      "Openverse alone, so it is not automated; Commons and Open " +
-      "Beauty Facts remain the reviewed photo routes.",
+      "Checked 13 December 2026 as a bottle-photo source and wired as " +
+      "a candidate finder only on 28 December 2026 " +
+      "(scripts/photo-feed/openverse.mjs). The API is free and " +
+      "licence-filterable, but it is an aggregator: titles are generic, " +
+      "brand + name + concentration are rarely all stated, and the " +
+      "licence metadata is copied from the origin site rather than " +
+      "verified there. Identity and licence cannot be verified from " +
+      "Openverse alone, so nothing is applied from it directly and it " +
+      "is never a catalogue import source; candidates are visually " +
+      "reviewed, licence-checked at the origin page, and applied " +
+      "through the Commons route where the file lives there.",
   },
   {
     id: "parfumo",

@@ -374,6 +374,65 @@ test("open-source review candidates ignore word spacing in the name alone", () =
   );
 });
 
+test("open-source review candidates ignore contributor filler and house aliases", () => {
+  const brands = ["Acqua di Parma", "Afnan", "Clinique", "Hugo Boss", "Rabanne", "Yves Saint Laurent", "Lattafa", "Burberry", "Dior", "Giorgio Armani", "Versace"];
+  const rowFor = (product) => obfProductToRow({ image_front_url: "https://images.openbeautyfacts.org/x/front.400.jpg", ...product }, brands);
+  const cases = [
+    // Collection prefix in the title, concentration after the dash.
+    [{ id: "a", brand: "Acqua di Parma", name: "Mandarino Di Sicilia", concentration: "Eau de Toilette" },
+     rowFor({ code: "1", product_name: "Acqua Di Parma Blu Mediterraneo Mandarino Di Sicilia - Eau de Toilette 100ml" })],
+    // Retailer colour/size junk after a dash; spacing in "9am".
+    [{ id: "b", brand: "Afnan", name: "9 AM Dive", concentration: "Eau de Parfum" },
+     rowFor({ code: "2", product_name: "Afnan 9am Dive Eau De Parfum 100ml Unisex - Apple - One Size", brands: "Afnan" })],
+    // Gender and generic words the catalogue name carries differently.
+    [{ id: "c", brand: "Clinique", name: "Happy for Men", concentration: null },
+     rowFor({ code: "3", product_name: "Clinique Happy For Men Cologne - Eau de Toilette 100ml" })],
+    // Catalogue name repeats the house; the title drops it.
+    [{ id: "d", brand: "Hugo Boss", name: "BOSS The Scent", concentration: "Eau de Toilette" },
+     rowFor({ code: "4", product_name: "Hugo Boss The Scent - Eau de Toilette 200ml" })],
+    // House alias in the title, catalogue house in the brand field.
+    [{ id: "e", brand: "Rabanne", name: "Invictus", concentration: "Eau de Toilette" },
+     rowFor({ code: "5", product_name: "Paco Rabanne Invictus Eau de Toilette", brands: "Rabanne" })],
+    // House alias as the whole brand prefix.
+    [{ id: "f", brand: "Yves Saint Laurent", name: "Mon Paris", concentration: "Eau de Parfum" },
+     rowFor({ code: "6", product_name: "YSL Mon Paris - Eau de Parfum 90ml" })],
+    // Misspelt house in the brand field.
+    [{ id: "g", brand: "Lattafa", name: "Asad", concentration: null },
+     rowFor({ code: "7", product_name: "Lattafa | Asad | 100 ml", brands: "Lataffa" })],
+    // Brand field names somebody else; brand derived from the name
+    // prefix so visual review can reject a lookalike house's bottle.
+    [{ id: "h", brand: "Burberry", name: "Goddess", concentration: "Eau de Parfum" },
+     rowFor({ code: "8", product_name: "Burberry Goddess", brands: "Horizon Perfumes" })],
+    // Turkish generic parfüm and dotless ı in kadın.
+    [{ id: "k", brand: "Versace", name: "Bright Crystal", concentration: null },
+     rowFor({ code: "10", product_name: "Versace Bright Crystal EDT Kadın Parfüm 200 ml", brands: "Versace" })],
+  ];
+  for (const [entry, candidateRow] of cases) {
+    assert.equal(candidateRow.brand, entry.brand, entry.id);
+    assert.equal(reviewOpenSourceCandidate(entry, [candidateRow])?.confidence, "reviewed", entry.id);
+    const index = buildOpenSourceIndex([candidateRow]);
+    assert.equal(reviewOpenSourceCandidateIndexed(entry, index)?.confidence, "reviewed", `indexed ${entry.id}`);
+  }
+  // A gender word both sides state differently is the variant itself.
+  assert.equal(
+    reviewOpenSourceCandidate(
+      { id: "i", brand: "Armaf", name: "Club de Nuit Intense Woman", concentration: null },
+      [row("Armaf Club De Nuit Intense Man EDT", "Armaf")],
+    ),
+    null,
+  );
+  // Turkish "parfüm" is the generic word for perfume, not a Parfum
+  // concentration: an EDT must not candidate for the Parfum entry.
+  const sauvage = rowFor({ code: "9", product_name: "Dior Sauvage EDT Erkek Parfüm 200 ml", brands: "Dior" });
+  assert.equal(
+    reviewOpenSourceCandidate(
+      { id: "j", brand: "Dior", name: "Sauvage", concentration: "Parfum" },
+      [sauvage],
+    ),
+    null,
+  );
+});
+
 test("indexed Open Beauty Facts matching matches the row scan", () => {
   const catalogue = loadCatalogue(new URL("../../", import.meta.url).pathname);
   const entries = catalogue.slice(0, 200);
@@ -1063,6 +1122,44 @@ test("a cached Commons scan resumes without refetching", async () => {
   assert.equal(counter.calls, 15, "refresh refetches everything");
 });
 
+test("Commons brand searches follow pagination past the first page", async () => {
+  let searchCalls = 0;
+  const page = (title) => ({
+    title,
+    categories: [{ title: "Category:Dior perfumes" }],
+    imageinfo: [{
+      width: 800, height: 1000,
+      url: "https://upload.wikimedia.org/x.jpg",
+      thumburl: "https://upload.wikimedia.org/thumb/x.jpg",
+      descriptionurl: "https://commons.wikimedia.org/wiki/File:X.jpg",
+      extmetadata: {
+        LicenseShortName: { value: "CC BY 4.0" },
+        Artist: { value: "A Photographer" },
+      },
+    }],
+  });
+  const fetchImpl = async (url) => {
+    const params = new URL(url).searchParams;
+    let data = { query: { pages: {}, categorymembers: [] } };
+    if (params.get("generator") === "search") {
+      searchCalls++;
+      data = params.get("gsroffset")
+        ? { query: { pages: { 2: page("File:Dior Sauvage bottle page two.jpg") } } }
+        : {
+            continue: { gsroffset: 100 },
+            query: { pages: { 1: page("File:Dior Sauvage bottle page one.jpg") } },
+          };
+    }
+    return { ok: true, status: 200, json: async () => data };
+  };
+  const files = await scanCommonsFiles(fetchImpl, ["Dior"]);
+  assert.deepEqual(
+    files.map((file) => file.title).sort(),
+    ["File:Dior Sauvage bottle page one.jpg", "File:Dior Sauvage bottle page two.jpg"],
+  );
+  assert.equal(searchCalls, 6, "three queries, two pages each");
+});
+
 test("Commons scan retries a maxlag refusal instead of reading it as empty", async () => {
   let calls = 0;
   const fetchImpl = async () => {
@@ -1430,4 +1527,113 @@ test("an XML feed without captured programme terms is refused, then accepted onc
   assert.equal(photo.credit, "Nishane / Notino");
   assert.equal(photo.ean, "8681000000000");
   assert.equal(photo.licenceUrl, "https://example.test/programme-terms");
+});
+
+import {
+  findOpenverseCandidates,
+  openverseCandidateFor,
+  openverseLicenceAllowed,
+  parseOpenverseArgs,
+  runOpenverse,
+} from "../../scripts/photo-feed/openverse.mjs";
+import { buildQaQueue, qaCandidateKey } from "../../scripts/photo-feed/qa-queue.mjs";
+
+test("Openverse licences are limited to CC0, CC BY and CC BY-SA", () => {
+  for (const licence of ["cc0", "by", "by-sa", "BY-SA"]) {
+    assert.equal(openverseLicenceAllowed(licence), true, licence);
+  }
+  for (const licence of ["by-nc", "by-nd", "by-nc-sa", "by-nc-nd", "", null]) {
+    assert.equal(openverseLicenceAllowed(licence), false, String(licence));
+  }
+});
+
+test("Openverse candidates need exact brand and name, no wrong concentration", () => {
+  const entry = { id: "dior-sauvage-edt", brand: "Dior", name: "Sauvage", concentration: "Eau de Toilette" };
+  const item = (overrides) => ({
+    id: "1", title: "Dior Sauvage Eau de Toilette perfume bottle",
+    creator: "A Photographer", license: "by-sa", license_version: "4.0",
+    license_url: "https://creativecommons.org/licenses/by-sa/4.0/",
+    url: "https://example.test/sauvage.jpg",
+    foreign_landing_url: "https://example.test/photo/1",
+    provider: "flickr", tags: [{ name: "perfume" }],
+    ...overrides,
+  });
+  assert.ok(openverseCandidateFor(entry, item({})));
+  // Non-commercial licence, gift set, wrong concentration and a
+  // generic title are never candidates.
+  assert.equal(openverseCandidateFor(entry, item({ license: "by-nc-sa" })), null);
+  assert.equal(openverseCandidateFor(entry, item({ title: "Dior Sauvage Eau de Toilette gift set" })), null);
+  assert.equal(openverseCandidateFor(entry, item({ title: "Dior Sauvage Eau de Parfum perfume bottle" })), null);
+  assert.equal(openverseCandidateFor(entry, item({ title: "Perfume Bottles" })), null);
+  assert.equal(openverseCandidateFor(entry, item({ title: "Chanel Sauvage perfume" })), null);
+  // An unstated concentration surfaces for visual review, labelled.
+  const unstated = openverseCandidateFor(entry, item({ title: "Dior Sauvage perfume bottle" }));
+  assert.match(unstated.reviewReason, /concentration unstated/);
+  // One image matching two entries is ambiguous, never guessed.
+  const pairs = findOpenverseCandidates(
+    [entry, { ...entry, id: "dior-sauvage-2" }],
+    [item({})],
+  );
+  assert.equal(pairs.length, 2);
+  assert.ok(pairs.every((pair) => pair.ambiguous));
+});
+
+test("Openverse scan stops at a 429 and reports the retry-after", async () => {
+  let calls = 0;
+  const fetchImpl = async () => {
+    calls++;
+    return {
+      ok: false, status: 429,
+      headers: { get: () => "3600" },
+      json: async () => ({}),
+    };
+  };
+  const report = await runOpenverse({
+    catalogue: [{ id: "a", brand: "Armaf", name: "One", concentration: null }],
+    photos: {},
+    fetchImpl,
+    delayMs: 0,
+    noCache: true,
+  });
+  assert.equal(calls, 1, "the scan stops instead of retrying into a longer block");
+  assert.equal(report.blocked.brand, "Armaf");
+  assert.equal(report.blocked.retryAfterSeconds, 3600);
+  assert.deepEqual(report.candidates, []);
+  assert.throws(() => parseOpenverseArgs(["--limit-brands", "0"]), /positive/);
+  assert.throws(() => parseOpenverseArgs(["--bogus"]), /Unknown argument/);
+});
+
+test("QA queue preserves reviewed verdicts across regenerations", () => {
+  const catalogue = [{ id: "a-one", brand: "Dior", name: "One", concentration: "Eau de Parfum" }];
+  const candidate = {
+    id: "a-one", sourceType: "open-beauty-facts", title: "Dior One",
+    licence: "CC BY-SA 3.0 (Open Beauty Facts contributors)",
+    author: "Open Beauty Facts contributors",
+    sourceUrl: "https://world.openbeautyfacts.org/product/123",
+    imageUrl: "https://images.openbeautyfacts.org/123/1.jpg",
+    barcode: "123", imageId: "1",
+  };
+  const first = buildQaQueue({
+    date: "2026-12-28",
+    catalogue,
+    sources: [{ source: "open-beauty-facts", status: "scanned", candidates: [candidate] }],
+  });
+  assert.equal(first.counts["pending-visual-review"], 1);
+  const reviewed = {
+    ...first,
+    candidates: first.candidates.map((entry) => ({
+      ...entry, status: "rejected", reason: "box only", reviewed: "2026-12-28",
+    })),
+  };
+  const second = buildQaQueue({
+    date: "2027-01-04",
+    catalogue,
+    previous: reviewed,
+    sources: [{ source: "open-beauty-facts", status: "scanned", candidates: [candidate] }],
+  });
+  assert.equal(second.counts.rejected, 1);
+  assert.equal(second.counts["pending-visual-review"], 0);
+  assert.equal(second.candidates[0].reason, "box only");
+  assert.equal(second.candidates[0].key, qaCandidateKey(candidate));
+  assert.equal(second.candidates[0].brand, "Dior");
 });

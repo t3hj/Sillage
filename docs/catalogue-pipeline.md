@@ -14,7 +14,8 @@ Checked live on 14 December 2026.
 | --- | --- | --- | --- |
 | [Scento Perfume Database](https://www.scento.com/perfume-database) dataset snapshot ([GitHub](https://github.com/Scento-com/perfume-dataset)) | CC BY 4.0 | **Imported** | 1,479 perfumes in the 29 Oct 2026 snapshot; 1,425 reach the explorer after dedupe. The free Scento Perfume API (no key) is deliberately *not* bulk-harvested: its terms ask users not to copy it wholesale to rebuild a competing database, so the snapshot is the intended bulk route even though the live database is larger. |
 | [Fragrance Hunter notes dataset](https://fragrancehunter.ai/studies/fragrance-notes-dataset) | CC BY 4.0 | **Imported** | Dated snapshot (1 Dec 2026) of 1,064 fragrances with sourced note lists and accord families; 583 are new to Sillage (strong in Al Haramain, Lattafa, Mancera, Bond No. 9, Xerjoff, Armaf). Later versions carry their own date at the same URL. |
-| [Wikidata](https://www.wikidata.org/wiki/Wikidata:Data_access) | CC0 | **Enrichment only** | Free SPARQL/API, but only 414 perfume items (checked 14 Dec 2026), no note pyramids, and creator fields that name bottle designers and companies as often as perfumers, so it never adds entries or perfumers. `catalogue:enrich:wikidata` fills a missing launch year only when the item states brand + inception, brand + name match exactly one catalogue entry, and every matching item agrees on the year (duplicate items disagreeing on Shalimar and Allure are skipped); the item URL is kept as `yearSourceUrl`. Existing years are never overwritten. |
+| [Wikidata](https://www.wikidata.org/wiki/Wikidata:Data_access) | CC0 | **Enrichment only** | Free SPARQL/API, but only 414 perfume items (checked 14 Dec 2026), no note pyramids, and creator fields that name bottle designers and companies as often as perfumers, so it never adds entries or perfumers. `catalogue:enrich:wikidata` fills a missing launch year only when the item states brand + inception, brand + name match exactly one catalogue entry, and every matching item agrees on the year (duplicate items disagreeing on Shalimar and Allure are skipped); the item URL is kept as `yearSourceUrl`. Existing years are never overwritten: an agreeing item is recorded as corroboration and a disagreeing one is queued as a conflict in the snapshot record. Perfumer is likewise only ever taken from a licensed dataset row (Scento rows carry it with the entry's Scento source URL); where an enriched field comes from a different source than the entry, its provenance is kept as `yearSourceUrl` or `perfumerSourceUrl`. |
+| Brand RSS, Atom and sitemap feeds | No reuse licence | **Leads only** | New-release discovery from the allowlist in `catalogue/brand-feeds.json`: brand, title, URL and date are queued, and nothing else is read out of a feed — no copy, images or note lists. Fetched at most once per host per run, after a robots.txt check, with conditional requests where the allowlist carries validators. A lead becomes an entry only when a licensed source (or a human-verified house page) supplies the notes. The allowlist starts empty: a feed is added only after checking the house publishes it for syndication and its terms and robots.txt allow fetching it. |
 | [Scento Fragrance Index](https://www.scento.com/perfume-industry-statistics) | CC BY 4.0 | Candidate only | Demand shares/ranks from decant orders; no notes, so it cannot add entries, only enrich popularity. |
 | [Wikimedia Commons](https://commons.wikimedia.org/) | Per-file CC0/PD/CC BY/CC BY-SA | Candidate only | Bottle photos via `npm run photos:commons`: licensed candidates from the perfume category trees plus one search per photo-less brand, applied only after human review of the image, licence and author; never auto-matched by title. See `docs/bottle-images.md`. |
 | [Open Beauty Facts](https://world.openbeautyfacts.org/data) | ODbL 1.0 | Candidate only | Nightly exports are free, but ODbL is share-alike (a derivative database must be offered under ODbL) and records carry barcodes/ingredients, not notes. Its API must not be scraped (1 call = 1 real scan). |
@@ -23,7 +24,7 @@ Checked live on 14 December 2026.
 | FragDB | CC BY-NC 4.0 samples, paid API | Rejected | Non-commercial licence, paid access, provenance inseparable from proprietary databases and user reviews. |
 | Kaggle Fragrantica mirror | CC BY-NC-SA 4.0 as labelled | Rejected | A mirror of Fragrantica's proprietary catalogue; the uploader cannot licence data they do not own. |
 | ParfumDB | Paid API | Rejected | Metered paid access; Sillage only uses completely free sources. |
-| Openverse | Per-item CC licences, aggregated second-hand | Rejected | Checked 13 Dec 2026 for bottle photos: generic titles, brand/name/concentration rarely stated, licence metadata copied from the origin site, and much stock duplicates Commons. Identity and licence cannot be verified from Openverse alone. |
+| Openverse | Per-item CC licences, aggregated second-hand | Rejected for import; photo candidate finder only | Checked 13 Dec 2026 for bottle photos and wired as a candidate finder 28 Dec 2026: generic titles, brand/name/concentration rarely all stated, licence metadata copied from the origin site. Nothing is applied from Openverse alone; candidates are visually reviewed and licence-checked at the origin page. |
 
 Affiliate product feeds (Awin and similar) are price/retail data under
 affiliate terms, not a catalogue source; they belong to the price
@@ -106,6 +107,14 @@ Each import is defensive because it runs unattended:
   occasions, weather, vibes, strength, and for Fragrance Hunter the
   description) are estimated from what it does carry and listed in
   `estimated`. Unknown year/concentration/gender stay empty.
+- **Snapshot alarms** — a diff that removes more than 2% or adds more
+  than 25% of the previous snapshot is flagged for review (truncated
+  download or upstream schema change are the usual causes); the shrink
+  gate above remains the hard stop.
+- **Near-duplicates** — a newly added entry whose name is very close
+  to an existing entry from the same house is queued for review and
+  never auto-merged or auto-dropped: flankers and concentrations look
+  alike, and only a reviewer can say which it is.
 - **Diff reporting** — each import logs how many entries are new,
   removed and updated, naming the new ones (and genuine new releases
   when a launch year says so). Re-running on an unchanged snapshot
@@ -114,6 +123,30 @@ Each import is defensive because it runs unattended:
 The catalogue contract gate (`explorer/tests/catalogue-contract.test.mjs`)
 then pins coverage, schema, dedupe and attribution, so a refresh that
 regresses any of them fails CI instead of shipping.
+
+## Freshness queue and dry runs
+
+`npm run catalogue:freshness` builds the review queue a refresh
+creates, without touching the catalogue: brand-feed leads that are new
+to the catalogue, provenance items (an entry sourced from an
+off-limits database is a hard problem and fails the run; a year or
+perfumer with no field-level source URL and no licensed dataset behind
+it is a review item), and — with `--near-duplicates` — near-duplicate
+name pairs already shipped. `--out <path>` writes the queue as JSON;
+without it nothing is written. The weekly workflow runs it with
+`--fetch` and puts the queue in the pull request body, or in the run
+summary when nothing else changed.
+
+Each import also has a dry run that fetches its snapshot, applies the
+licence, shape and shrink gates, and reports the diff, snapshot alarms
+and near-duplicates while writing nothing:
+
+```sh
+node --experimental-strip-types scripts/import-scento.mjs --dry-run
+node --experimental-strip-types scripts/import-fragrance-hunter.mjs --dry-run
+node scripts/wikidata-years.mjs --dry-run
+node scripts/catalogue-freshness.mjs --fetch
+```
 
 ## Scheduling
 

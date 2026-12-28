@@ -24,7 +24,11 @@
     "photos:open": "node scripts/photo-feed/open-sources.mjs",
     "photos:commons": "node scripts/photo-feed/commons.mjs",
     "catalogue:enrich:wikidata": "node scripts/wikidata-years.mjs",
-    "catalogue:health": "node scripts/catalogue-health.mjs --write"
+    "catalogue:health": "node scripts/catalogue-health.mjs --write",
+    "photos:openverse": "node scripts/photo-feed/openverse.mjs",
+    "photos:qa-queue": "node scripts/photo-feed/qa-queue.mjs",
+    "catalogue:freshness": "node scripts/catalogue-freshness.mjs --fetch",
+    "lint:explorer": "eslint explorer/dist explorer/tests"
   },
   "overrides": {
     "rolldown": "1.2.1"

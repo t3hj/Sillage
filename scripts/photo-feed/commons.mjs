@@ -318,15 +318,15 @@ function prepareCommonsEntry(entry) {
     squashedBrandName: `${squash(brand)}${squash(name)}`,
     brandWords: brand.split(" ").filter((word) => word.length > 2),
     nameIsHouseWords: nameWords.every((word) => brandWordSet.has(word)),
-    hasDistinctiveWord: nameWords.some(
-      (word) => word.length >= 3 && !brandWordSet.has(word),
-    ),
+    hasDistinctiveWord: nameWords.some((word) => word.length >= 3 && !brandWordSet.has(word)),
   };
 }
 
 function prepareCommonsFile(fileTitle, categories = []) {
   const title = normaliseText(
-    String(fileTitle).replace(/^File:/i, "").replace(/\.[a-z0-9]+$/i, ""),
+    String(fileTitle)
+      .replace(/^File:/i, "")
+      .replace(/\.[a-z0-9]+$/i, ""),
   );
   const titleWords = title.split(" ").filter(Boolean);
   const normalisedCategories = categories.map((category) =>
@@ -372,9 +372,7 @@ function commonsCandidatePrepared(preparedEntry, preparedFile) {
   const nameInTitle =
     phraseIn(name, title) ||
     spacingMatch ||
-    (brandInTitle &&
-      nameWords.length > 1 &&
-      nameWords.every((word) => titleWordSet.has(word)));
+    (brandInTitle && nameWords.length > 1 && nameWords.every((word) => titleWordSet.has(word)));
   if (!nameInTitle) return false;
   const brandAgrees =
     brandInTitle ||
@@ -471,7 +469,9 @@ export function parseCommonsApplySpec(spec) {
   const eq = String(spec).indexOf("=");
   if (eq < 1) throw new Error(`--only needs <id>=<File:Title>, got "${spec}"`);
   const id = String(spec).slice(0, eq).trim();
-  const file = String(spec).slice(eq + 1).trim();
+  const file = String(spec)
+    .slice(eq + 1)
+    .trim();
   if (!id || !/^File:/i.test(file)) {
     throw new Error(`--only needs <id>=<File:Title>, got "${spec}"`);
   }
@@ -673,34 +673,44 @@ export async function mapWithConcurrency(items, limit, fn) {
       results[index] = await fn(items[index], index);
     }
   }
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, () => worker()),
-  );
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
   return results;
 }
 
 async function brandSearchFiles(client, brand, tracker = null) {
   const files = [];
   for (const query of commonsBrandSearchQueries(brand)) {
-    const data = await commonsApi(
-      client,
-      {
-        action: "query",
-        generator: "search",
-        gsrsearch: query,
-        gsrnamespace: "6",
-        gsrlimit: "100",
-        prop: "imageinfo|categories",
-        iiprop: "url|size|extmetadata",
-        iiurlwidth: "800",
-        cllimit: "50",
-      },
-      tracker,
-    );
-    for (const page of Object.values(data.query?.pages ?? {})) {
-      const categories = (page.categories ?? []).map((category) => category.title);
-      const file = imageInfoToFile(page, categories);
-      if (file) files.push(file);
+    // Follow search pagination for up to three pages: a house with
+    // hundreds of files (fashion, people, places) otherwise buries its
+    // bottle files past the first relevance page, which is all the
+    // scan used to read. The cap keeps the weekly scan bounded and
+    // every page is cached like any other response.
+    let continuation = {};
+    for (let pageIndex = 0; pageIndex < 3; pageIndex++) {
+      const data = await commonsApi(
+        client,
+        {
+          action: "query",
+          generator: "search",
+          gsrsearch: query,
+          gsrnamespace: "6",
+          gsrlimit: "100",
+          prop: "imageinfo|categories",
+          iiprop: "url|size|extmetadata",
+          iiurlwidth: "800",
+          cllimit: "50",
+          ...continuation,
+        },
+        tracker,
+      );
+      const pages = Object.values(data.query?.pages ?? {});
+      for (const page of pages) {
+        const categories = (page.categories ?? []).map((category) => category.title);
+        const file = imageInfoToFile(page, categories);
+        if (file) files.push(file);
+      }
+      if (!pages.length || !data.continue?.gsroffset) break;
+      continuation = { gsroffset: String(data.continue.gsroffset) };
     }
   }
   return files;
@@ -847,7 +857,9 @@ export async function runCommons(options = {}) {
   const apply = options.apply ?? false;
   const only = (options.only ?? []).map(parseCommonsApplySpec);
   if (apply && !only.length) {
-    throw new Error("--apply needs --only <id>=<File:Title>: Commons candidates must be visually reviewed first");
+    throw new Error(
+      "--apply needs --only <id>=<File:Title>: Commons candidates must be visually reviewed first",
+    );
   }
   const fetchImpl = options.fetchImpl ?? fetch;
   const explorerDir = join(root, "explorer", "dist");
@@ -874,7 +886,9 @@ export async function runCommons(options = {}) {
   };
 
   for (const spec of options.reject ?? []) {
-    const [id, file, ...reason] = String(spec).split("|").map((part) => part.trim());
+    const [id, file, ...reason] = String(spec)
+      .split("|")
+      .map((part) => part.trim());
     if (!id || !file || !reason.length) {
       throw new Error('--reject needs "<id>|<File:Title>|<reason>"');
     }
@@ -884,9 +898,7 @@ export async function runCommons(options = {}) {
 
   if (!apply && !options.rejectOnly) {
     const brands = [
-      ...new Set(
-        catalogue.filter((entry) => !photos[entry.id]?.path).map((entry) => entry.brand),
-      ),
+      ...new Set(catalogue.filter((entry) => !photos[entry.id]?.path).map((entry) => entry.brand)),
     ].sort();
     const cache = options.files
       ? null
@@ -942,7 +954,8 @@ export async function runCommons(options = {}) {
       const duplicateOf = Object.entries(photos).find(
         ([otherId, photo]) => otherId !== id && photo?.sha256 === sha256,
       );
-      if (duplicateOf) throw new Error(`Image duplicates the photo already used for ${duplicateOf[0]}`);
+      if (duplicateOf)
+        throw new Error(`Image duplicates the photo already used for ${duplicateOf[0]}`);
       const relative = `assets/bottles/${id}${validated.extension}`;
       const destination = join(explorerDir, relative);
       mkdirSync(dirname(destination), { recursive: true });
@@ -964,7 +977,9 @@ export async function runCommons(options = {}) {
       };
       report.matched.push({ id, file: title, licence: file.licence, artist: file.artist });
     }
-    const sorted = Object.fromEntries(Object.entries(photos).sort(([a], [b]) => a.localeCompare(b)));
+    const sorted = Object.fromEntries(
+      Object.entries(photos).sort(([a], [b]) => a.localeCompare(b)),
+    );
     writeFileAtomic(photosPath, JSON.stringify(sorted, null, 1) + "\n");
   }
 
@@ -1036,9 +1051,13 @@ if (isMain) {
         `${report.withPhotoAfter} (${args.apply ? "applied" : "dry-run"})`,
     );
     if (!args.apply && !args.rejectOnly) {
-      console.log(`Licensed files scanned ${report.filesScanned}; candidates ${report.candidates.length}`);
+      console.log(
+        `Licensed files scanned ${report.filesScanned}; candidates ${report.candidates.length}`,
+      );
       for (const candidate of report.candidates) {
-        console.log(`  ? ${candidate.id} <- ${candidate.file} (${candidate.licence}, ${candidate.artist})`);
+        console.log(
+          `  ? ${candidate.id} <- ${candidate.file} (${candidate.licence}, ${candidate.artist})`,
+        );
         console.log(`      ${candidate.imageUrl}`);
       }
     }

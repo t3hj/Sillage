@@ -1,9 +1,9 @@
 {
  "version": 1,
- "matcherVersion": 2,
- "snapshotSha256": "f9df6c6aa334c0626d865289fb53334d41834d9225f17e28056b817978ba244e",
- "checkedAt": "2026-12-13",
- "rows": 374,
+ "matcherVersion": 3,
+ "snapshotSha256": "0c87bf6f711af962687fba5d7402fc830940fd506e7e4957572b59ecfb905034",
+ "checkedAt": "2026-12-28",
+ "rows": 579,
  "unmatched": [
   "abercrombie-and-fitch-fierce-cologne",
   "acqua-di-parma-arancia-di-capri",
@@ -25,7 +25,6 @@
   "acqua-di-parma-fico-di-amalfi",
   "acqua-di-parma-gelsomino-a-freddo",
   "acqua-di-parma-gelsomino-a-freddo-ambrosia",
-  "acqua-di-parma-mandarino-di-sicilia",
   "acqua-di-parma-mandorlo-di-sicilia",
   "acqua-di-parma-mirto-di-panarea-la-riserva",
   "acqua-di-parma-note-di-colonia-i",
@@ -39,7 +38,6 @@
   "acqua-di-parma-zafferano",
   "acqua-di-parma-zafferano-ambrosia",
   "afnan-9-am",
-  "afnan-9-am-dive",
   "afnan-9pm",
   "afnan-9pm-elixir",
   "afnan-adwaa-al-sharq",
@@ -527,9 +525,7 @@
   "boucheron-quatre-en-rouge",
   "burberry-brit-rhythm",
   "burberry-brit-toilette",
-  "burberry-goddess",
   "burberry-goddess-intense",
-  "burberry-her",
   "burberry-her-elixir",
   "burberry-her-intense",
   "burberry-her-london-dream",
@@ -596,7 +592,7 @@
   "calvin-klein-ck-be",
   "calvin-klein-defy-toilette",
   "calvin-klein-escape-parfum",
-  "calvin-klein-eternity-eau-de-parfum",
+  "calvin-klein-eternity-eau-de-parfum-intense",
   "calvin-klein-eternity-moment",
   "calvin-klein-eternity-parfum",
   "calvin-klein-my-euphoria",
@@ -641,6 +637,7 @@
   "chanel-allure",
   "chanel-allure-homme-sport-eau-extreme",
   "chanel-chance",
+  "chanel-chance-eau-tendre",
   "chanel-chance-eau-vive",
   "chanel-pour-monsieur",
   "chloe-chloe-eau-de-parfum",
@@ -653,7 +650,6 @@
   "chloe-signature",
   "clinique-aromatics-elixir",
   "clinique-happy",
-  "clinique-happy-for-men",
   "clinique-happy-heart",
   "clive-christian-1872-for-women",
   "clive-christian-1872-masculine",
@@ -727,7 +723,6 @@
   "davidoff-run-wild",
   "davidoff-zino",
   "diesel-fuel-for-life",
-  "diesel-only-the-brave",
   "dior-addict-eau-fraiche",
   "dior-dior-homme-parfum",
   "dior-dior-homme-sport",
@@ -889,14 +884,12 @@
   "giorgio-armani-emporio-armani-diamonds",
   "giorgio-armani-emporio-armani-stronger-with-you",
   "giorgio-armani-my-way",
-  "giorgio-armani-stronger-with-you-intensely",
   "giorgio-beverly-hills-red",
   "gisada-ambassador-for-men",
   "gisada-ambassador-intense",
   "givenchy-amarige",
   "givenchy-ange-ou-demon-le-secret",
   "givenchy-ange-ou-demon-parfum",
-  "givenchy-blue-label",
   "givenchy-gentleman",
   "givenchy-gentleman-boisee",
   "givenchy-gentleman-eau-de-toilette",
@@ -1001,7 +994,6 @@
   "hermes-voyage-dhermes",
   "hollister-festival-nite",
   "houbigant-quelques-fleurs-loriginal",
-  "hugo-boss-boss-bottled-beyond",
   "hugo-boss-boss-bottled-elixir",
   "hugo-boss-boss-bottled-infinite",
   "hugo-boss-boss-bottled-night",
@@ -1010,7 +1002,6 @@
   "hugo-boss-boss-in-motion",
   "hugo-boss-boss-orange",
   "hugo-boss-boss-selection",
-  "hugo-boss-boss-the-scent",
   "hugo-boss-extreme",
   "hugo-boss-hugo-man",
   "hugo-boss-hugo-woman",
@@ -1031,7 +1022,6 @@
   "initio-wild-rush",
   "issey-miyake-a-drop-dissey",
   "issey-miyake-leau-dissey-pure",
-  "issey-miyake-leau-dissey-toilette",
   "issey-miyake-leau-majeure-dissey",
   "issey-miyake-nuit-dissey",
   "issey-miyake-pleats-please",
@@ -1183,7 +1173,6 @@
   "lacoste-l-12-12-rose",
   "lacoste-l-12-12-rouge",
   "lacoste-lacoste-pour-femme",
-  "lacoste-touch-of-pink",
   "lalique-amethyst",
   "lalique-perles-de-lalique",
   "lalique-pour-homme-lion",
@@ -1213,7 +1202,6 @@
   "lattafa-ana-abiyedh-rouge",
   "lattafa-ana-abiyedh-scarlet",
   "lattafa-angham",
-  "lattafa-asad",
   "lattafa-asad-elixir",
   "lattafa-asad-zanzibar",
   "lattafa-atlas-canyon",
@@ -1226,7 +1214,6 @@
   "lattafa-dynasty",
   "lattafa-eclaire",
   "lattafa-fakhar",
-  "lattafa-fakhar-black",
   "lattafa-fakhar-extrait",
   "lattafa-fakhar-rose",
   "lattafa-give-me-gourmand-berry-on-top",
@@ -1450,7 +1437,6 @@
   "montblanc-legend-night",
   "montblanc-legend-red",
   "montblanc-signature",
-  "montblanc-starwalker",
   "moschino-cheap-and-chic",
   "moschino-fresh-couture",
   "moschino-funny",
@@ -1617,7 +1603,6 @@
   "prada-infusion-d-iris",
   "prada-infusion-de-fleur-doranger",
   "prada-infusion-de-vetiver",
-  "prada-l-homme-intense",
   "prada-la-femme",
   "prada-la-femme-intense",
   "prada-la-femme-l-eau",
@@ -1632,7 +1617,6 @@
   "prada-olfactories-cargo-de-nuit",
   "prada-olfactories-nue-au-soleil",
   "prada-olfactories-purple-rain",
-  "prada-paradigme",
   "prada-paradoxe-intense",
   "prada-paradoxe-sweet-chemistry",
   "prada-paradoxe-virtual-flower",
@@ -1648,7 +1632,6 @@
   "rabanne-fame-parfum",
   "rabanne-invictus-legend",
   "rabanne-invictus-platinum",
-  "rabanne-invictus-toilette",
   "rabanne-invictus-victory",
   "rabanne-invictus-victory-elixir",
   "rabanne-lady-million-empire",
@@ -1669,7 +1652,6 @@
   "ralph-lauren-polo-double-black",
   "ralph-lauren-polo-earth",
   "ralph-lauren-polo-red",
-  "ralph-lauren-polo-sport",
   "ralph-lauren-romance-parfum",
   "rasasi-aiyara-pour-femme",
   "rasasi-aiyara-pour-homme",
@@ -1844,16 +1826,15 @@
   "van-cleef-arpels-collection-extraordinaire-santal-blanc",
   "van-cleef-arpels-moonlight-patchouli",
   "van-cleef-arpels-neroli-amara",
+  "vera-wang-princess",
   "versace-atelier-cedrat-de-diamante",
   "versace-atelier-iris-d-elite",
   "versace-atelier-jasmine-au-soleil",
-  "versace-blue-jeans",
   "versace-bright-crystal-absolu",
   "versace-crystal-noir",
   "versace-dylan-blue",
   "versace-dylan-blue-pour-femme",
   "versace-dylan-turquoise",
-  "versace-eros-eau-de-toilette",
   "versace-eros-energy",
   "versace-eros-flame",
   "versace-eros-najim",
@@ -1924,7 +1905,6 @@
   "ysl-libre-le-parfum",
   "ysl-libre-vanille-couture",
   "ysl-manifesto",
-  "ysl-mon-paris",
   "ysl-mon-paris-intensement",
   "ysl-muse",
   "ysl-myslf-eau-de-parfum",
@@ -1996,11 +1976,6 @@
   "givenchy-dahlia-divin": {
    "barcode": "3274872280502",
    "reason": "box only, no bottle",
-   "reviewed": "2026-12-13"
-  },
-  "versace-bright-crystal": {
-   "barcode": "8011003891467",
-   "reason": "Bright Crystal Parfum flanker bottle, not the catalogue entry",
    "reviewed": "2026-12-13"
   },
   "cacharel-noa": {
@@ -2117,6 +2092,81 @@
    "barcode": "3614272046283",
    "reason": "box only, no bottle",
    "reviewed": "2026-12-13"
+  },
+  "burberry-goddess": {
+   "barcode": "2000000163187",
+   "reason": "lookalike house bottle (Horizon Perfumes own bottle), not Burberry Goddess",
+   "reviewed": "2026-12-28"
+  },
+  "burberry-her": {
+   "barcode": "2000000163169",
+   "reason": "lookalike house bottle (Horizon Perfumes own bottle), not Burberry Her",
+   "reviewed": "2026-12-28"
+  },
+  "hugo-boss-boss-bottled-beyond": {
+   "barcode": "2000000163028",
+   "reason": "lookalike house bottle (Horizon Perfumes own bottle), not BOSS Bottled Beyond",
+   "reviewed": "2026-12-28"
+  },
+  "issey-miyake-leau-dissey-toilette": {
+   "barcode": "3423470311365",
+   "reason": "L'Eau d'Issey Pour Homme box and bottle, catalogue entry is the women's L'Eau d'Issey",
+   "reviewed": "2026-12-28"
+  },
+  "lacoste-touch-of-pink": {
+   "barcode": "3386460149457",
+   "reason": "box only, no bottle",
+   "reviewed": "2026-12-28"
+  },
+  "montblanc-starwalker": {
+   "barcode": "3386460028462",
+   "reason": "box only, no bottle",
+   "reviewed": "2026-12-28"
+  },
+  "prada-paradigme": {
+   "barcode": "2000000163017",
+   "reason": "lookalike house bottle (Horizon Perfumes own bottle), not Prada Paradigme",
+   "reviewed": "2026-12-28"
+  },
+  "versace-blue-jeans": {
+   "barcode": "8018365260757",
+   "reason": "tin packaging only, no bottle in any uploaded image",
+   "reviewed": "2026-12-28"
+  },
+  "versace-eros-eau-de-toilette": {
+   "barcode": "8011003813858",
+   "reason": "box only, no bottle in any uploaded image",
+   "reviewed": "2026-12-28"
+  },
+  "calvin-klein-eternity-eau-de-parfum": {
+   "barcode": "3614228834896",
+   "reason": "Eternity for Men eau de toilette bottle, not the women's Eternity eau de parfum entry",
+   "reviewed": "2026-12-28"
+  },
+  "diesel-only-the-brave": {
+   "barcode": "3605520680014",
+   "reason": "box only, no bottle in any uploaded image",
+   "reviewed": "2026-12-28"
+  },
+  "giorgio-armani-stronger-with-you-intensely": {
+   "barcode": "3614274347388",
+   "reason": "box only, no bottle in any uploaded image",
+   "reviewed": "2026-12-28"
+  },
+  "givenchy-blue-label": {
+   "barcode": "3274872482326",
+   "reason": "bottle reads only Givenchy Pour Homme, cannot distinguish Blue Label from the Givenchy Pour Homme entry",
+   "reviewed": "2026-12-28"
+  },
+  "prada-l-homme-intense": {
+   "barcode": "2000000163018",
+   "reason": "lookalike house bottle (Horizon Perfumes own bottle), not Prada L'Homme Intense",
+   "reviewed": "2026-12-28"
+  },
+  "ralph-lauren-polo-sport": {
+   "barcode": "3360372055402",
+   "reason": "box only, no bottle",
+   "reviewed": "2026-12-28"
   }
  }
 }

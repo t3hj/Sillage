@@ -18,7 +18,16 @@
 //   (en:eau-de-toilette and friends) counts as stated evidence when the
 //   product name omits it, so "Y" filed under eau-de-toilette can match
 //   the Eau de Toilette entry and never the Eau de Parfum one;
-// - brand + name must agree exactly after stripping concentration/size;
+// - brand + name must agree exactly after stripping concentration/size.
+//   Review candidates (never an apply decision on their own) also ignore
+//   house aliases contributors file under (YSL, Paco Rabanne, Emporio
+//   Armani, a misspelt Lataffa), a brand derived from a catalogue-house
+//   name prefix when the brand field names no catalogue house at all
+//   (a retailer's own name, for example), and filler that does not change
+//   the variant (Pour Homme/Femme, For Men/Women, Unisex, a collection
+//   prefix such as Blu Mediterraneo, retailer colour/size junk after a
+//   dash). Every widened candidate still needs the visual review below,
+//   which is where a lookalike house's own bottle is rejected;
 // - when the catalogue entry states a concentration, the product name must
 //   state the same one for an "exact" match. A brand + name match whose
 //   product title omits the concentration is not discarded outright: it is
@@ -45,7 +54,7 @@
 // surfaces candidates for review; a reviewed candidate is applied by id:
 //
 //   node scripts/photo-feed/open-sources.mjs [--root <repo>]
-//     [--apply --only <id,id,...>] [--limit <n>]
+//     [--apply --only <id[=barcode][@imageId],...>] [--limit <n>]
 //
 // Dry-run is the default and lists every uploaded image for a candidate,
 // because the selected "front" image is often the box while a later
@@ -71,13 +80,14 @@ import {
   normaliseText,
   pickBestCandidate,
   prepareRow,
+  sizeMlFromText,
   validateImageBytes,
 } from "./match-photos.mjs";
 
 // Bump when matching widens, so a state file written by the older matcher
 // does not keep previously unmatched entries skipped on an unchanged
 // snapshot.
-export const OBF_MATCHER_VERSION = 2;
+export const OBF_MATCHER_VERSION = 3;
 
 export const OBF_LICENCE = "CC BY-SA 3.0 (Open Beauty Facts contributors)";
 export const OBF_LICENCE_URL = "https://creativecommons.org/licenses/by-sa/3.0/";
@@ -99,6 +109,87 @@ const CATEGORY_CONCENTRATIONS = new Map([
   ["en:eau-de-cologne", "Eau de Cologne"],
   ["en:extrait-de-parfum", "Extrait de Parfum"],
 ]);
+
+// House spellings contributors file instead of the catalogue brand.
+// Only unambiguous aliases: the name still has to agree and a human
+// still reviews the bottle before anything is applied.
+const OBF_BRAND_ALIASES = new Map([
+  ["ysl", "Yves Saint Laurent"],
+  ["paco rabanne", "Rabanne"],
+  ["emporio armani", "Giorgio Armani"],
+  ["armani", "Giorgio Armani"],
+  ["boss", "Hugo Boss"],
+  ["thierry mugler", "Mugler"],
+  ["viktor and rolf", "Viktor&Rolf"],
+  ["lataffa", "Lattafa"],
+  ["mont blanc", "Montblanc"],
+]);
+
+function canonicalObfBrand(part, catalogueBrands) {
+  const normalised = normaliseText(part);
+  const direct = catalogueBrands.find((candidate) => normaliseText(candidate) === normalised);
+  if (direct) return direct;
+  const alias = OBF_BRAND_ALIASES.get(normalised);
+  if (!alias) return null;
+  return (
+    catalogueBrands.find((candidate) => normaliseText(candidate) === normaliseText(alias)) ?? alias
+  );
+}
+
+// Words in a contributor title that do not change which variant the
+// bottle is. Stripped from both sides of the review comparison only;
+// the strict match keeps using the unstripped comparable name. Gender
+// words are filler here because the catalogue name itself sometimes
+// carries them ("Happy for Men") and sometimes omits them ("Blue
+// Jeans" filed as "Blue Jeans Man") -- the visual review, not this
+// list, decides whether the bottle is the catalogue variant, and a
+// stated concentration that disagrees is still never a candidate.
+const OBF_FILLER_PHRASES = [
+  "blu mediterraneo",
+  "paco rabanne",
+  "emporio armani",
+  "pour homme",
+  "pour femme",
+  "for men",
+  "for women",
+  "for her",
+  "for him",
+  "erkek parfumu",
+  "kadin parfumu",
+  "erkek",
+  "kadin",
+  // Dotless ı does not decompose, so normaliseText turns "kadın"
+  // into "kad n".
+  "kad n",
+  "in clear",
+  "one size",
+  "unisex",
+  "ysl",
+];
+
+/** Comparable name with contributor filler removed, for review only. */
+export function obfReviewName(comparable) {
+  let text = ` ${normaliseText(comparable)} `;
+  for (const phrase of OBF_FILLER_PHRASES) {
+    text = text.replaceAll(` ${phrase} `, " ");
+  }
+  // A trailing gender or generic word ("Polo Sport Men", "Happy for
+  // Men Cologne" once the phrase above is gone) is listing filler; a
+  // name that is only that word ("Man") keeps it, so it can never
+  // clean down to nothing and match everything.
+  text = text.trim().replace(/\s+/g, " ");
+  const words = text.split(" ").filter(Boolean);
+  while (
+    words.length > 1 &&
+    ["men", "women", "man", "woman", "cologne"].includes(words[words.length - 1])
+  ) {
+    words.pop();
+  }
+  // Catalogue names sometimes repeat the house ("BOSS The Scent" under
+  // Hugo Boss) while the contributor title drops it after the brand.
+  if (words.length > 1 && words[0] === "boss") words.shift();
+  return words.join(" ");
+}
 
 /** Open Beauty Facts image directory for a barcode. */
 export function obfImagePath(code) {
@@ -146,44 +237,78 @@ export function obfProductToRow(product, catalogueBrands = []) {
     .split(",")
     .map((part) => part.trim())
     .filter(Boolean);
-  let brand =
-    brandParts.find((part) =>
-      catalogueBrands.some(
-        (candidate) => normaliseText(candidate) === normaliseText(part),
-      ),
-    ) ??
-    brandParts[0] ??
-    "";
+  let brand = "";
+  for (const part of brandParts) {
+    brand = canonicalObfBrand(part, catalogueBrands) ?? "";
+    if (brand) break;
+  }
+  // Without a catalogue brand list there is nothing to canonicalise
+  // against, so the contributor brand stands as filed.
+  if (!brand && !catalogueBrands.length) brand = brandParts[0] ?? "";
   let derivedBrand = false;
   if (!brand) {
+    // No catalogue house in the brand field: either it is empty, or it
+    // names somebody else entirely (a retailer, a lookalike house).
+    // The brand may still be derived when the product name starts with
+    // a catalogue house or one of its aliases; the strict name match
+    // and the visual review still have to agree, so a lookalike
+    // house's own bottle surfaces only to be rejected on review.
     const normalisedName = normaliseText(name);
+    const prefixes = [
+      ...catalogueBrands.map((candidate) => [normaliseText(candidate), candidate]),
+      ...[...OBF_BRAND_ALIASES.entries()]
+        .map(([alias, canonical]) => [
+          alias,
+          catalogueBrands.find(
+            (candidate) => normaliseText(candidate) === normaliseText(canonical),
+          ) ?? canonical,
+        ])
+        .filter(([, canonical]) =>
+          catalogueBrands.some(
+            (candidate) => normaliseText(candidate) === normaliseText(canonical),
+          ),
+        ),
+    ].sort((a, b) => b[0].length - a[0].length);
     brand =
-      [...catalogueBrands]
-        .sort((a, b) => normaliseText(b).length - normaliseText(a).length)
-        .find((candidate) => {
-          const normalisedBrand = normaliseText(candidate);
-          return normalisedBrand && normalisedName.startsWith(`${normalisedBrand} `);
-        }) ?? "";
+      prefixes.find(([prefix]) => prefix && normalisedName.startsWith(`${prefix} `))?.[1] ?? "";
     derivedBrand = Boolean(brand);
+    // Keep the row under its filed brand when nothing canonicalises:
+    // it cannot match an entry today, but it stays in the snapshot so
+    // a future alias addition re-checks it instead of losing it.
+    if (!brand) brand = brandParts[0] ?? "";
   }
   if (!brand) return null;
   // Category tags are contributor-filed evidence of concentration; use
   // them only when they name exactly one concentration and the product
   // name does not already state one.
-  let matchName = name;
+  // Retailer-imported titles append colour/size junk after a dash
+  // ("9am Dive Eau De Parfum 100ml Unisex - Apple - One Size"); the
+  // first segment names the product. Concentration evidence is read
+  // from the whole title first, so cutting the tail cannot lose it.
+  // Turkish retailer titles use "parfüm" as the generic word for
+  // perfume ("Sauvage EDT Erkek Parfüm" is an Eau de Toilette, not a
+  // Parfum), so it must not state a concentration.
+  const genericParfumStripped = name.replace(/\b(erkek|kadın|kadin)\s+parf\S*/gi, "$1");
+  const titleConcentration = concentrationFromText(genericParfumStripped);
+  let matchName = genericParfumStripped.split(/\s+-\s+/)[0].trim() || name;
+  if (titleConcentration && !concentrationFromText(matchName)) {
+    matchName = `${matchName} - ${titleConcentration}`;
+  }
+  const titleSize = sizeMlFromText(name);
+  if (titleSize && !sizeMlFromText(matchName)) {
+    matchName = `${matchName} ${titleSize}ml`;
+  }
   const categoryConcentrations = [
     ...new Set(
       (product?.categories_tags ?? [])
         .map((tag) =>
-          CATEGORY_CONCENTRATIONS.get(
-            String(tag).toLowerCase().trim().replace(/\s+/g, "-"),
-          ),
+          CATEGORY_CONCENTRATIONS.get(String(tag).toLowerCase().trim().replace(/\s+/g, "-")),
         )
         .filter(Boolean),
     ),
   ];
-  if (categoryConcentrations.length === 1 && !concentrationFromText(name)) {
-    matchName = `${name} - ${categoryConcentrations[0]}`;
+  if (categoryConcentrations.length === 1 && !concentrationFromText(genericParfumStripped)) {
+    matchName = `${matchName} - ${categoryConcentrations[0]}`;
   }
   return {
     name,
@@ -217,9 +342,10 @@ const squash = (text) => text.replace(/ /g, "");
  * The weekly report tests ~2,000 photo-less entries against the whole
  * perfumes facet; scanning and re-normalising every row per entry took
  * ~19s for the shipped catalogue against a synthetic 374-row facet.
- * The squashed-name bucket is a superset of both the strict match
- * (exact comparable name) and the review candidate (spacing ignored),
- * so one index serves both and the full tests still decide.
+ * The bucket key is the squashed review name (filler stripped), which
+ * is a superset of both the strict match (exact comparable name cleans
+ * to the same review name on both sides) and the review candidate, so
+ * one index serves both and the full tests still decide.
  */
 export function buildOpenSourceIndex(rows) {
   const buckets = new Map();
@@ -228,7 +354,7 @@ export function buildOpenSourceIndex(rows) {
     const entry = prepareRow(row);
     if (!entry) continue;
     prepared++;
-    const key = `${entry.brandKey}\n${squash(entry.comparable)}`;
+    const key = `${entry.brandKey}\n${squash(obfReviewName(entry.comparable))}`;
     const bucket = buckets.get(key);
     if (bucket) bucket.push(entry);
     else buckets.set(key, [entry]);
@@ -242,7 +368,7 @@ function openSourceBucket(entry, index) {
   if (!entryName || !key) return { entryName, bucket: [] };
   return {
     entryName,
-    bucket: index.buckets.get(`${key}\n${squash(entryName)}`) ?? [],
+    bucket: index.buckets.get(`${key}\n${squash(obfReviewName(entryName))}`) ?? [],
   };
 }
 
@@ -259,15 +385,35 @@ export function matchOpenSourceEntryIndexed(entry, index) {
   return result;
 }
 
+// A gender word can be filler ("Blue Jeans Man") or the variant itself
+// ("Club de Nuit Intense Woman" against an Intense Man product). When
+// both sides state one and they disagree, it is the variant: never a
+// candidate. When only the product states one, visual review decides.
+function genderOf(comparable) {
+  const words = new Set(normaliseText(comparable).split(" "));
+  if (["woman", "women", "femme", "kadin"].some((word) => words.has(word))) return "woman";
+  if (["man", "men", "homme", "erkek"].some((word) => words.has(word))) return "man";
+  return null;
+}
+
 function reviewFromPrepared(entry, entryName, preparedRows) {
   const entryConc = (entry.concentration ?? "").trim() || null;
+  const entryGender = genderOf(entryName);
   const candidates = [];
   for (const prepared of preparedRows) {
     const { row, rowConc } = prepared;
     if (rowConc && entryConc && rowConc !== entryConc) continue;
-    if (squash(prepared.comparable) !== squash(entryName)) continue;
+    const rowGender = genderOf(prepared.comparable);
+    if (rowGender && entryGender && rowGender !== entryGender) continue;
+    const reviewName = obfReviewName(entryName);
+    if (!reviewName) continue;
+    if (squash(obfReviewName(prepared.comparable)) !== squash(reviewName)) continue;
     const reasons = [];
-    if (prepared.comparable !== entryName) reasons.push("name spacing differs");
+    if (squash(prepared.comparable) === squash(entryName)) {
+      if (prepared.comparable !== entryName) reasons.push("name spacing differs");
+    } else {
+      reasons.push("contributor filler ignored");
+    }
     if (entryConc && !rowConc) reasons.push("concentration unstated in product title");
     candidates.push({
       row,
@@ -294,8 +440,9 @@ function reviewFromPrepared(entry, entryName, preparedRows) {
 }
 
 /**
- * Review candidate for one entry: brand agrees, the name agrees exactly
- * once word spacing is ignored, and no stated concentration disagrees.
+ * Review candidate for one entry: brand agrees, the name agrees once
+ * word spacing and contributor filler are ignored, and no stated
+ * concentration disagrees.
  * This only surfaces a product for the mandatory visual review (where the
  * bottle label settles a concentration the product title omitted); it is
  * never an apply decision on its own. Returns { row, confidence:
@@ -307,10 +454,7 @@ export function reviewOpenSourceCandidate(entry, rows) {
   if (!entryName || !brandKey(entry.brand)) return null;
   const prepared = rows
     .map((row) => prepareRow(row))
-    .filter(
-      (candidate) =>
-        candidate && candidate.brandKey === brandKey(entry.brand),
-    );
+    .filter((candidate) => candidate && candidate.brandKey === brandKey(entry.brand));
   return reviewFromPrepared(entry, entryName, prepared);
 }
 
@@ -332,7 +476,8 @@ async function fetchObfRows(fetchImpl, catalogueBrands = []) {
     for (let page = 1; page <= 20; page++) {
       const url = `${categoryUrl}?page_size=100&page=${page}&fields=${OBF_FIELDS}`;
       const response = await fetchImpl(url, { headers: { "User-Agent": USER_AGENT } });
-      if (!response.ok) throw new Error(`Open Beauty Facts request failed: HTTP ${response.status}`);
+      if (!response.ok)
+        throw new Error(`Open Beauty Facts request failed: HTTP ${response.status}`);
       const data = await response.json();
       const products = data.products ?? [];
       for (const product of products) {
@@ -353,18 +498,29 @@ async function fetchObfRows(fetchImpl, catalogueBrands = []) {
 export async function runOpenSources(options = {}) {
   const root = options.root;
   const apply = options.apply ?? false;
-  // Reviewed ids, optionally pinned to one uploaded image: "id@6".
+  // Reviewed ids, optionally pinned to one product and/or one
+  // uploaded image: "id", "id@6", "id=6290171072836",
+  // "id=6290171072836@1". The barcode pin is how a reviewed candidate
+  // is applied when two products tie as ambiguous, or when a strict
+  // match to a different product (a flanker with a cleaner title)
+  // would otherwise shadow the reviewed one.
   const only = options.only
     ? new Map(
         options.only.map((spec) => {
-          const [id, imageId] = String(spec).split("@");
-          return [id.trim(), imageId?.trim() || null];
+          const [idPart, imageId] = String(spec).split("@");
+          const [id, barcode] = idPart.split("=");
+          return [
+            id.trim(),
+            { barcode: barcode?.trim() || null, imageId: imageId?.trim() || null },
+          ];
         }),
       )
     : null;
   const reject = options.reject ?? {};
   if (apply && !only) {
-    throw new Error("--apply needs --only <id,...>: Open Beauty Facts candidates must be visually reviewed first");
+    throw new Error(
+      "--apply needs --only <id,...>: Open Beauty Facts candidates must be visually reviewed first",
+    );
   }
   const limit = options.limit ?? Infinity;
   const fetchImpl = options.fetchImpl ?? fetch;
@@ -384,13 +540,16 @@ export async function runOpenSources(options = {}) {
   const rowIndex = buildOpenSourceIndex(rows);
   const snapshotSha256 = sha256Hex(
     JSON.stringify(
-      rows.map((row) => [row.ean, row.imageUrl, (row.alternateImages ?? []).map((image) => image.id)]),
+      rows.map((row) => [
+        row.ean,
+        row.imageUrl,
+        (row.alternateImages ?? []).map((image) => image.id),
+      ]),
     ),
   );
   const unchanged =
-    state.snapshotSha256 === snapshotSha256 &&
-    state.matcherVersion === OBF_MATCHER_VERSION;
-  const previouslyUnmatched = new Set(unchanged ? state.unmatched ?? [] : []);
+    state.snapshotSha256 === snapshotSha256 && state.matcherVersion === OBF_MATCHER_VERSION;
+  const previouslyUnmatched = new Set(unchanged ? (state.unmatched ?? []) : []);
 
   const report = {
     date: today,
@@ -417,9 +576,12 @@ export async function runOpenSources(options = {}) {
     }
     if (report.matched.length >= limit) break;
     report.checked++;
-    const result =
-      matchOpenSourceEntryIndexed(entry, rowIndex) ??
-      reviewOpenSourceCandidateIndexed(entry, rowIndex);
+    const pinnedBarcode = only?.get(entry.id)?.barcode ?? null;
+    const pinnedRows = pinnedBarcode ? rows.filter((row) => row.ean === pinnedBarcode) : null;
+    const result = pinnedRows
+      ? (matchOpenSourceEntry(entry, pinnedRows) ?? reviewOpenSourceCandidate(entry, pinnedRows))
+      : (matchOpenSourceEntryIndexed(entry, rowIndex) ??
+        reviewOpenSourceCandidateIndexed(entry, rowIndex));
     if (!result) {
       unmatched.push(entry.id);
       continue;
@@ -444,9 +606,12 @@ export async function runOpenSources(options = {}) {
       report.rejected.push({ id: entry.id, error: `Reviewed and rejected: ${reject[entry.id]}` });
       continue;
     }
-    const reviewedImageId = only?.get(entry.id) ?? null;
+    const reviewedImageId = only?.get(entry.id)?.imageId ?? null;
     if (rejected[entry.id]?.barcode === row.ean && !reviewedImageId) {
-      report.rejected.push({ id: entry.id, error: `Reviewed and rejected: ${rejected[entry.id].reason}` });
+      report.rejected.push({
+        id: entry.id,
+        error: `Reviewed and rejected: ${rejected[entry.id].reason}`,
+      });
       continue;
     }
     if (only && !only.has(entry.id)) {
@@ -473,7 +638,8 @@ export async function runOpenSources(options = {}) {
       const duplicateOf = Object.entries(photos).find(
         ([id, photo]) => id !== entry.id && photo?.sha256 === sha256,
       );
-      if (duplicateOf) throw new Error(`Image duplicates the photo already used for ${duplicateOf[0]}`);
+      if (duplicateOf)
+        throw new Error(`Image duplicates the photo already used for ${duplicateOf[0]}`);
       const relative = `assets/bottles/${entry.id}${validated.extension}`;
       const destination = join(explorerDir, relative);
       mkdirSync(dirname(destination), { recursive: true });
@@ -505,7 +671,9 @@ export async function runOpenSources(options = {}) {
   report.withPhotoAfter = catalogue.filter((entry) => photos[entry.id]?.path).length;
   if (apply || Object.keys(reject).length) {
     if (apply) {
-      const sorted = Object.fromEntries(Object.entries(photos).sort(([a], [b]) => a.localeCompare(b)));
+      const sorted = Object.fromEntries(
+        Object.entries(photos).sort(([a], [b]) => a.localeCompare(b)),
+      );
       writeFileAtomic(photosPath, JSON.stringify(sorted, null, 1) + "\n");
     }
     writeFileAtomic(
@@ -534,7 +702,11 @@ function parseArgs(argv) {
     if (argv[i] === "--apply") args.apply = true;
     else if (argv[i] === "--root") args.root = argv[++i];
     else if (argv[i] === "--limit") args.limit = Number(argv[++i]);
-    else if (argv[i] === "--only") args.only = argv[++i].split(",").map((id) => id.trim()).filter(Boolean);
+    else if (argv[i] === "--only")
+      args.only = argv[++i]
+        .split(",")
+        .map((id) => id.trim())
+        .filter(Boolean);
     else if (argv[i] === "--reject") {
       const spec = argv[++i] ?? "";
       const eq = spec.indexOf("=");
