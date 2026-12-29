@@ -47,6 +47,16 @@ permission request personally, and one yes covers its whole range.
 | Etat Libre d'Orange | 6 | shop@etatlibredorange.com on the official contact page. No press inbox found. | https://www.etatlibredorange.com/pages/contact-us |
 | Tauer Perfumes | 5 | hello@tauerperfumes.com in the official impressum (Tauer GmbH, Zurich). | https://tauerperfumes.com/pages/impressum |
 
+## Inbound route
+
+A house that comes to Sillage first uses the for-brands page
+(`explorer/dist/for-brands.html`): it sends nothing, builds a
+submission packet on the house's device recording separate catalogue
+and social identification permissions, credit and link, and the
+removal contact, and the house emails it with its press asset for
+review. See [new-releases.md](new-releases.md). The outbound routes
+below are unchanged, and no email is sent by the form or this list.
+
 ## Suggested ask
 
 One short email per house, from Tehj, naming: Sillage is a free

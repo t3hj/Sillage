@@ -48,8 +48,13 @@ catalogue entries need no manual step).
 
 ## Sources reviewed and not automated
 
-- **Brand press/media kits** — no public, self-serve media kit with reuse
-  terms was found for the houses that dominate the gaps. Public press
+- **Brand press/media kits** — inbound, a house may offer its own
+  packshot through the for-brands page, which records separate
+  catalogue and social identification permissions, credit and link,
+  and a removal contact before review (see
+  [new-releases.md](new-releases.md)). Outbound, no public, self-serve
+  media kit with reuse terms was found for the houses that dominate
+  the gaps. Public press
   and contact routes for those houses and the independent houses in
   the catalogue are listed in [brand-press-kits.md](brand-press-kits.md)
   (checked 28 Dec 2026, no emails sent); every route is a written
