@@ -1,0 +1,112 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  brandPermissions,
+  requiredBrandPermissions,
+  validateBrandSubmission,
+  buildBrandPacket,
+  brandPacketSummary,
+} from '../dist/brand-submission.mjs';
+
+// Inbound press assets: permission is explicit, catalogue and social
+// use are separate grants, and a packet is born pending-review. These
+// tests pin that a house cannot grant by omission and Sillage cannot
+// widen a grant after the fact.
+const good = (overrides = {}) => ({
+  house: 'Example House',
+  contactName: 'Press Officer',
+  contactRole: 'Communications',
+  contactEmail: 'press@example-house.test',
+  fragranceName: 'Example No. 1',
+  concentration: 'Eau de Parfum',
+  catalogueId: 'example-house-example-no-1',
+  assetUrl: 'https://example-house.test/press/example-no-1.jpg',
+  assetAttached: false,
+  assetDescription: 'Bottle packshot on white',
+  credit: 'Example House',
+  creditUrl: 'https://example-house.test/fragrance/example-no-1',
+  removalEmail: '',
+  note: '',
+  authority: true,
+  exactVariant: true,
+  realAsset: true,
+  catalogueIdentification: true,
+  socialIdentification: false,
+  removal: true,
+  ...overrides,
+});
+
+test('catalogue permission alone is a complete grant; social stays separate', () => {
+  const check = validateBrandSubmission(good());
+  assert.equal(check.ok, true, JSON.stringify(check.errors));
+  assert.equal(check.value.permissions.catalogueIdentification, true);
+  assert.equal(check.value.permissions.socialIdentification, false);
+  assert.ok(!requiredBrandPermissions.includes('socialIdentification'));
+  const packet = buildBrandPacket(good(), { submittedAt: '2026-12-29T00:00:00.000Z' });
+  assert.equal(packet.status, 'pending-review');
+  assert.match(brandPacketSummary(packet), /Catalogue identification only \(no social use\)/);
+});
+
+test('social identification is recorded only when its own box is ticked', () => {
+  const packet = buildBrandPacket(good({ socialIdentification: true }));
+  assert.equal(packet.permissions.socialIdentification, true);
+  assert.match(brandPacketSummary(packet), /Catalogue and Sillage social identification/);
+  // A truthy non-boolean is not a tick.
+  const loose = validateBrandSubmission(good({ socialIdentification: 'yes' }));
+  assert.equal(loose.value.permissions.socialIdentification, false);
+});
+
+test('every required permission must be explicitly ticked', () => {
+  for (const name of requiredBrandPermissions) {
+    const check = validateBrandSubmission(good({ [name]: false }));
+    assert.equal(check.ok, false, name);
+    assert.ok(check.errors.some(error => error.field === name), name);
+    assert.throws(() => buildBrandPacket(good({ [name]: undefined })), /not valid/);
+  }
+});
+
+test('the packet carries the exact wording that was ticked', () => {
+  const packet = buildBrandPacket(good());
+  assert.deepEqual(packet.permissionWording, { ...brandPermissions });
+  assert.match(packet.permissionWording.catalogueIdentification, /identify this fragrance/);
+  assert.match(packet.permissionWording.socialIdentification, /social channels/);
+  assert.match(packet.permissionWording.removal, /remove the asset/);
+  assert.match(packet.permissionWording.realAsset, /not AI-generated/);
+});
+
+test('an asset must arrive by https link or as an email attachment', () => {
+  assert.equal(validateBrandSubmission(good({ assetUrl: '', assetAttached: true })).ok, true);
+  const neither = validateBrandSubmission(good({ assetUrl: '', assetAttached: false }));
+  assert.equal(neither.ok, false);
+  assert.ok(neither.errors.some(error => error.field === 'assetUrl'));
+  for (const assetUrl of ['http://example-house.test/a.jpg', 'https://user:pass@example-house.test/a.jpg', 'not a url']) {
+    assert.equal(validateBrandSubmission(good({ assetUrl })).ok, false, assetUrl);
+  }
+});
+
+test('credit and credit link are required and the link is plain https', () => {
+  assert.equal(validateBrandSubmission(good({ credit: '' })).ok, false);
+  assert.equal(validateBrandSubmission(good({ creditUrl: '' })).ok, false);
+  assert.equal(validateBrandSubmission(good({ creditUrl: 'http://example-house.test/x' })).ok, false);
+  const packet = buildBrandPacket(good());
+  assert.equal(packet.credit, 'Example House');
+  assert.equal(packet.creditUrl, 'https://example-house.test/fragrance/example-no-1');
+});
+
+test('removal contact defaults to the contact email and can differ', () => {
+  assert.equal(buildBrandPacket(good()).removalContactEmail, 'press@example-house.test');
+  const packet = buildBrandPacket(good({ removalEmail: 'legal@example-house.test' }));
+  assert.equal(packet.removalContactEmail, 'legal@example-house.test');
+  assert.match(brandPacketSummary(packet), /Removal contact: legal@example-house\.test/);
+  assert.equal(validateBrandSubmission(good({ removalEmail: 'not-an-email' })).ok, false);
+});
+
+test('a new release needs no catalogue id, but a wrong one is refused', () => {
+  const fresh = buildBrandPacket(good({ catalogueId: '' }));
+  assert.equal(fresh.fragrance.catalogueId, null);
+  assert.match(brandPacketSummary(fresh), /not in the catalogue yet/);
+  assert.equal(validateBrandSubmission(good({ catalogueId: 'Not A Slug' })).ok, false);
+  const unknown = validateBrandSubmission(good(), { catalogueIds: ['other-scent'] });
+  assert.equal(unknown.ok, false);
+  assert.ok(unknown.errors.some(error => error.code === 'unknown-scent'));
+});
