@@ -168,16 +168,17 @@ export async function runQaQueue(options = {}) {
       today,
       limitBrands: options.limitBrands,
       catalogue,
+      env: options.env,
     });
     sources.push({
       source: "openverse",
-      status: report.blocked ? "rate-limited" : "scanned",
+      status: report.blocked ? report.blocked.reason ?? "blocked" : "scanned",
       detail: report.blocked
-        ? `HTTP 429 at brand "${report.blocked.brand}"` +
+        ? `${report.blocked.status ? `HTTP ${report.blocked.status} ` : ""}at brand "${report.blocked.brand}"` +
           (report.blocked.retryAfterSeconds
             ? `, retry after ${report.blocked.retryAfterSeconds}s`
             : "")
-        : `${report.itemsScanned} items scanned across ${report.brandsSearched.length} brands`,
+        : `${report.itemsScanned} items scanned across ${report.brandsSearched.length} brands (${report.auth} auth)`,
       candidates: report.candidates,
     });
   }

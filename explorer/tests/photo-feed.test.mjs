@@ -1567,6 +1567,7 @@ test("an XML feed without captured programme terms is refused, then accepted onc
 import {
   findOpenverseCandidates,
   openverseCandidateFor,
+  openverseCredentialsFromEnv,
   openverseLicenceAllowed,
   parseOpenverseArgs,
   runOpenverse,
@@ -1629,6 +1630,7 @@ test("Openverse scan stops at a 429 and reports the retry-after", async () => {
     fetchImpl,
     delayMs: 0,
     noCache: true,
+    env: {},
   });
   assert.equal(calls, 1, "the scan stops instead of retrying into a longer block");
   assert.equal(report.blocked.brand, "Armaf");
@@ -1636,6 +1638,102 @@ test("Openverse scan stops at a 429 and reports the retry-after", async () => {
   assert.deepEqual(report.candidates, []);
   assert.throws(() => parseOpenverseArgs(["--limit-brands", "0"]), /positive/);
   assert.throws(() => parseOpenverseArgs(["--bogus"]), /Unknown argument/);
+});
+
+test("Openverse credentials resolve from the environment only", () => {
+  assert.deepEqual(openverseCredentialsFromEnv({}), { mode: "anonymous" });
+  assert.deepEqual(openverseCredentialsFromEnv({ OPENVERSE_CLIENT_ID: "  " }), { mode: "anonymous" });
+  assert.equal(
+    openverseCredentialsFromEnv({ OPENVERSE_CLIENT_ID: "id", OPENVERSE_CLIENT_SECRET: "secret" }).mode,
+    "client-credentials",
+  );
+  // A ready-made token wins over the client pair.
+  assert.equal(
+    openverseCredentialsFromEnv({
+      OPENVERSE_ACCESS_TOKEN: "token",
+      OPENVERSE_CLIENT_ID: "id",
+      OPENVERSE_CLIENT_SECRET: "secret",
+    }).mode,
+    "access-token",
+  );
+  // Half a pair fails loudly, naming the missing variable, never a value.
+  assert.throws(
+    () => openverseCredentialsFromEnv({ OPENVERSE_CLIENT_SECRET: "do-not-print-me" }),
+    (error) => /OPENVERSE_CLIENT_ID is missing/.test(error.message) && !error.message.includes("do-not-print-me"),
+  );
+  assert.throws(
+    () => openverseCredentialsFromEnv({ OPENVERSE_CLIENT_ID: "id" }),
+    /OPENVERSE_CLIENT_SECRET is missing/,
+  );
+});
+
+test("Openverse client credentials exchange once and authorise searches", async () => {
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    if (String(url).includes("/auth_tokens/token/")) {
+      return { ok: true, status: 200, headers: { get: () => null },
+        json: async () => ({ access_token: "fake-bearer-token", expires_in: 36000 }) };
+    }
+    return { ok: true, status: 200, headers: { get: () => null },
+      json: async () => ({ results: [] }) };
+  };
+  const catalogue = [
+    { id: "a", brand: "Armaf", name: "One", concentration: null },
+    { id: "b", brand: "Afnan", name: "Two", concentration: null },
+  ];
+  const report = await runOpenverse({
+    catalogue, photos: {}, fetchImpl, delayMs: 0, noCache: true,
+    env: { OPENVERSE_CLIENT_ID: "fake-id", OPENVERSE_CLIENT_SECRET: "fake-secret" },
+  });
+  assert.equal(report.auth, "client-credentials");
+  assert.deepEqual(report.brandsSearched.sort(), ["Afnan", "Armaf"]);
+  const tokenCalls = calls.filter((call) => call.url.includes("/auth_tokens/token/"));
+  assert.equal(tokenCalls.length, 1, "one token exchange serves every brand");
+  assert.equal(tokenCalls[0].init.method, "POST");
+  const body = new URLSearchParams(tokenCalls[0].init.body);
+  assert.equal(body.get("grant_type"), "client_credentials");
+  assert.equal(body.get("client_id"), "fake-id");
+  const searches = calls.filter((call) => call.url.includes("/v1/images/"));
+  assert.equal(searches.length, 2);
+  assert.ok(searches.every((call) => call.init.headers.Authorization === "Bearer fake-bearer-token"));
+  // Neither the secret nor the token reaches the report (or the QA queue).
+  const serialised = JSON.stringify(report);
+  assert.ok(!serialised.includes("fake-secret") && !serialised.includes("fake-bearer-token"));
+
+  // A ready-made token skips the exchange; anonymous sends no header.
+  for (const [env, auth, header] of [
+    [{ OPENVERSE_ACCESS_TOKEN: "ready-token" }, "access-token", "Bearer ready-token"],
+    [{}, "anonymous", undefined],
+  ]) {
+    calls.length = 0;
+    const next = await runOpenverse({
+      catalogue: [catalogue[0]], photos: {}, fetchImpl, delayMs: 0, noCache: true, env,
+    });
+    assert.equal(next.auth, auth);
+    assert.equal(calls.filter((call) => call.url.includes("/auth_tokens/")).length, 0);
+    assert.equal(calls[0].init.headers.Authorization, header);
+  }
+});
+
+test("Openverse authentication failure stops the scan without leaking", async () => {
+  let searches = 0;
+  const fetchImpl = async (url) => {
+    if (String(url).includes("/auth_tokens/token/")) {
+      return { ok: false, status: 401, headers: { get: () => null }, json: async () => ({}) };
+    }
+    searches++;
+    return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ results: [] }) };
+  };
+  const report = await runOpenverse({
+    catalogue: [{ id: "a", brand: "Armaf", name: "One", concentration: null }],
+    photos: {}, fetchImpl, delayMs: 0, noCache: true,
+    env: { OPENVERSE_CLIENT_ID: "fake-id", OPENVERSE_CLIENT_SECRET: "fake-secret" },
+  });
+  assert.equal(searches, 0, "no anonymous fallback after a failed exchange");
+  assert.equal(report.blocked.reason, "authentication-failed");
+  assert.match(report.blocked.detail, /HTTP 401/);
+  assert.ok(!JSON.stringify(report).includes("fake-secret"));
 });
 
 test("QA queue preserves reviewed verdicts across regenerations", () => {
