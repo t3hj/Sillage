@@ -1,0 +1,30 @@
+name: Apply bottle-max patches
+on:
+  push:
+    branches: [bottle-max-20261229]
+    paths: [.github/workflows/apply-bottle-max.yml]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply patches commit by commit onto branch base
+        run: |
+          set -eux
+          mkdir -p /tmp/patches
+          cp 00*.patch /tmp/patches/
+          cp .github/workflows/apply-bottle-max.yml /tmp/apply-bottle-max.yml
+          git config user.name "t3hj"
+          git config user.email "sillage.wardrobe@gmail.com"
+          git log --oneline -6
+          git reset --hard HEAD~4
+          git am --empty=keep --exclude='.github/workflows/*' /tmp/patches/0003-*.patch /tmp/patches/0004-*.patch /tmp/patches/0005-*.patch /tmp/patches/0006-*.patch /tmp/patches/0007-*.patch /tmp/patches/0008-*.patch /tmp/patches/0009-*.patch /tmp/patches/0010-*.patch /tmp/patches/0011-*.patch /tmp/patches/0012-*.patch
+          cp /tmp/apply-bottle-max.yml .github/workflows/apply-bottle-max.yml
+          git add .github/workflows/apply-bottle-max.yml
+          git commit -m "chore: temporary patch helper"
+          git log --oneline -13
+          git push --force origin HEAD:bottle-max-20261229
