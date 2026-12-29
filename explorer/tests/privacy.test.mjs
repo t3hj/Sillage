@@ -15,7 +15,7 @@ const htmlPages = codeFiles.filter(name => name.endsWith('.html'));
 const indexablePages = htmlPages.filter(name => name !== '404.html');
 
 test('every page is indexable with a canonical URL and strict referrer policy', () => {
-  assert.deepEqual(htmlPages, ['404.html', 'data-notice.html', 'for-brands.html', 'index.html', 'privacy.html']);
+  assert.deepEqual(htmlPages, ['404.html', 'data-notice.html', 'for-brands.html', 'index.html', 'privacy.html', 'submit-brand.html');
   assert.match(read('404.html'), /<meta name="robots" content="noindex,follow">/);
   for (const page of indexablePages) {
     const html = read(page);
