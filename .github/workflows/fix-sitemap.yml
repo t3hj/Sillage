@@ -1,0 +1,48 @@
+name: Fix sitemap submit-brand
+on:
+  push:
+    branches: [fix-sitemap]
+    paths: [.github/workflows/fix-sitemap.yml]
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add submit-brand to sitemap generator and sitemap
+        run: |
+          set -eux
+          grep -n "for-brands" scripts/build-guides.mjs explorer/tests/privacy.test.mjs || true
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          # sitemap.xml: remove appended entry, insert canonical-format entry after for-brands
+          sm = Path('explorer/dist/sitemap.xml')
+          t = sm.read_text()
+          t = t.replace('  <url>\n    <loc>https://t3hj.github.io/Sillage/submit-brand.html</loc>\n  </url>\n', '')
+          fb = '  <url><loc>https://t3hj.github.io/Sillage/for-brands.html</loc><priority>0.3</priority></url>\n'
+          sb = '  <url><loc>https://t3hj.github.io/Sillage/submit-brand.html</loc><priority>0.3</priority></url>\n'
+          assert fb in t and sb not in t
+          sm.write_text(t.replace(fb, fb + sb, 1))
+          # generator: duplicate the for-brands app-page entry as submit-brand
+          g = Path('scripts/build-guides.mjs')
+          s = g.read_text()
+          if 'submit-brand' not in s:
+              s2 = re.sub(r"([^\n]*for-brands[^\n]*\n)", lambda m: m.group(1) + m.group(1).replace('for-brands', 'submit-brand'), s, count=1)
+              assert s2 != s
+              g.write_text(s2)
+          # privacy test sitemap loc list
+          p = Path('explorer/tests/privacy.test.mjs')
+          u = p.read_text()
+          anchor = "'https://t3hj.github.io/Sillage/for-brands.html',"
+          if 'submit-brand.html' not in u.split('sitemap lists')[1]:
+              assert anchor in u
+              p.write_text(u.replace(anchor, anchor + "\n    'https://t3hj.github.io/Sillage/submit-brand.html',", 1))
+          PY
+          git diff --stat
+          git config user.name "t3hj"
+          git config user.email "sillage.wardrobe@gmail.com"
+          git add -A -- explorer/dist/sitemap.xml scripts/build-guides.mjs explorer/tests/privacy.test.mjs
+          git commit -m "fix: list submit-brand in the sitemap"
+          git push origin HEAD:fix-sitemap
