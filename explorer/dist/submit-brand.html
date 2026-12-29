@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Submit a brand or new release — Sillage</title>
+<meta name="description" content="Propose a fragrance brand or new release for Sillage, with an original bottle photo and first-impression review.">
+<link rel="stylesheet" href="design.css">
+</head>
+<body>
+<main style="max-width:760px;margin:0 auto;padding:24px">
+<p><a href="index.html">← Back to Sillage</a></p>
+<h1>Submit a brand or new release</h1>
+<p>Tell us about a fragrance that should be in Sillage. Submissions are reviewed before anything is published; please link to the brand's official product page or press kit.</p>
+<form id="submit-brand">
+<p><label>Brand *<br><input name="brand" required autocomplete="organization"></label></p>
+<p><label>Fragrance name *<br><input name="fragrance" required></label></p>
+<p><label>Release date<br><input name="release" type="date"></label></p>
+<p><label>Concentration and sizes<br><input name="sizes" placeholder="Eau de parfum, 50 ml / 100 ml"></label></p>
+<p><label>Notes<br><textarea name="notes" rows="3" placeholder="Top, heart and base notes"></textarea></label></p>
+<p><label>Official product or press-kit link *<br><input name="source" type="url" required placeholder="https://"></label></p>
+<p><label>Your name<br><input name="name" autocomplete="name"></label></p>
+<p><label>Contact email<br><input name="email" type="email" autocomplete="email"></label></p>
+<fieldset>
+<legend>Share your bottle (UGC)</legend>
+<p>Got the bottle? Share an original photo and a short first impression. Only submit content you created, and disclose any gifted product or brand relationship.</p>
+<p><label>First-impression review<br><textarea name="review" rows="4" placeholder="What does it smell like, how long does it last, and who is it for?"></textarea></label></p>
+<p><label><input name="photo-permission" type="checkbox"> I have an original bottle photo and give Sillage permission to reuse it with credit.</label></p>
+<p><label>Disclosure<br><input name="disclosure" placeholder="Bought myself / gifted by brand / work for the brand"></label></p>
+</fieldset>
+<p><button type="submit">Prepare submission</button></p>
+<p id="status" role="status"></p>
+</form>
+</main>
+<script>
+document.getElementById('submit-brand').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const data = new FormData(event.currentTarget);
+  const lines = [...data.entries()].map(([key, value]) => `${key}: ${value}`);
+  const title = encodeURIComponent(`New release: ${data.get('brand')} — ${data.get('fragrance')}`);
+  const body = encodeURIComponent(lines.join('\n'));
+  document.getElementById('status').textContent = 'Opening a pre-filled GitHub issue for review…';
+  window.open(`https://github.com/t3hj/Sillage/issues/new?title=${title}&body=${body}`, '_blank', 'noopener');
+});
+</script>
+</body>
+</html>
