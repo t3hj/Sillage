@@ -1736,6 +1736,130 @@ test("Openverse authentication failure stops the scan without leaking", async ()
   assert.ok(!JSON.stringify(report).includes("fake-secret"));
 });
 
+import {
+  europeanaCandidateFor,
+  europeanaLicence,
+  findEuropeanaCandidates,
+  parseEuropeanaArgs,
+  runEuropeana,
+} from "../../scripts/photo-feed/europeana.mjs";
+
+test("Europeana rights are limited to CC0, Public Domain Mark, CC BY and CC BY-SA", () => {
+  const allowed = [
+    ["http://creativecommons.org/publicdomain/zero/1.0/", "CC0 1.0"],
+    ["https://creativecommons.org/publicdomain/mark/1.0/", "Public Domain Mark 1.0"],
+    ["http://creativecommons.org/licenses/by/4.0/", "CC BY 4.0"],
+    ["https://creativecommons.org/licenses/by-sa/3.0/deed.en", "CC BY-SA 3.0"],
+  ];
+  for (const [uri, label] of allowed) {
+    assert.equal(europeanaLicence({ rights: [uri] }).licence, label, uri);
+  }
+  const refused = [
+    "https://creativecommons.org/licenses/by-nc/4.0/",
+    "https://creativecommons.org/licenses/by-nd/4.0/",
+    "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+    "http://rightsstatements.org/vocab/InC/1.0/",
+    "http://rightsstatements.org/vocab/NoC-NC/1.0/",
+    "https://example.test/some-licence",
+    "",
+  ];
+  for (const uri of refused) {
+    assert.equal(europeanaLicence({ rights: [uri] }), null, uri);
+  }
+  assert.equal(europeanaLicence({ rights: [] }), null);
+  assert.equal(europeanaLicence({}), null);
+  // One allowed statement beside an in-copyright one is still refused.
+  assert.equal(
+    europeanaLicence({
+      rights: [
+        "https://creativecommons.org/licenses/by/4.0/",
+        "http://rightsstatements.org/vocab/InC/1.0/",
+      ],
+    }),
+    null,
+  );
+});
+
+test("Europeana candidates need exact brand and name, no wrong concentration", () => {
+  const entry = { id: "guerlain-shalimar-edp", brand: "Guerlain", name: "Shalimar", concentration: "Eau de Parfum" };
+  const item = (overrides) => ({
+    id: "/123/abc",
+    dcTitle: ["Guerlain Shalimar Eau de Parfum perfume bottle"],
+    dcCreator: ["A Museum"],
+    dataProvider: ["Example Museum"],
+    edmPreview: ["https://example.test/shalimar.jpg"],
+    edmIsShownAt: ["https://example.test/item/abc"],
+    rights: ["https://creativecommons.org/licenses/by-sa/4.0/"],
+    ...overrides,
+  });
+  const candidate = europeanaCandidateFor(entry, item({}));
+  assert.equal(candidate.licence, "CC BY-SA 4.0");
+  assert.equal(europeanaCandidateFor(entry, item({ rights: ["https://creativecommons.org/licenses/by-nc/4.0/"] })), null);
+  assert.equal(europeanaCandidateFor(entry, item({ dcTitle: ["Guerlain Shalimar Eau de Toilette perfume"] })), null);
+  assert.equal(europeanaCandidateFor(entry, item({ dcTitle: ["Guerlain Shalimar Eau de Parfum gift set"] })), null);
+  assert.equal(europeanaCandidateFor(entry, item({ dcTitle: ["Perfume Bottles"] })), null);
+  assert.equal(europeanaCandidateFor(entry, item({ edmPreview: ["http://example.test/shalimar.jpg"] })), null);
+  const unstated = europeanaCandidateFor(entry, item({ dcTitle: ["Guerlain Shalimar perfume bottle"] }));
+  assert.match(unstated.reviewReason, /concentration unstated/);
+  const pairs = findEuropeanaCandidates([entry, { ...entry, id: "guerlain-shalimar-2" }], [item({})]);
+  assert.equal(pairs.length, 2);
+  assert.ok(pairs.every((pair) => pair.ambiguous));
+  // Candidate finder only: there is no apply route to switch on.
+  assert.throws(() => parseEuropeanaArgs(["--apply"]), /Unknown argument/);
+});
+
+test("Europeana scan needs a key, sends it as a header, and stops at a 429", async () => {
+  const catalogue = [{ id: "guerlain-shalimar-edp", brand: "Guerlain", name: "Shalimar", concentration: "Eau de Parfum" }];
+  let calls = 0;
+  const fetchImpl = async () => { calls++; throw new Error("must not be called"); };
+  const skipped = await runEuropeana({ catalogue, photos: {}, fetchImpl, env: {}, noCache: true });
+  assert.equal(skipped.skipped, "no-api-key");
+  assert.equal(calls, 0, "no key, no request");
+  assert.deepEqual(skipped.candidates, []);
+
+  const seen = [];
+  const item = {
+    id: "/123/abc", dcTitle: ["Guerlain Shalimar Eau de Parfum perfume bottle"],
+    dcCreator: ["A Museum"], dataProvider: ["Example Museum"],
+    edmPreview: ["https://example.test/shalimar.jpg"],
+    edmIsShownAt: ["https://example.test/item/abc"],
+    rights: ["http://creativecommons.org/publicdomain/zero/1.0/"],
+  };
+  const okFetch = async (url, init) => {
+    seen.push({ url: String(url), init });
+    return { ok: true, status: 200, headers: { get: () => null },
+      json: async () => ({ items: [item] }) };
+  };
+  const report = await runEuropeana({
+    catalogue, photos: {}, fetchImpl: okFetch, delayMs: 0, noCache: true,
+    env: { EUROPEANA_API_KEY: "fake-europeana-key" },
+  });
+  assert.equal(report.candidates.length, 1);
+  assert.equal(report.candidates[0].sourceType, "europeana");
+  assert.equal(report.candidates[0].licence, "CC0 1.0");
+  assert.equal(report.candidates[0].europeanaId, "/123/abc");
+  assert.equal(seen[0].init.headers["X-Api-Key"], "fake-europeana-key");
+  assert.ok(!seen[0].url.includes("fake-europeana-key"), "the key never travels in the URL");
+  assert.match(seen[0].url, /reusability=open/);
+  assert.ok(!JSON.stringify(report).includes("fake-europeana-key"));
+  // The QA queue keys Europeana candidates by their Europeana id.
+  assert.match(qaCandidateKey(report.candidates[0]), /europeana\|guerlain-shalimar-edp\|\/123\/abc/);
+
+  let limited = 0;
+  const limitedFetch = async () => {
+    limited++;
+    return { ok: false, status: 429, headers: { get: () => "600" }, json: async () => ({}) };
+  };
+  const blocked = await runEuropeana({
+    catalogue, photos: {}, fetchImpl: limitedFetch, delayMs: 0, noCache: true,
+    env: { EUROPEANA_API_KEY: "fake-europeana-key" },
+  });
+  assert.equal(limited, 1, "the scan stops instead of retrying into a longer block");
+  assert.equal(blocked.blocked.reason, "rate-limited");
+  assert.equal(blocked.blocked.retryAfterSeconds, 600);
+});
+
 test("QA queue preserves reviewed verdicts across regenerations", () => {
   const catalogue = [{ id: "a-one", brand: "Dior", name: "One", concentration: "Eau de Parfum" }];
   const candidate = {

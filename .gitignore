@@ -55,6 +55,7 @@ scripts/photo-feed/feeds/
 # accelerator that a rerun resumes from, never a source of truth.
 scripts/photo-feed/.commons-cache.json*
 
-# Cached Openverse API responses for the photo scan; a local
+# Cached Openverse/Europeana API responses for the photo scan; a local
 # accelerator that a rerun resumes from, never a source of truth.
 scripts/photo-feed/.openverse-cache.json*
+scripts/photo-feed/.europeana-cache.json*
