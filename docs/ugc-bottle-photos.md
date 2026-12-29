@@ -155,6 +155,14 @@ So:
 
 The interface hook is built, following the community-votes pattern:
 
+- Where the monogram tile invites it — explore and recommendation
+  cards and the scent profile — it asks "Own this bottle? Offer your
+  photo" in place of "Bottle photo unavailable", and the profile
+  carries an "Own this? Offer your photo" button (only while no
+  verified photo exists) that scrolls to the form below. If the
+  backend is not open yet, the button says submissions are not open
+  rather than collecting a photo it cannot store. Owned, wishlist,
+  compare and similar tiles keep the plain wording.
 - `explorer/dist/ugc-upload.mjs` is lazy-loaded on first profile view
   (`loadUgc` beside `loadVotes` in `app.js`), and the scent detail
   dialog carries `<div id="ugc-photo-slot"></div>` beside the votes

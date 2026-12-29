@@ -1,0 +1,15 @@
+/* For-brands page only: kept out of design.css so the app's
+   critical path does not carry a form most wearers never open. */
+/* For-brands page: one readable column, the same form rhythm and
+   permission rows as the bottle-photo form, nothing sent from here. */
+.brand-page { max-width: 760px; }
+.brand-page > p { font-size: 14px; line-height: 1.8; color: var(--muted); }
+.brand-page > p strong { color: var(--ink); }
+.brand-page a { text-underline-offset: 3px; }
+.brand-form { display: grid; gap: 14px; margin: 28px 0; }
+.brand-form h2 { margin-top: 18px; }
+.brand-form .form-field { display: grid; gap: 6px; margin-bottom: 0; }
+.brand-form .button { justify-self: start; min-height: 44px; }
+#brand-permissions { display: grid; gap: 10px; }
+#brand-result:empty { display: none; }
+#brand-result p { font-size: 14px; line-height: 1.8; color: var(--muted); }

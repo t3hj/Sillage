@@ -171,3 +171,19 @@ test('the explorer wires the slot lazily and precaches both modules', () => {
   assert.match(sw, /'ugc-upload\.mjs'/);
   assert.match(sw, /'ugc-photo\.mjs'/);
 });
+
+test('the monogram tile asks owners for a photo where it invites one', () => {
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  // Explore and recommendation cards and the scent profile prompt;
+  // the plain wording stays for owned, wishlist, compare and similar.
+  assert.match(app, /Own this bottle\? Offer your photo/);
+  assert.match(app, /Bottle photo unavailable/);
+  assert.equal((app.match(/bottle\(f,false,true\)/g) || []).length, 2);
+  assert.match(app, /bottle\(f,true,true\)/);
+  // The profile button exists only without a verified photo and takes
+  // the wearer to the form, or says honestly that submissions are shut.
+  assert.match(app, /photos\[f\.id\]\?\.path\?'':'<button class="button outline small" data-ugc-prompt>Own this\? Offer your photo/);
+  assert.match(app, /data-ugc-prompt/);
+  assert.match(app, /Photo submissions are not open yet/);
+  assert.match(app, /#ugc-photo-slot/);
+});

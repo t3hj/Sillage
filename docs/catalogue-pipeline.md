@@ -168,6 +168,8 @@ create and approve pull requests".
 
 Merging the weekly refresh PR is the only human step, and it is a review
 of a diff the tests already passed — new fragrances are never typed in
-by hand. If a refresh moves a contract baseline deliberately (for
+by hand. How the three honest routes (licensed snapshots, brand-feed
+leads, inbound house press assets) fit together, with the 29 December
+2026 automation check, is in [new-releases.md](new-releases.md). If a refresh moves a contract baseline deliberately (for
 example more entries without a concentration), update `BASELINE` in the
 contract test in the same PR, as that test's header describes.

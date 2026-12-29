@@ -2,9 +2,10 @@
 //
 //   node scripts/photo-feed/qa-queue.mjs [--root <repo>] [--write]
 //     [--skip-commons] [--skip-open-beauty-facts] [--skip-openverse]
-//     [--limit-brands <n>]
+//     [--skip-europeana] [--limit-brands <n>]
 //
-// Each finder (Open Beauty Facts, Wikimedia Commons, Openverse) only
+// Each finder (Open Beauty Facts, Wikimedia Commons, Openverse,
+// Europeana) only
 // surfaces candidates; a human visually reviews the bottle, checks the
 // licence and author recorded here against the source page, and then
 // applies or rejects through that source's own script, which persists
@@ -24,6 +25,7 @@ import { loadCatalogue } from "./coverage.mjs";
 import { runCommons } from "./commons.mjs";
 import { OBF_LICENCE, OBF_LICENCE_URL, runOpenSources } from "./open-sources.mjs";
 import { runOpenverse } from "./openverse.mjs";
+import { runEuropeana } from "./europeana.mjs";
 
 export const QA_QUEUE_STATUSES = ["pending-visual-review", "verified-applied", "rejected"];
 
@@ -32,7 +34,7 @@ export function qaCandidateKey(candidate) {
   return [
     candidate.sourceType,
     candidate.id,
-    candidate.barcode ?? candidate.file ?? candidate.openverseId ?? candidate.imageUrl ?? "",
+    candidate.barcode ?? candidate.file ?? candidate.openverseId ?? candidate.europeanaId ?? candidate.imageUrl ?? "",
     candidate.imageId ?? "",
   ].join("|");
 }
@@ -55,6 +57,7 @@ function normaliseCandidate(candidate, catalogueById) {
     ...(candidate.imageId ? { imageId: candidate.imageId } : {}),
     ...(candidate.file ? { file: candidate.file } : {}),
     ...(candidate.openverseId ? { openverseId: candidate.openverseId } : {}),
+    ...(candidate.europeanaId ? { europeanaId: candidate.europeanaId } : {}),
     ...(candidate.provider ? { provider: candidate.provider } : {}),
     ...(candidate.reviewReason ? { reviewReason: candidate.reviewReason } : {}),
     ...(candidate.ambiguous ? { ambiguous: true } : {}),
@@ -168,16 +171,43 @@ export async function runQaQueue(options = {}) {
       today,
       limitBrands: options.limitBrands,
       catalogue,
+      env: options.env,
     });
     sources.push({
       source: "openverse",
-      status: report.blocked ? "rate-limited" : "scanned",
+      status: report.blocked ? report.blocked.reason ?? "blocked" : "scanned",
       detail: report.blocked
-        ? `HTTP 429 at brand "${report.blocked.brand}"` +
+        ? `${report.blocked.status ? `HTTP ${report.blocked.status} ` : ""}at brand "${report.blocked.brand}"` +
           (report.blocked.retryAfterSeconds
             ? `, retry after ${report.blocked.retryAfterSeconds}s`
             : "")
-        : `${report.itemsScanned} items scanned across ${report.brandsSearched.length} brands`,
+        : `${report.itemsScanned} items scanned across ${report.brandsSearched.length} brands (${report.auth} auth)`,
+      candidates: report.candidates,
+    });
+  }
+  if (!options.skipEuropeana) {
+    const report = await runEuropeana({
+      root,
+      today,
+      limitBrands: options.limitBrands,
+      catalogue,
+      env: options.env,
+    });
+    sources.push({
+      source: "europeana",
+      status: report.skipped
+        ? "skipped-no-api-key"
+        : report.blocked
+          ? report.blocked.reason ?? "blocked"
+          : "scanned",
+      detail: report.skipped
+        ? "EUROPEANA_API_KEY is not set"
+        : report.blocked
+          ? `HTTP ${report.blocked.status} at brand "${report.blocked.brand}"` +
+            (report.blocked.retryAfterSeconds
+              ? `, retry after ${report.blocked.retryAfterSeconds}s`
+              : "")
+          : `${report.itemsScanned} items scanned across ${report.brandsSearched.length} brands`,
       candidates: report.candidates,
     });
   }
@@ -199,6 +229,7 @@ export function parseQaQueueArgs(argv) {
     skipCommons: false,
     skipOpenBeautyFacts: false,
     skipOpenverse: false,
+    skipEuropeana: false,
     limitBrands: undefined,
   };
   for (let i = 0; i < argv.length; i++) {
@@ -206,6 +237,7 @@ export function parseQaQueueArgs(argv) {
     else if (argv[i] === "--skip-commons") args.skipCommons = true;
     else if (argv[i] === "--skip-open-beauty-facts") args.skipOpenBeautyFacts = true;
     else if (argv[i] === "--skip-openverse") args.skipOpenverse = true;
+    else if (argv[i] === "--skip-europeana") args.skipEuropeana = true;
     else if (argv[i] === "--root") args.root = argv[++i];
     else if (argv[i] === "--limit-brands") args.limitBrands = Number(argv[++i]);
     else throw new Error(`Unknown argument: ${argv[i]}`);

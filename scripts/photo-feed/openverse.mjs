@@ -28,6 +28,15 @@
 // (scripts/photo-feed/.openverse-cache.json, gitignored), the default
 // brand limit is small, and a 429 stops the scan and is reported with
 // its retry-after instead of being retried into a longer block.
+//
+// A free registered application raises the allowance. Credentials come
+// from the environment only -- OPENVERSE_CLIENT_ID +
+// OPENVERSE_CLIENT_SECRET (exchanged for a bearer token at
+// /v1/auth_tokens/token/), or a ready-made OPENVERSE_ACCESS_TOKEN --
+// stored as Actions secrets / local env, never in the repo, never
+// logged, and never written to the response cache. With neither set
+// the scan stays anonymous; with only half of the client pair set it
+// fails loudly instead of silently falling back to anonymous.
 import { existsSync, readFileSync } from "node:fs";
 import { writeFileAtomic } from "../atomic-write.mjs";
 import { dirname, join } from "node:path";
@@ -37,6 +46,7 @@ import { commonsCandidateFor } from "./commons.mjs";
 import { concentrationFromText, isExcludedRow, normaliseText } from "./match-photos.mjs";
 
 const OPENVERSE_API = "https://api.openverse.org/v1/images/";
+const OPENVERSE_TOKEN_API = "https://api.openverse.org/v1/auth_tokens/token/";
 const USER_AGENT = "Sillage-photo-ingest/1.0 (https://t3hj.github.io/Sillage/)";
 export const OPENVERSE_CACHE_TTL_DAYS = 7;
 export const OPENVERSE_DEFAULT_BRAND_LIMIT = 8;
@@ -64,6 +74,53 @@ export function openverseLicenceLabel(item) {
   const version = String(item?.license_version ?? "").trim();
   const base = licence === "cc0" ? "CC0" : `CC ${licence.toUpperCase()}`;
   return version ? `${base} ${version}` : base;
+}
+
+/**
+ * Resolve Openverse credentials from an environment map. Returns
+ * { mode: "anonymous" }, { mode: "access-token", accessToken } or
+ * { mode: "client-credentials", clientId, clientSecret }. A ready-made
+ * access token wins over the client pair. Half a client pair is a
+ * configuration error: it throws naming the missing variable (never
+ * any value) rather than silently scanning anonymously.
+ */
+export function openverseCredentialsFromEnv(env = {}) {
+  const clean = (value) => String(value ?? "").trim() || null;
+  const accessToken = clean(env.OPENVERSE_ACCESS_TOKEN);
+  if (accessToken) return { mode: "access-token", accessToken };
+  const clientId = clean(env.OPENVERSE_CLIENT_ID);
+  const clientSecret = clean(env.OPENVERSE_CLIENT_SECRET);
+  if (!clientId && !clientSecret) return { mode: "anonymous" };
+  if (!clientId) throw new Error("OPENVERSE_CLIENT_SECRET is set but OPENVERSE_CLIENT_ID is missing");
+  if (!clientSecret) throw new Error("OPENVERSE_CLIENT_ID is set but OPENVERSE_CLIENT_SECRET is missing");
+  return { mode: "client-credentials", clientId, clientSecret };
+}
+
+/**
+ * Exchange client credentials for a bearer token. The token lives in
+ * memory for this run only. Failures report the HTTP status alone:
+ * the response body and the credentials are never echoed.
+ */
+async function fetchOpenverseToken(credentials, fetchImpl) {
+  const response = await fetchImpl(OPENVERSE_TOKEN_API, {
+    method: "POST",
+    headers: {
+      "User-Agent": USER_AGENT,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: new URLSearchParams({
+      grant_type: "client_credentials",
+      client_id: credentials.clientId,
+      client_secret: credentials.clientSecret,
+    }).toString(),
+  });
+  if (!response.ok) {
+    throw new Error(`Openverse token request failed: HTTP ${response.status}`);
+  }
+  const data = await response.json();
+  const token = String(data?.access_token ?? "").trim();
+  if (!token) throw new Error("Openverse token request returned no access_token");
+  return token;
 }
 
 function itemTags(item) {
@@ -190,6 +247,7 @@ export async function runOpenverse(options = {}) {
   const limitBrands = options.limitBrands ?? OPENVERSE_DEFAULT_BRAND_LIMIT;
   const delayMs = options.delayMs ?? 4000;
   const now = options.now ?? (() => Date.now());
+  const credentials = openverseCredentialsFromEnv(options.env ?? process.env);
   const catalogue = options.catalogue ?? loadCatalogue(root);
   const photos =
     options.photos ??
@@ -220,9 +278,15 @@ export async function runOpenverse(options = {}) {
     itemsScanned: 0,
     candidates: [],
     blocked: null,
+    // Mode only, never a credential value.
+    auth: credentials.mode,
     cache: cache.stats,
   };
   const itemsById = new Map();
+  // Bearer token, fetched lazily on the first uncached query so a
+  // fully cached scan makes no auth request at all.
+  let bearerToken = credentials.mode === "access-token" ? credentials.accessToken : null;
+  let tokenRequested = credentials.mode !== "client-credentials";
   for (const brand of brands) {
     const query = `"${brand}" perfume`;
     let items = cache.get(query);
@@ -234,13 +298,32 @@ export async function runOpenverse(options = {}) {
         fields:
           "id,title,creator,creator_url,license,license_version,license_url,url,foreign_landing_url,source,provider,width,height,tags",
       })}`;
-      const response = await fetchImpl(url, { headers: { "User-Agent": USER_AGENT } });
-      if (response.status === 429) {
+      if (!tokenRequested) {
+        tokenRequested = true;
+        try {
+          bearerToken = await fetchOpenverseToken(credentials, fetchImpl);
+        } catch (error) {
+          report.blocked = {
+            brand,
+            query,
+            status: null,
+            reason: "authentication-failed",
+            detail: error.message,
+            retryAfterSeconds: null,
+          };
+          break;
+        }
+      }
+      const headers = { "User-Agent": USER_AGENT };
+      if (bearerToken) headers.Authorization = `Bearer ${bearerToken}`;
+      const response = await fetchImpl(url, { headers });
+      if (response.status === 429 || response.status === 401) {
         const retryAfter = Number(response.headers?.get?.("retry-after"));
         report.blocked = {
           brand,
           query,
-          status: 429,
+          status: response.status,
+          reason: response.status === 429 ? "rate-limited" : "authentication-failed",
           retryAfterSeconds: Number.isFinite(retryAfter) ? retryAfter : null,
         };
         break;
@@ -316,6 +399,11 @@ if (isMain) {
         `brands searched ${report.brandsSearched.length}, items scanned ${report.itemsScanned}, ` +
         `candidates ${report.candidates.length} (candidate finder only, nothing applied)`,
     );
+    console.log(
+      report.auth === "anonymous"
+        ? "  anonymous search (set OPENVERSE_CLIENT_ID + OPENVERSE_CLIENT_SECRET for the higher registered allowance)"
+        : `  authenticated via ${report.auth} credentials from the environment`,
+    );
     for (const candidate of report.candidates) {
       console.log(
         `  ? ${candidate.id} <- "${candidate.title}" (${candidate.licence}, ${candidate.author ?? "unknown author"})` +
@@ -326,7 +414,9 @@ if (isMain) {
     }
     if (report.blocked) {
       console.log(
-        `  ! Openverse rate-limited the scan at brand "${report.blocked.brand}" (HTTP 429` +
+        `  ! Openverse ${report.blocked.reason === "authentication-failed" ? "authentication failed" : "rate-limited the scan"} ` +
+          `at brand "${report.blocked.brand}"` +
+          `${report.blocked.status ? ` (HTTP ${report.blocked.status}` : " ("}` +
           `${report.blocked.retryAfterSeconds ? `, retry after ${report.blocked.retryAfterSeconds}s` : ""}); ` +
           "stopped rather than retrying into a longer block",
       );

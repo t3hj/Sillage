@@ -851,3 +851,6 @@ input[type="range"]{min-height:44px}
   font-size: 13px; line-height: 1.7; color: var(--ink);
 }
 .ugc-form .button { justify-self: start; min-height: 44px; }
+
+/* Own-this prompt on the monogram tile. */
+.bottle-mono .bottle-mono-prompt{color:var(--gold);font-weight:600;text-decoration:underline;text-underline-offset:3px}

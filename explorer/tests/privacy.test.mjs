@@ -15,7 +15,7 @@ const htmlPages = codeFiles.filter(name => name.endsWith('.html'));
 const indexablePages = htmlPages.filter(name => name !== '404.html');
 
 test('every page is indexable with a canonical URL and strict referrer policy', () => {
-  assert.deepEqual(htmlPages, ['404.html', 'data-notice.html', 'index.html', 'privacy.html']);
+  assert.deepEqual(htmlPages, ['404.html', 'data-notice.html', 'for-brands.html', 'index.html', 'privacy.html']);
   assert.match(read('404.html'), /<meta name="robots" content="noindex,follow">/);
   for (const page of indexablePages) {
     const html = read(page);
@@ -38,6 +38,7 @@ test('robots.txt allows crawling and the sitemap lists every page', () => {
     'https://t3hj.github.io/Sillage/',
     'https://t3hj.github.io/Sillage/privacy.html',
     'https://t3hj.github.io/Sillage/data-notice.html',
+    'https://t3hj.github.io/Sillage/for-brands.html',
   ]) {
     assert.ok(sitemap.includes(`<loc>${loc}</loc>`), loc);
   }
@@ -127,6 +128,8 @@ test('privacy page describes the actual behaviour', () => {
     /strip location metadata before upload/i,
     /nothing is published automatically/i,
     /unpublished bottle photo submissions/i,
+    /for-brands form<\/a> sends nothing/i,
+    /Contact emails from it are never published/i,
   ]) {
     assert.match(privacy, promise);
   }

@@ -26,6 +26,7 @@
     "catalogue:enrich:wikidata": "node scripts/wikidata-years.mjs",
     "catalogue:health": "node scripts/catalogue-health.mjs --write",
     "photos:openverse": "node scripts/photo-feed/openverse.mjs",
+    "photos:europeana": "node scripts/photo-feed/europeana.mjs",
     "photos:qa-queue": "node scripts/photo-feed/qa-queue.mjs",
     "catalogue:freshness": "node scripts/catalogue-freshness.mjs --fetch",
     "lint:explorer": "eslint explorer/dist explorer/tests"

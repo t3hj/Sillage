@@ -58,7 +58,7 @@ test('app loads the slim index first, seeds in parallel, details lazily', () => 
 test('service worker precaches the whole offline app and revalidates data', () => {
   const sw = read('sw.js');
   const files = [...sw.match(/const files=\[(.*?)\];/s)[1].matchAll(/'([^']+)'/g)].map(match => match[1]);
-  for (const required of ['index.html', 'privacy.html', 'data-notice.html', '404.html',
+  for (const required of ['index.html', 'privacy.html', 'data-notice.html', 'for-brands.html', '404.html',
     'catalogue-index.json', 'catalogue-details.json', 'manifest.webmanifest']) {
     assert.ok(files.includes(required), `precache misses ${required}`);
   }
@@ -86,7 +86,7 @@ test('structured data is valid and makes no invented claims', () => {
   assert.match(html, /property="og:image:width" content="512"/);
   assert.match(html, /property="og:image:alt"/);
   assert.match(html, /name="twitter:image:alt"/);
-  for (const page of ['privacy.html', 'data-notice.html']) {
+  for (const page of ['privacy.html', 'data-notice.html', 'for-brands.html']) {
     assert.match(read(page), /property="og:title"/, page);
     assert.match(read(page), /name="theme-color"/, page);
   }

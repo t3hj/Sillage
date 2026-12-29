@@ -1,7 +1,9 @@
 name: Refresh catalogue
 
 # Weekly: re-import both open catalogue sources (Scento and Fragrance
-# Hunter, both CC BY 4.0), match bottle photos from approved retailer
+# Hunter, both CC BY 4.0), queue new-release leads from allowlisted
+# brand feeds (leads only, never copy or images), match bottle photos
+# from approved retailer
 # feeds, report Open Beauty Facts candidates for review, regenerate
 # photo coverage, and open a pull request if anything changed. New
 # fragrances land automatically; nothing is added by hand. Each import
@@ -96,6 +98,24 @@ jobs:
       - name: Report Wikimedia Commons photo candidates
         run: npm run photos:commons | tee /tmp/commons-candidates.txt
         continue-on-error: true
+      # Openverse and Europeana candidates are likewise report-only and
+      # licence-gated (CC0 / Public Domain Mark / CC BY / CC BY-SA) for
+      # visual review through the QA queue; nothing is auto-applied.
+      # Their free keys live in Actions secrets only: Openverse runs
+      # anonymously until its client pair is stored, Europeana reports
+      # itself skipped until EUROPEANA_API_KEY exists.
+      - name: Report Openverse photo candidates
+        env:
+          OPENVERSE_CLIENT_ID: ${{ secrets.OPENVERSE_CLIENT_ID }}
+          OPENVERSE_CLIENT_SECRET: ${{ secrets.OPENVERSE_CLIENT_SECRET }}
+          OPENVERSE_ACCESS_TOKEN: ${{ secrets.OPENVERSE_ACCESS_TOKEN }}
+        run: npm run photos:openverse | tee /tmp/openverse-candidates.txt
+        continue-on-error: true
+      - name: Report Europeana photo candidates
+        env:
+          EUROPEANA_API_KEY: ${{ secrets.EUROPEANA_API_KEY }}
+        run: npm run photos:europeana | tee /tmp/europeana-candidates.txt
+        continue-on-error: true
       - name: Regenerate photo coverage
         run: npm run photos:coverage > /dev/null
       # Hard catalogue problems fail the job here, after photo matching,
@@ -103,6 +123,18 @@ jobs:
       # (docs/catalogue-pipeline.md).
       - name: Check catalogue health (strict)
         run: node scripts/catalogue-health.mjs --strict
+      # New-release and provenance review queue (docs/new-releases.md):
+      # allowlisted brand-feed leads that are new to the catalogue,
+      # near-duplicates are not auto-merged, and an entry sourced from
+      # an off-limits database fails the run. The allowlist starts
+      # empty, so until a feed is checked and added this reports zero
+      # leads rather than fetching anything. Report only: a lead
+      # becomes an entry only through a licensed source or a reviewed
+      # brand submission, never from feed copy.
+      - name: Build the new-release freshness queue
+        run: |
+          set -o pipefail
+          npm run catalogue:freshness 2>&1 | tee /tmp/freshness.txt
       # npm test runs the node:test suite (explorer/tests/*.test.mjs),
       # including the catalogue contract gate.
       - run: npm test
@@ -115,6 +147,12 @@ jobs:
             cat /tmp/photo-candidates.txt >> "$GITHUB_STEP_SUMMARY" || true
             echo "=== Wikimedia Commons photo candidates (report only) ===">>"$GITHUB_STEP_SUMMARY"
             cat /tmp/commons-candidates.txt>>"$GITHUB_STEP_SUMMARY" ||true
+            echo "=== Openverse photo candidates (report only) ===">>"$GITHUB_STEP_SUMMARY"
+            cat /tmp/openverse-candidates.txt>>"$GITHUB_STEP_SUMMARY" ||true
+            echo "=== Europeana photo candidates (report only) ===">>"$GITHUB_STEP_SUMMARY"
+            cat /tmp/europeana-candidates.txt>>"$GITHUB_STEP_SUMMARY" ||true
+            echo "=== New-release freshness queue (report only) ===">>"$GITHUB_STEP_SUMMARY"
+            cat /tmp/freshness.txt>>"$GITHUB_STEP_SUMMARY" ||true
             exit 0
           fi
           branch="catalogue-refresh-$(date +%Y%m%d)-${{ github.run_number }}"
@@ -145,6 +183,24 @@ jobs:
             echo "Freely-licensed Commons photos for fragrances without one — review, then apply locally with \`npm run photos:commons -- --apply\`."
             echo '```'
             cat /tmp/commons-candidates.txt
+            echo '```'
+            echo
+            echo "## Openverse photo candidates"
+            echo "Licence-gated candidates for visual review through the QA queue (npm run photos:qa-queue); verify the licence at the origin page, never apply from Openverse alone."
+            echo '```'
+            cat /tmp/openverse-candidates.txt
+            echo '```'
+            echo
+            echo "## Europeana photo candidates"
+            echo "Licence-gated candidates for visual review through the QA queue (npm run photos:qa-queue); skipped until the EUROPEANA_API_KEY secret exists."
+            echo '```'
+            cat /tmp/europeana-candidates.txt
+            echo '```'
+            echo
+            echo "## New-release freshness queue"
+            echo "Brand-feed leads are names and links to review, never catalogue copy: a lead becomes an entry only through a licensed source or a reviewed brand submission (docs/new-releases.md)."
+            echo '```'
+            cat /tmp/freshness.txt
             echo '```'
           } > /tmp/pr-body.md
           gh pr create --title "Refresh catalogue and bottle photos" --body-file /tmp/pr-body.md

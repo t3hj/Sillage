@@ -1,9 +1,9 @@
 import {cacheKind,cacheable,authenticationGate} from './offline-policy.mjs';
-const CACHE='sillage-offline-v23',scope=self.registration.scope;
+const CACHE='sillage-offline-v24',scope=self.registration.scope;
 // Everything the app needs offline, including the privacy and data pages
 // (previously only the shell was cached, so those links fell back to it)
 // and both halves of the split catalogue.
-const files=['index.html','privacy.html','data-notice.html','404.html','app.js','engine.mjs','collection.mjs','wishlist.mjs','price.mjs','weather.mjs','location.mjs','journal.mjs','scent-calendar.mjs','insights.mjs','wardrobe.mjs','discovery.mjs','share-card.mjs','community.mjs','votes.mjs','ugc-photo.mjs','ugc-upload.mjs','demo-wardrobe.mjs','bulk-import.mjs','first-run.mjs','verdicts.mjs','search.mjs','accords.mjs','compare.mjs','blind-buy.mjs','storage.mjs','sync.mjs','supabase-sync.mjs','offline.mjs','offline-policy.mjs','style.css','theme.css','design.css','icon.svg','manifest.webmanifest','app-icon-192.png','app-icon-512.png','catalogue-index.json','catalogue-details.json','collection.json','wishlist.json','wearing.json','photos.json'];
+const files=['index.html','privacy.html','data-notice.html','for-brands.html','404.html','app.js','engine.mjs','collection.mjs','wishlist.mjs','price.mjs','weather.mjs','location.mjs','journal.mjs','scent-calendar.mjs','insights.mjs','wardrobe.mjs','discovery.mjs','share-card.mjs','community.mjs','votes.mjs','ugc-photo.mjs','ugc-upload.mjs','brand-submission.mjs','brand-form.mjs','brand.css','demo-wardrobe.mjs','bulk-import.mjs','first-run.mjs','verdicts.mjs','search.mjs','accords.mjs','compare.mjs','blind-buy.mjs','storage.mjs','sync.mjs','supabase-sync.mjs','offline.mjs','offline-policy.mjs','style.css','theme.css','design.css','icon.svg','manifest.webmanifest','app-icon-192.png','app-icon-512.png','catalogue-index.json','catalogue-details.json','collection.json','wishlist.json','wearing.json','photos.json'];
 const purge=async()=>{for(const key of await caches.keys())if(key.startsWith('sillage-offline-'))await caches.delete(key);};
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
@@ -37,7 +37,7 @@ self.addEventListener('fetch',event=>{
       // Known pages serve their own cached copy; anything else gets the
       // app shell, matching the online 404's route back into Sillage.
       const page=url.pathname.split('/').pop();
-      if(['privacy.html','data-notice.html'].includes(page)){const copy=await cache.match(new URL(page,scope).href);if(copy)return copy;}
+      if(['privacy.html','data-notice.html','for-brands.html'].includes(page)){const copy=await cache.match(new URL(page,scope).href);if(copy)return copy;}
       const shell=await cache.match(new URL('index.html',scope).href);if(shell)return shell;
     }
     return new Response(kind==='image'?'':'This page is not available offline yet.',{status:503,headers:{'Content-Type':'text/plain'}});
