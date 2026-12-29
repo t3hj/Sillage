@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { brandPermissionFieldsHtml, brandResultHtml } from '../dist/brand-form.mjs';
 import {
   brandPermissions,
   requiredBrandPermissions,
@@ -109,4 +111,24 @@ test('a new release needs no catalogue id, but a wrong one is refused', () => {
   const unknown = validateBrandSubmission(good(), { catalogueIds: ['other-scent'] });
   assert.equal(unknown.ok, false);
   assert.ok(unknown.errors.some(error => error.code === 'unknown-scent'));
+});
+
+test('the for-brands page sends nothing and renders the exact grants', () => {
+  const page = readFileSync(new URL('../dist/for-brands.html', import.meta.url), 'utf8');
+  assert.match(page, /This page sends nothing/);
+  assert.match(page, /Catalogue use and social use are separate permissions/);
+  assert.match(page, /remove it on request/);
+  assert.match(page, /never generates a bottle/);
+  assert.match(page, /src="brand-form\.mjs"/);
+  const form = readFileSync(new URL('../dist/brand-form.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(form, /fetch\(|XMLHttpRequest|sendBeacon|WebSocket/,
+    'the brand form must not transmit anything');
+  const fields = brandPermissionFieldsHtml();
+  for (const wording of Object.values(brandPermissions)) {
+    assert.ok(fields.includes(wording.replace(/&/g, '&amp;')), 'grant wording is not retyped');
+  }
+  assert.match(fields, /name="socialIdentification"[^]*\(optional\)/);
+  const result = brandResultHtml(buildBrandPacket(good()));
+  assert.match(result, /nothing has been sent/);
+  assert.match(result, /data-brand-download/);
 });
