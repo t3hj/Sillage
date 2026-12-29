@@ -160,11 +160,11 @@ export function FragranceForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="name">Name *</Label>
-          <Input id="name" value={name} onChange={(e) => setName(e.target.value)} />
+          <Input id="name" name="name" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="brand">Brand *</Label>
-          <Input id="brand" value={brand} onChange={(e) => setBrand(e.target.value)} />
+          <Input id="brand" name="brand" autoComplete="off" value={brand} onChange={(e) => setBrand(e.target.value)} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="year">Year</Label>
