@@ -15,27 +15,26 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Extract final refresh workflow
+      - name: Merge diagnostic
         run: |
-          set -eux
           git config user.name "t3hj"
           git config user.email "sillage.wardrobe@gmail.com"
-          git apply --include='.github/workflows/refresh-catalogue.yml' 0005-*.patch
-          git apply --include='.github/workflows/refresh-catalogue.yml' 0010-*.patch
-          cp .github/workflows/refresh-catalogue.yml .github/refresh-final.txt
-          git checkout -- .github/workflows/refresh-catalogue.yml
-          git rm -q 0005-*.patch 0010-*.patch
-          git add .github/refresh-final.txt
-          git commit -m "chore: stage final refresh workflow"
-          git push origin HEAD:bottle-max-20261229
+          git fetch origin main
+          git merge --no-commit origin/main || true
+          echo CONFLICTS:
+          git diff --name-only --diff-filter=U
+          git merge --abort || true
       - name: Register Openverse and store secrets
         run: |
           set -u
           pip install -q pynacl
           python3 - <<'PY'
           import json, os, urllib.request, urllib.error, base64
+          UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
           def req(method, url, data=None, headers=None):
-              r = urllib.request.Request(url, method=method, data=data, headers=headers or {})
+              h = {"User-Agent": UA, "Accept": "application/json"}
+              h.update(headers or {})
+              r = urllib.request.Request(url, method=method, data=data, headers=h)
               try:
                   with urllib.request.urlopen(r) as resp:
                       return resp.status, resp.read().decode()
@@ -50,8 +49,7 @@ jobs:
           cid, secret = d["client_id"], d["client_secret"]
           print("::add-mask::" + cid)
           print("::add-mask::" + secret)
-          token = os.environ["GH_TOKEN"]
-          gh = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json"}
+          gh = {"Authorization": "Bearer " + os.environ["GH_TOKEN"], "Accept": "application/vnd.github+json"}
           status, body = req("GET", "https://api.github.com/repos/t3hj/Sillage/actions/secrets/public-key", headers=gh)
           print("github public-key status", status)
           if status != 200:
@@ -63,5 +61,5 @@ jobs:
               enc = base64.b64encode(box.encrypt(value.encode())).decode()
               data = json.dumps({"encrypted_value": enc, "key_id": pk["key_id"]}).encode()
               status, body = req("PUT", "https://api.github.com/repos/t3hj/Sillage/actions/secrets/" + name, data, {**gh, "Content-Type": "application/json"})
-              print("set secret", name, status)
+              print("set secret", name, status, body[:200])
           PY
