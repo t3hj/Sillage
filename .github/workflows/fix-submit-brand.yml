@@ -10,14 +10,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Add meta and sitemap entry, remove helper
+      - name: Add meta and sitemap entry
         run: |
           set -eux
           python3 - <<'PY'
           from pathlib import Path
           p = Path('explorer/dist/submit-brand.html')
           s = p.read_text()
-          anchor = '<link rel="stylesheet" href="styles.css">'
+          print(s[:800])
+          anchor = '<meta name="description"'
           meta = '<meta name="robots" content="index,follow">\n    <link rel="canonical" href="https://t3hj.github.io/Sillage/submit-brand.html">\n    <meta name="referrer" content="strict-origin-when-cross-origin">\n    '
           assert anchor in s and 'name="robots"' not in s
           p.write_text(s.replace(anchor, meta + anchor, 1))
@@ -26,12 +27,10 @@ jobs:
           loc = 'https://t3hj.github.io/Sillage/submit-brand.html'
           if loc not in t:
               entry = '  <url>\n    <loc>' + loc + '</loc>\n  </url>\n'
-              t = t.replace('</urlset>', entry + '</urlset>', 1)
-              sm.write_text(t)
+              sm.write_text(t.replace('</urlset>', entry + '</urlset>', 1))
           PY
           git config user.name "t3hj"
           git config user.email "sillage.wardrobe@gmail.com"
-        
           git add explorer/dist/submit-brand.html explorer/dist/sitemap.xml
           git commit -m "fix: make submit-brand indexable with canonical URL"
           git push origin HEAD:fix-submit-brand
