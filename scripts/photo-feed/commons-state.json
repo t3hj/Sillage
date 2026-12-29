@@ -450,6 +450,12 @@
    "file": "File:Paris 75005 Boulevard Saint-Germain no 034 Diptyque parfumeur 20080525.jpg",
    "reason": "Paris street and Diptyque shopfront, not a YSL Paris bottle",
    "reviewed": "2026-12-28"
+  },
+  "cartier-must-de-cartier|File:Cartier 21 Must de Cartier.jpg": {
+   "id": "cartier-must-de-cartier",
+   "file": "File:Cartier 21 Must de Cartier.jpg",
+   "reason": "Must de Cartier wristwatch, not a perfume bottle",
+   "reviewed": "2026-12-29"
   }
  }
 }

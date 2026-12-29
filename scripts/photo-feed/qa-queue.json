@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generated": "2026-12-28",
+ "generated": "2026-12-29",
  "counts": {
   "pending-visual-review": 0,
   "verified-applied": 9,
@@ -14,9 +14,15 @@
    "candidates": 0
   },
   {
+   "source": "wikimedia-commons",
+   "status": "scanned",
+   "detail": "7981 licensed files scanned",
+   "candidates": 0
+  },
+  {
    "source": "openverse",
    "status": "rate-limited",
-   "detail": "HTTP 429 at brand \"Armaf\", retry after 4s",
+   "detail": "HTTP 429 at brand \"Armaf\", retry after 12s",
    "candidates": 0
   }
  ],
