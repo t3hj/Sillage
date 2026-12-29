@@ -177,7 +177,7 @@ test('sitemap lists the app pages and every guide once', () => {
   const sitemap = read('sitemap.xml');
   assert.equal(sitemap, buildSitemap(pages));
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-  assert.equal(locs.length, 582);
+  assert.equal(locs.length, 583); // 579 guides/hubs + app, privacy, data notice, for-brands
   assert.equal(new Set(locs).size, locs.length);
   for (const path of pages.keys()) {
     assert.ok(locs.includes(SITE + path.replace(/index\.html$/, '')), path);

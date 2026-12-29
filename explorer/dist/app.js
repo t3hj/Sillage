@@ -171,13 +171,7 @@ function bindDayWeather() {
 const curated=['bleu-de-chanel-edp','maison-margiela-jazz-club','jomalone-wood-sage-sea-salt','dior-homme-intense','tf-oud-wood','kilian-angels-share','chanel-allure-homme-sport','parfums-de-marly-layton','hermes-terre-dhermes'];
 const themes={Woody:['#e4e8df','#525c42'],Chypre:['#e8e6dc','#6a6544'],Aquatic:['#e0e9e8','#426e71'],Citrus:['#eeecd9','#77652a'],Fresh:['#e5e9df','#55684f'],Amber:['#eee3d7','#8a5527'],Oriental:['#e9e1d8','#865332'],Gourmand:['#e8dfd6','#7f5128'],Floral:['#eee3e0','#7d5a4f'],Fougère:['#e4e5e9','#66647a'],Leather:['#e6e0d8','#6f5442'],Aromatic:['#e1e7e7','#466571']};
 const theme=f=>themes[f.family]||themes.Woody;
-// prompt=true where the monogram tile is an invitation, not just a
-// gap: explore and recommendation cards and the scent profile ask
-// "Own this?" in place of "Bottle photo unavailable", and the profile
-// carries the button that takes the wearer to the submission form.
-// Owned, wishlist, compare and similar tiles keep the plain wording —
-// asking an owner to offer a photo from their own shelf card, or
-// shouting it from every small tile, helps nobody.
+// prompt: monogram tile asks owners for a photo.
 function bottle(f,eager=false,prompt=false) {
   const photo=photos[f.id];
   const conc=concentrationText(f);
@@ -1103,9 +1097,9 @@ document.addEventListener('click',e=>{
   else if(b.dataset.shareVerdict)shareVerdictCard(b.dataset.shareVerdict);
   else if(b.hasAttribute('data-ugc-prompt')) {
     const slot=$('#ugc-photo-slot');
-    const go=()=>{slot?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});slot?.querySelector('input,button')?.focus({preventScroll:true});};
+    const go=()=>{slot.scrollIntoView({block:'center'});slot.querySelector('input,button')?.focus({preventScroll:true});};
     if(slot?.innerHTML)go();
-    else {toast('Opening photo submissions…');setTimeout(()=>{if(slot?.innerHTML)go();else toast('Photo submissions are not open yet, so there is nowhere to send a photo. The monogram stays until they are.');},900);}
+    else setTimeout(()=>slot?.innerHTML?go():toast('Photo submissions are not open yet.'),900);
   }
   else if(b.hasAttribute('data-open-backup'))dataBackup();
   else if(b.dataset.exportList)downloadListExport(b.dataset.exportList);

@@ -852,24 +852,5 @@ input[type="range"]{min-height:44px}
 }
 .ugc-form .button { justify-self: start; min-height: 44px; }
 
-/* For-brands page: one readable column, the same form rhythm and
-   permission rows as the bottle-photo form, nothing sent from here. */
-.brand-page { max-width: 760px; }
-.brand-page > p { font-size: 14px; line-height: 1.8; color: var(--muted); }
-.brand-page > p strong { color: var(--ink); }
-.brand-page a { text-underline-offset: 3px; }
-.brand-form { display: grid; gap: 14px; margin: 28px 0; }
-.brand-form h2 { margin-top: 18px; }
-.brand-form .form-field { display: grid; gap: 6px; margin-bottom: 0; }
-.brand-form .button { justify-self: start; min-height: 44px; }
-#brand-permissions { display: grid; gap: 10px; }
-#brand-result:empty { display: none; }
-#brand-result p { font-size: 14px; line-height: 1.8; color: var(--muted); }
-
-/* The own-this prompt on the monogram tile: an invitation where the
-   photo would be, in the house gold, never mistaken for a photo. */
-.bottle-mono .bottle-mono-prompt {
-  color: var(--gold); font-weight: 600; letter-spacing: .12em;
-  text-decoration: underline; text-underline-offset: 3px;
-}
-.similar-art .bottle-mono .bottle-mono-prompt { display: none; }
+/* Own-this prompt on the monogram tile. */
+.bottle-mono .bottle-mono-prompt{color:var(--gold);font-weight:600;text-decoration:underline;text-underline-offset:3px}
