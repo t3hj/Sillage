@@ -39,6 +39,7 @@ test('robots.txt allows crawling and the sitemap lists every page', () => {
     'https://t3hj.github.io/Sillage/privacy.html',
     'https://t3hj.github.io/Sillage/data-notice.html',
     'https://t3hj.github.io/Sillage/for-brands.html',
+    'https://t3hj.github.io/Sillage/submit-brand.html',
   ]) {
     assert.ok(sitemap.includes(`<loc>${loc}</loc>`), loc);
   }

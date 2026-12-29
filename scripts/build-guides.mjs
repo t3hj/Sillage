@@ -2187,6 +2187,7 @@ export function buildSitemap(pages) {
     { url: `${SITE}privacy.html`, priority: "0.3" },
     { url: `${SITE}data-notice.html`, priority: "0.3" },
     { url: `${SITE}for-brands.html`, priority: "0.3" },
+    { url: `${SITE}submit-brand.html`, priority: "0.3" },
     ...[...pages.keys()].sort().map((path) => ({
       url: canonicalOf(path),
       priority: path === hubPath() ? "0.9" : path.endsWith("/index.html") ? "0.8" : "0.6",
