@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en-GB" data-sillage-app>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="For fragrance houses: offer your own bottle press photo for the Sillage catalogue, with written permission, credit, a link and removal on request.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://t3hj.github.io/Sillage/for-brands.html">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sillage">
+<meta property="og:title" content="Sillage — For brands">
+<meta property="og:description" content="Offer your house’s own bottle press photo for the Sillage catalogue, with written permission, credit, a link and removal on request.">
+<meta property="og:url" content="https://t3hj.github.io/Sillage/for-brands.html">
+<meta property="og:image" content="https://t3hj.github.io/Sillage/app-icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0a0f0c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="theme.css">
+<title>Sillage — For brands</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="design.css">
+<script type="module" src="brand-form.mjs"></script>
+</head>
+<body>
+<main class="brand-page">
+<p class="eyebrow">SILLAGE / FOR BRANDS</p>
+<h1>Your bottle, credited to your house.</h1>
+<p>Sillage is a free fragrance catalogue and wardrobe. Where no verified bottle photo is available, an entry shows a designed monogram tile instead — Sillage never copies a retailer or brand image without permission, and never generates a bottle. If your house would like its own press packshot shown for a fragrance, this form records exactly what you are permitting, so the asset can be reviewed and credited properly.</p>
+<p>Catalogue use and social use are separate permissions: you may allow the catalogue only. Every published asset carries your credit line, linked to the page you name, and Sillage will remove it on request from your removal contact. Nothing is published automatically — a person first checks the asset shows the exact fragrance and concentration.</p>
+<p><strong>This page sends nothing.</strong> It builds a small submission packet on your device. Download it, then email it with your press asset (or its link) to <a href="mailto:sillage.wardrobe@gmail.com">sillage.wardrobe@gmail.com</a>. A new release is welcome before it reaches the catalogue: leave the catalogue id blank and name the fragrance.</p>
+
+<form id="brand-form" class="brand-form" novalidate>
+<h2>Your house</h2>
+<label class="form-field">House or brand name
+<input type="text" name="house" maxlength="160" autocomplete="organization" required></label>
+<label class="form-field">Your name
+<input type="text" name="contactName" maxlength="160" autocomplete="name" required></label>
+<label class="form-field">Your role (optional)
+<input type="text" name="contactRole" maxlength="160" autocomplete="organization-title"></label>
+<label class="form-field">Work email
+<input type="email" name="contactEmail" autocomplete="email" required>
+<small>Sillage replies to this address about the asset. It is not published.</small></label>
+
+<h2>The fragrance and asset</h2>
+<label class="form-field">Fragrance name
+<input type="text" name="fragranceName" maxlength="160" required></label>
+<label class="form-field">Concentration
+<input type="text" name="concentration" maxlength="160" placeholder="Eau de Parfum" required>
+<small>Exact variant only: a sibling concentration, flanker, gift set, refill or tester cannot be used.</small></label>
+<label class="form-field">Sillage catalogue id (optional)
+<input type="text" name="catalogueId" maxlength="120" pattern="[a-z0-9][a-z0-9-]*">
+<small>The last part of the scent’s Sillage link, if it is already listed. Leave blank for a new release.</small></label>
+<label class="form-field">Press asset link (https)
+<input type="url" name="assetUrl" inputmode="url" placeholder="https://…">
+<small>A press-kit or asset link Sillage may fetch for review — or attach the files to your email instead.</small></label>
+<label class="ugc-check"><input type="checkbox" name="assetAttached">
+<span>The press asset files are attached to the email carrying the packet.</span></label>
+<label class="form-field">Asset description (optional)
+<input type="text" name="assetDescription" maxlength="600" placeholder="Bottle packshot on white, 2000 × 2000"></label>
+
+<h2>Credit and removal</h2>
+<label class="form-field">Credit line to publish
+<input type="text" name="credit" maxlength="120" required>
+<small>Shown with the asset, for example your house name.</small></label>
+<label class="form-field">Credit link (https)
+<input type="url" name="creditUrl" inputmode="url" placeholder="https://…" required>
+<small>The house product page is ideal. The credit links there.</small></label>
+<label class="form-field">Removal contact email (optional)
+<input type="email" name="removalEmail" autocomplete="email">
+<small>Who may ask Sillage to remove the asset. Defaults to your work email above.</small></label>
+<label class="form-field">Note for the reviewer (optional)
+<textarea name="note" maxlength="600" rows="3"></textarea></label>
+
+<h2>Permission</h2>
+<p>Tick each grant you are making. The packet records this exact wording; catalogue permission is required, social permission is yours to decline.</p>
+<div id="brand-permissions"></div>
+<noscript><p>The permission checkboxes and packet builder need JavaScript. You can instead email the same details and permissions in writing to sillage.wardrobe@gmail.com.</p></noscript>
+
+<div id="brand-errors"></div>
+<button type="submit" class="button">Build submission packet</button>
+<div id="brand-result" role="status" aria-live="polite"></div>
+</form>
+
+<p>Prefer to write directly? Email <a href="mailto:sillage.wardrobe@gmail.com">sillage.wardrobe@gmail.com</a> naming the fragrance and concentration, the credit and link to publish, whether catalogue use, social use or both are permitted, and who may ask for removal. Until permission is recorded, the monogram tile stays.</p>
+<a class="button outline" href="./#explore">Explore the catalogue ↗</a>
+<a class="button outline" href="data-notice.html">Data credits ↗</a>
+<a class="button outline" href="privacy.html">Privacy ↗</a>
+</main>
+</body>
+</html>
