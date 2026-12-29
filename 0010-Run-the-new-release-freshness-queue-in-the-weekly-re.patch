@@ -1,0 +1,68 @@
+From 7088de4b3a435601802e74c3c02a58433c01d4dc Mon Sep 17 00:00:00 2001
+From: Tehj Patel <tehjpatel@gmail.com>
+Date: Tue, 29 Dec 2026 13:54:45 +0000
+Subject: [PATCH 10/12] Run the new-release freshness queue in the weekly
+ refresh
+
+---
+ .github/workflows/refresh-catalogue.yml | 24 +++++++++++++++++++++++-
+ 1 file changed, 23 insertions(+), 1 deletion(-)
+
+diff --git a/.github/workflows/refresh-catalogue.yml b/.github/workflows/refresh-catalogue.yml
+index 2f0c139..d50d7dd 100644
+--- a/.github/workflows/refresh-catalogue.yml
++++ b/.github/workflows/refresh-catalogue.yml
+@@ -1,7 +1,9 @@
+ name: Refresh catalogue
+ 
+ # Weekly: re-import both open catalogue sources (Scento and Fragrance
+-# Hunter, both CC BY 4.0), match bottle photos from approved retailer
++# Hunter, both CC BY 4.0), queue new-release leads from allowlisted
++# brand feeds (leads only, never copy or images), match bottle photos
++# from approved retailer
+ # feeds, report Open Beauty Facts candidates for review, regenerate
+ # photo coverage, and open a pull request if anything changed. New
+ # fragrances land automatically; nothing is added by hand. Each import
+@@ -121,6 +123,18 @@ jobs:
+       # (docs/catalogue-pipeline.md).
+       - name: Check catalogue health (strict)
+         run: node scripts/catalogue-health.mjs --strict
++      # New-release and provenance review queue (docs/new-releases.md):
++      # allowlisted brand-feed leads that are new to the catalogue,
++      # near-duplicates are not auto-merged, and an entry sourced from
++      # an off-limits database fails the run. The allowlist starts
++      # empty, so until a feed is checked and added this reports zero
++      # leads rather than fetching anything. Report only: a lead
++      # becomes an entry only through a licensed source or a reviewed
++      # brand submission, never from feed copy.
++      - name: Build the new-release freshness queue
++        run: |
++          set -o pipefail
++          npm run catalogue:freshness 2>&1 | tee /tmp/freshness.txt
+       # npm test runs the node:test suite (explorer/tests/*.test.mjs),
+       # including the catalogue contract gate.
+       - run: npm test
+@@ -137,6 +151,8 @@ jobs:
+             cat /tmp/openverse-candidates.txt>>"$GITHUB_STEP_SUMMARY" ||true
+             echo "=== Europeana photo candidates (report only) ===">>"$GITHUB_STEP_SUMMARY"
+             cat /tmp/europeana-candidates.txt>>"$GITHUB_STEP_SUMMARY" ||true
++            echo "=== New-release freshness queue (report only) ===">>"$GITHUB_STEP_SUMMARY"
++            cat /tmp/freshness.txt>>"$GITHUB_STEP_SUMMARY" ||true
+             exit 0
+           fi
+           branch="catalogue-refresh-$(date +%Y%m%d)-${{ github.run_number }}"
+@@ -180,5 +196,11 @@ jobs:
+             echo '```'
+             cat /tmp/europeana-candidates.txt
+             echo '```'
++            echo
++            echo "## New-release freshness queue"
++            echo "Brand-feed leads are names and links to review, never catalogue copy: a lead becomes an entry only through a licensed source or a reviewed brand submission (docs/new-releases.md)."
++            echo '```'
++            cat /tmp/freshness.txt
++            echo '```'
+           } > /tmp/pr-body.md
+           gh pr create --title "Refresh catalogue and bottle photos" --body-file /tmp/pr-body.md
+-- 
+2.43.0
+
