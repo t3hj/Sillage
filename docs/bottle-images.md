@@ -85,18 +85,30 @@ catalogue entries need no manual step).
   a shared network) to slightly higher published-as-unstated limits,
   checkable at `/v1/rate_limit/`; larger increases are by request to
   openverse@wordpress.org. Store the credentials as Actions secrets
-  only, never in the repo; the finder does not read them yet.
-- **Europeana** — not yet a finder. Free API key (researched
+  only, never in the repo. The finder reads them from the environment
+  (wired 29 Dec 2026): `OPENVERSE_CLIENT_ID` +
+  `OPENVERSE_CLIENT_SECRET` are exchanged once per run for a bearer
+  token, or a ready-made `OPENVERSE_ACCESS_TOKEN` is used directly;
+  with neither set it stays anonymous, and half a client pair fails
+  loudly instead of silently falling back. Credentials and tokens are
+  never logged, reported or cached, and the weekly workflow passes
+  the three secrets to its report-only Openverse step.
+- **Europeana** — candidate finder only since 29 Dec 2026
+  (`npm run photos:europeana`). Free API key (researched
   28 Dec 2026): create a free Europeana account, a personal key is
   issued instantly under Manage API keys; project keys for services
-  need approval (1–5 working days) and carry higher limits. Send the
-  key in the `X-Api-Key` header (the `wskey` parameter is deprecated)
-  and never expose it in client code — Actions secret only. Search
-  with `reusability=open` restricts to Public Domain Mark, CC0,
-  CC BY and CC BY-SA items; metadata is CC0, media rights are
-  per-item, so the same licence gate and visual review would apply.
-  Museum holdings skew vintage, so expect single-digit candidates;
-  worth wiring only after the Openverse key.
+  need approval (1–5 working days) and carry higher limits. The key
+  is read from `EUROPEANA_API_KEY` (Actions secret / local env only,
+  never in the repo, a URL or a log line), sent in the `X-Api-Key`
+  header (the `wskey` parameter is deprecated), and without it the
+  scan reports itself skipped and makes no request. Search uses
+  `reusability=open`, then every item's own rights statement is
+  re-checked in the finder: only CC0, Public Domain Mark, CC BY and
+  CC BY-SA pass, and NC, ND, in-copyright, mixed or missing rights
+  are refused. Metadata is CC0 but media rights are per-item, so a
+  candidate is visually reviewed and its licence checked at the
+  source page; there is no apply route. Museum holdings skew
+  vintage, so expect single-digit candidates.
 - **Space NK and Parfumdreams** — both rejected Sillage (11 Dec and
   1 Dec 2026). Their feeds must not be used unless a later application is
   accepted. Parfumdreams is left alone entirely (no appeal).
@@ -114,12 +126,15 @@ including a per-brand structured-data depicts (P180) search added
 28 Dec 2026 after it surfaced Bvlgari Aqva, which title and category
 scans had missed,
 report-only and `continue-on-error` because Commons rate-limits the
-scan); candidates land in the refresh pull request, or in the run's
-step summary when nothing else changed, for the same visual review.
+scan), plus report-only Openverse and Europeana steps fed by their
+Actions secrets (Openverse anonymous until its client pair is stored,
+Europeana skipped until `EUROPEANA_API_KEY` exists); candidates land
+in the refresh pull request, or in the run's step summary when
+nothing else changed, for the same visual review.
 
 ## QA queue
 
-`npm run photos:qa-queue -- --write` merges the three finders into
+`npm run photos:qa-queue -- --write` merges the four finders into
 `scripts/photo-feed/qa-queue.json`: every candidate with its licence,
 author and source URL, and reviewed verdicts (verified-applied or
 rejected, with the reason) preserved across regenerations. The
@@ -139,13 +154,14 @@ pending, with Openverse rate-limited that day.
    exclusions, the XML adapter and the workflow are already in place.
    Preview each new feed (`--preview`) and sample-check it before the
    first real run.
-2. Reviewing the Open Beauty Facts, Wikimedia Commons and Openverse
-   candidates each week through the QA queue (a few minutes; expect
+2. Reviewing the Open Beauty Facts, Wikimedia Commons, Openverse and
+   Europeana candidates each week through the QA queue (a few minutes; expect
    single-digit additions per run — the whole Open Beauty Facts
    perfumes category is only a few hundred products, 579 usable at
    28 Dec 2026, Commons coverage of current bottles is sparse, and
    anonymous Openverse search allows only a handful of queries a day
-   on a shared network).
+   on a shared network, which the registered Openverse credentials
+   and a Europeana key — both free, stored as Actions secrets — lift).
 3. The biggest gaps (Armaf, Afnan, Creed, Acqua di Parma, Parfums de
    Marly) will mostly stay on monogram tiles until a retailer carrying
    them accepts Sillage; that is preferable to unlicensed imagery.
