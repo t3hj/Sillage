@@ -39,7 +39,12 @@ export function normaliseVotes(value) {
   if (typeof value.owner === 'string' && value.owner.length <= 64) result.owner = value.owner;
   const votes = value.votes;
   if (!votes || typeof votes !== 'object' || Array.isArray(votes)) return result;
-  for (const [scentId, entry] of Object.entries(votes)) {
+  // Pending votes first: at the cap, a synced record the server still
+  // holds drops before the vote the wearer just cast.
+  const entries = Object.entries(votes).sort((a, b) =>
+    Number(Object.values(b[1] || {}).some(vote => vote?.pending === true))
+    - Number(Object.values(a[1] || {}).some(vote => vote?.pending === true)));
+  for (const [scentId, entry] of entries) {
     if (!validScentId(scentId) || !entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
     const clean = {};
     for (const dimension of voteDimensions) {

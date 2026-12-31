@@ -253,3 +253,14 @@ test('pending vote limits cap honestly and timestamps stay numeric', () => {
   assert.equal(pendingVotes(state, NaN).length, 1);
   assert.equal(pendingVotes(state, 1).length, 1);
 });
+
+test('a pending vote survives the local cap ahead of synced records', () => {
+  const votes = {};
+  for (let i = 0; i < 2000; i++) {
+    votes[`s${i}`] = { longevity: { value: 'Strong', pending: false, at: 1 } };
+  }
+  const next = setVote({ owner: '', votes }, 'new-scent', 'longevity', 'Strong', 2);
+  const kept = normaliseVotes(next);
+  assert.equal(Object.keys(kept.votes).length, 2000);
+  assert.ok(kept.votes['new-scent']);
+});
