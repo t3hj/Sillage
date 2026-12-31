@@ -100,3 +100,22 @@ test('a house name containing Parfum is not a concentration', () => {
   assert.equal(rows[0].profileId, 'pdm-layton');
   assert.equal(rows[0].status, 'strong');
 });
+
+test('joined and split spellings match: 9pm, Santal33, L Homme', () => {
+  // "Afnan 9pm" was unmatched and "Prada L Homme" ranked the wrong
+  // flanker first at weak confidence, because token matching knew
+  // neither digit-joined names nor single-letter joins.
+  const shelf = [
+    {id: 'afnan-9pm-edp', name: '9 PM', brand: 'Afnan', concentration: 'Eau de Parfum'},
+    {id: 'lelabo-santal-33', name: 'Santal 33', brand: 'Le Labo', concentration: 'Eau de Parfum'},
+    {id: 'prada-lhomme', name: "L'Homme", brand: 'Prada', concentration: 'Eau de Toilette'},
+    {id: 'prada-lhomme-prada', name: "L'Homme Prada", brand: 'Prada', concentration: 'Eau de Parfum'},
+  ];
+  const rows = matchPastedList(
+    ['Afnan 9pm', 'Le Labo Santal33', 'Prada L Homme'].join('\n'), shelf, []);
+  assert.equal(rows[0].status, 'strong');
+  assert.equal(rows[0].profileId, 'afnan-9pm-edp');
+  assert.equal(rows[1].profileId, 'lelabo-santal-33');
+  assert.equal(rows[2].alternatives[0].profileId, 'prada-lhomme');
+  assert.notEqual(rows[2].status, 'weak');
+});

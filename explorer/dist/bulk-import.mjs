@@ -87,16 +87,36 @@ function tokenMatches(pasted, catalogueToken) {
     && pasted[0] === catalogueToken[0] && editDistance(pasted, catalogueToken) <= 1;
 }
 
+// Joined and split spellings of the same words: "9pm" for 9 PM,
+// "santal33" for Santal 33, "L Homme" for L'Homme. Variants join the
+// match pool on both sides; coverage and precision still count the
+// original tokens, so a variant cannot inflate the score.
+function expandTokens(tokens) {
+  const expanded = new Set(tokens);
+  for (const token of tokens) {
+    for (const part of token.match(/[a-z]+|\d+/g) || []) expanded.add(part);
+  }
+  for (let i = 0; i + 1 < tokens.length; i++) {
+    if (tokens[i].length === 1 || tokens[i + 1].length === 1
+      || /\d/.test(tokens[i]) || /\d/.test(tokens[i + 1])) {
+      expanded.add(tokens[i] + tokens[i + 1]);
+    }
+  }
+  return [...expanded];
+}
+
 function scoreProfile(lineTokens, lineConcentration, profile) {
   const brandTokens = coreTokens(profile.brand);
   const nameTokens = coreTokens(profile.name);
   const profileTokens = [...brandTokens, ...nameTokens];
   if (!profileTokens.length || !lineTokens.length) return 0;
-  const matched = profileTokens.filter(t => lineTokens.some(p => tokenMatches(p, t)));
-  const nameMatched = nameTokens.filter(t => lineTokens.some(p => tokenMatches(p, t)));
+  const linePool = expandTokens(lineTokens);
+  const profilePool = expandTokens(profileTokens);
+  const matched = profileTokens.filter(t => linePool.some(p => tokenMatches(p, t)));
+  const nameMatched = nameTokens.filter(t => linePool.some(p => tokenMatches(p, t)));
   if (!nameMatched.length) return 0; // a brand alone never identifies a bottle
   const coverage = matched.length / profileTokens.length;
-  const precision = lineTokens.filter(p => profileTokens.some(t => tokenMatches(p, t))).length / lineTokens.length;
+  const precision = lineTokens.filter(p => profilePool.some(t => tokenMatches(p, t))).length / lineTokens.length;
   let score = Math.round(100 * (0.65 * coverage + 0.35 * precision));
   const profileConcentration = concentrationOf(profile.concentration || '');
   if (lineConcentration && profileConcentration)
