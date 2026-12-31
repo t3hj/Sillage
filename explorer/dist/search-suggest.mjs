@@ -63,3 +63,9 @@ export function searchSuggestions(catalogue = [], query = '', { limit = 3 } = {}
   });
   return suggestions.slice(0, limit);
 }
+
+export function suggestionsHtml(catalogue, query, esc) {
+  return searchSuggestions(catalogue, query)
+    .map(s => `<button class="button outline small" data-suggest="${esc(s.query)}">Did you mean “${esc(s.query)}”?</button>`)
+    .join('');
+}

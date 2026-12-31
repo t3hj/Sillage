@@ -39,7 +39,6 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="design.css">
-  <!-- Preload the slim catalogue; app.js fetches the same URL. -->
   <link rel="preload" href="catalogue-index.json" as="fetch" type="application/json" crossorigin>
   <script type="module" src="app.js"></script>
 </head>
@@ -53,7 +52,6 @@
   <div id="connection-status" class="connection-status" role="status" hidden></div>
   <div id="pwa-status" class="connection-status pwa-status" role="status" hidden></div>
   <main id="main" tabindex="-1">
-    <!-- Static first-paint shell; app.js replaces it. No hard-coded counts. -->
     <div class="shell">
       <p class="eyebrow">THE FRAGRANCE EXPLORER</p>
       <h1>What will you wear today?</h1>

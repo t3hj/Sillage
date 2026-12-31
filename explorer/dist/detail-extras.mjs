@@ -61,3 +61,12 @@ export function personalWearSummary(journal,{catalogueId='',aliases=[],recordId=
       .sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label))[0]||null,
   };
 }
+
+export function personalWearLine(personal) {
+  if (!personal) return '';
+  const hours = personal.longevityHours
+    ? ` · still noticeable after about ${personal.longevityHours.average} hours on average (${personal.longevityHours.wearsWithData} check-in${personal.longevityHours.wearsWithData === 1 ? '' : 's'})` : '';
+  const compliments = personal.complimentsPerWear
+    ? ` · ${personal.complimentsPerWear.average} compliments per wear` : '';
+  return `<p class="layering-note">On you: worn ${personal.wears} ${personal.wears === 1 ? 'time' : 'times'}${hours}${compliments}. The catalogue longevity tag is a general guide — your journal is the evidence for your skin.</p>`;
+}

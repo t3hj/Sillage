@@ -747,7 +747,6 @@ button.card-name { width: fit-content; max-width: 100%; }
   .compare-accords li { grid-template-columns: minmax(0, 1fr) 52px 34px; }
 }
 
-/* Blind-buy check: band named in words, never colour alone. */
 .blind-buy{--bbi:var(--muted);margin-top:var(--space-6)}
 .blind-buy,.blind-buy-strip{padding:var(--space-5)}
 .blind-buy-lower,.blind-buy-pill-lower{--bbi:var(--gold)}
@@ -814,7 +813,6 @@ button.card-name { width: fit-content; max-width: 100%; }
 .cal-dots{display:flex}
 }
 @media (forced-colors:active){.cal-day.worn{border:2px solid Highlight}.cal-dots i{background:Highlight}}
-/* Press feedback and reduced motion */
 :where(button,a,summary,[role="button"]){-webkit-tap-highlight-color:transparent}
 :where(button:not(:disabled),summary,[role="button"]):active{transform:scale(.98)}
 :where(a):active{opacity:.75}
@@ -823,7 +821,6 @@ button.card-name { width: fit-content; max-width: 100%; }
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   :where(button,a,summary,[role="button"]):active,:where(button,a,summary,[role="button"]):hover{transform:none!important}
 }
-/* Focus visibility and touch targets */
 :where(button,summary,[role="button"]){min-height:44px}
 summary{display:flex;align-items:center;cursor:pointer}
 label:has(>input[type="checkbox"]),label:has(>input[type="radio"]){min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer}
@@ -833,9 +830,6 @@ input[type="range"]{min-height:44px}
   input,select,textarea{font-size:16px}
 }
 
-/* Bottle photo submissions: the form shares the profile section rhythm,
-   attestations are full-height rows so each grant is easy to read and
-   tick, and errors sit above the form where they cannot be missed. */
 .ugc-form { display: grid; gap: 14px; margin-top: 14px; }
 .ugc-form .form-field { display: grid; gap: 6px; }
 .ugc-check {
@@ -852,5 +846,4 @@ input[type="range"]{min-height:44px}
 }
 .ugc-form .button { justify-self: start; min-height: 44px; }
 
-/* Own-this prompt on the monogram tile. */
 .bottle-mono .bottle-mono-prompt{color:var(--gold);font-weight:600;text-decoration:underline;text-underline-offset:3px}
