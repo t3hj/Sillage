@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {wearInsights} from '../dist/insights.mjs';
+import {wearInsights,personalWearSummary} from '../dist/insights.mjs';
 
 const now=new Date('2026-12-13T12:00:00');
 const entry=(over={})=>({id:Math.random().toString(36).slice(2),recordId:'a',catalogueId:'cat-a',name:'Alpha',brand:'Brand',when:'2026-12-13T09:00:00',occasion:'Work',weather:'Cold',note:'',...over});
@@ -122,4 +122,25 @@ test('deterministic and non-mutating',()=>{
   const snapshot=JSON.stringify({journal,records});
   assert.deepEqual(wearInsights(journal,records,{now}),wearInsights(journal,records,{now}));
   assert.equal(JSON.stringify({journal,records}),snapshot);
+});
+
+test('personal wear summary reports your evidence with its sample size',()=>{
+  const journal={entries:[
+    entry({longevityHours:6,compliments:2,sprays:3}),
+    entry({when:'2026-12-10T09:00:00',longevityHours:8,compliments:0,sprays:5,occasion:'Evening'}),
+    entry({when:'2026-12-01T09:00:00'}),
+    entry({recordId:'b',catalogueId:'cat-b',name:'Beta',longevityHours:12}),
+  ],ratings:{}};
+  const r=personalWearSummary(journal,{catalogueId:'cat-a'});
+  assert.equal(r.wears,3);
+  assert.deepEqual(r.longevityHours,{average:7,wearsWithData:2});
+  assert.deepEqual(r.complimentsPerWear,{average:1,wearsWithData:2});
+  assert.equal(r.topOccasion.label,'Work');
+  assert.equal(r.lastWornAt,Date.parse('2026-12-13T09:00:00'));
+  // Aliases and the owned record id both find the same wears.
+  assert.equal(personalWearSummary(journal,{aliases:['cat-a']}).wears,3);
+  assert.equal(personalWearSummary(journal,{recordId:'a'}).wears,3);
+  assert.equal(personalWearSummary(journal,{catalogueId:'cat-z'}),null);
+  assert.equal(personalWearSummary(null,{catalogueId:'cat-a'}),null);
+  assert.equal(personalWearSummary(journal,{}),null);
 });

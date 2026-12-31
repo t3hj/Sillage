@@ -92,3 +92,32 @@ export function wearInsights(journal,records,{now=new Date(),windowDays=30}={}) 
     neverWorn:{count:neverWornList.length,names:neverWornList.slice(0,5).map(r=>text(r.name))},
   };
 }
+
+// Your own evidence for one scent, from your journal alone. Community
+// longevity votes average strangers on other skin; this is what the
+// scent did on you, with the sample size always attached so one wear
+// never reads as a settled verdict. Null when you have not worn it.
+export function personalWearSummary(journal,{catalogueId='',aliases=[],recordId=''}={}) {
+  const ids=new Set([catalogueId,...(Array.isArray(aliases)?aliases:[])].filter(Boolean));
+  if(!ids.size&&!recordId)return null;
+  const entries=(Array.isArray(journal?.entries)?journal.entries:[])
+    .filter(e=>e&&typeof e==='object'&&Number.isFinite(Date.parse(e.when))
+      &&((recordId&&e.recordId===recordId)||ids.has(e.catalogueId)));
+  if(!entries.length)return null;
+  const mean=field=>{
+    const values=entries.map(e=>e[field]).filter(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0);
+    return values.length?{average:Math.round(values.reduce((a,b)=>a+b,0)/values.length*10)/10,
+      wearsWithData:values.length}:null;
+  };
+  const occasions=new Map();
+  for(const e of entries){const label=text(e.occasion);if(label)occasions.set(label,(occasions.get(label)||0)+1);}
+  return {
+    wears:entries.length,
+    lastWornAt:Math.max(...entries.map(e=>Date.parse(e.when))),
+    longevityHours:mean('longevityHours'),
+    complimentsPerWear:mean('compliments'),
+    sprays:mean('sprays'),
+    topOccasion:[...occasions].map(([label,count])=>({label,count}))
+      .sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label))[0]||null,
+  };
+}
