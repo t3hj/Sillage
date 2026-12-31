@@ -8,12 +8,10 @@ const countField=x=>x===undefined||(Number.isInteger(x)&&x>=0&&x<=999);
 // Optional like compliments/sprays: absent means "not recorded", never 0.
 const longevityField=x=>x===undefined||(typeof x==='number'&&Number.isFinite(x)&&x>0&&x<=48);
 export const localDay=(value=new Date())=>{const d=new Date(value);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
-// Date.parse rolls impossible dates over instead of rejecting them:
-// "2026-02-31T10:00" parses as 3 March, so an imported wear dated
-// 31 February silently moved two days in every statistic. The stated
-// calendar date must exist; statistics exclude wears where it does
-// not (the entry itself is kept — tightening validWear would make
-// normaliseJournal discard the whole journal over one bad date).
+// Date.parse rolls 31 February over to 3 March, silently moving an
+// imported wear in every statistic. Statistics exclude wears whose
+// stated date does not exist; the entry is kept (tightening validWear
+// would make normaliseJournal discard the whole journal over it).
 export const isRealDateTime=value=>{
   const m=typeof value==='string'&&/^(\d{4})-(\d{2})-(\d{2})T/.exec(value);
   if(!m||!Number.isFinite(Date.parse(value)))return false;

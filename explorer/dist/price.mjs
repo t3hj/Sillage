@@ -90,9 +90,8 @@ const sameSizeSeries = entries => {
   return entries.filter(o => o.sizeMl === latest.sizeMl);
 };
 
-// A sighting dated after today (feed clock error, imported backup) is
-// not evidence yet: it must not become the latest price or fire an
-// alert until its day arrives. The entry is kept, only ignored for now.
+// A future-dated sighting is not evidence yet: kept, but it cannot
+// become the latest price or fire an alert until its day arrives.
 const sightingsToDate = (history, now = new Date()) => {
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   return normalisePriceHistory(history).filter(o => o.observedAt <= today);

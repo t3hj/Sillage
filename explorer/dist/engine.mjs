@@ -351,9 +351,8 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
   const targetFamilyKey=normalise(f.family);
   const targetBrandKey=normalise(f.brand),targetNameKey=normalise(f.name);
   const targetVibes=f.vibes||[];
-  // Brand/name keys are precomputed in the index: normalising both
-  // sides per candidate (hundreds share a musk anchor) dominated the
-  // scoring loop and made the all-entries timing test flake under load.
+  // Brand/name keys come precomputed from the index; normalising per
+  // candidate dominated this loop (hundreds share a musk anchor).
   const flankerOfTarget=c=>targetBrandKey===c.brandKey&&!!targetNameKey&&!!c.nameKey
     &&(targetNameKey===c.nameKey||targetNameKey.startsWith(c.nameKey+' ')
       ||c.nameKey.startsWith(targetNameKey+' '));
@@ -528,12 +527,9 @@ export function rankFragrances(data, {weather='Cool', occasion='Work', note='', 
     const label = caution ? 'Use with care' : weatherMatch && occasionMatch && (!note || noteMatch) ? 'Strong match' : (weatherMatch && occasionMatch ? 'Good match' : 'Alternative');
     return {f, score, reasons:reasons.slice(0,3), personalReasons:personalReasons.slice(0,3), caution, label, weatherMatch, occasionMatch, noteMatch:!!noteMatch};
   // Plans first, then safety, then the match label, then weather, then
-  // score: a scent that does not suit the occasion, or carries a caution
-  // for the setting, must never outrank a suited one just by stacking
-  // season, time and note points — and a "Good match" missing the note
-  // the wearer asked to follow must never sit above a "Strong match"
-  // that has it, which season and time points alone once caused.
-  // Score orders bottles inside the same suitability tier.
+  // score: stacking season/time/note points must never lift an unsuited
+  // or cautioned scent — or a "Good match" missing the chosen note —
+  // above a suited "Strong match". Score orders within a tier.
   }).sort((a,b) => (b.occasionMatch-a.occasionMatch)
     || (!!a.caution-!!b.caution)
     || ({'Strong match':0,'Good match':1,Alternative:2,'Use with care':3}[a.label]

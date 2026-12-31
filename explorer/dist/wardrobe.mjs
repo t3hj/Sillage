@@ -45,9 +45,7 @@ function rotationRows(records,journal,{now=new Date(),occasion=''}={}) {
         occasionWears:0,occasionCompliments:0,shareLast30:0,records:0,wornRecords30:0};
       rows.set(key,row);
     }
-    // Rows merge bottles of one scent for rotation, but the headline
-    // counts bottles: two sizes of one scent are two bottles, and
-    // wearing one of them is one bottle worn, not the scent counted once.
+    // Rows merge bottles of one scent; headlines still count bottles.
     row.records+=1;
     if((byRecord.get(record.id)||[]).some(e=>nowMs-Date.parse(e.when)<30*DAY))row.wornRecords30+=1;
     row.rating=Math.max(row.rating,ratingValue(ratings[record.id]),ratingValue(ratings[record.catalogueId]));

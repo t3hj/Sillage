@@ -171,8 +171,7 @@ export function tasteProfile({ catalogue = [], collection = [], journal = null, 
   }
   for (const { profile, records } of recordsByProfile.values()) {
     ownedProfileIds.add(profile.id);
-    // A rating may sit on any bottle of the scent, not just the first
-    // record the shelf happens to list.
+    // A rating may sit on any bottle of the scent.
     const rating = [...records.map(record => ratings[record.id]),
       ratings[profile.id], ...records.map(record => ratings[record.catalogueId])]
       .find(value => Number.isInteger(value) && value >= 1 && value <= 5) || 0;
@@ -278,8 +277,7 @@ export function tasteProfile({ catalogue = [], collection = [], journal = null, 
     counts: {
       owned: ownedProfileIds.size,
       wishlist: wishlistCount,
-      // Only wears that mapped to a profile shaped the taste; wears of
-      // deleted or unlinked bottles must not pad the stated basis.
+      // Only wears that mapped to a profile shaped the taste.
       wears: [...wearsByProfile.values()].reduce((sum, count) => sum + count, 0),
       rated,
       profiles: weights.size,

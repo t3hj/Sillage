@@ -99,13 +99,11 @@ export function facetOptions(catalogue = []) {
   const byOrder = (rows, order) => rows.sort((a, b) =>
     (order.indexOf(a.value) + 1 || 99) - (order.indexOf(b.value) + 1 || 99)
     || a.value.localeCompare(b.value));
-  // Brand and family counts must promise what the filter delivers. The
-  // filter matches brand spellings accent- and spacing-insensitively
-  // (Dolce & Gabbana / Dolce&Gabbana are one house split across two
-  // source spellings), and family matches subfamily too — so counting
-  // exact strings understated both, Floral by 323. Merge by the same
-  // normalise() the filter uses, label with the commonest spelling, and
-  // count a profile once however many of its fields land on the row.
+  // Brand/family counts must promise what the filter delivers: brand
+  // matching is accent/spacing-insensitive (Dolce & Gabbana /
+  // Dolce&Gabbana is one house) and family matches subfamily too, so
+  // exact-string counts understated Floral by 323. Merge by normalise(),
+  // label with the commonest spelling, count each profile once.
   const tallyMerged = valuesOf => {
     const rows = new Map();
     for (const profile of profiles) {
