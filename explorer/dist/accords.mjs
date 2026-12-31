@@ -155,7 +155,9 @@ function computeBars(profile) {
   const total = [...scores.values()].reduce((sum, row) => sum + row.score, 0);
   if (!total) return [];
   return [...scores.values()]
-    .map(row => ({ ...row, score: round(row.score), share: round(row.score / total) }))
+    // Exact share: rounding to 3dp made 410 profiles' bars sum past
+    // 100% and could promote a 19.96% accord over the main threshold.
+    .map(row => ({ ...row, score: round(row.score), share: row.score / total }))
     .sort((a, b) => b.score - a.score || a.label.localeCompare(b.label));
 }
 

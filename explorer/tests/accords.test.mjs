@@ -197,3 +197,17 @@ test('accord bars refresh after an in-place note edit', () => {
   edited.topNotes = ['Vanilla', 'Musk'];
   assert.deepEqual(accordBars(edited).find(row => row.accord === 'musky').notes, ['Musk']);
 });
+
+test('accord shares sum to the whole profile, not past it', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { expandGuidance } = await import('../dist/engine.mjs');
+  const catalogue = JSON.parse(readFileSync(
+    new URL('../dist/catalogue-index.json', import.meta.url), 'utf8'))
+    .fragrances.map(expandGuidance);
+  for (const profile of catalogue) {
+    const bars = accordBars(profile, { limit: 12 });
+    if (!bars.length) continue;
+    const sum = bars.reduce((total, row) => total + row.share, 0);
+    assert.ok(Math.abs(sum - 1) < 1e-9, `${profile.id} shares sum to ${sum}`);
+  }
+});
