@@ -340,7 +340,7 @@ function layeringIndex(catalogue){
   const prepared=catalogue.map(f=>{
     const tiers=tierMapsOf(f);
     const notes=noteWeights(f);
-    return {f,tiers,notes,sumW:totalWeight(notes),familyKey:normalise(f.family),brandKey:normalise(f.brand),nameKey:normalise(f.name),vibeSet:new Set(f.vibes||[]),bringSrc:tiers.top.size?tiers.top:tiers.middle};
+    return {f,tiers,notes,sumW:totalWeight(notes),familyKey:normalise(f.family),brandKey:normalise(f.brand),nameKey:normalise(f.name),vibeSet:new Set(f.vibes||[]),flat:!!f.notesAreFlat,bringSrc:tiers.top.size?tiers.top:tiers.middle};
   });
   const byAnchor=new Map();
   prepared.forEach((p,i)=>{for(const k of new Set([...p.tiers.base.keys(),...p.tiers.middle.keys()])){let s=byAnchor.get(k);if(!s){s=new Set();byAnchor.set(k,s);}s.add(i);}});
@@ -387,6 +387,9 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
     const sharedBase=sharedKeys(tTiers.base,c.tiers.base);
     const sharedMiddle=sharedKeys(tTiers.middle,c.tiers.middle);
     if(!sharedBase.length&&!sharedMiddle.length) continue;
+    // A flat profile gives no position, so a shared note with one is
+    // a link, never a heart or dry-down anchor, wherever it is stored.
+    const flatLink=!!f.notesAreFlat||c.flat;
     const bring=bringCount(c);
     if(!bring) continue;
     let score=LAYER_ANCHOR_BASE*Math.min(sharedBase.length,3)+LAYER_ANCHOR_MIDDLE*Math.min(sharedMiddle.length,2)+LAYER_BRING*Math.min(bring,3);
@@ -395,7 +398,7 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
     // Reason text is built only for the results actually shown (below);
     // common anchors (musk, vanilla) score hundreds of candidates.
     results.push({c,score,owned:owned.has(c.f.id),
-      anchorKind:sharedBase.length?'base':'heart',
+      anchorKind:flatLink?'flat':sharedBase.length?'base':'heart',
       anchorKeys:sharedBase.length?sharedBase:sharedMiddle});
   }
   if(!results.length){
@@ -414,7 +417,8 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
       if(!bring) continue;
       let score=6*Math.min(sharedTop.length,2)+LAYER_BRING*Math.min(bring,3);
       score+=vibeBonus(c)-dupPenalty(c)+(owned.has(c.f.id)?LAYER_OWNED:0);
-      results.push({c,score,owned:owned.has(c.f.id),sharedTop});
+      results.push({c,score,owned:owned.has(c.f.id),sharedTop,
+        anchorKind:(f.notesAreFlat||c.flat)?'flat':undefined});
     }
   }
   results.sort((a,b)=>b.score-a.score||(a.c.f.id<b.c.f.id?-1:a.c.f.id>b.c.f.id?1:0));
@@ -433,12 +437,14 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
     // is an anchor; a heart-only link says so instead of borrowing
     // the anchor wording.
     const anchorLabels=r.anchorKeys
-      ?r.anchorKeys.map(k=>(r.anchorKind==='base'?tTiers.base:tTiers.middle).get(k)):[];
+      ?r.anchorKeys.map(k=>(tTiers.base.get(k)||tTiers.middle.get(k)||tTiers.top.get(k))):[];
     const reason=r.anchorKind==='base'
       ?`Anchored on ${joinList(anchorLabels.slice(0,2))} in the dry-down · brings ${brings}`
       :r.anchorKind==='heart'
         ?`Linked by ${joinList(anchorLabels.slice(0,2))} in the heart (no shared dry-down note) · brings ${brings}`
-        :`Shares ${joinList(r.sharedTop.slice(0,2).map(k=>tTiers.top.get(k)))} up top · brings ${brings}`;
+        :r.anchorKind==='flat'
+          ?`Linked by ${joinList((r.anchorKeys||r.sharedTop).slice(0,2).map(k=>tTiers.base.get(k)||tTiers.middle.get(k)||tTiers.top.get(k)))} (position not given in one profile) · brings ${brings}`
+          :`Shares ${joinList(r.sharedTop.slice(0,2).map(k=>tTiers.top.get(k)))} up top · brings ${brings}`;
     return {profile:r.c.f,score:r.score,reason,owned:r.owned,anchorKind:r.anchorKind||'top'};
   });
 }

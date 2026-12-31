@@ -200,3 +200,14 @@ test('a very strong trail counts as strong even when intensity is light',()=>{
   assert.equal(plan.secondSprays,1);
   assert.match(plan.caution,/different areas/);
 });
+
+test('flat profiles link without claiming a heart or dry-down anchor', () => {
+  const flat = { id: 'flat-one', name: 'Flat One', brand: 'Test', family: 'Woody',
+    topNotes: [], middleNotes: ['Lavender', 'Vanilla'], baseNotes: [], notesAreFlat: true };
+  const partner = { id: 'heart-partner-2', name: 'Heart Partner', brand: 'Other', family: 'Citrus',
+    topNotes: ['Bergamot'], middleNotes: ['Lavender'], baseNotes: ['Musk'] };
+  const results = layeringProfiles(flat, [flat, partner]);
+  assert.equal(results.length, 1);
+  assert.equal(results[0].anchorKind, 'flat');
+  assert.match(results[0].reason, /^Linked by Lavender \(position not given in one profile\)/);
+});
