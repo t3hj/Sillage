@@ -476,3 +476,53 @@ Photos unchanged: 134/2,097 (55 licensed, 79 licence not recorded,
   (tag recompute, diversity cap), not a quiet code change.
 - First-paint headroom is 404 gz bytes on the honest count. The
   next initial-import feature must lazy-load or free real bytes.
+
+## Round 30 audit (31 Dec 2026, night)
+
+- **Facet counts crashed on the shipped slim index.** Guidance ships
+  as bitmask numbers; tallying a raw profile's seasons/weather/vibes
+  threw instead of reading as empty (the app expands first, so this
+  was a latent crash for any other caller). String note tiers crashed
+  match explanations and were iterated character by character by
+  closest-note matching; a non-numeric year put NaN in the sort
+  comparator. All read as empty/unknown now.
+- **Cache fingerprints collided.** Search and accord bars keyed their
+  per-profile caches on comma/newline joins, so ["Vanilla,Musk"] and
+  ["Vanilla", "Musk"] shared a fingerprint and an in-place edit kept
+  serving stale notes/bars. Fingerprints are JSON now; search plus
+  facets measure ~52ms a keystroke on the full catalogue.
+- **Accord shares summed past 100%** on 410 profiles (3dp rounding),
+  and rounding could promote a 19.96% accord over the main-accord
+  threshold. Shares are exact; no profile's main accords changed, so
+  guide pages are untouched.
+- Smaller honesty fixes: a zero/negative pending-vote limit sent one
+  vote instead of none (NaN sent all), vote timestamps stored junk
+  verbatim, an invalid date read as Autumn and still produced a
+  scent of the day, Markdown export priority/verdict fields could
+  forge a heading, ranking/time-of-day crashed or invented a slot on
+  junk input, and shelf/bulk-import helpers crashed on null records.
+- **First paint paid for its own fixes.** The guards took the honest
+  total to 265,304 gz, over the 265k budget. The first-run checklist
+  (collection view only) moved behind a dynamic import, a dead price
+  export and an unused import/variable came out, and the total is
+  264,349 gz — 651 bytes of headroom, more than round 29 left.
+- Verified clean: facet counts promise exactly what selecting the
+  value delivers (4,208 checks across 16 filter combinations, zero
+  mismatches); similarity/layering never return self or duplicates
+  for any of the 2,097 profiles; all 506 distinct notes file to an
+  accord (the 404 unmapped occurrences in the original audit are
+  gone); sitemap, guide titles and hub URLs agree; photos unchanged
+  at 134/2,097 (55 licensed, 79 licence not recorded), credits
+  unknown, not maxed.
+
+### Still true, not fixed here
+
+- Photo coverage, the 79 unlicensed photos, guidance saturation,
+  the Oriental/Amber guide split and clone-dominated similarity
+  top-sixes are unchanged; each needs a product decision.
+- The service worker precaches the whole offline app (including the
+  750KB details file) after install, so "first paint" is not the
+  whole first-visit download — deliberate for offline use, but the
+  budget name should not be read as total transfer.
+- Small text remains (8-11px labels in places); note chips are
+  already 44px targets. Visual QA judgement, unchanged.
