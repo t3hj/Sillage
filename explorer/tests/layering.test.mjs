@@ -192,3 +192,11 @@ test('flankers of the same scent are not layering partners or duplicate slots', 
   const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
   assert.match(app, /layeringProfiles\(f,catalogue,\{limit:12/, 'split happens after fetching enough for both shelves');
 });
+
+test('a very strong trail counts as strong even when intensity is light',()=>{
+  const a={id:'a',name:'A',intensity:'Light',sillage:'Very Strong',longevity:'Very Strong',topNotes:[],middleNotes:[],baseNotes:['Musk','Amber','Wood']};
+  const b={id:'b',name:'B',intensity:'Very Strong',sillage:'Light',longevity:'Light',topNotes:[],middleNotes:[],baseNotes:['Musk']};
+  const plan=layeringPlan(a,b);
+  assert.equal(plan.secondSprays,1);
+  assert.match(plan.caution,/different areas/);
+});

@@ -67,7 +67,9 @@ export function compareSummary(scents = []) {
   }
   const occasions = sharedValues(scents, occasionsOf);
   const seasons = sharedValues(scents, f => f.seasons);
-  if (occasions.length) parts.push(`All suit ${occasions.join(' and ')}.`);
+  const joinList = items => items.length < 3 ? items.join(' and ')
+    : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+  if (occasions.length) parts.push(`All suit ${joinList(occasions)}.`);
   if (seasons.length) parts.push(`Shared seasons: ${seasons.join(', ')}.`);
   return parts.join(' ');
 }
@@ -107,15 +109,20 @@ export const rowDiffers = values =>
 export function comparePickerResults(catalogue = [], query = '', selectedIds = [], limit = 6) {
   const needle = normalise(query);
   if (needle.length < 2) return [];
+  // Word order must not matter ("sauvage dior" finds Dior Sauvage),
+  // matching the main search; every word has to land somewhere.
+  const words = needle.split(/\s+/).filter(Boolean);
   const selected = new Set(selectedIds);
   const scored = [];
   for (const f of catalogue) {
     if (selected.has(f.id)) continue;
     const name = normalise(f.name), brand = normalise(f.brand);
+    const named = `${brand} ${name}`;
     let score = 0;
     if (name.startsWith(needle) || brand.startsWith(needle)) score = 4;
-    else if (`${brand} ${name}`.includes(needle)) score = 3;
-    else if (notesOf(f).some(note => normalise(note).includes(needle))) score = 1;
+    else if (words.every(word => named.includes(word))) score = 3;
+    else if (words.every(word => named.includes(word)
+      || notesOf(f).some(note => normalise(note).includes(word)))) score = 1;
     if (score) scored.push({ f, score });
   }
   return scored.sort((a, b) => b.score - a.score

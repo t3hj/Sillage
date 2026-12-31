@@ -99,3 +99,16 @@ test('the shipped comparison is wired for picker, sharing and differences', () =
   assert.match(app, /parseCompareHash\(location\.hash,catalogue\)/);
   assert.match(sw, /'compare\.mjs'/, 'the service worker precaches compare.mjs');
 });
+
+test('picker search ignores word order, like the main search', () => {
+  const catalogue = [scent('dior-sauvage', { name: 'Sauvage', brand: 'Dior' })];
+  assert.equal(comparePickerResults(catalogue, 'sauvage dior', []).length, 1);
+  assert.equal(comparePickerResults(catalogue, 'dior sauvage', []).length, 1);
+  assert.equal(comparePickerResults(catalogue, 'sauvage chanel', []).length, 0);
+});
+
+test('summary lists three or more shared occasions readably', () => {
+  const occasions = ['Work', 'Casual', 'Evening', 'Formal'];
+  const summary = compareSummary([scent('a', { occasions }), scent('b', { occasions })]);
+  assert.match(summary, /All suit Work, Casual, Evening and Formal\./);
+});

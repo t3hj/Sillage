@@ -16,9 +16,9 @@ export function layeringPlan(a,b){
   if(!a||!b||a.id===b.id)return null;
   const first=layerDepth(a)>=layerDepth(b)?a:b;
   const second=first===a?b:a;
-  const bothStrong=(LAYER_STRENGTH[a.intensity]||LAYER_STRENGTH[a.sillage]||0)>=3
-    &&(LAYER_STRENGTH[b.intensity]||LAYER_STRENGTH[b.sillage]||0)>=3;
-  const secondLight=(LAYER_STRENGTH[second.intensity]||LAYER_STRENGTH[second.sillage]||0)<=2;
+  const strengthOf=f=>Math.max(LAYER_STRENGTH[f.intensity]||0,LAYER_STRENGTH[f.sillage]||0);
+  const bothStrong=strengthOf(a)>=3&&strengthOf(b)>=3;
+  const secondLight=strengthOf(second)<=2;
   const firstSprays=1;
   // A light top layer over a deep base can take a second spray; two
   // strong scents start at one each so neither drowns the other.
@@ -65,8 +65,8 @@ export function personalWearSummary(journal,{catalogueId='',aliases=[],recordId=
 export function personalWearLine(personal) {
   if (!personal) return '';
   const hours = personal.longevityHours
-    ? ` · still noticeable after about ${personal.longevityHours.average} hours on average (${personal.longevityHours.wearsWithData} check-in${personal.longevityHours.wearsWithData === 1 ? '' : 's'})` : '';
+    ? ` · still noticeable after about ${personal.longevityHours.average} hour${personal.longevityHours.average === 1 ? '' : 's'} on average (${personal.longevityHours.wearsWithData} check-in${personal.longevityHours.wearsWithData === 1 ? '' : 's'})` : '';
   const compliments = personal.complimentsPerWear
-    ? ` · ${personal.complimentsPerWear.average} compliments per wear` : '';
+    ? ` · ${personal.complimentsPerWear.average} compliment${personal.complimentsPerWear.average === 1 ? '' : 's'} per wear` : '';
   return `<p class="layering-note">On you: worn ${personal.wears} ${personal.wears === 1 ? 'time' : 'times'}${hours}${compliments}. The catalogue longevity tag is a general guide — your journal is the evidence for your skin.</p>`;
 }
