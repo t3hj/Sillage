@@ -99,3 +99,9 @@ test('a future-dated wear does not inflate the month summary', () => {
   const jan = scentCalendar(future, { year: 2027, month: 0, now });
   assert.deepEqual(jan.summary, { wears: 0, daysWithScent: 0, bottles: 0, mostWorn: [], longestRun: 0 });
 });
+
+test('a malformed selected date falls back instead of rendering Invalid Date', () => {
+  const cal = scentCalendar(journal, { year: 2026, month: 11, now, selected: '2026-12- 5' });
+  assert.match(cal.selected, /^2026-12-\d{2}$/);
+  assert.doesNotMatch(scentCalendarHtml(journal, { year: 2026, month: 11, now, selected: '2026-12- 5' }), /Invalid Date/);
+});

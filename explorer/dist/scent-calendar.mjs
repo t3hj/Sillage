@@ -15,7 +15,7 @@ function realEntries(journal,today){
     .filter(e=>e&&typeof e==='object'&&!isDemoId(e.recordId)
       &&text(e.name)&&isRealDateTime(e.when)&&localDay(e.when)<=today)
     .map(e=>({...e,name:text(e.name),brand:text(e.brand),day:localDay(e.when)}))
-    .sort((a,b)=>a.when.localeCompare(b.when));
+    .sort((a,b)=>Date.parse(a.when)-Date.parse(b.when));
 }
 
 export function scentCalendar(journal,{year,month,now=new Date(),selected=null}={}){
@@ -64,7 +64,8 @@ export function scentCalendar(journal,{year,month,now=new Date(),selected=null}=
   const mostWorn=ranked.length&&ranked[0].count>1
     ?ranked.filter(r=>r.count===ranked[0].count):[];
   const earliest=entries.length?entries[0].day.slice(0,7):key;
-  const selectedDate=typeof selected==='string'&&selected.startsWith(key)
+  const selectedDate=typeof selected==='string'
+      &&new RegExp(`^${key}-\\d{2}$`).test(selected)
       &&selected<=today
       &&Number(selected.slice(8))>=1&&Number(selected.slice(8))<=daysInMonth
     ?selected
