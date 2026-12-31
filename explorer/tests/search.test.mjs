@@ -348,3 +348,23 @@ test('a query ranks the scent it names first, not fuzzy or note matches', () => 
   const byName = searchCatalogue(catalogue, { query: 'herod', sort: 'name' });
   assert.equal(byName[0].name, 'Hero Eau de Parfum');
 });
+
+test('facet counts reflect the other active filters, not catalogue totals', () => {
+  // With "dior" typed, Brand offered "Afnan (54)" and choosing it
+  // dead-ended at zero. Counts now promise what choosing delivers
+  // under everything else that is active; excluded values stay at 0.
+  const dior = facetOptions(catalogue, { query: 'dior' });
+  assert.equal(dior.brands.find(row => row.value === 'Afnan').count, 0);
+  assert.equal(dior.brands.find(row => row.value === 'Dior').count,
+    searchCatalogue(catalogue, { query: 'dior', brands: ['Dior'] }).length);
+  const woody = facetOptions(catalogue, { families: ['Woody'] });
+  assert.equal(woody.brands.find(row => row.value === 'Armaf').count,
+    searchCatalogue(catalogue, { families: ['Woody'], brands: ['Armaf'] }).length);
+  // A field's own selection does not shrink its own counts, so the
+  // user can still see (and switch to) the alternatives.
+  assert.equal(woody.families.find(row => row.value === 'Floral').count,
+    facetOptions(catalogue).families.find(row => row.value === 'Floral').count);
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.match(app, /facetOptions\(catalogue,searchFiltersFromState\(\),searchContext\(\)\)/);
+  assert.match(app, /refreshFacetCounts\(\)/);
+});

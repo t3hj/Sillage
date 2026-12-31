@@ -497,8 +497,33 @@ function openNote(note) {
   if(state.view!=='explore')go('explore');else renderNotesResults();
   document.querySelector('#notes-explorer')?.scrollIntoView({block:'start'});
 }
-let facetCache=null;
-const facets=()=>{if(!facetCache||facetCache.catalogue!==catalogue)facetCache={catalogue,options:facetOptions(catalogue)};return facetCache.options;};
+// Facet counts are computed under the other active filters, so they
+// are never cached catalogue-wide: a cached "Afnan (54)" beside a
+// "dior" search promised 54 scents and delivered none.
+const facets=()=>facetOptions(catalogue,searchFiltersFromState(),searchContext());
+let facetRefreshTimer=null;
+function refreshFacetCounts() {
+  clearTimeout(facetRefreshTimer);
+  facetRefreshTimer=setTimeout(()=>{
+    if(!$('#filter-brand'))return;
+    const options=facets();
+    const rowsByField={brand:options.brands,family:options.families,
+      concentration:options.concentrations,season:options.seasons,
+      timeOfDay:options.timeOfDay,vibe:options.vibes,
+      accord:options.accords,excludeAccord:options.accords};
+    for(const [field,rows] of Object.entries(rowsByField)) {
+      const select=$(`#filter-${field}`);if(!select)continue;
+      const counts=new Map(rows.map(row=>[row.value,row.count]));
+      // Labels only: rebuilding or reordering options under an open
+      // select would move the value the user is about to pick.
+      for(const option of select.options) {
+        if(option.value&&counts.has(option.value)) {
+          option.textContent=`${option.value==='Oriental'?'Amber':option.value} (${counts.get(option.value)})`;
+        }
+      }
+    }
+  },250);
+}
 const one=value=>value?[value]:[];
 function searchFiltersFromState(overrides={}) {
   return {query:state.query,notes:state.notes,noteMode:state.noteMode,noteTier:state.noteTier,
@@ -577,6 +602,7 @@ function renderResults() {
   const narrowed=state.query||count||state.category!=='all';
   $('#results').innerHTML=`<div class="results-heading" role="status" aria-live="polite"><span><b>${values.length}</b> ${values.length===1?'fragrance':'fragrances'}${narrowed?' found':' to discover'}</span><span>${state.category==='saved'?'Your saved discoveries':'A world of notes. One good place to start.'}</span></div><div class="grid">${values.length?values.slice(0,state.limit).map(f=>{const why=matchExplanation(f,searchFiltersFromState());return why?`<div class="closest-item">${card(f)}<p class="closest-line">Matches: ${esc(why)}</p></div>`:card(f);}).join(''):`<div class="empty"><h2>${state.category==='saved'&&!state.saved.length?'Your next discovery belongs here.':state.query?`No match for “${esc(state.query)}”.`:'No scents in this setting.'}</h2><p>${state.category==='saved'&&!state.saved.length?'Tap a bookmark on any fragrance to save it for later.':state.query?'It may be unlisted, or under a different name. You can add it yourself — it takes a moment.':'Try another note, clear an advanced filter, or broaden the search.'}</p><div class="empty-actions"><button class="button outline small" data-reset>${state.category==='saved'&&!state.saved.length?'Explore the catalogue':'Clear all filters'} <span aria-hidden="true">↗</span></button><span id="suggest-slot"></span>${state.query?'<button class="button small" data-new-owned>Add it manually <span aria-hidden="true">+</span></button>':''}</div></div>`}</div>${values.length>state.limit?`<div class="load-more"><button class="button outline" id="load-more">Explore more scents <span>${Math.min(12,values.length-state.limit)} more ↓</span></button></div>`:''}${closestSection(values)}`;
   $('#load-more')?.addEventListener('click',()=>{state.limit+=12;renderResults();});
+  refreshFacetCounts();
   if(!values.length&&state.query){const asked=state.query;import('./search-suggest.mjs').then(m=>{const slot=$('#suggest-slot');if(slot&&state.query===asked)slot.innerHTML=m.suggestionsHtml(catalogue,asked,esc);}).catch(()=>{});}
 }
 function card(f) {

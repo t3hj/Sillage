@@ -84,14 +84,45 @@ const SEASON_ORDER = ['Spring', 'Summer', 'Autumn', 'Winter'];
 const WEATHER_ORDER = ['Cold', 'Cool', 'Mild', 'Warm', 'Hot', 'Rainy', 'Humid', 'Dry'];
 const TIME_ORDER = ['Morning', 'Day', 'Evening', 'Night'];
 
-export function facetOptions(catalogue = []) {
-  const profiles = Array.isArray(catalogue) ? catalogue : [];
-  const tally = valuesOf => {
-    const counts = new Map();
+// Facet counts promise what choosing that value delivers under the
+// other active filters, not catalogue-wide totals: with "dior" typed,
+// Brand still offered "Afnan (54)" and choosing it dead-ended at zero.
+// Each field is tallied over the profiles that pass every filter
+// except that field itself (one fail-set pass, not nine searches),
+// and values the other filters exclude stay listed at zero rather
+// than vanishing from the select. No filters = catalogue totals.
+const FACET_FIELDS = ['brands', 'families', 'concentrations', 'seasons',
+  'occasions', 'weather', 'timeOfDay', 'vibes', 'accords'];
+
+export function facetOptions(catalogue = [], input = {}, context = {}) {
+  const profiles = (Array.isArray(catalogue) ? catalogue : [])
+    .filter(profile => profile && typeof profile.id === 'string');
+  const filters = normaliseSearchFilters(input);
+  const active = filters.query || activeFilterCount(filters)
+    || filters.category !== 'all';
+  const pools = Object.fromEntries(FACET_FIELDS.map(field => [field, []]));
+  if (!active) {
+    for (const field of FACET_FIELDS) pools[field] = profiles;
+  } else {
     for (const profile of profiles) {
+      const failed = failedComponents(profile, filters, context);
+      for (const field of FACET_FIELDS) {
+        if (failed.size === 0 || (failed.size === 1 && failed.has(field))) {
+          pools[field].push(profile);
+        }
+      }
+    }
+  }
+  const tally = (pool, valuesOf) => {
+    const counts = new Map();
+    for (const profile of pool === profiles ? [] : profiles) {
       for (const value of new Set(valuesOf(profile).filter(v => typeof v === 'string' && v.trim()))) {
-        const label = value.trim();
-        counts.set(label, (counts.get(label) || 0) + 1);
+        if (!counts.has(value.trim())) counts.set(value.trim(), 0);
+      }
+    }
+    for (const profile of pool) {
+      for (const value of new Set(valuesOf(profile).filter(v => typeof v === 'string' && v.trim()))) {
+        counts.set(value.trim(), (counts.get(value.trim()) || 0) + 1);
       }
     }
     return [...counts].map(([value, count]) => ({ value, count }));
@@ -104,19 +135,33 @@ export function facetOptions(catalogue = []) {
   // matching is accent/spacing-insensitive (Dolce & Gabbana /
   // Dolce&Gabbana is one house) and family matches subfamily too, so
   // exact-string counts understated Floral by 323. Merge by normalise(),
-  // label with the commonest spelling, count each profile once.
-  const tallyMerged = valuesOf => {
+  // label with the catalogue's commonest spelling (stable while other
+  // filters narrow the pool), count each profile once.
+  const tallyMerged = (pool, valuesOf) => {
     const rows = new Map();
+    const rowFor = key => {
+      if (!rows.has(key)) rows.set(key, { count: 0, spellings: new Map() });
+      return rows.get(key);
+    };
     for (const profile of profiles) {
       const seen = new Set();
       for (const value of valuesOf(profile)) {
         if (typeof value !== 'string' || !value.trim()) continue;
-        const label = value.trim(), key = normalise(label);
+        const key = normalise(value.trim());
         if (!key) continue;
-        let row = rows.get(key);
-        if (!row) { row = { count: 0, spellings: new Map() }; rows.set(key, row); }
-        row.spellings.set(label, (row.spellings.get(label) || 0) + 1);
-        if (!seen.has(key)) { seen.add(key); row.count += 1; }
+        const row = rowFor(key);
+        row.spellings.set(value.trim(), (row.spellings.get(value.trim()) || 0) + 1);
+        if (pool === profiles && !seen.has(key)) { seen.add(key); row.count += 1; }
+      }
+    }
+    if (pool !== profiles) for (const profile of pool) {
+      const seen = new Set();
+      for (const value of valuesOf(profile)) {
+        if (typeof value !== 'string' || !value.trim()) continue;
+        const key = normalise(value.trim());
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        rowFor(key).count += 1;
       }
     }
     return [...rows.values()].map(row => ({
@@ -125,18 +170,18 @@ export function facetOptions(catalogue = []) {
     }));
   };
   const familyKeys = new Set(profiles.map(f => normalise(familyLabel(f.family))).filter(Boolean));
-  const familyRows = tallyMerged(f => [familyLabel(f.family), familyLabel(f.subfamily)])
+  const familyRows = tallyMerged(pools.families, f => [familyLabel(f.family), familyLabel(f.subfamily)])
     .filter(row => familyKeys.has(normalise(row.value)));
   return {
-    brands: tallyMerged(f => [f.brand]).sort((a, b) => a.value.localeCompare(b.value)),
+    brands: tallyMerged(pools.brands, f => [f.brand]).sort((a, b) => a.value.localeCompare(b.value)),
     families: byCount(familyRows),
-    concentrations: byCount(tally(f => [f.concentration])),
-    seasons: byOrder(tally(f => f.seasons || []), SEASON_ORDER),
-    occasions: byCount(tally(f => occasionsOf({ occasions: f.occasions || [] }))),
-    weather: byOrder(tally(f => f.weather || []), WEATHER_ORDER),
-    timeOfDay: byOrder(tally(f => f.timeOfDay || []), TIME_ORDER),
-    vibes: byCount(tally(f => f.vibes || [])),
-    accords: byCount(tally(f => mainAccords(f).map(row => row.label))),
+    concentrations: byCount(tally(pools.concentrations, f => [f.concentration])),
+    seasons: byOrder(tally(pools.seasons, f => f.seasons || []), SEASON_ORDER),
+    occasions: byCount(tally(pools.occasions, f => occasionsOf({ occasions: f.occasions || [] }))),
+    weather: byOrder(tally(pools.weather, f => f.weather || []), WEATHER_ORDER),
+    timeOfDay: byOrder(tally(pools.timeOfDay, f => f.timeOfDay || []), TIME_ORDER),
+    vibes: byCount(tally(pools.vibes, f => f.vibes || [])),
+    accords: byCount(tally(pools.accords, f => mainAccords(f).map(row => row.label))),
   };
 }
 
@@ -153,7 +198,15 @@ export function matchesFilters(profile, input, context = {}) {
 }
 
 function matchesNormalised(profile, f, context = {}) {
-  if (!profile || typeof profile.id !== 'string') return false;
+  return failedComponents(profile, f, context).size === 0;
+}
+
+// Which filter components a profile fails, by name. Search needs only
+// "none", but facet counts need "nothing except this field", and
+// re-running the whole match per facet field is nine searches.
+function failedComponents(profile, f, context = {}) {
+  const failed = new Set();
+  if (!profile || typeof profile.id !== 'string') return new Set(['profile']);
   const main = (f.query || f.accords.length || f.excludeAccords.length)
     ? mainAccords(profile) : [];
   if (f.query) {
@@ -168,10 +221,10 @@ function matchesNormalised(profile, f, context = {}) {
       ...(profile.seasons || []), ...occasionsOf(profile), ...(profile.weather || []),
       ...(profile.timeOfDay || []), ...notesOf(profile),
       ...main.map(row => row.label)].join(' ');
-    if (!matchesSearch(text, f.query)) return false;
+    if (!matchesSearch(text, f.query)) failed.add('query');
   }
-  if (f.accords.length && !f.accords.some(id => main.some(row => row.accord === id))) return false;
-  if (f.excludeAccords.some(id => main.some(row => row.accord === id))) return false;
+  if (f.accords.length && !f.accords.some(id => main.some(row => row.accord === id))) failed.add('accords');
+  if (f.excludeAccords.some(id => main.some(row => row.accord === id))) failed.add('excludeAccords');
 
   const noteKeys = new Set(notesOf(profile).map(noteKey));
   if (f.notes.length) {
@@ -182,44 +235,49 @@ function matchesNormalised(profile, f, context = {}) {
     const hit = f.noteMode === 'all'
       ? wanted.every(key => inTier.has(key))
       : wanted.some(key => inTier.has(key));
-    if (!hit) return false;
+    if (!hit) failed.add('notes');
   }
-  if (f.excludeNotes.some(note => noteKeys.has(noteKey(note)))) return false;
+  if (f.excludeNotes.some(note => noteKeys.has(noteKey(note)))) failed.add('excludeNotes');
 
-  if (!anyOf([profile.brand], f.brands)) return false;
-  if (!anyOf([familyLabel(profile.family), familyLabel(profile.subfamily)], f.families)) return false;
-  if (!anyOf([profile.concentration], f.concentrations)) return false;
-  if (!anyOf(profile.seasons, f.seasons)) return false;
-  if (!anyOf(occasionsOf({ occasions: profile.occasions || [] }), f.occasions)) return false;
-  if (!anyOf(profile.weather, f.weather)) return false;
-  if (!anyOf(profile.timeOfDay, f.timeOfDay)) return false;
-  if (!anyOf(profile.vibes, f.vibes)) return false;
+  if (!anyOf([profile.brand], f.brands)) failed.add('brands');
+  if (!anyOf([familyLabel(profile.family), familyLabel(profile.subfamily)], f.families)) failed.add('families');
+  if (!anyOf([profile.concentration], f.concentrations)) failed.add('concentrations');
+  if (!anyOf(profile.seasons, f.seasons)) failed.add('seasons');
+  if (!anyOf(occasionsOf({ occasions: profile.occasions || [] }), f.occasions)) failed.add('occasions');
+  if (!anyOf(profile.weather, f.weather)) failed.add('weather');
+  if (!anyOf(profile.timeOfDay, f.timeOfDay)) failed.add('timeOfDay');
+  if (!anyOf(profile.vibes, f.vibes)) failed.add('vibes');
 
   for (const [min, field] of [['minLongevity', 'longevity'], ['minSillage', 'sillage'],
     ['minIntensity', 'intensity']]) {
-    if (f[min] && strengthRank(profile[field]) < strengthRank(f[min])) return false;
+    if (f[min] && strengthRank(profile[field]) < strengthRank(f[min])) failed.add(min);
   }
 
   if (f.yearFrom || f.yearTo) {
-    if (!Number.isInteger(profile.year)) return false;
-    if (f.yearFrom && profile.year < f.yearFrom) return false;
-    if (f.yearTo && profile.year > f.yearTo) return false;
+    if (!Number.isInteger(profile.year)
+      || (f.yearFrom && profile.year < f.yearFrom)
+      || (f.yearTo && profile.year > f.yearTo)) failed.add('year');
   }
 
   const shelfIdsFor = { owned: 'ownedIds', 'not-owned': 'ownedIds',
     wishlist: 'wishlistIds', saved: 'saved' }[f.shelf];
-  if (shelfIdsFor && idMatches(profile, context[shelfIdsFor]) === (f.shelf === 'not-owned')) return false;
+  if (shelfIdsFor && idMatches(profile, context[shelfIdsFor]) === (f.shelf === 'not-owned')) failed.add('shelf');
 
   if (f.verdict) {
     const entry = context.verdicts?.[profile.id]
       || (profile.aliases || []).map(alias => context.verdicts?.[alias]).find(Boolean);
-    if (f.verdict === 'any' && !entry) return false;
-    if (f.verdict === 'none' && entry) return false;
-    if (f.verdict !== 'any' && f.verdict !== 'none' && entry?.verdict !== f.verdict) return false;
+    if ((f.verdict === 'any' && !entry)
+      || (f.verdict === 'none' && entry)
+      || (f.verdict !== 'any' && f.verdict !== 'none' && entry?.verdict !== f.verdict)) {
+      failed.add('verdict');
+    }
   }
 
-  if (f.category === 'saved') return idMatches(profile, context.saved);
-  return (categories[f.category] || categories.all)(profile);
+  const inCategory = f.category === 'saved'
+    ? idMatches(profile, context.saved)
+    : (categories[f.category] || categories.all)(profile);
+  if (!inCategory) failed.add('category');
+  return failed;
 }
 
 const byName = (a, b) => String(a.name).localeCompare(String(b.name))
