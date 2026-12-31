@@ -41,6 +41,9 @@ test('a note belongs to one accord, longest stem wins', () => {
   assert.equal(accordForNote('Green Apple'), 'fruity');
   assert.equal(accordForNote('Olive Wood'), 'woody');
   assert.equal(accordForNote('Woody Musk'), 'musky');
+  assert.equal(accordForNote('Gingerbread'), 'sweet'); // a bake, not ginger
+  assert.equal(accordForNote('Rosehip'), 'fruity'); // the fruit, not the flower
+  assert.equal(accordForNote('Lemon sorbet'), 'sweet'); // a dessert, not a citrus
   assert.equal(accordForNote('Unobtainium'), null);
   assert.equal(accordForNote(''), null);
 });

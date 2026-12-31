@@ -90,6 +90,7 @@ const NOTE_ACCORD_OVERRIDES = {
   'green apple': 'fruity', 'green pear': 'fruity',
   'olive wood': 'woody', pepperwood: 'woody', 'rhubarb wood': 'woody',
   'lemon wood': 'woody', 'sea fennel': 'aquatic', 'woody musk': 'musky',
+  gingerbread: 'sweet', rosehip: 'fruity', 'lemon sorbet': 'sweet',
 };
 
 const noteAccordCache = new Map();
