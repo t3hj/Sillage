@@ -15,7 +15,7 @@
 // tests read. Re-run after a catalogue refresh: `npm run guides`.
 // The guide test fails if the committed pages drift from this generator.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { accordColours, accordForNote, accordLabels, accordMotifSvg, mainAccords } from "../explorer/dist/accords.mjs";
+import { accordForNote, accordLabels, accordMotifSvg, mainAccords } from "../explorer/dist/accords.mjs";
 import { noteKey, tileFor, monogramFor } from "../explorer/dist/engine.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -860,6 +860,8 @@ function heroVisual({ initial, hue, label, caption, tiers, motif }) {
 }
 // A note or accord hero is washed in its family hue; hashing the name
 // gave a rose guide a teal wash and a citrus guide a purple one.
+// Mirrors notes.css accord colours; a contrast test pins the mirror.
+const accordColours = {citrus:'#e8c95a',green:'#7fb069',floral:'#d98cb3',fruity:'#e08a5a',woody:'#a97c50',spicy:'#c65d3b',sweet:'#d9a05b',amber:'#c98a2d',musky:'#b8b2c9',smoky:'#8a7f72',aquatic:'#5aa7c7',aromatic:'#8fae94'};
 const ACCORD_HUES = { citrus: 48, green: 95, floral: 330, fruity: 24, woody: 28,
   spicy: 14, sweet: 42, amber: 32, musky: 260, smoky: 30, aquatic: 200, aromatic: 130 };
 const heroHue = (text) => {

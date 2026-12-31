@@ -84,12 +84,15 @@ test('every monogram ink meets AA on its family tint and the photo stage', () =>
 });
 
 test('accord colours meet non-text contrast as bars, and selected motifs stay visible', async () => {
-  const { accordColours } = await import('../dist/accords.mjs');
+  const guides = readFileSync(new URL('../../scripts/build-guides.mjs', import.meta.url), 'utf8');
+  const accordColours = Object.fromEntries(
+    [...guides.match(/const accordColours = \{([^}]*)\}/)[1]
+      .matchAll(/(\w+):'(#[0-9a-f]{6})'/gi)].map(([, name, hex]) => [name, hex]));
   const notes = readFileSync(new URL('../dist/notes.css', import.meta.url), 'utf8');
   const accords = [...notes.matchAll(/\[data-accord="\w+"\] \{ --accord: (#[0-9a-f]{6}); \}/gi)]
     .map(match => match[1].toLowerCase());
   assert.equal(accords.length, 12, 'expected all twelve accord colours');
-  // notes.css mirrors the exported map the guide heroes read; pin the
+  // notes.css mirrors the map the guide heroes read; pin the
   // mirror so app and guides cannot drift into two palettes.
   assert.deepEqual([...accords].sort(), Object.values(accordColours).sort());
   for (const colour of accords) {

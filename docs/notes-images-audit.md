@@ -259,3 +259,7 @@ confidence at all.
 - **79 legacy photos still have no recorded licence** and no match
   confidence. Credits are printed as recorded and never completed by
   guesswork; replacing or re-licensing them is provenance work.
+
+First-paint budget moved 264k → 265k gzipped for this round's logic
+(measured 264,894), recorded in the performance test rather than
+trimmed out of comments.

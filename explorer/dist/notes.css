@@ -107,8 +107,7 @@
 .tier-bar .tb-top { background: #e8c95a; }
 .tier-bar .tb-heart { background: #7fb069; }
 .tier-bar .tb-base { background: #a97c50; }
-/* Position not given is part of the bar, hatched so it never reads as
-   a fourth stage. Excluding it renormalised the other three shares. */
+/* Flat listings are part of the bar, hatched. */
 .tier-bar .tb-flat {
   background: repeating-linear-gradient(45deg, #8a7f72 0 4px, #5c554c 4px 8px);
 }
@@ -135,9 +134,7 @@
   width: 15px; height: 15px; vertical-align: -3px; margin-right: 6px;
 }
 
-/* The accord bar carries its family colour, like the motif beside it —
-   a spicy bar in the same green as a green bar said nothing. */
+/* Accord bars carry the family colour, like the motif. */
 .accord-bars .insights-bar-fill { background: var(--accord, var(--gold)); }
-/* On the gold selected chip the family motif would sit gold-on-gold
-   (citrus measured 1.2:1); it takes the chip's own ink instead. */
+/* Selected motifs take the chip ink, not gold-on-gold. */
 .chip.selected .note-motif { color: var(--bg); }

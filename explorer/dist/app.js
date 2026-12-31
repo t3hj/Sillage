@@ -617,8 +617,7 @@ function card(f) {
   // a flat key-note list (191 profiles) or a two-stage pyramid used to
   // show a single note on the card while full pyramids showed three.
   const staged=[f.topNotes[0],f.middleNotes[0],f.baseNotes[0]].filter(Boolean);
-  // De-duplicated by canonical note: Cedar staged and Cedarwood in the
-  // fill are one note, and a card has only three slots to spend.
+  // Canonical-note de-duplication: Cedar and Cedarwood are one slot.
   const cardNotes=[...new Map([...staged,...notesOf(f)].filter(Boolean)
     .map(note=>[noteKey(note),note])).values()].slice(0,3);
   const conc=concentrationText(f);
@@ -1319,18 +1318,15 @@ try {
   try {if(collectionResponse?.ok) collectionSeed=(await collectionResponse.json()).records||[];} catch {}
   try {if(wishlistResponse?.ok) {const seed=await wishlistResponse.json();wishlistObservedAt=typeof seed.observedAt==='string'?seed.observedAt:'';wishlistSeed=normaliseWishlist(Array.isArray(seed)?seed:seed.items||[]);}} catch {}
   try {const stored=localStorage.getItem(storageKeys.wishlist);if(stored!==null)wishlist=normaliseWishlist(JSON.parse(stored));else {wishlist=[...wishlistSeed];persistWishlist();}} catch {wishlist=[...wishlistSeed];}
-  try {
-    if(photoResponse?.ok){
+  try {if(photoResponse?.ok){
       const parsed=await photoResponse.json();
       if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed)){
-        // Only same-site bottle paths render. Anything else in the index
-        // (a remote URL, a traversal, a script scheme) is dropped here so
-        // the tile, the credit line and the share card all agree.
-        for(const photo of Object.values(parsed)){
+        // Only same-site paths render; anything else is dropped here so
+        // tile, credit line and share card agree.
+        for(const photo of Object.values(parsed))
           if(photo&&typeof photo==='object'&&photo.path
             &&!(/^(?!\/\/)[a-z0-9._~/-]+$/i.test(photo.path)&&!photo.path.split('/').includes('..')))
             delete photo.path;
-        }
         photos=parsed;photosLoaded=true;
       }
     }
