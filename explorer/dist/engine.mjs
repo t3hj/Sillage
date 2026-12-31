@@ -89,8 +89,14 @@ export const occasionsOf = f => [...new Set((f?.occasions || []).map(o => o === 
 // A profile field the data does not carry renders as nothing — never the
 // literal string "undefined" (esc() stringifies missing values). 800
 // entries carry no concentration and 470 carry no subfamily.
-export const concentrationText = f => (f && typeof f.concentration === 'string' ? f.concentration.trim() : '');
-export const subfamilyText = f => (f && typeof f.subfamily === 'string' ? f.subfamily.trim() : '');
+const editionText = value => {
+  const text = typeof value === 'string' ? value.trim() : '';
+  // A placeholder in the source is missing data, not an edition:
+  // one profile carries subfamily "Not supplied" and rendered it.
+  return /^(not supplied|unknown|n\/?a|none|-)$/i.test(text) ? '' : text;
+};
+export const concentrationText = f => editionText(f?.concentration);
+export const subfamilyText = f => familyLabel(editionText(f?.subfamily)) || '';
 // "Concentration · subfamily" with whichever half the profile carries.
 export const editionLine = f => [concentrationText(f), subfamilyText(f)].filter(Boolean).join(' · ');
 // The generated bottle mark: the first letter of the brand (accents stripped),

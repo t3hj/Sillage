@@ -193,3 +193,15 @@ test('a good match missing the chosen note never outranks a strong match',()=>{
   assert.equal(ranked[0].label,'Strong match');
   assert.equal(ranked[1].label,'Good match');
 });
+
+test('placeholder edition values render as missing, not as text', () => {
+  assert.equal(editionLine({ concentration: 'Parfum', subfamily: 'Not supplied' }), 'Parfum');
+  assert.equal(editionLine({ concentration: 'Unknown', subfamily: 'Woody' }), 'Woody');
+  assert.equal(editionLine({ concentration: 'Eau de Parfum', subfamily: 'Amber' }),
+    'Eau de Parfum · Amber');
+});
+
+test('an Oriental subfamily reads as Amber in the edition line', () => {
+  assert.equal(editionLine({ concentration: 'Eau de Parfum', subfamily: 'Oriental' }),
+    'Eau de Parfum · Amber');
+});
