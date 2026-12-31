@@ -76,9 +76,9 @@ export function eligibleOwnedProfiles(records, catalogue) {
   const ids=new Set();
   return (Array.isArray(records)?records:[]).flatMap(record=>{
     if(!record||typeof record!=='object')return [];
-    if(record.productType!=='fragrance'||needsReview(record)||!record.catalogueId||ids.has(record.catalogueId)) return [];
+    if(record.productType!=='fragrance'||needsReview(record)||!record.catalogueId) return [];
     const profile=findProfile(catalogue,record.catalogueId);
-    if(!profile || key(profile.concentration)!==key(record.concentration)
+    if(!profile || ids.has(profile.id) || key(profile.concentration)!==key(record.concentration)
       || (![...(profile.topNotes||[]),...(profile.middleNotes||[]),...(profile.baseNotes||[])].length && !profile.notesUnavailable)
       || !profile.weather?.length || !profile.occasions?.length) return [];
     ids.add(profile.id);return [profile];

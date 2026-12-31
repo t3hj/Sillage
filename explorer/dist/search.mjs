@@ -2,7 +2,7 @@
 // match on main accords (a fifth or more of the computed profile).
 import { normalise, noteKey, matchesSearchWords, notesOf, occasionsOf, categories, familyLabel } from './engine.mjs';
 import { accordIds, accordLabels, accordShareLabel, mainAccords } from './accords.mjs';
-import { verdictLabels } from './verdicts.mjs';
+import { verdictLabels, validVerdictEntry } from './verdicts.mjs';
 
 export const strengthLevels = ['Light', 'Moderate', 'Strong', 'Very Strong'];
 export const strengthRank = value => strengthLevels.indexOf(value) + 1;
@@ -321,8 +321,8 @@ function failedComponents(profile, f, context = {}) {
   if (shelfIdsFor && idMatches(profile, context[shelfIdsFor]) === (f.shelf === 'not-owned')) failed.add('shelf');
 
   if (f.verdict) {
-    const entry = context.verdicts?.[profile.id]
-      || (profile.aliases || []).map(alias => context.verdicts?.[alias]).find(Boolean);
+    const entry = [profile.id, ...(profile.aliases || [])]
+      .map(id => context.verdicts?.[id]).find(validVerdictEntry);
     if ((f.verdict === 'any' && !entry)
       || (f.verdict === 'none' && entry)
       || (f.verdict !== 'any' && f.verdict !== 'none' && entry?.verdict !== f.verdict)) {

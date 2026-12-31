@@ -82,3 +82,13 @@ test('collection helpers survive junk instead of taking the shelf down',()=>{
   assert.deepEqual(eligibleOwnedProfiles([null,{}],catalogue),[]);
   assert.equal(duplicateRecord(null,null),undefined);
 });
+
+test('eligible owned profiles dedupe across old and current ids in any order', () => {
+  const prof = { id: 'a', aliases: ['old-a'], name: 'A', brand: 'B',
+    concentration: 'Eau de Parfum', topNotes: ['Bergamot'], middleNotes: [], baseNotes: [],
+    weather: ['Cool'], occasions: ['Casual'] };
+  const rec = (id, catalogueId) => ({ id, catalogueId, name: 'A', brand: 'B',
+    concentration: 'Eau de Parfum', productType: 'fragrance', variantStatus: 'confirmed' });
+  assert.equal(eligibleOwnedProfiles([rec('r1', 'a'), rec('r2', 'old-a')], [prof]).length, 1);
+  assert.equal(eligibleOwnedProfiles([rec('r2', 'old-a'), rec('r1', 'a')], [prof]).length, 1);
+});

@@ -45,7 +45,7 @@ export function generateDemoProfiles(catalogue = [], { size = demoWardrobeSize, 
   const chosen = [];
   const covered = { family: new Set(), seasons: new Set(), weather: new Set(), occasions: new Set(), timeOfDay: new Set(), subfamily: new Set(), notes: new Set() };
   const brands = new Map();
-  const fresh = (values, seen, weight) => values.filter(value => !seen.has(value)).length * weight;
+  const fresh = (values, seen, weight) => [...new Set(values)].filter(value => !seen.has(value)).length * weight;
   while (chosen.length < wanted) {
     let best = null, bestScore = -Infinity;
     for (const profile of pool) {

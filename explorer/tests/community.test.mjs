@@ -300,5 +300,23 @@ test('old alias ids still count in the pool and the export', () => {
   assert.equal(lists.owned[0].concentration, 'Eau de Parfum');
   assert.equal(lists.owned[0].rating, 5, 'junk on the bottle does not hide the profile rating');
   assert.equal(lists.wishlist[0].concentration, 'Eau de Parfum');
-  assert.deepEqual(lists.verdicts, [{ brand: 'Brand', name: 'Renamed One', verdict: 'Love it' }]);
+  assert.deepEqual(lists.verdicts, [{ brand: 'Brand', name: 'Renamed One', concentration: 'Eau de Parfum', verdict: 'Love it' }]);
+});
+
+test('standings merge wins filed under an old id, exports name the edition', () => {
+  const pool = [profile({ id: 'a', aliases: ['old-a'] })];
+  const standings = thisOrThatStandings({ wins: { 'old-a': 2, a: 1 }, played: 3 }, pool);
+  assert.equal(standings.rows.length, 1);
+  assert.equal(standings.rows[0].wins, 3);
+  const lists = listExport({ catalogue: pool, verdicts: { a: { verdict: 'love' } } });
+  assert.equal(lists.verdicts[0].concentration, 'Eau de Parfum');
+  assert.match(listExportCsv(lists), /verdict,Brand,Alpha,Eau de Parfum,Love it/);
+  assert.match(listExportMarkdown(lists), /Alpha\*\* \(Eau de Parfum\)/);
+});
+
+test('a seasonless scent of the day does not claim a season pool', () => {
+  const pick = scentOfTheDay(
+    [profile({ id: 'a', seasons: ['Summer'] }), profile({ id: 'b', seasons: ['Summer'] })],
+    new Date('2026-12-31T12:00:00'));
+  assert.match(pick.reason, /not season-matched/);
 });

@@ -74,14 +74,14 @@ export function scentOfTheDay(catalogue = [], date = new Date()) {
     if (!pools.has(daySeason)) {
       const seasonal = usable.filter(profile =>
         Array.isArray(profile.seasons) && profile.seasons.includes(daySeason) && hasNotes(profile));
-      pools.set(daySeason, (seasonal.length ? seasonal : usable)
+      pools.set(daySeason, { seasonal: seasonal.length > 0, pool: (seasonal.length ? seasonal : usable)
         .slice()
-        .sort((a, b) => a.id.localeCompare(b.id)));
+        .sort((a, b) => a.id.localeCompare(b.id)) });
     }
     return pools.get(daySeason);
   };
   const rawPick = day => {
-    const pool = poolFor(day);
+    const { pool } = poolFor(day);
     const at = hashKey(`sillage-scent-of-the-day:${localDateKey(day)}`) % pool.length;
     return { pool, at, profile: pool[at] };
   };
@@ -129,7 +129,9 @@ export function scentOfTheDay(catalogue = [], date = new Date()) {
     headlineNotes,
     // The pool is season-tagged scents; 599 of 2,097 season tags are
     // estimated, so say so when this pick's own tag is one of them.
-    reason: `Computed from today's date and the ${season.toLowerCase()} scents in the catalogue — the same pick for everyone today, not a popularity ranking.${estimatedFields(profile).includes('seasons') ? ' Its season tag is estimated.' : ''}`,
+    reason: poolFor(date).seasonal
+      ? `Computed from today's date and the ${season.toLowerCase()} scents in the catalogue — the same pick for everyone today, not a popularity ranking.${estimatedFields(profile).includes('seasons') ? ' Its season tag is estimated.' : ''}`
+      : `Computed from today's date over the catalogue — no ${season.toLowerCase()} scent is listed, so the pick is not season-matched. The same pick for everyone today, not a popularity ranking.`,
   };
 }
 
@@ -159,10 +161,9 @@ export function parseScentHash(hash, catalogue = []) {
   return found ? found.id : null;
 }
 
-// This or that: a head-to-head drawn only from scents the wearer has a
-// stake in — owned bottles, wishlist scents and verdicts they loved or
-// liked. The tally is their own running score, kept on this device;
-// it is never presented as anyone else's opinion.
+// This or that: a head-to-head from scents the wearer has a stake in —
+// owned, wishlisted, loved or liked. Their own tally, on this device;
+// never presented as anyone else's opinion.
 export function thisOrThatPool({ catalogue = [], collection = [], wishlist = [], verdicts = {} } = {}) {
   const byId = profileIndex(catalogue);
   const ids = new Set();
@@ -230,10 +231,22 @@ export function recordThisOrThatVote(state, winnerId) {
 // the pool are named, so a removed bottle drops off quietly.
 export function thisOrThatStandings(state, pool = [], limit = 5) {
   const { wins, played } = normaliseThisOrThat(state);
-  const byId = new Map((Array.isArray(pool) ? pool : []).filter(named).map(p => [p.id, p]));
-  const rows = Object.entries(wins)
-    .filter(([id]) => byId.has(id))
-    .map(([id, count]) => ({ profile: byId.get(id), wins: count }))
+  const byId = new Map();
+  for (const profile of (Array.isArray(pool) ? pool : []).filter(named)) {
+    byId.set(profile.id, profile);
+    for (const alias of Array.isArray(profile.aliases) ? profile.aliases : []) {
+      if (!byId.has(alias)) byId.set(alias, profile);
+    }
+  }
+  const merged = new Map();
+  for (const [id, count] of Object.entries(wins)) {
+    const profile = byId.get(id);
+    if (!profile) continue;
+    const row = merged.get(profile.id) || { profile, wins: 0 };
+    row.wins += count;
+    merged.set(profile.id, row);
+  }
+  const rows = [...merged.values()]
     .sort((a, b) => b.wins - a.wins || a.profile.name.localeCompare(b.profile.name))
     .slice(0, Number.isFinite(limit) ? Math.max(0, Math.trunc(limit)) : 5);
   return { played, rows };
@@ -290,6 +303,7 @@ export function listExport({ catalogue = [], collection = [], wishlist = [], ver
       canonical: id === profile.id,
       brand: clean(profile.brand, 60),
       name: clean(profile.name, 72),
+      concentration: clean(profile.concentration, 48),
       verdict: verdictLabels[entry.verdict],
     });
   }
@@ -327,7 +341,7 @@ export function listExportCsv(lists) {
   const rows = [['list', 'brand', 'name', 'concentration', 'detail']];
   for (const row of lists.owned) rows.push(['owned', row.brand, row.name, row.concentration, exportRating(row) ? `${row.rating}/5` : row.family]);
   for (const row of lists.wishlist) rows.push(['wishlist', row.brand, row.name, row.concentration, row.priority]);
-  for (const row of lists.verdicts) rows.push(['verdict', row.brand, row.name, '', row.verdict]);
+  for (const row of lists.verdicts) rows.push(['verdict', row.brand, row.name, row.concentration || '', row.verdict]);
   return rows.map(row => row.map(csvCell).join(',')).join('\n');
 }
 

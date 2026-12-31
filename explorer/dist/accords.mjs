@@ -150,7 +150,7 @@ function computeBars(profile) {
 
   add(FAMILY_ACCORD[profile.family], 3);
   add(accordForSubfamily(profile.subfamily), 2);
-  for (const vibe of Array.isArray(profile.vibes) ? profile.vibes : []) add(VIBE_ACCORD[vibe], 1.5);
+  for (const vibe of new Set(Array.isArray(profile.vibes) ? profile.vibes : [])) add(VIBE_ACCORD[vibe], 1.5);
 
   const total = [...scores.values()].reduce((sum, row) => sum + row.score, 0);
   if (!total) return [];
