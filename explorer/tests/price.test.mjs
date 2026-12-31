@@ -23,6 +23,9 @@ const obs = (overrides = {}) => ({
   source: 'feed',
   ...overrides,
 });
+// Fixture sightings sit in February 2027; summaries and alerts are
+// judged as of just after them, never the wall clock.
+const now = new Date('2027-02-15T12:00:00');
 
 test('validPriceObservation accepts a feed sighting and rejects hand-added or malformed ones', () => {
   assert.equal(validPriceObservation(obs()), true);
@@ -79,7 +82,7 @@ test('priceHistorySummary reports latest, low and movement; null without feed da
     obs({ observedAt: '2027-02-08', price: 100 }),
     obs({ observedAt: '2027-02-09', price: 120, retailer: 'Other Retailer' }),
     obs({ observedAt: '2027-02-10', price: 90 }),
-  ]);
+  ], now);
   assert.equal(summary.count, 3);
   assert.equal(summary.latest.price, 90);
   assert.equal(summary.low.price, 90);
@@ -96,17 +99,17 @@ test('evaluatePriceAlert is dormant without feed data, whatever the target', () 
 });
 
 test('evaluatePriceAlert fires on target hit and on a sharp drop, else watches', () => {
-  const target = evaluatePriceAlert({ targetPrice: 90, priceHistory: [obs({ price: 88 })] });
+  const target = evaluatePriceAlert({ targetPrice: 90, priceHistory: [obs({ price: 88 })] }, now);
   assert.equal(target.state, 'triggered');
   assert.equal(target.kind, 'target');
   const drop = evaluatePriceAlert({
     targetPrice: null,
     priceHistory: [obs({ observedAt: '2027-02-08', price: 100 }), obs({ observedAt: '2027-02-09', price: 89 })],
-  });
+  }, now);
   assert.equal(drop.state, 'triggered');
   assert.equal(drop.kind, 'drop');
   assert.equal(drop.dropPct, 11);
-  const watching = evaluatePriceAlert({ targetPrice: 80, priceHistory: [obs({ price: 95 })] });
+  const watching = evaluatePriceAlert({ targetPrice: 80, priceHistory: [obs({ price: 95 })] }, now);
   assert.equal(watching.state, 'watching');
 });
 
@@ -117,7 +120,7 @@ test('wishlistPriceAlerts is dormant until any item has feed history', () => {
   const live = wishlistPriceAlerts([
     { id: 'a', targetPrice: 90, priceHistory: [obs({ price: 85 })] },
     { id: 'b', priceHistory: [] },
-  ]);
+  ], now);
   assert.equal(live.dormant, false);
   assert.equal(live.triggered.length, 1);
   assert.equal(live.triggered[0].item.id, 'a');
@@ -148,22 +151,31 @@ test('movement and drop alerts compare one bottle size only', () => {
     obs({ observedAt: '2027-02-08', price: 100, sizeMl: 100 }),
     obs({ observedAt: '2027-02-09', price: 40, sizeMl: 30 }),
   ];
-  const summary = priceHistorySummary(mixed);
+  const summary = priceHistorySummary(mixed, now);
   assert.equal(summary.count, 1);
   assert.equal(summary.totalCount, 2);
   assert.equal(summary.changeFromFirstPct, null);
   assert.equal(summary.changeFromPreviousPct, null);
-  assert.equal(evaluatePriceAlert({ targetPrice: null, priceHistory: mixed }).state, 'watching');
+  assert.equal(evaluatePriceAlert({ targetPrice: null, priceHistory: mixed }, now).state, 'watching');
   // The same fall within one size still fires, skipping other sizes.
   const real = [...mixed, obs({ observedAt: '2027-02-10', price: 85, sizeMl: 100 })];
-  const drop = evaluatePriceAlert({ targetPrice: null, priceHistory: real });
+  const drop = evaluatePriceAlert({ targetPrice: null, priceHistory: real }, now);
   assert.equal(drop.kind, 'drop');
   assert.equal(drop.dropPct, 15);
-  assert.equal(priceHistorySummary(real).changeFromFirstPct, -15);
+  assert.equal(priceHistorySummary(real, now).changeFromFirstPct, -15);
 });
 
 test('a sighting dated on a day that does not exist is invalid', () => {
   assert.equal(validPriceObservation(obs({ observedAt: '2027-02-31' })), false);
   assert.equal(validPriceObservation(obs({ observedAt: '2027-02-29' })), false);
   assert.equal(validPriceObservation(obs({ observedAt: '2028-02-29' })), true);
+});
+
+test('a future-dated sighting fires nothing until its day arrives', () => {
+  const history = [obs({ observedAt: '2027-02-08', price: 100 }),
+    obs({ observedAt: '2027-03-01', price: 50 })];
+  assert.equal(priceHistorySummary(history, now).latest.price, 100);
+  assert.equal(evaluatePriceAlert({ targetPrice: 90, priceHistory: history }, now).state, 'watching');
+  const march = new Date('2027-03-02T12:00:00');
+  assert.equal(evaluatePriceAlert({ targetPrice: 90, priceHistory: history }, march).kind, 'target');
 });

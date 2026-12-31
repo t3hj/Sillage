@@ -90,8 +90,16 @@ const sameSizeSeries = entries => {
   return entries.filter(o => o.sizeMl === latest.sizeMl);
 };
 
-export function priceHistorySummary(history) {
-  const entries = normalisePriceHistory(history);
+// A sighting dated after today (feed clock error, imported backup) is
+// not evidence yet: it must not become the latest price or fire an
+// alert until its day arrives. The entry is kept, only ignored for now.
+const sightingsToDate = (history, now = new Date()) => {
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  return normalisePriceHistory(history).filter(o => o.observedAt <= today);
+};
+
+export function priceHistorySummary(history, now = new Date()) {
+  const entries = sightingsToDate(history, now);
   if (!entries.length) return null;
   const latest = entries[entries.length - 1];
   const series = sameSizeSeries(entries);
@@ -117,8 +125,8 @@ export function priceHistorySummary(history) {
 // shows it on the wishlist. Nothing is sent anywhere.
 // Fires when the latest feed price is at/under the user's target, or has
 // fallen DROP_ALERT_PCT or more from the previous sighting.
-export function evaluatePriceAlert(item) {
-  const entries = normalisePriceHistory(item?.priceHistory);
+export function evaluatePriceAlert(item, now = new Date()) {
+  const entries = sightingsToDate(item?.priceHistory, now);
   if (!entries.length) return { state: 'dormant', reason: 'no-feed-data' };
   const latest = entries[entries.length - 1];
   const series = sameSizeSeries(entries);
@@ -141,8 +149,8 @@ export function evaluatePriceAlert(item) {
 
 // Whole-wishlist alert picture for the panel above the grid. Dormant until
 // at least one item has feed history.
-export function wishlistPriceAlerts(items) {
-  const evaluated = (Array.isArray(items) ? items : []).map(item => ({ item, alert: evaluatePriceAlert(item) }));
+export function wishlistPriceAlerts(items, now = new Date()) {
+  const evaluated = (Array.isArray(items) ? items : []).map(item => ({ item, alert: evaluatePriceAlert(item, now) }));
   return {
     dormant: evaluated.every(({ alert }) => alert.state === 'dormant'),
     triggered: evaluated.filter(({ alert }) => alert.state === 'triggered'),
