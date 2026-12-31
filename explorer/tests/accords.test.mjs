@@ -104,7 +104,7 @@ test('main accords are the bars at or over a fifth of the profile', () => {
   assert.deepEqual(mainAccords(profile()), []);
   // Real catalogue: counts match the accord guides' threshold reading.
   const woody = catalogue.filter(f => mainAccords(f).some(row => row.accord === 'woody'));
-  assert.equal(woody.length, 960); // carrot/mushroom/truffle filed woody
+  assert.equal(woody.length, 958); // carrot/mushroom/truffle filed woody; fireplace and woody musk no longer are
 });
 
 test('bars are cached per profile but recompute after an edit', () => {
