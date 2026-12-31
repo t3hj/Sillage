@@ -35,3 +35,17 @@ test('notes.css ships linked and precached', () => {
   assert.ok(html.indexOf('design.css') < html.indexOf('notes.css'));
   assert.match(read('sw.js'), /'notes\.css'/);
 });
+
+test('cards show three notes even for flat or two-stage pyramids', () => {
+  // One per listed stage, then fill from the rest of the listed notes.
+  assert.match(app, /const staged=\[f\.topNotes\[0\],f\.middleNotes\[0\],f\.baseNotes\[0\]\]/);
+  assert.match(app, /cardNotes=\[\.\.\.new Set\(\[\.\.\.staged,\.\.\.notesOf\(f\)\]\)\]\.slice\(0,3\)/);
+  // Same-name variants (EDT/EDP pairs) are told apart in the label a
+  // screen reader hears, not only in the visible concentration line.
+  assert.match(app, /aria-label="Explore \$\{esc\(f\.name\)\}\$\{conc\?/);
+  const catalogue = JSON.parse(read('catalogue-index.json')).fragrances;
+  const flat = catalogue.filter(f => f.notesAreFlat);
+  assert.ok(flat.length > 0);
+  // The fill only helps if flat lists actually carry three notes.
+  assert.ok(flat.filter(f => new Set(f.middleNotes).size >= 3).length >= flat.length - 5);
+});
