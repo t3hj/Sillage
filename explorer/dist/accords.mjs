@@ -189,8 +189,8 @@ export const mainAccords = profile => barsFor(profile)
 // Shares are weights over listed notes, family and (mostly estimated)
 // vibes, not a measured formula: label them to the nearest five, with
 // a tilde; under half of five percent reads "<5%".
-export const accordShareLabel = share => (share < 0.025
-  ? '<5%' : `~${Math.round(share * 20) * 5}%`);
+export const accordShareLabel = share => (!Number.isFinite(share) || share < 0.025
+  ? '<5%' : `~${Math.min(100, Math.round(share * 20) * 5)}%`);
 export const accordSummary = (profile, { limit = 3 } = {}) => accordBars(profile, { limit })
   .map(row => `${row.label} ${accordShareLabel(row.share)}`).join(' · ');
 

@@ -180,6 +180,10 @@ test('tiny accord shares read as under five, compound notes file true', async ()
   assert.equal(accordShareLabel(0.01), '<5%');
   assert.equal(accordShareLabel(0.024), '<5%');
   assert.equal(accordShareLabel(0.37), '~35%');
+  // Never "~NaN%" or "~200%" on a profile, whatever the weights did.
+  assert.equal(accordShareLabel(NaN), '<5%');
+  assert.equal(accordShareLabel(-1), '<5%');
+  assert.equal(accordShareLabel(2), '~100%');
   assert.equal(accordForNote('Peppermint'), 'green');
   assert.equal(accordForNote('Orange Flower'), 'floral');
   assert.equal(accordForNote('Rain Notes'), 'aquatic');
