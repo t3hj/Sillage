@@ -34,11 +34,18 @@ jobs:
         run: python3 explorer/scripts/fetch-photos.py
         continue-on-error: true
       - name: Guard against an incomplete photo library
+        # The floor follows photos.json, not a hard-coded number: the old
+        # 110 floor let 24 of 134 verified bottles fail to restore and
+        # still deploy. A handful of transient retailer failures is
+        # tolerated (those entries fall back to the monogram tile);
+        # anything beyond that is a broken library, not a blip.
         run: |
           count=$(find explorer/dist/assets/bottles -type f 2>/dev/null | wc -l)
-          echo "Restored bottle photos: $count"
-          if [ "$count" -lt 110 ]; then
-            echo "::error::Only $count bottle photos restored (need at least 110); refusing to deploy an incomplete photo library."
+          expected=$(python3 -c "import json; print(sum(1 for e in json.load(open('explorer/dist/photos.json')).values() if e.get('path')))")
+          floor=$((expected - 5))
+          echo "Restored bottle photos: $count of $expected (floor $floor)"
+          if [ "$count" -lt "$floor" ]; then
+            echo "::error::Only $count of $expected bottle photos restored (need at least $floor); refusing to deploy an incomplete photo library."
             exit 1
           fi
       - run: npm run build:pages

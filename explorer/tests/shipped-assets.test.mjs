@@ -78,3 +78,12 @@ test('no shipped copy repeats a sentence back to back', () => {
     assert.equal(repeated, null, `${name} repeats: ${repeated?.[1]}`);
   }
 });
+
+test('the deploy photo guard follows photos.json, not a stale floor', () => {
+  const workflow = readFileSync(
+    new URL('../../.github/workflows/deploy-pages.yml', import.meta.url),
+    'utf8',
+  );
+  assert.match(workflow, /photos\.json/, 'guard no longer derives its floor');
+  assert.doesNotMatch(workflow, /-lt 110/, 'hard-coded 110 floor is back');
+});
