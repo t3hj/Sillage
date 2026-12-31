@@ -126,3 +126,6 @@
   .journey-dots i.on { background: ButtonText; }
   .note-motif, .note-band-art { color: ButtonText; }
 }
+.accord-bars .insights-bar-label .note-motif {
+  width: 15px; height: 15px; vertical-align: -3px; margin-right: 6px;
+}
