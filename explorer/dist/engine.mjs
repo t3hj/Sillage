@@ -76,8 +76,8 @@ export function expandGuidance(entry) {
 export const familyLabel = value => (value === 'Oriental' ? 'Amber' : value);
 export const occasionsOf = f => [...new Set((f?.occasions || []).map(o => o === 'Date' ? 'Date Night' : o))];
 // A profile field the data does not carry renders as nothing — never the
-// literal string "undefined" (esc() stringifies missing values). 245 Scento
-// entries carry no concentration and 463 carry no subfamily.
+// literal string "undefined" (esc() stringifies missing values). 800
+// entries carry no concentration and 470 carry no subfamily.
 export const concentrationText = f => (f && typeof f.concentration === 'string' ? f.concentration.trim() : '');
 export const subfamilyText = f => (f && typeof f.subfamily === 'string' ? f.subfamily.trim() : '');
 // "Concentration · subfamily" with whichever half the profile carries.
@@ -182,7 +182,8 @@ export function findProfile(catalogue=[], id) {
 //     supplied) keep their notes in the heart tier, weight 2.
 //   - The note score is 100 x the weighted Dice overlap of the two pyramids:
 //     shared weight over the mean of both pyramids' total weight. 100 means
-//     identical note pyramids.
+//     identical note pyramids before the secondary bonuses below, which
+//     can push the ordering score past 100; it is never displayed.
 //   - Secondary signals: same family +6, same subfamily +8 (case-insensitive),
 //     +2 per shared vibe (max +6), and shared seasons weighted by how rare
 //     that season is in the catalogue (max +3 — sharing winter says more
@@ -190,7 +191,7 @@ export function findProfile(catalogue=[], id) {
 //     note-equal matches; they never outweigh a real note overlap.
 //   - Candidates come from an inverted index (note -> entries) built once per
 //     catalogue, so a detail view scores only entries sharing at least one
-//     note instead of scanning all 1,512.
+//     note instead of scanning all 2,098.
 // Results are the top `limit` entries by score (ties by id), each with the
 // profile, its score, a short reason naming the shared notes, family and
 // seasons, and the structured shared notes/seasons/vibes behind it.
@@ -296,15 +297,16 @@ export function similarProfiles(f,catalogue=[],limit=6){
 //     excluded by the bring rule alone.
 //   - Small signals: a different family (+4) favours contrast of
 //     character; shared vibes order near-equal pairs (+2 each, max +4).
-//   - Owned bottles (+10) float up. Layering is about what can actually
-//     be worn, so the collection is preferred when scores are close.
+//   - Owned bottles (+10) float up, ahead of unowned bottles up to ten
+//     points stronger on paper. Layering is about what can actually be
+//     worn, so a wearable pairing beats a theoretical one.
 //
 // Like similarity, there are no hand-written pairings anywhere — every
 // entry is scored the same way from the fields it actually carries, so
 // catalogue refreshes get layering suggestions automatically. Scores are
 // deterministic; same input, same output. Candidates come from an
 // inverted index on anchor notes, so a detail view scores only entries
-// sharing an anchor instead of scanning all 1,512. Results carry the
+// sharing an anchor instead of scanning all 2,098. Results carry the
 // profile, its score, a reason naming the shared anchor and the new top
 // notes, and whether the match is an owned bottle.
 const LAYER_ANCHOR_BASE=12,LAYER_ANCHOR_MIDDLE=4,LAYER_BRING=6,LAYER_FAMILY=4,LAYER_VIBE=2,LAYER_OWNED=10,LAYER_DUPLICATE_AT=0.55;

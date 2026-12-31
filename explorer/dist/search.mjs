@@ -233,6 +233,11 @@ const popularityRank = profile => (Number.isFinite(profile.popularity) && profil
   ? profile.popularity : Infinity);
 const byPopularityRank = (a, b) => popularityRank(a) - popularityRank(b);
 
+const curatedOrder = curated => {
+  const rank = new Map(curated.map((id, index) => [id, index]));
+  return (a, b) => (rank.get(a.id) ?? curated.length) - (rank.get(b.id) ?? curated.length);
+};
+
 export function sortProfiles(profiles, sort = 'curated', curated = [], accords = []) {
   const rows = [...profiles];
   const byPopularity = (a, b) => byPopularityRank(a, b) || byName(a, b);
@@ -249,8 +254,7 @@ export function sortProfiles(profiles, sort = 'curated', curated = [], accords =
       brand: (a, b) => String(a.brand).localeCompare(String(b.brand)) || byName(a, b),
       newest: (a, b) => (b.year || 0) - (a.year || 0) || byName(a, b),
       oldest: (a, b) => (a.year || Infinity) - (b.year || Infinity) || byName(a, b),
-    }[sort] || ((a, b) => (curated.indexOf(a.id) + 1 || curated.length + 1)
-      - (curated.indexOf(b.id) + 1 || curated.length + 1)));
+    }[sort] || curatedOrder(curated));
   }
   return rows;
 }
