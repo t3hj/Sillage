@@ -132,4 +132,8 @@ test('syntax and lint gates cover the scripts they claim to', () => {
   // silently exempt the shipped explorer from lint:explorer.
   assert.ok(!eslint.includes('ignores: ["dist"'));
   assert.ok(eslint.includes('"dist/**"'));
+  // Build/photo-feed scripts and the sync server get correctness rules,
+  // not just the formatter and the deploy syntax check.
+  assert.ok(eslint.includes('"scripts/**/*.mjs"'));
+  assert.ok(eslint.includes('"explorer/server/**/*.mjs"'));
 });

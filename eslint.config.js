@@ -57,6 +57,37 @@ export default tseslint.config(
       "no-unused-vars": ["error", { ignoreRestSiblings: true, caughtErrors: "none" }],
     },
   },
+  // Build and photo-feed scripts run weekly in CI; they had only the
+  // formatter and a syntax check, no correctness rules (an unused import
+  // sat in the Openverse scan). Same light lint as the explorer, Node
+  // globals, formatter kept because scripts/ is not prettier-ignored.
+  {
+    extends: [js.configs.recommended],
+    files: ["scripts/**/*.mjs"],
+    languageOptions: {
+      ecmaVersion: 2024,
+      sourceType: "module",
+      globals: globals.node,
+    },
+    rules: {
+      "no-empty": ["error", { allowEmptyCatch: true }],
+      "no-unused-vars": ["error", { ignoreRestSiblings: true, caughtErrors: "none" }],
+    },
+  },
+  {
+    extends: [js.configs.recommended],
+    files: ["explorer/server/**/*.mjs"],
+    languageOptions: {
+      ecmaVersion: 2024,
+      sourceType: "module",
+      globals: globals.node,
+    },
+    rules: {
+      "prettier/prettier": "off",
+      "no-empty": ["error", { allowEmptyCatch: true }],
+      "no-unused-vars": ["error", { ignoreRestSiblings: true, caughtErrors: "none" }],
+    },
+  },
   {
     extends: [js.configs.recommended],
     files: ["explorer/tests/**/*.mjs"],
