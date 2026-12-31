@@ -76,6 +76,14 @@ test('catalogue split reconstructs the unified catalogue exactly', async () => {
   // The first-run checklist only shows on the collection view.
   assert.doesNotMatch(read('app.js'), /from '\.\/first-run\.mjs'/);
   assert.match(read('app.js'), /import\('\.\/first-run\.mjs'\)/);
+  // Account sync is optional, so its code is too: signed-out visits
+  // must not download the sync stack. It loads for a stored session, a
+  // sign-in return, or when Data & backup is opened.
+  assert.doesNotMatch(read('app.js'), /from '\.\/sync\.mjs'/);
+  assert.doesNotMatch(read('app.js'), /from '\.\/supabase-sync\.mjs'/);
+  assert.match(read('app.js'), /import\('\.\/sync\.mjs'\)/);
+  assert.match(read('app.js'), /import\('\.\/supabase-sync\.mjs'\)/);
+  assert.match(read('app.js'), /if\(syncPlausible\(\)\)loadSyncTools\(\)/);
 });
 
 test('critical-path bytes stay inside budget', () => {
@@ -94,8 +102,17 @@ test('critical-path bytes stay inside budget', () => {
     }
   }
   assert.ok(!imports.has('price.mjs'), 'price tools must stay behind the dynamic import');
+  assert.ok(!imports.has('sync.mjs') && !imports.has('supabase-sync.mjs'),
+    'account sync must stay behind the dynamic import');
+  // The shell files the browser fetches on a first visit count too:
+  // the manifest and favicon are linked from index.html, and the
+  // service worker script (with its policy import) registers on load.
+  // Round 31 found them uncounted — the claimed 264,349 gz was really
+  // 268,417, over budget. Lazy-loading the sync stack paid for the
+  // honest count: 263,065 gz, 1,935 bytes of headroom.
   const initial = ['index.html', 'style.css', 'theme.css', 'design.css', 'notes.css', 'app.js', ...imports,
-    'catalogue-index.json', 'collection.json', 'wearing.json', 'wishlist.json', 'photos-index.json'];
+    'catalogue-index.json', 'collection.json', 'wearing.json', 'wishlist.json', 'photos-index.json',
+    'manifest.webmanifest', 'icon.svg', 'sw.js', 'offline-policy.mjs'];
   const total = initial.reduce((sum, name) => sum + gz(name), 0);
   // Budget history: 268k, raised to 274k on 31 Dec 2026 for the notes
   // journey visual system and first-paint estimated-field flags, then

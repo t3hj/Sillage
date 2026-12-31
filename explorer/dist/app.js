@@ -1,6 +1,4 @@
 import {OfflineSupport} from './offline.mjs';
-import {AccountSync} from './sync.mjs';
-import {createSupabaseSync} from './supabase-sync.mjs';
 import {emptyJournal,normaliseJournal,logWear,localDay,checkInFor,updateWearDetails} from './journal.mjs';
 import {rotationProfiles,shelfBalance,wardrobeRotation} from './wardrobe.mjs';
 import {noteCatalogue,scentsWithNote,relatedNotes,tasteProfile} from './discovery.mjs';
@@ -803,6 +801,7 @@ function about() {
   if(!$('#detail').open)$('#detail').showModal();$('#detail').scrollTop=0;
 }
 function dataBackup() {
+  loadSyncTools();
   $('#dialog-content').innerHTML=`<div class="dialog-head"><span>YOUR DATA, WITH YOU</span><button class="close-dialog" data-close aria-label="Close backup settings">×</button></div><div class="owned-form-wrap backup-panel"><p class="eyebrow">DATA &amp; BACKUP</p><h2 id="dialog-title">Keep your scent wardrobe.</h2><p>Your collection, notes, bookmarks, wishlist, verdicts, ratings and wear history save on this device and sync to your signed-in account when connected. Weather preferences and location stay on this device. Keep a backup before clearing site data or replacing a copy during conflict resolution.</p><div id="sync-panel">${syncPanel()}</div><div id="offline-panel">${offlinePanel()}</div><section><h3>Demo wardrobe</h3><p>${demoWardrobeRecords().length?`${demoWardrobeLabel}: ${demoWardrobeRecords().length} generated bottles are on this device for exploring picks and layering. They are never synced and never included in backups.`:'A generated shelf of twelve catalogue bottles for exploring daily picks and layering. Clearly labelled, kept only on this device, never synced or exported.'}</p><div class="sync-actions">${demoWardrobeRecords().length?'<button class="button outline small" data-demo-replace>Replace with my bottles</button><button class="button outline small" data-demo-clear>Clear demo</button>':'<button class="button outline small" data-demo-try>Try a demo wardrobe</button>'}</div></section><section><h3>Take a copy</h3><p>The JSON file includes your additions, edits, removals, saved discoveries, wishlist, verdicts, ratings, wear history and preferences. All your collection entries are included in this backup. Demo wardrobe bottles never are.</p><button class="button small" id="export-backup">Download backup ↓</button><p class="hint" id="backup-export-status" role="status"></p><h4 class="export-lists-title">Shareable lists</h4><p>A readable list of your shelf, wishlist and verdicts to paste into a post or note, or a CSV for a spreadsheet. Private notes, prices and record ids stay out; demo bottles never appear.</p><div class="sync-actions"><button class="button outline small" data-export-list="markdown">Download list (Markdown) ↓</button><button class="button outline small" data-export-list="csv">Download list (CSV) ↓</button></div></section><section><h3>Bring a backup back</h3><p>Choose a backup exported by this explorer. You can review its contents before replacing this browser’s saved changes. Restored changes can be synced after you review any differences from your account copy.</p><label class="form-field">Sillage backup file<input id="backup-file" type="file" accept="application/json,.json"></label><details><summary>Or paste backup JSON</summary><label class="form-field">Backup JSON<textarea id="backup-text" maxlength="2000000" rows="5" spellcheck="false" placeholder="Paste an exported Sillage explorer backup"></textarea></label><button class="button outline small" id="review-pasted-backup">Review backup</button></details><div id="backup-review" role="status" aria-live="polite"></div></section></div>`;
   let draft=null;
   const review=text=>{
@@ -1091,9 +1090,33 @@ document.addEventListener('change',event=>{
   const ratings={...journal.ratings};if(rating)ratings[id]=rating;else delete ratings[id];
   if(storeJournal({...journal,ratings})){toast(rating?'Rating saved.':'Rating cleared.');if(state.view==='recommend')renderRecommendations();}
 });
-let accountSync=null,syncInfo={state:'starting',message:'Connecting to your account…',remote:null};
-const supabaseSync=createSupabaseSync();
+let accountSync=null,syncInfo={state:'local',message:'Saved on this device',remote:null};
+let supabaseSync=null,syncLoad=null;
 let authSession=null,authMessage='';
+// Account sync is optional, so its code is too: signed-out visits never
+// download the sync stack (or the account endpoints inside it). It loads
+// when a stored session or sign-in return makes sync plausible, or when
+// the wearer opens Data & backup and asks for it. Until then the footer
+// honestly reads "Saved on this device" instead of nagging to sign in.
+const syncPlausible=()=>{
+  try{
+    const params=new URLSearchParams(`${location.search}&${location.hash.replace(/^#\/?/,'')}`);
+    if(params.has('code')||params.has('access_token')||params.has('refresh_token'))return true;
+  }catch{}
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const key=localStorage.key(i);
+      if(typeof key==='string'&&key.startsWith('sb-')&&key.endsWith('-auth-token'))return true;
+    }
+  }catch{}
+  return false;
+};
+function loadSyncTools(){
+  if(!syncLoad)syncLoad=Promise.all([import('./sync.mjs'),import('./supabase-sync.mjs')])
+    .then(([sync,supa])=>{supabaseSync=supa.createSupabaseSync();startAccountSync(sync.AccountSync);})
+    .catch(()=>{syncLoad=null;});
+  return syncLoad;
+}
 const syncSnapshot=()=>makeSyncPayload(ownedRecords(),state.saved,journal,wishlist,verdicts);
 function changesFromRecords(records){const ids=new Map(records.map(r=>[r.id,r])),changes=emptyChanges(),seedIds=new Set(collectionSeed.map(r=>r.id));for(const seed of collectionSeed){if(ids.has(seed.id)){changes.edits[seed.id]=ids.get(seed.id);changes.bases[seed.id]=seed;}else changes.removed.push(seed.id);}changes.added=records.filter(r=>!seedIds.has(r.id));return changes;}
 async function applyAccountCopy(payload){
@@ -1115,6 +1138,7 @@ function syncPanel(){
   return `<section class="sync-panel"><h3>Your account, across devices</h3><p role="status">${esc(syncInfo.message)}</p>${authMessage?`<p role="status">${esc(authMessage)}</p>`:''}${authBlock}${syncInfo.state==='conflict'?`<p>This device: ${local.records.length} bottles · ${local.journal.entries.length} wears.<br>Account copy: ${remote?.records?.length||0} bottles · ${remote?.journal?.entries?.length||0} wears.</p><p>Choose the copy to keep. Using the account copy saves a recovery backup of this device’s previous data.</p><div class="sync-actions"><button class="button small" data-sync-choice="cloud">Use account copy</button><button class="button outline small" data-sync-choice="device">Keep this device’s copy</button></div>`:'<button class="button outline small" data-sync-now>Sync now ↻</button>'}<p class="hint">Collection entries, notes, saved discoveries, wishlist, verdicts and wear history sync to your signed-in account. Weather settings and location permissions stay on this device.</p><button class="text-button" data-recovery-backup>Download previous device copy ↓</button></section>`;
 }
 async function sendSignInLink(){
+  await loadSyncTools();if(!supabaseSync){authMessage='Account sync is unavailable on this copy of Sillage.';updateSyncStatus(syncInfo);return;}
   const email=$('#auth-email')?.value.trim()||'';
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){authMessage='Enter an email address to receive a sign-in link.';updateSyncStatus(syncInfo);return;}
   authMessage='Sending your sign-in link…';updateSyncStatus(syncInfo);
@@ -1123,11 +1147,13 @@ async function sendSignInLink(){
   updateSyncStatus(syncInfo);
 }
 async function signInWithGoogle(){
+  await loadSyncTools();if(!supabaseSync){authMessage='Account sync is unavailable on this copy of Sillage.';updateSyncStatus(syncInfo);return;}
   authMessage='Opening Google sign-in…';updateSyncStatus(syncInfo);
   const {error}=await supabaseSync.signInWithOAuth('google');
   if(error){authMessage=error.message;updateSyncStatus(syncInfo);}
 }
 async function deleteSyncedData(){
+  await loadSyncTools();if(!supabaseSync){authMessage='Account sync is unavailable on this copy of Sillage.';updateSyncStatus(syncInfo);return;}
   if(!confirm('Delete the copy of your collection stored on your account and sign out? Data on this device stays.'))return;
   authMessage='Deleting your synced data…';updateSyncStatus(syncInfo);
   const {error}=await supabaseSync.deleteSyncedData();
@@ -1136,6 +1162,7 @@ async function deleteSyncedData(){
   updateSyncStatus(syncInfo);
 }
 async function signOutAccount(){
+  await loadSyncTools();if(!supabaseSync){authMessage='Account sync is unavailable on this copy of Sillage.';updateSyncStatus(syncInfo);return;}
   const {error}=await supabaseSync.signOut();
   loadVotes().then(m=>m.forgetPendingVotes()).catch(()=>{});
   authSession=null;
@@ -1143,7 +1170,7 @@ async function signOutAccount(){
   updateSyncStatus(syncInfo);queueAccountSync();
 }
 function updateSyncStatus(info){syncInfo=info;const footer=$('#sync-status');if(footer)footer.textContent=info.message;const badge=$('#privacy-badge');if(badge)badge.textContent=authSession?'Sync on · private account':'Browser-local data';if($('#sync-panel'))$('#sync-panel').innerHTML=syncPanel();}
-function startAccountSync(){accountSync=new AccountSync({snapshot:syncSnapshot,apply:applyAccountCopy,storage:localStorage,fetcher:supabaseSync.fetcher,hasLocalEdits:()=>!!(collectionChanges.added.length||collectionChanges.removed.length||Object.keys(collectionChanges.edits).length||state.saved.length||journal.entries.length||Object.keys(journal.ratings).length||wishlist.length||verdictTotal(verdicts)),onStatus:updateSyncStatus});supabaseSync.onAuthStateChange(session=>{authSession=session;authMessage='';updateSyncStatus(syncInfo);queueAccountSync();});accountSync.run();window.addEventListener('online',()=>accountSync.run());setInterval(()=>{if(document.visibilityState==='visible'&&navigator.onLine)accountSync.run();},30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')accountSync.run();});}
+function startAccountSync(AccountSync){accountSync=new AccountSync({snapshot:syncSnapshot,apply:applyAccountCopy,storage:localStorage,fetcher:supabaseSync.fetcher,hasLocalEdits:()=>!!(collectionChanges.added.length||collectionChanges.removed.length||Object.keys(collectionChanges.edits).length||state.saved.length||journal.entries.length||Object.keys(journal.ratings).length||wishlist.length||verdictTotal(verdicts)),onStatus:updateSyncStatus});supabaseSync.onAuthStateChange(session=>{authSession=session;authMessage='';updateSyncStatus(syncInfo);queueAccountSync();});accountSync.run();window.addEventListener('online',()=>accountSync.run());setInterval(()=>{if(document.visibilityState==='visible'&&navigator.onLine)accountSync.run();},30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')accountSync.run();});}
 function downloadRecovery(){const text=localStorage.getItem('sillage-sync-recovery-v1');if(!text){toast('There is no previous device copy yet.');return;}const url=URL.createObjectURL(new Blob([text],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='Sillage-recovery-backup.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 let offlineSupport=null,offlineInfo={message:'Preparing offline access…',installable:false,installed:false,update:false},updateDismissed=false;
 function offlinePanel(){
@@ -1189,7 +1216,7 @@ document.addEventListener('click',e=>{
   else if(b.hasAttribute('data-dismiss-install'))offlineSupport?.dismissInstall();
   else if(b.hasAttribute('data-dismiss-update')){updateDismissed=true;renderPwaBanner();}
   else if(b.hasAttribute('data-apply-update'))offlineSupport?.applyUpdate();
-  else if(b.hasAttribute('data-sync-now'))accountSync?.run();
+  else if(b.hasAttribute('data-sync-now'))loadSyncTools().then(()=>accountSync?.run());
   else if(b.hasAttribute('data-auth-email'))sendSignInLink();
   else if(b.hasAttribute('data-auth-google'))signInWithGoogle();
   else if(b.hasAttribute('data-auth-signout'))signOutAccount();
@@ -1361,7 +1388,7 @@ try {
   render();
   if(linkedScent)openDetail(linkedScent);
   else if(staleScentLink)toast('That scent link is no longer in the catalogue.');
-  try {  startAccountSync();} catch (error) {  console.error(error);}
+  try { if(syncPlausible())loadSyncTools(); } catch (error) {  console.error(error);}
   try { startOfflineSupport(); } catch (error) { console.error(error); }
   prefetchCatalogueDetails();
   if(weatherMode==='live')refreshRememberedLocation();
