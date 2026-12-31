@@ -94,3 +94,9 @@ test('a failed photo index says so instead of claiming no photo exists', () => {
   assert.match(app, /delete photo\.path;/);
   assert.match(app, /Number\.isInteger\(photo\.width\)/);
 });
+
+test('the note tier bar counts flat listings instead of renormalising them away', () => {
+  assert.match(app, /\['flat','Position not given',summary\.tiers\.flat\]/);
+  assert.match(css, /\.tier-bar \.tb-flat/);
+  assert.doesNotMatch(app, /const total=summary\.tiers\.top\+summary\.tiers\.middle\+summary\.tiers\.base/);
+});

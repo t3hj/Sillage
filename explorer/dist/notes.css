@@ -107,6 +107,11 @@
 .tier-bar .tb-top { background: #e8c95a; }
 .tier-bar .tb-heart { background: #7fb069; }
 .tier-bar .tb-base { background: #a97c50; }
+/* Position not given is part of the bar, hatched so it never reads as
+   a fourth stage. Excluding it renormalised the other three shares. */
+.tier-bar .tb-flat {
+  background: repeating-linear-gradient(45deg, #8a7f72 0 4px, #5c554c 4px 8px);
+}
 .tier-bar-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 11px; color: var(--muted); margin: 0 0 16px; }
 .tier-bar-legend b { color: var(--ink); font-weight: 600; }
 
