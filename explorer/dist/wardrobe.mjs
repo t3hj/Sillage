@@ -172,7 +172,7 @@ export function shelfBalance(records,journal,{now=new Date(),profiles=[]}={}) {
   const bottleCount=rows.reduce((sum,r)=>sum+r.records,0);
   const linkedRecords=rows.filter(r=>r.catalogueId&&seen.has(r.catalogueId))
     .reduce((sum,r)=>sum+r.records,0);
-  const base={shelf:shelf.length,bottles:bottleCount,
+  const base={shelf:shelf.length,bottles:bottleCount,linkedBottles:linkedRecords,
     unlinked:Math.max(0,bottleCount-linkedRecords)};
   if(shelf.length<2)return {...base,hasData:false,workhorses:[],
     soleCover:[],closeNeighbours:[],topFamily:null};
@@ -214,11 +214,15 @@ export function shelfBalance(records,journal,{now=new Date(),profiles=[]}={}) {
   closeNeighbours.sort((x,y)=>y.overlap-x.overlap||y.sharedCount-x.sharedCount
     ||x.a.name.localeCompare(y.a.name)||x.b.name.localeCompare(y.b.name));
 
+  // Bottles, not distinct scents: two sizes of one woody scent are
+  // two woody bottles on the shelf, and the headline says bottles.
   const families=new Map();
-  for(const r of shelf)if(r.family)families.set(r.family,(families.get(r.family)||0)+1);
-  const [topLabel,topCount]=[...families].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0]||['',0];
-  const topFamily=topCount>=3&&topCount/shelf.length>=0.4
-    ?{label:topLabel,count:topCount,share:Math.round(topCount/shelf.length*100)/100}:null;
+  for(const r of shelf)if(r.family)families.set(r.family,(families.get(r.family)||0)+r.records);
+  const rankedFamilies=[...families].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  const [topLabel,topCount]=rankedFamilies[0]||['',0];
+  const tied=rankedFamilies.length>1&&rankedFamilies[1][1]===topCount;
+  const topFamily=!tied&&topCount>=3&&linkedRecords&&topCount/linkedRecords>=0.4
+    ?{label:topLabel,count:topCount,share:Math.round(topCount/linkedRecords*100)/100}:null;
 
   return {...base,hasData:true,workhorses,soleCover:soleCover.slice(0,6),
     closeNeighbours:closeNeighbours.slice(0,3),topFamily};

@@ -215,3 +215,25 @@ test('headline bottle counts count bottles, not distinct scents',()=>{
   assert.equal(balance.bottles,3);
   assert.equal(balance.unlinked,1);
 });
+
+test('shelf balance family lean counts bottles and never crowns a tie',()=>{
+  const fam=(id,family)=>profile({id,name:id,family,occasions:['Work'],seasons:['Spring'],
+    topNotes:['Bergamot'],middleNotes:[],baseNotes:[]});
+  const profiles=[fam('cat-a','Woody'),fam('cat-b','Woody'),fam('cat-c','Citrus'),fam('cat-d','Citrus')];
+  // Three bottles of one woody scent: four woody bottles of six, a
+  // real lean that counting distinct scents (2 of 4) would miss.
+  const records=[record(),record({id:'a2'}),record({id:'a3'}),
+    record({id:'b',catalogueId:'cat-b',name:'cat-b'}),
+    record({id:'c',catalogueId:'cat-c',name:'cat-c'}),
+    record({id:'d',catalogueId:'cat-d',name:'cat-d'})];
+  const b=shelfBalance(records,{entries:[],ratings:{}},{now,profiles});
+  assert.equal(b.linkedBottles,6);
+  assert.equal(b.topFamily.label,'Woody');
+  assert.equal(b.topFamily.count,4);
+  assert.equal(b.topFamily.share,0.67);
+  // Three woody bottles against three citrus is a split, not a lean.
+  const tied=shelfBalance([records[0],records[1],records[3],records[4],records[5],
+      record({id:'c2',catalogueId:'cat-c',name:'cat-c'})],
+    {entries:[],ratings:{}},{now,profiles});
+  assert.equal(tied.topFamily,null);
+});
