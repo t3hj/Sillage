@@ -7,7 +7,7 @@ Photo detail lives in [photo-coverage.md](photo-coverage.md); how the
 catalogue grows is in [catalogue-pipeline.md](catalogue-pipeline.md).
 
 - Catalogue entries: **2098** across 206 brands
-- With a verified bottle photo: **132** (6.3%); on a monogram tile: 1966
+- With a verified bottle photo: **134** (6.4%); on a monogram tile: 1964
 - Entries with estimated fields: 2060
 - Launch year known: 122 (1911–2026)
 - Hard problems: none
@@ -124,4 +124,4 @@ values stay empty rather than being guessed.
 | catalogue-index.json | 1182135 | 114838 | 150000 |
 | catalogue-details.json | 754331 | 111736 | 150000 |
 | catalogue-all.json | 1875420 | 223675 | 300000 |
-| photos.json | 74746 | 17346 | 40000 |
+| photos.json | 76149 | 17505 | 40000 |
