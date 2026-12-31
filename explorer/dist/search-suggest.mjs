@@ -27,32 +27,51 @@ function editDistance(a, b, cap = 2) {
   return prev[b.length];
 }
 
-export function searchSuggestions(catalogue = [], query = '', { limit = 3 } = {}) {
-  const profiles = Array.isArray(catalogue) ? catalogue : [];
-  const words = normalise(query).split(/\s+/).filter(Boolean);
-  if (!profiles.length || !words.length) return [];
-  const vocab = new Map();
+const vocabCache = new WeakMap();
+function vocabFor(profiles) {
+  let vocab = vocabCache.get(profiles);
+  if (vocab) return vocab;
+  vocab = new Map();
   for (const profile of profiles) {
+    // Name and brand words are counted apart from note words: a
+    // heard-it-once name ("sovage") was corrected to the note lovage
+    // and to sage before Sauvage, because note counts swamped names.
+    const named = new Set(normalise(`${profile.brand} ${profile.name}`)
+      .split(/\s+/).filter(w => w.length >= 3));
     const text = [profile.name, profile.brand, profile.family,
       ...notesOf(profile)].join(' ');
     for (const word of new Set(normalise(text).split(/\s+/).filter(w => w.length >= 3))) {
-      vocab.set(word, (vocab.get(word) || 0) + 1);
+      const row = vocab.get(word) || { count: 0, named: 0 };
+      row.count += 1;
+      if (named.has(word)) row.named += 1;
+      vocab.set(word, row);
     }
   }
+  vocabCache.set(profiles, vocab);
+  return vocab;
+}
+
+export function searchSuggestions(catalogue = [], query = '', { limit = 3 } = {}) {
+  const profiles = Array.isArray(catalogue) ? catalogue : [];
+  const words = normalise(query).split(/\s+/).filter(Boolean);
+  const count = Number.isFinite(limit) ? Math.max(0, Math.trunc(limit)) : 3;
+  if (!profiles.length || !words.length || !count) return [];
+  const vocab = vocabFor(profiles);
   const suggestions = [];
   const seen = new Set();
   words.forEach((word, index) => {
     if (word.length < 4 || vocab.has(word)) return;
     const cap = word.length >= 6 ? 2 : 1;
     const candidates = [];
-    for (const [candidate, count] of vocab) {
+    for (const [candidate, row] of vocab) {
       if (Math.abs(candidate.length - word.length) > cap) continue;
       const distance = editDistance(word, candidate, cap);
-      if (distance <= cap) candidates.push({ candidate, count, distance });
+      if (distance <= cap) candidates.push({ candidate, ...row, distance });
     }
-    candidates.sort((a, b) => a.distance - b.distance
+    candidates.sort((a, b) => (b.named > 0) - (a.named > 0)
+      || a.distance - b.distance || b.named - a.named
       || b.count - a.count || a.candidate.localeCompare(b.candidate));
-    for (const { candidate } of candidates.slice(0, limit)) {
+    for (const { candidate } of candidates.slice(0, count)) {
       const corrected = words.map((w, i) => (i === index ? candidate : w)).join(' ');
       if (seen.has(corrected)) continue;
       seen.add(corrected);
@@ -61,7 +80,7 @@ export function searchSuggestions(catalogue = [], query = '', { limit = 3 } = {}
       }
     }
   });
-  return suggestions.slice(0, limit);
+  return suggestions.slice(0, count);
 }
 
 export function suggestionsHtml(catalogue, query, esc) {

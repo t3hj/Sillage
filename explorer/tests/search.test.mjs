@@ -271,6 +271,12 @@ test('zero-result search suggests catalogue words that actually find scents', ()
   // Multi-word queries keep the words that were right.
   const multi = searchSuggestions([sauvage, ...pool], 'dior sovage');
   assert.equal(multi[0].query, 'dior sauvage');
+  // A note word one edit away must not outrank the name two edits
+  // away: in the real catalogue "sovage" offered lovage and sage
+  // before Sauvage.
+  const lovage = profile({ id: 'l', name: 'Alpha', brand: 'House',
+    topNotes: ['Lovage'], middleNotes: ['Sage'], baseNotes: ['Musk'] });
+  assert.equal(searchSuggestions([sauvage, lovage], 'sovage')[0].query, 'sauvage');
 });
 
 test('search is word-prefix, not substring, and covers facet fields', () => {
