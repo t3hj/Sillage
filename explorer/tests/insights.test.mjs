@@ -105,6 +105,12 @@ test('neglected favourites need a 4+ rating and 30+ unworn days',()=>{
   assert.equal(r.neglectedFavourites[1].daysSince,null);
 });
 
+test('a junk rating on the bottle does not hide the profile rating',()=>{
+  const records=[{id:'a',catalogueId:'cat-a',name:'Alpha',brand:'Brand',productType:'fragrance'}];
+  const r=wearInsights({entries:[],ratings:{a:9,'cat-a':5}},records,{now});
+  assert.deepEqual(r.neglectedFavourites.map(x=>x.name),['Alpha']);
+});
+
 test('never worn lists owned fragrances only',()=>{
   const records=[
     {id:'a',catalogueId:'cat-a',name:'Alpha',productType:'fragrance'},

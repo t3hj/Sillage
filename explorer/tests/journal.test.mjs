@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyJournal,logWear,normaliseJournal,validJournal} from '../dist/journal.mjs';
+import {emptyJournal,logWear,normaliseJournal,validJournal,firstRating} from '../dist/journal.mjs';
 import {rankFragrances} from '../dist/engine.mjs';
 import {makeBackup,parseBackup,restoreBackup,storageKeys} from '../dist/storage.mjs';
 const record={id:'test-record',catalogueId:'test-profile',name:'Test fragrance',brand:'Example',productType:'fragrance'};
@@ -83,4 +83,11 @@ test('insights average longevity only over wears that recorded it',()=>{
   assert.deepEqual(ins.longevity,{total:8,wearsWithData:1,perWear:8});
   const none=wearInsights(logWear(emptyJournal(),record,{},new Date()).journal,[record],{});
   assert.equal(none.longevity,null);
+});
+
+test('firstRating skips junk ids and never invents a rating',()=>{
+  assert.equal(firstRating({a:9,b:4},['a','b']),4);
+  assert.equal(firstRating({a:4.5,b:'5'},['a','b']),0);
+  assert.equal(firstRating(null,[null,'a']),0);
+  assert.equal(firstRating({a:5},['a']),5);
 });

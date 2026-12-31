@@ -1,6 +1,6 @@
 // Wear insights: pure, deterministic patterns from the journal and owned
 // records. No DOM, storage or network — computed on device per render.
-import {localDay,isRealDateTime} from './journal.mjs';
+import {localDay,isRealDateTime,firstRating} from './journal.mjs';
 
 const DAY=86400000;
 const text=x=>typeof x==='string'?x.trim():'';
@@ -74,10 +74,7 @@ export function wearInsights(journal,records,{now=new Date(),windowDays=30}={}) 
   for(const {e,t} of valid)
     for(const id of [e.recordId,e.catalogueId])
       if(id)lastWornById.set(id,Math.max(lastWornById.get(id)||0,t));
-  const ratingOf=r=>{
-    const rating=ratings[r.id]??ratings[r.catalogueId];
-    return Number.isInteger(rating)&&rating>=1&&rating<=5?rating:0;
-  };
+  const ratingOf=r=>firstRating(ratings,[r.id,r.catalogueId]);
   const daysSinceOf=r=>{
     const last=Math.max(lastWornById.get(r.id)||0,lastWornById.get(r.catalogueId)||0);
     return last?Math.max(0,Math.floor((now.getTime()-last)/DAY)):null;

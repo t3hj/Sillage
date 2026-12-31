@@ -61,3 +61,15 @@ export function updateWearDetails(journal,entryId,details={}) {
   if(!validWear(updated))throw Error('This wear could not be saved.');
   return {...journal,entries:journal.entries.map(e=>e.id===entryId?updated:e)};
 }
+
+// The first real 1-5 rating among the ids a scent may be filed under
+// (bottle record, catalogue profile, old alias). A junk value stored
+// under one id must not hide a real rating under another, and a 9 is
+// never a rating, however it got in. 0 means not rated.
+export function firstRating(ratings,ids){
+  for(const id of ids||[]){
+    const rating=id?ratings?.[id]:undefined;
+    if(Number.isInteger(rating)&&rating>=1&&rating<=5)return rating;
+  }
+  return 0;
+}
