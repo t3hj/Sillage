@@ -26,7 +26,7 @@ import { samePerfume } from '../../scripts/explorer-scento.mjs';
 // that adds entries without concentrations), update BASELINE in the same
 // pull request so the change is reviewed rather than silent.
 const BASELINE = {
-  total: 2098,
+  total: 2097,
   core: 38,
   extra: 52,
   scento: 1425,

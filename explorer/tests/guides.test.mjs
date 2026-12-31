@@ -33,12 +33,12 @@ function walk(dir, prefix = '') {
 
 test('guide coverage follows the thresholds, with no thin pages', () => {
   const names = kind => guides[kind].map(subject => subject.name);
-  assert.equal(catalogue.count, 2098);
+  assert.equal(catalogue.count, 2097);
   const totalGuides = Object.values(guides).reduce((sum, subjects) => sum + subjects.length, 0);
-  assert.equal(totalGuides, 561);
+  assert.equal(totalGuides, 558);
   assert.ok(totalGuides > 465, 'guide count stays past the 465-guide wave-7 set');
   assert.equal(guides.notes.length, 129); // Cedar merged into Cedarwood
-  assert.equal(guides.brands.length, 97); // spelling variants merged, e.g. Hermes/Hermès
+  assert.equal(guides.brands.length, 94); // split house names merged, e.g. Rabanne/Paco Rabanne
   assert.equal(guides.families.length, 14);
   assert.equal(guides.subfamilies.length, 11);
   assert.deepEqual(
@@ -219,14 +219,14 @@ test('committed guide pages match the generator exactly', () => {
   for (const [path, html] of pages) {
     assert.equal(read(path), html, `${path} drifted; run npm run guides`);
   }
-  assert.equal(pages.size, 587); // 561 guides + 19 hubs + 7 redirect stubs (2 alias, 5 retired positions)
+  assert.equal(pages.size, 587); // 558 guides + 19 hubs + 10 redirect stubs (2 note alias, 5 retired positions, 3 merged brands)
 });
 
 test('sitemap lists the app pages and every guide once', () => {
   const sitemap = read('sitemap.xml');
   assert.equal(sitemap, buildSitemap(pages));
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-  assert.equal(locs.length, 584); // 580 guides/hubs + app, privacy, data notice, for-brands; redirect stubs excluded
+  assert.equal(locs.length, 581); // 577 guides/hubs + app, privacy, data notice, for-brands; redirect stubs excluded
   assert.equal(new Set(locs).size, locs.length);
   for (const [path, html] of pages) {
     if (html.includes('http-equiv="refresh"')) {
@@ -461,7 +461,7 @@ test('figures on the pages are the catalogue counts', () => {
     entry => entry.family === 'Floral' && entry.vibes?.includes('Sweet'),
   );
   const sweetFloralPage = pages.get('guides/family-vibes/sweet-floral.html');
-  assert.ok(sweetFloralPage.includes(`${sweetFloral.length} fragrances (15.4% of the catalogue) are classified as Floral and carry a sweet vibe tag`));
+  assert.ok(sweetFloralPage.includes(`${sweetFloral.length} fragrances (15.5% of the catalogue) are classified as Floral and carry a sweet vibe tag`));
   assert.match(sweetFloralPage, /rather than a measured character/);
 
   const workWinter = catalogue.fragrances.filter(
@@ -591,7 +591,7 @@ test('guides carry a type-and-colour hero, monograms and honesty counts', () => 
   const cedarwood = pages.get('guides/notes/cedarwood.html');
   assert.match(cedarwood, /class="hero"/);
   assert.match(cedarwood, /class="tierbar"/);
-  assert.match(cedarwood, /528 fragrances list Cedarwood|528 of the 2,098/);
+  assert.match(cedarwood, /528 fragrances list Cedarwood|528 of the 2,097/);
   assert.match(cedarwood, /have a verified bottle photo in the app/);
   assert.match(cedarwood, /Wearing guidance is estimated for/);
   assert.match(cedarwood, /class="mono"/);

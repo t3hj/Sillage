@@ -67,6 +67,20 @@ const NOTE_TIERS = ["topNotes", "middleNotes", "baseNotes"];
 // caps ("LA ROSA POUR FEMME") is listing casing, not styling, and is
 // title-cased; short forms that really are caps ("9 PM", "212 VIP",
 // single-word "MYSLF") stay as they are.
+// One house under two source names splits its facet row, its guide
+// page and its brand filter in half (Rabanne 22 / Paco Rabanne 13,
+// Kilian 10 / Kilian Paris 16, Jo Malone 5 / Jo Malone London 14,
+// Maison Margiela 1 / Maison Margiela Fragrances 16). Canonicalise to
+// the longest recognised form so every search token people type
+// ("paco", "kilian", "jo malone", "margiela") still matches. A real
+// sub-line (Lattafa Pride) is not an alias and stays separate.
+const BRAND_ALIASES = {
+  Rabanne: "Paco Rabanne",
+  Kilian: "Kilian Paris",
+  "Jo Malone": "Jo Malone London",
+  "Maison Margiela": "Maison Margiela Fragrances",
+};
+
 const cleanDisplayName = (name) => {
   if (typeof name !== "string") return name;
   const cleaned = name
@@ -122,6 +136,7 @@ export function normaliseNotes(fragrances) {
     const cleaned = {
       ...entry,
       name: cleanDisplayName(entry.name),
+      ...(BRAND_ALIASES[entry.brand] ? { brand: BRAND_ALIASES[entry.brand] } : {}),
       ...(typeof entry.subfamily === "string" && entry.subfamily
         ? { subfamily: subfamilyCanonical.get(entry.subfamily.toLowerCase()) || entry.subfamily }
         : {}),
@@ -166,7 +181,35 @@ export function buildUnifiedCatalogue(sources) {
       kept.push(entry);
     }
   }
-  const fragrances = normaliseNotes(kept);
+  const normalised = normaliseNotes(kept);
+  // The same scent can arrive from two sources under ids that differ
+  // only by slug punctuation (Kilian Love, Don't Be Shy as both
+  // kilian-love-dont-be-shy and kilian-love-don-t-be-shy, identical
+  // notes) — invisible while the sources also spelled the house
+  // differently. Same canonical brand, name, concentration and note
+  // set is one scent listed twice: keep the higher-priority source
+  // and keep the dropped id as an alias so saved bottles and shared
+  // links still resolve. Same name with different notes (a men's and
+  // women's edition) is not a duplicate and stays.
+  const dupeKey = (entry) => {
+    const squash = (value) => String(value ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+    const notes = NOTE_TIERS.flatMap((tier) => entry[tier] || [])
+      .map(squash).sort().join(",");
+    return [squash(entry.brand), squash(entry.name), squash(entry.concentration), notes].join("|");
+  };
+  const byDupeKey = new Map();
+  const fragrances = [];
+  for (const entry of normalised) {
+    const key = dupeKey(entry);
+    const keptEntry = byDupeKey.get(key);
+    if (keptEntry) {
+      keptEntry.aliases = [...new Set([...(keptEntry.aliases || []), entry.id])];
+      skipped.push({ id: entry.id, source: "duplicate of " + keptEntry.id });
+      continue;
+    }
+    byDupeKey.set(key, entry);
+    fragrances.push(entry);
+  }
   const version = createHash("sha1").update(JSON.stringify(fragrances)).digest("hex").slice(0, 12);
   return { version, count: fragrances.length, fragrances, skipped };
 }

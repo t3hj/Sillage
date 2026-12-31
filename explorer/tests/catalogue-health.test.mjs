@@ -147,7 +147,7 @@ test("health: the shipped catalogue has no hard problems", () => {
     },
   );
   const health = buildCatalogueHealth({ catalogue, photos, snapshots, payloads });
-  assert.ok(health.catalogueTotal >= 2098, `total ${health.catalogueTotal}`);
+  assert.ok(health.catalogueTotal >= 2097, `total ${health.catalogueTotal}`);
   assert.ok(health.photos.withPhoto >= 118, `photos ${health.photos.withPhoto}`);
   assert.deepEqual(health.problems, []);
   assert.equal(health.snapshots.length, 3);

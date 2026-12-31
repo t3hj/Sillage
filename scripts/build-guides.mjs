@@ -2376,6 +2376,38 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
     );
   }
 
+  // Brand guides retired when split house names merged in the unified
+  // catalogue (Rabanne into Paco Rabanne, Kilian into Kilian Paris,
+  // Jo Malone into Jo Malone London) keep a redirect stub instead of
+  // a 404 for any external link to the old page.
+  for (const [alias, canonical] of [
+    ["Rabanne", "Paco Rabanne"],
+    ["Kilian", "Kilian Paris"],
+    ["Jo Malone", "Jo Malone London"],
+  ]) {
+    const subject = lookup.brands.get(canonical);
+    const path = guidePath("brands", slugify(alias));
+    if (!subject || pages.has(path)) continue;
+    const target = href(path, guidePath("brands", subject.slug));
+    addPage(
+      path,
+      `<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="${canonicalOf(guidePath("brands", subject.slug))}">
+<meta http-equiv="refresh" content="0; url=${target}">
+<title>${esc(alias)} fragrances | Sillage</title>
+</head>
+<body>
+<p>${esc(alias)} is counted with ${esc(canonical)} in Sillage — one house under two source names. <a href="${target}">Open the ${esc(canonical)} brand guide</a>.</p>
+</body>
+</html>
+`,
+    );
+  }
+
   // Hub pages: every guide in a kind, counted, so the whole set is
   // reachable by internal links alone.
   const hubIntro = {
