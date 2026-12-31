@@ -93,3 +93,15 @@ test('tile: photo-less entries are the majority and vary deliberately', () => {
   const backgrounds = new Set(photoLess.map((f) => tileFor(f).background));
   assert.ok(backgrounds.size >= 60, 'photo-less backgrounds are not one flat block');
 });
+
+test('tile: photo-less tiles sit deep in the theme, not pastel', () => {
+  // The tile is the product look for most of the catalogue, so it stays
+  // near-black like the rest of Sillage: dark tint, cream ink.
+  for (const f of catalogue) {
+    const tile = tileFor(f);
+    const bgLightness = Number(tile.background.match(/(\d+)%\)$/)[1]);
+    const inkLightness = Number(tile.ink.match(/(\d+)%\)$/)[1]);
+    assert.ok(bgLightness <= 20, `${f.id}: tile background ${bgLightness}% is pastel`);
+    assert.ok(inkLightness >= 80, `${f.id}: tile ink ${inkLightness}% is not cream`);
+  }
+});

@@ -451,7 +451,7 @@ p, li { text-wrap: pretty; }
 
 .poll-question { font-size: 15px; font-weight: 600; margin: 0 0 var(--space-4); }
 .poll-pair {
-  display: grid; grid-template-columns: 1fr auto 1fr;
+  display: grid;
   gap: var(--space-4); align-items: stretch;
 }
 .poll-option {
@@ -841,4 +841,5 @@ input[type="range"]{min-height:44px}
 }
 .ugc-form .button { justify-self: start; min-height: 44px; }
 
-.bottle-mono .bottle-mono-prompt{color:var(--gold);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.art-wrap:has(.no-photo,.image-failed),.detail-art:has(.no-photo,.image-failed),.similar-art:has(.no-photo,.image-failed),.scent-of-day-art:has(.no-photo,.image-failed){background:#0d130f;border-color:var(--line)}
+.bottle-mono .bottle-mono-prompt{color:color-mix(in srgb,var(--mono-ink) 72%,transparent);font-size:10px;letter-spacing:.08em}
