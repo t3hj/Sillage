@@ -78,10 +78,29 @@ const VIBE_ACCORD = {
 };
 const TIERS = ['topNotes', 'middleNotes', 'baseNotes'];
 
+// Exact notes whose name contains a misleading stem: honeysuckle is a
+// flower, not honey; clover is not clove; gunpowder is not powder;
+// pittosporum only contains "rum" by spelling. The stem scan below
+// would file each of these under the wrong accord, so they are pinned
+// by exact note key first. Head-noun cases sit here too (a tobacco
+// flower and a raspberry blossom are flowers, a woody musk is a musk).
+const NOTE_ACCORD_OVERRIDES = {
+  honeysuckle: 'floral', 'sweet pea': 'floral', pittosporum: 'floral',
+  'tobacco flower': 'floral', 'raspberry blossom': 'floral',
+  'amber lily': 'floral', 'ginger lily': 'floral',
+  'aquatic flowers': 'floral', 'water fruits and flowers': 'floral',
+  clover: 'green', litsea: 'citrus',
+  'cotton candy': 'sweet', gunpowder: 'smoky', 'fireplace accord': 'smoky',
+  'green apple': 'fruity', 'green pear': 'fruity',
+  'olive wood': 'woody', pepperwood: 'woody', 'rhubarb wood': 'woody',
+  'lemon wood': 'woody', 'sea fennel': 'aquatic', 'woody musk': 'musky',
+};
+
 const noteAccordCache = new Map();
 export function accordForNote(note) {
   const name = noteKey(note);
   if (!name) return null;
+  if (NOTE_ACCORD_OVERRIDES[name]) return NOTE_ACCORD_OVERRIDES[name];
   if (noteAccordCache.has(name)) return noteAccordCache.get(name);
   let best = null;
   for (const [id, , stems] of ACCORDS) for (const stem of stems) {

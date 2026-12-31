@@ -27,6 +27,20 @@ test('a note belongs to one accord, longest stem wins', () => {
   assert.equal(accordForNote('Kulfi'), 'sweet');
   assert.equal(accordForNote('White Linen'), 'musky');
   assert.equal(accordForNote('Solar Notes'), 'musky'); // warm skin, like solar salicylate
+  // Names that merely contain a stem of another accord.
+  assert.equal(accordForNote('Honeysuckle'), 'floral'); // not honey
+  assert.equal(accordForNote('Clover'), 'green'); // not clove
+  assert.equal(accordForNote('Gunpowder'), 'smoky'); // not powder
+  assert.equal(accordForNote('Pittosporum'), 'floral'); // not rum
+  assert.equal(accordForNote('Litsea'), 'citrus'); // not sea
+  assert.equal(accordForNote('Cotton Candy'), 'sweet'); // not cotton
+  assert.equal(accordForNote('Fireplace Accord'), 'smoky'); // not fir
+  assert.equal(accordForNote('Sweet Pea'), 'floral');
+  assert.equal(accordForNote('Tobacco Flower'), 'floral');
+  assert.equal(accordForNote('Raspberry Blossom'), 'floral');
+  assert.equal(accordForNote('Green Apple'), 'fruity');
+  assert.equal(accordForNote('Olive Wood'), 'woody');
+  assert.equal(accordForNote('Woody Musk'), 'musky');
   assert.equal(accordForNote('Unobtainium'), null);
   assert.equal(accordForNote(''), null);
 });
