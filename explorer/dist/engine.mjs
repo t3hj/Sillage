@@ -55,9 +55,12 @@ export function monogramFor(f) {
 // group's hue, and a hash of the id adds a small fixed variation so a wall
 // of tiles in one family does not read as identical blocks. Nothing is
 // stored or assigned per fragrance, so entries the monthly refresh adds get
-// a deliberate tile with no manual step. Lightness is bounded so the ink
-// keeps WCAG AA contrast (>= 4.5:1) on the tile background for every
-// family/note combination; tile.test.mjs checks the whole catalogue.
+// a deliberate tile with no manual step. Tiles sit deep like the rest of
+// the theme — a dark tint of the family hue with cream ink — so a wall of
+// photo-less entries reads as one shelf, not pastel placeholders. Lightness
+// is bounded so the ink keeps WCAG AA contrast (>= 4.5:1) on the tile
+// background for every family/note combination; tile.test.mjs checks the
+// whole catalogue.
 const TILE_FAMILY_HUES = {
   Woody: 32, Chypre: 82, Aquatic: 196, Citrus: 50, Fresh: 138, Amber: 27,
   Oriental: 16, Gourmand: 24, Floral: 334, Fruity: 348, 'Fougère': 152,
@@ -113,12 +116,12 @@ export function tileFor(f) {
   const hash = tileHash(f?.id || `${f?.brand ?? ''} ${f?.name ?? ''}`);
   hue = Math.round((hue + (hash % 11) - 5 + 360) % 360);
   const muted = f?.family === 'Leather' || f?.family === 'Musk';
-  const backgroundLightness = 89 + (hash % 4); // 89–92%
-  const inkLightness = 22 + (hash % 4); // 22–25%
+  const backgroundLightness = 13 + (hash % 4); // 13–16%
+  const inkLightness = 86 + (hash % 4); // 86–89%
   return {
-    background: `hsl(${hue} ${muted ? 26 : 38}% ${backgroundLightness}%)`,
-    ink: `hsl(${hue} ${muted ? 30 : 44}% ${inkLightness}%)`,
-    accent: `hsl(${hue} ${muted ? 34 : 52}% 36%)`,
+    background: `hsl(${hue} ${muted ? 20 : 30}% ${backgroundLightness}%)`,
+    ink: `hsl(${hue} ${muted ? 24 : 34}% ${inkLightness}%)`,
+    accent: `hsl(${hue} ${muted ? 36 : 48}% 62%)`,
     hue,
     family: typeof f?.family === 'string' && f.family.trim() ? f.family.trim() : 'Woody',
     note: headlineNote,
@@ -231,11 +234,11 @@ export function similarProfiles(f,catalogue=[],limit=6){
 // it. Layering is deliberately not similarity — a good pair shares an anchor
 // and contrasts elsewhere, so the two blend instead of doubling each other:
 //
-//   - Anchor first. The pair must share at least one base note: the
-//     dry-down is what lingers and holds the two together. If neither
-//     entry carries base notes, a shared heart note is the anchor
-//     instead. No anchor, no suggestion — a pair with nothing in common
-//     falls apart on skin.
+//   - Anchor first. A shared base note scores most: the dry-down is
+//     what lingers and holds the two together. A shared heart note is
+//     a weaker link and the reason names it as one, never as a dry-down
+//     anchor. No shared base or heart note, no suggestion (outside the
+//     fallback below) — a pair with nothing in common falls apart.
 //   - Contrast up top. The second scent must bring top notes the first
 //     does not have at all (flat profiles, whose notes all sit in the
 //     heart tier, bring heart notes instead), so the layer adds
@@ -295,6 +298,15 @@ function layeringIndex(catalogue){
   layeringCache={catalogue,prepared,byAnchor,byTop};
   return layeringCache;
 }
+// A flanker of the same scent (same house, one name a prefix of the
+// other: Sauvage / Sauvage Elixir, Musk / Musk Al Haramain) is not a
+// layering partner, and two such variants should not take two slots.
+const nameKeyOf=f=>normalise(f?.name);
+const isFlankerOf=(a,b)=>normalise(a?.brand)===normalise(b?.brand)
+  &&!!nameKeyOf(a)&&!!nameKeyOf(b)
+  &&(nameKeyOf(a)===nameKeyOf(b)
+    ||nameKeyOf(a).startsWith(nameKeyOf(b)+' ')
+    ||nameKeyOf(b).startsWith(nameKeyOf(a)+' '));
 export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
   if(!f||!Array.isArray(catalogue)||!catalogue.length) return [];
   const owned=new Set(ownedIds||[]);
@@ -317,7 +329,7 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
   for(const k of new Set([...tTiers.base.keys(),...tTiers.middle.keys()])) for(const i of byAnchor.get(k)||[]) candidateIds.add(i);
   for(const i of candidateIds){
     const c=prepared[i];
-    if(c.f.id===f.id) continue;
+    if(c.f.id===f.id||isFlankerOf(f,c.f)) continue;
     const sharedBase=[...tTiers.base.keys()].filter(k=>c.tiers.base.has(k));
     const sharedMiddle=[...tTiers.middle.keys()].filter(k=>c.tiers.middle.has(k));
     if(!sharedBase.length&&!sharedMiddle.length) continue;
@@ -328,10 +340,11 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
     let score=LAYER_ANCHOR_BASE*Math.min(sharedBase.length,3)+LAYER_ANCHOR_MIDDLE*Math.min(sharedMiddle.length,2)+LAYER_BRING*Math.min(bring.length,3);
     if(f.family&&c.f.family&&targetFamilyKey!==c.familyKey) score+=LAYER_FAMILY;
     score+=vibeBonus(c)-dupPenalty(c)+ownedBoost(c);
+    const anchorKind=sharedBase.length?'base':'heart';
     const anchorLabels=sharedBase.length?sharedBase.map(k=>tTiers.base.get(k)):sharedMiddle.map(k=>tTiers.middle.get(k));
     // Reason text is built only for the results actually shown (below);
     // common anchors (musk, vanilla) score hundreds of candidates.
-    results.push({profile:c.f,score,owned:owned.has(c.f.id),anchorLabels,bring,bringSrc});
+    results.push({profile:c.f,score,owned:owned.has(c.f.id),anchorLabels,anchorKind,bring,bringSrc});
   }
   if(!results.length){
     // Fallback, only when no dry-down anchor exists: a shared opening
@@ -341,7 +354,7 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
     for(const k of tTiers.top.keys()) for(const i of byTop.get(k)||[]) topIds.add(i);
     for(const i of topIds){
       const c=prepared[i];
-      if(c.f.id===f.id) continue;
+      if(c.f.id===f.id||isFlankerOf(f,c.f)) continue;
       if(!f.family||!c.f.family||targetFamilyKey!==c.familyKey) continue;
       const sharedTop=[...tTiers.top.keys()].filter(k=>c.tiers.top.has(k));
       if(!sharedTop.length) continue;
@@ -353,12 +366,23 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
     }
   }
   results.sort((a,b)=>b.score-a.score||(a.profile.id<b.profile.id?-1:a.profile.id>b.profile.id?1:0));
-  return results.slice(0,limit).map(r=>{
+  const picked=[];
+  for(const r of results){
+    if(picked.length>=limit) break;
+    if(picked.some(p=>isFlankerOf(p.profile,r.profile))) continue;
+    picked.push(r);
+  }
+  return picked.map(r=>{
     const brings=joinList(r.bring.slice(0,3).map(k=>r.bringSrc.get(k)));
-    const reason=r.anchorLabels
-      ?`Anchored on ${joinList(r.anchorLabels.slice(0,2))} · brings ${brings}`
-      :`Shares ${joinList(r.sharedTop.slice(0,2).map(k=>tTiers.top.get(k)))} up top · brings ${brings}`;
-    return {profile:r.profile,score:r.score,reason,owned:r.owned};
+    // Name the link that actually exists: only a shared dry-down note
+    // is an anchor; a heart-only link says so instead of borrowing
+    // the anchor wording.
+    const reason=r.anchorKind==='base'
+      ?`Anchored on ${joinList(r.anchorLabels.slice(0,2))} in the dry-down · brings ${brings}`
+      :r.anchorKind==='heart'
+        ?`Linked by ${joinList(r.anchorLabels.slice(0,2))} in the heart (no shared dry-down note) · brings ${brings}`
+        :`Shares ${joinList(r.sharedTop.slice(0,2).map(k=>tTiers.top.get(k)))} up top · brings ${brings}`;
+    return {profile:r.profile,score:r.score,reason,owned:r.owned,anchorKind:r.anchorKind||'top'};
   });
 }
 export function applyWearingGuidance(data, guidance={}) {

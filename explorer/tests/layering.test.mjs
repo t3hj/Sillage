@@ -24,14 +24,14 @@ test('layering is deterministic, ranked, and reasons name a real anchor and real
   const second=layeringProfiles(bleu,merged);
   assert.deepEqual(first,second);
   assert(first.length>0&&first.length<=6);
-  assert(first.every(r=>r.profile&&r.profile.id!==bleu.id&&typeof r.score==='number'&&typeof r.owned==='boolean'&&(r.reason.startsWith('Anchored on ')||r.reason.includes(' up top · brings '))));
+  assert(first.every(r=>r.profile&&r.profile.id!==bleu.id&&typeof r.score==='number'&&typeof r.owned==='boolean'&&(r.reason.startsWith('Anchored on ')||r.reason.startsWith('Linked by ')||r.reason.includes(' up top · brings '))));
   assert(first.every((r,i)=>i===0||first[i-1].score>=r.score));
   assert.equal(new Set(first.map(r=>r.profile.id)).size,first.length);
   for(const r of first){
     const [firstPart,bringPart]=r.reason.split(' · ');
     const brings=bringPart.slice('brings '.length).split(/, | and /);
-    if(firstPart.startsWith('Anchored on ')){
-      const anchors=firstPart.slice('Anchored on '.length).split(/, | and /);
+    if(firstPart.startsWith('Anchored on ')||firstPart.startsWith('Linked by ')){
+      const anchors=firstPart.replace(/^Anchored on |^Linked by /,'').replace(/ in the (dry-down|heart).*$/,'').split(/, | and /);
       // Every anchor note is genuinely shared in the base (or heart) tier.
       for(const n of anchors){
         const inBase=tierOf(bleu,'base').some(x=>norm(x)===norm(n))&&tierOf(r.profile,'base').some(x=>norm(x)===norm(n));
@@ -100,7 +100,7 @@ test('entries with empty or partial note pyramids do not crash or dominate',()=>
   assert(flat.notesAreFlat);
   const flatResults=layeringProfiles(flat,merged);
   assert(flatResults.length>0);
-  assert(flatResults.every(r=>r.reason.startsWith('Anchored on ')||r.reason.includes(' up top · brings ')));
+  assert(flatResults.every(r=>r.reason.startsWith('Anchored on ')||r.reason.startsWith('Linked by ')||r.reason.includes(' up top · brings ')));
   // A profile that is not in the catalogue still scores against it.
   const outsider={id:'outsider',name:'Outsider',brand:'Test',family:'Amber',subfamily:'Amber Floral',vibes:['Sweet'],topNotes:['Saffron','Jasmine'],middleNotes:['Amberwood'],baseNotes:['Cedar']};
   assert(layeringProfiles(outsider,merged).length>0);
@@ -165,4 +165,30 @@ test('two strong scents start at one spray each with a placement caution',()=>{
   assert.match(plan.caution,/different areas/);
   assert.equal(layeringPlan(a,a),null);
   assert.equal(layeringPlan(null,b),null);
+});
+
+test('heart-only links are named as heart links, never dry-down anchors', () => {
+  const heartPartner = { id: 'heart-partner', name: 'Heart Partner', brand: 'Other', family: 'Citrus',
+    subfamily: '', vibes: [], topNotes: ['Grapefruit'], middleNotes: ['Lavender'], baseNotes: ['Vetiver'] };
+  const results = layeringProfiles(target, [target, heartPartner]);
+  assert.equal(results.length, 1);
+  assert.equal(results[0].anchorKind, 'heart');
+  assert.match(results[0].reason, /^Linked by Lavender in the heart \(no shared dry-down note\)/);
+  const baseResults = layeringProfiles(target, small);
+  assert.equal(baseResults[0].anchorKind, 'base');
+  assert.match(baseResults[0].reason, /in the dry-down · brings/);
+});
+
+test('flankers of the same scent are not layering partners or duplicate slots', () => {
+  const sauvage = { id: 'sauvage', name: 'Sauvage', brand: 'Dior', family: 'Aromatic', subfamily: '',
+    vibes: [], topNotes: ['Bergamot'], middleNotes: ['Lavender'], baseNotes: ['Ambroxan'] };
+  const elixir = { id: 'sauvage-elixir', name: 'Sauvage Elixir', brand: 'Dior', family: 'Aromatic', subfamily: '',
+    vibes: [], topNotes: ['Grapefruit'], middleNotes: ['Lavender'], baseNotes: ['Ambroxan'] };
+  const other = { id: 'other', name: 'Other', brand: 'Brand', family: 'Citrus', subfamily: '',
+    vibes: [], topNotes: ['Lemon'], middleNotes: ['Iris'], baseNotes: ['Ambroxan'] };
+  const otherIntense = { ...other, id: 'other-intense', name: 'Other Intense' };
+  const results = layeringProfiles(sauvage, [sauvage, elixir, other, otherIntense]);
+  assert.deepEqual(results.map(r => r.profile.id), ['other']);
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.match(app, /layeringProfiles\(f,catalogue,\{limit:12/, 'split happens after fetching enough for both shelves');
 });
