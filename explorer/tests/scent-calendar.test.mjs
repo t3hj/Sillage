@@ -134,3 +134,14 @@ test('wears on a deleted and re-added bottle are one scent', () => {
   assert.equal(summary.scents, 1);
   assert.deepEqual(summary.mostWorn, [{ name: 'Alpha', brand: 'Example', count: 2 }]);
 });
+
+test('wears filed under an old id count as the same scent', () => {
+  const journal = { entries: [
+    { id: '1', recordId: 'gone', catalogueId: 'old-a', name: 'A', brand: 'B', when: '2026-12-20T10:00:00' },
+    { id: '2', recordId: 'r2', catalogueId: 'a', name: 'A', brand: 'B', when: '2026-12-21T10:00:00' },
+  ] };
+  const cal = scentCalendar(journal, { year: 2026, month: 11,
+    now: new Date('2026-12-31T12:00:00'), catalogue: [{ id: 'a', aliases: ['old-a'] }] });
+  assert.equal(cal.summary.scents, 1);
+  assert.equal(cal.summary.mostWorn[0].count, 2);
+});

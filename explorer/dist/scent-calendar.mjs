@@ -18,7 +18,7 @@ function realEntries(journal,today){
     .sort((a,b)=>Date.parse(a.when)-Date.parse(b.when));
 }
 
-export function scentCalendar(journal,{year,month,now=new Date(),selected=null}={}){
+export function scentCalendar(journal,{year,month,now=new Date(),selected=null,catalogue=[]}={}){
   const today=localDay(now);
   const viewYear=Number.isInteger(year)?year:now.getFullYear();
   const viewMonth=Number.isInteger(month)&&month>=0&&month<=11?month:now.getMonth();
@@ -60,11 +60,16 @@ export function scentCalendar(journal,{year,month,now=new Date(),selected=null}=
     if(runTouchesMonth)longestRun=Math.max(longestRun,run);
     previous=serial;
   }
+  const canonical=new Map();
+  for(const profile of Array.isArray(catalogue)?catalogue:[])
+    for(const alias of Array.isArray(profile?.aliases)?profile.aliases:[])
+      if(alias&&profile.id)canonical.set(alias,profile.id);
   const counts=new Map();
   for(const e of inMonth){
-    // One scent, one row: wears on a deleted bottle and its re-added
-    // replacement are the same scent, as insights already count them.
-    const id=e.catalogueId||e.recordId||`${e.brand}|${e.name}`;
+    // One scent, one row: wears on a deleted bottle, its re-added
+    // replacement, or filed under an old id are the same scent.
+    const id=(e.catalogueId&&canonical.get(e.catalogueId))||e.catalogueId
+      ||e.recordId||`${e.brand}|${e.name}`;
     const cur=counts.get(id)||{name:e.name,brand:e.brand,count:0};
     cur.count+=1;counts.set(id,cur);
   }

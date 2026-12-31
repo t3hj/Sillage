@@ -647,7 +647,7 @@ function card(f) {
 function compareToggle(f) {return `<button class="compare-toggle" data-compare="${f.id}" aria-label="${state.compare.includes(f.id)?'Remove':'Compare'} ${esc(f.name)}${state.compare.includes(f.id)?' from comparison':''}" aria-pressed="${state.compare.includes(f.id)}">${state.compare.includes(f.id)?'Selected':'Compare'}</button>`;}
 function renderRecommendations() {
   const pool=recommendationScope==='owned'?pickProfiles():catalogue;
-  const context={...recommendationContext(),...(recommendationScope==='owned'?{personal:rotationProfiles(ownedRecords(),journal,{occasion:state.context.occasion})}:{})};
+  const context={...recommendationContext(),...(recommendationScope==='owned'?{personal:rotationProfiles(ownedRecords(),journal,{occasion:state.context.occasion,catalogue})}:{})};
   const ranked=rankFragrances(pool,context).slice(0,3);
   const eveningCheckIn=new Date().getHours()>=17&&!checkInDismissed()?checkInCard():'';
   const scenario=activeWeather()?`${weatherLocation.name} · ${Math.round(weatherSnapshot.current.temperature_2m)}°C · ${conditionLabel(weatherSnapshot.current.weather_code)}`:`Manual weather · ${context.weather}`;
@@ -1047,7 +1047,7 @@ function downloadListExport(format){
   toast(markdown?'List downloaded as Markdown — paste it anywhere.':'List downloaded as CSV for a spreadsheet.');
 }
 function renderJournal() {
-  const records=ownedRecords().filter(r=>r.productType==='fragrance'),headline=journalHeadline(records,journal);
+  const records=ownedRecords().filter(r=>r.productType==='fragrance'),headline=journalHeadline(records,journal,{catalogue});
   $('#main').innerHTML=`<div class="view-enter">${intro('A wardrobe with a story.','Remember what you wore, discover your favourites, and keep your rotation moving.','YOUR JOURNAL')}<div class="journal-stats"><span><b>${headline.wears}</b> wears logged</span><span><b>${headline.bottlesWorn}</b> bottles worn</span><span><b>${headline.notWorn}</b> not worn yet</span><span><b>${headline.rated45}</b> rated 4–5 stars</span>${verdictTotal(verdicts)?`<span><b>${verdictTotal(verdicts)}</b> verdicts · ${verdictOptions.filter(([id])=>verdictCounts(verdicts)[id]).map(([id,label])=>`${verdictCounts(verdicts)[id]} ${label.toLowerCase()}`).join(' · ')}</span>`:''}</div>${checkInCard()}${journal.entries.length?'<div id="scent-calendar"></div>':''}<div id="insights-slot"></div>${renderTasteProfile()}${renderShelfBalance(records)}${renderThisOrThat()}<div class="journal-filters"><label>Find a wear<input id="journal-search" type="search" placeholder="Bottle, brand or note" value="${esc(journalQuery)}"></label><label>Occasion<select id="journal-occasion">${selectOptions(occasions,journalOccasion,'Any occasion')}</select></label><label>Date<input id="journal-date" type="date" value="${esc(journalDate)}"></label><button class="button outline small" data-reset-journal>Reset filters</button></div><div id="journal-results"></div><p class="data-note">Log a wear from My Collection or an owned fragrance profile. Ratings and recent wears gently influence daily picks after weather and occasion fit. Your journal and ratings are included in backups.</p></div>`;
   $('#journal-search').addEventListener('input',e=>{journalQuery=e.target.value;renderJournalResults();});
   $('#journal-occasion').addEventListener('change',e=>{journalOccasion=e.target.value;renderJournalResults();});
@@ -1056,7 +1056,7 @@ function renderJournal() {
 }
 function paintCal(focus) {
   loadCal().then(m=>{const host=$('#scent-calendar');if(!host||state.view!=='journal')return;
-    host.innerHTML=m.scentCalendarHtml(journal,calView||{});
+    host.innerHTML=m.scentCalendarHtml(journal,{...(calView||{}),catalogue});
     if(focus){const el=host.querySelector(focus);(el&&!el.disabled?el:host.querySelector('.cal-month'))?.focus({preventScroll:true});}});
 }
 function wearMeta(e) {

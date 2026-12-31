@@ -289,3 +289,20 @@ test('journal headline counts real wears and inherited ratings',()=>{
   assert.deepEqual(journalHeadline(records,journal,{now}),
     {wears:1,bottles:2,bottlesWorn:1,notWorn:1,rated45:1});
 });
+
+test('rotation merges bottles filed under old and current ids',()=>{
+  const now=new Date('2026-12-31T12:00:00');
+  const records=[
+    {id:'r1',catalogueId:'old-a',name:'A',brand:'B',productType:'fragrance'},
+    {id:'r2',catalogueId:'a',name:'A',brand:'B',productType:'fragrance'}];
+  const journal={ratings:{},entries:[
+    {id:'1',recordId:'gone',catalogueId:'old-a',name:'A',brand:'B',when:'2026-12-20T10:00:00'},
+    {id:'2',recordId:'r2',catalogueId:'a',name:'A',brand:'B',when:'2026-12-21T10:00:00'}]};
+  const catalogue=[{id:'a',aliases:['old-a']}];
+  const profiles=rotationProfiles(records,journal,{now,catalogue});
+  assert.deepEqual(Object.keys(profiles),['a']);
+  assert.equal(profiles.a.wears,2);
+  const headline=journalHeadline(records,journal,{now,catalogue});
+  assert.equal(headline.bottles,2);
+  assert.equal(headline.bottlesWorn,1);
+});

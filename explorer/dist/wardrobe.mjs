@@ -21,7 +21,13 @@ const realEntries=(journal,now=new Date())=>{
 const ratingsOf=journal=>journal?.ratings&&typeof journal.ratings==='object'&&!Array.isArray(journal.ratings)?journal.ratings:{};
 const ratingValue=x=>Number.isInteger(x)&&x>=1&&x<=5?x:0;
 
-function rotationRows(records,journal,{now=new Date(),occasion=''}={}) {
+function rotationRows(records,journal,{now=new Date(),occasion='',catalogue=[],profiles=[]}={}) {
+  const canonical=new Map();
+  for(const profile of [...(Array.isArray(catalogue)?catalogue:[]),
+      ...(Array.isArray(profiles)?profiles:[])])
+    for(const alias of Array.isArray(profile?.aliases)?profile.aliases:[])
+      if(alias&&profile.id)canonical.set(alias,profile.id);
+  const canon=id=>canonical.get(id)||id;
   const owned=realRecords(records);
   const entries=realEntries(journal,now);
   const ratings=ratingsOf(journal);
@@ -34,11 +40,11 @@ function rotationRows(records,journal,{now=new Date(),occasion=''}={}) {
   const rows=new Map();
   const rowByRecord=new Map();
   for(const record of owned){
-    const key=record.catalogueId||record.id;
+    const key=canon(record.catalogueId)||record.id;
     if(!key)continue;
     let row=rows.get(key);
     if(!row){
-      row={recordId:record.id,catalogueId:record.catalogueId||null,
+      row={recordId:record.id,catalogueId:canon(record.catalogueId)||null,
         name:text(record.name),brand:text(record.brand),rating:0,
         wears:0,wearsLast7:0,wearsLast30:0,lastWornAt:null,daysSince:null,
         wornToday:false,compliments:0,wearsWithComplimentData:0,complimentPerWear:null,
@@ -50,7 +56,7 @@ function rotationRows(records,journal,{now=new Date(),occasion=''}={}) {
     rowByRecord.set(record.id,row);
     if((byRecord.get(record.id)||[]).length)row.wornRecords+=1;
     if((byRecord.get(record.id)||[]).some(e=>nowMs-Date.parse(e.when)<30*DAY))row.wornRecords30+=1;
-    row.rating=Math.max(row.rating,ratingValue(ratings[record.id]),ratingValue(ratings[record.catalogueId]));
+    row.rating=Math.max(row.rating,ratingValue(ratings[record.id]),ratingValue(ratings[canon(record.catalogueId)]),ratingValue(ratings[record.catalogueId]));
   }
   // A wear belongs to the scent, not only to the bottle record it was
   // logged against: delete a bottle and re-add the same scent and the
@@ -59,7 +65,7 @@ function rotationRows(records,journal,{now=new Date(),occasion=''}={}) {
   // Wears of a scent no longer owned stay out, as before.
   for(const e of entries){
     const row=rowByRecord.get(e.recordId)
-      ||(e.catalogueId?rows.get(e.catalogueId):undefined);
+      ||(e.catalogueId?rows.get(canon(e.catalogueId)):undefined);
     if(!row)continue;
     const t=Date.parse(e.when),age=nowMs-t;
     row.wears+=1;
@@ -93,9 +99,9 @@ function rotationRows(records,journal,{now=new Date(),occasion=''}={}) {
   return [...rows.values()];
 }
 
-export function rotationProfiles(records,journal,{now=new Date(),occasion=''}={}) {
+export function rotationProfiles(records,journal,{now=new Date(),occasion='',catalogue=[]}={}) {
   const result={};
-  for(const row of rotationRows(records,journal,{now,occasion})){
+  for(const row of rotationRows(records,journal,{now,occasion,catalogue})){
     if(!row.catalogueId)continue;
     result[row.catalogueId]={
       rating:row.rating,wornToday:row.wornToday,daysSince:row.daysSince,
@@ -109,7 +115,7 @@ export function rotationProfiles(records,journal,{now=new Date(),occasion=''}={}
 }
 
 export function wardrobeRotation(records,journal,{now=new Date(),profiles=[]}={}) {
-  const rows=rotationRows(records,journal,{now});
+  const rows=rotationRows(records,journal,{now,profiles});
   const byName=(a,b)=>a.name.localeCompare(b.name)||a.brand.localeCompare(b.brand);
 
   const dueNext=rows
@@ -162,7 +168,7 @@ export function wardrobeRotation(records,journal,{now=new Date(),profiles=[]}={}
 
 
 export function shelfBalance(records,journal,{now=new Date(),profiles=[]}={}) {
-  const rows=rotationRows(records,journal,{now});
+  const rows=rotationRows(records,journal,{now,profiles});
   const rowById=new Map(rows.filter(r=>r.catalogueId).map(r=>[r.catalogueId,r]));
   const seen=new Set();
   const shelf=[];
@@ -265,8 +271,8 @@ export function shelfBalance(records,journal,{now=new Date(),profiles=[]}={}) {
 
 // Journal headline, counted as rotation/insights count: real wears
 // only, re-added bottles inherit wears and rating.
-export function journalHeadline(records,journal,{now=new Date()}={}) {
-  const rows=rotationRows(records,journal,{now});
+export function journalHeadline(records,journal,{now=new Date(),catalogue=[]}={}) {
+  const rows=rotationRows(records,journal,{now,catalogue});
   const bottles=rows.reduce((sum,row)=>sum+row.records,0);
   const bottlesWorn=rows.reduce((sum,row)=>sum+row.wornRecords,0);
   return {
