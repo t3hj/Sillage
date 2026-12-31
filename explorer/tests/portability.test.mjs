@@ -86,3 +86,29 @@ test('sync payload validation accepts a real payload and rejects malformed copie
   for(const bad of [null,[],{...good,version:2},{...good,records:[{id:'x'}]},{...good,saved:[1]},{...good,journal:null},{...good,wishlist:[{id:'w'}]}])
     assert.equal(validSyncPayload(bad),false,JSON.stringify(bad));
 });
+
+test('a backup never carries device coordinates, and always parses back',()=>{
+  const devicePrefs={weatherMode:'live',locationMode:'device',
+    location:{name:'Home',latitude:51.123,longitude:-0.123,accuracyM:12},
+    weather:'Cool',occasion:'Work',note:''};
+  const exported=makeBackup(emptyChanges(),['tf-oud-wood',42,null,'tf-oud-wood'],devicePrefs);
+  assert.equal(exported.day.locationMode,'device');
+  assert.equal(exported.day.location,undefined,'device coordinates stay on the device');
+  assert(!JSON.stringify(exported).includes('51.123'));
+  assert.deepEqual(exported.saved,['tf-oud-wood'],'unusable saved ids are dropped, not exported');
+  const restored=parseBackup(JSON.stringify(exported));
+  assert.equal(restored.day.location,undefined);
+  // A chosen town still travels, with only its known fields.
+  const town=makeBackup(emptyChanges(),[],{...devicePrefs,locationMode:'place',
+    location:{name:'Leeds',country:'United Kingdom',admin1:'England',latitude:53.8,longitude:-1.55,timezone:'Europe/London',extra:'drop me'}});
+  assert.equal(town.day.location.name,'Leeds');
+  assert.equal(town.day.location.extra,undefined);
+  // Mangled day preferences are rejected, not restored into the app.
+  const valid=makeBackup(emptyChanges(),[],devicePrefs);
+  for(const day of [{weather:123},{occasion:['Work']},{note:'x'.repeat(81)},
+      {weatherMode:'hurricane'},{locationMode:'satellite'}]){
+    const edited={...valid,day:{...valid.day,...day}};
+    delete edited.checksum;
+    assert.throws(()=>parseBackup(JSON.stringify(edited)),/day preferences/);
+  }
+});

@@ -29,8 +29,36 @@ export function backupChecksum(backup) {
   for(let i=0;i<text.length;i++){hash^=text.charCodeAt(i);hash=Math.imul(hash,0x01000193)>>>0;}
   return hash.toString(16).padStart(8,'0');
 }
+// Day preferences as they may leave the device in a backup file. A
+// chosen town travels; device coordinates never do — the backup is a
+// file the wearer may share or store anywhere, and "device" mode on
+// the restoring device asks permission and finds its own position.
+// Every field is whitelisted and capped, so an export always parses
+// back instead of being rejected by its own restore checks.
+const cleanDay=day=>{
+  const source=plain(day)?day:{};
+  const locationMode=source.locationMode==='device'?'device':'place';
+  const text=(value,fallback,limit)=>typeof value==='string'&&value.length<=limit?value:fallback;
+  const clean={
+    weatherMode:source.weatherMode==='manual'?'manual':'live',
+    locationMode,
+    weather:text(source.weather,'Cool',40),
+    occasion:text(source.occasion,'Work',40),
+    note:text(source.note,'',80),
+  };
+  if(locationMode==='place'&&validLocation(source.location)){
+    const {name,country,admin1,latitude,longitude,timezone}=source.location;
+    clean.location={name,latitude,longitude,
+      ...(typeof country==='string'&&country.length<100?{country}:{}),
+      ...(typeof admin1==='string'&&admin1.length<100?{admin1}:{}),
+      ...(typeof timezone==='string'&&timezone.length<60?{timezone}:{})};
+  }
+  return clean;
+};
 export function makeBackup(changes,saved,day,now=new Date(),journal=emptyJournal(),wishlist,verdicts) {
-  const result={format:'sillage-explorer',version:2,journal:normaliseJournal(withoutDemoJournal(journal)),exportedAt:now.toISOString(),collection:normaliseChanges(changes),saved:[...new Set(saved)],day:{weatherMode:day.weatherMode,locationMode:day.locationMode==='device'?'device':'place',location:day.location,weather:day.weather,occasion:day.occasion,note:day.note}};
+  const cleanSaved=ids(saved)?[...new Set(saved)]
+    :[...new Set((Array.isArray(saved)?saved:[]).filter(id=>typeof id==='string'&&id.length>0&&id.length<=120))].slice(0,5000);
+  const result={format:'sillage-explorer',version:2,journal:normaliseJournal(withoutDemoJournal(journal)),exportedAt:now.toISOString(),collection:normaliseChanges(changes),saved:cleanSaved,day:cleanDay(day)};
   if(wishlist!==undefined)result.wishlist=normaliseWishlist(wishlist);
   if(verdicts!==undefined)result.verdicts=normaliseVerdicts(verdicts);
   result.checksum=backupChecksum(result);
@@ -49,6 +77,12 @@ export function parseBackup(text) {
   }
   if(changes.added.some(record=>!validRecord(record))||new Set(changes.added.map(r=>r.id)).size!==changes.added.length||!ids(value.saved)||!plain(value.day))throw Error('The backup contains invalid records or preferences.');
   if(value.day.location!==undefined&&!validLocation(value.day.location))throw Error('The backup city is invalid.');
+  const dayField=(field,limit)=>value.day[field]===undefined
+    ||(typeof value.day[field]==='string'&&value.day[field].length<=limit);
+  if(!dayField('weather',40)||!dayField('occasion',40)||!dayField('note',80)
+    ||(value.day.weatherMode!==undefined&&!['live','manual'].includes(value.day.weatherMode))
+    ||(value.day.locationMode!==undefined&&!['device','place'].includes(value.day.locationMode)))
+    throw Error('The backup day preferences are invalid.');
   if(value.version===2&&!validJournal(value.journal))throw Error('The backup journal is invalid.');
   if(value.wishlist!==undefined&&(!Array.isArray(value.wishlist)||value.wishlist.length>500||value.wishlist.some(record=>!validWishlistItem(record))||new Set(value.wishlist.map(r=>r.id)).size!==value.wishlist.length))throw Error('The backup wishlist is invalid.');
   if(value.verdicts!==undefined&&!validVerdicts(value.verdicts))throw Error('The backup verdicts are invalid.');
