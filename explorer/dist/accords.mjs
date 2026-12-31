@@ -108,6 +108,25 @@ export function accordForNote(note) {
   return accord;
 }
 
+// A subfamily is a noun phrase, so its head word carries the accord:
+// "Marine woody" is woody, "Vanilla Amber" is amber, "Fresh Spicy" is
+// spicy. Scanning the whole phrase for the longest stem instead filed
+// each of those under whichever word happened to be longest. Single
+// family names map as families do, so an Oriental subfamily (181
+// profiles) weighs as amber exactly as an Amber subfamily already did,
+// instead of weighing nothing.
+const SUBFAMILY_ACCORD = Object.fromEntries(
+  Object.entries(FAMILY_ACCORD).map(([name, accord]) => [noteKey(name), accord]));
+export function accordForSubfamily(subfamily) {
+  const tokens = noteKey(subfamily).split(' ').filter(Boolean);
+  for (let start = tokens.length - 1; start >= 0; start--) {
+    const phrase = tokens.slice(start).join(' ');
+    const accord = SUBFAMILY_ACCORD[phrase] || accordForNote(phrase);
+    if (accord) return accord;
+  }
+  return null;
+}
+
 const round = value => Math.round(value * 1000) / 1000;
 
 function computeBars(profile) {
@@ -132,7 +151,7 @@ function computeBars(profile) {
   for (const { weight, label } of deepest.values()) add(accordForNote(label), weight, label);
 
   add(FAMILY_ACCORD[profile.family], 3);
-  if (profile.subfamily?.trim()) add(accordForNote(profile.subfamily), 2);
+  add(accordForSubfamily(profile.subfamily), 2);
   for (const vibe of Array.isArray(profile.vibes) ? profile.vibes : []) add(VIBE_ACCORD[vibe], 1.5);
 
   const total = [...scores.values()].reduce((sum, row) => sum + row.score, 0);

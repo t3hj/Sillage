@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { accordBars, accordSummary, accordForNote, accordLabels, accordIds, mainAccords, mainAccordShare } from '../dist/accords.mjs';
+import { accordBars, accordSummary, accordForNote, accordForSubfamily, accordLabels, accordIds, mainAccords, mainAccordShare } from '../dist/accords.mjs';
 
 const catalogue = JSON.parse(
   readFileSync(new URL('../dist/catalogue-all.json', import.meta.url))).fragrances;
@@ -73,6 +73,24 @@ test('family, subfamily and accord vibes add signal; character vibes do not', ()
   assert.equal(accordSummary(profile()), '');
 });
 
+test('a subfamily files under its head word, not its longest word', () => {
+  assert.equal(accordForSubfamily('Marine woody'), 'woody');
+  assert.equal(accordForSubfamily('Vanilla Amber'), 'amber');
+  assert.equal(accordForSubfamily('Fresh Spicy'), 'spicy');
+  assert.equal(accordForSubfamily('Woody Aromatic'), 'aromatic');
+  assert.equal(accordForSubfamily('Fruity woods'), 'woody');
+  assert.equal(accordForSubfamily('Spiced amber'), 'amber');
+  // Family names as subfamilies map as families do. Oriental displayed
+  // as Amber everywhere else but weighed nothing as a subfamily.
+  assert.equal(accordForSubfamily('Oriental'), 'amber');
+  assert.equal(accordForSubfamily('Chypre'), 'woody');
+  assert.equal(accordForSubfamily('Fougère'), 'aromatic');
+  assert.equal(accordForSubfamily('Musk'), 'musky');
+  assert.equal(accordForSubfamily('Not supplied'), null);
+  assert.equal(accordForSubfamily(''), null);
+  assert.equal(accordForSubfamily(undefined), null);
+});
+
 test('summary names the leading accords with shares', () => {
   const summary = accordSummary(profile({
     family: 'Gourmand', baseNotes: ['Vanilla', 'Tonka Bean'], topNotes: ['Bergamot'],
@@ -104,7 +122,7 @@ test('main accords are the bars at or over a fifth of the profile', () => {
   assert.deepEqual(mainAccords(profile()), []);
   // Real catalogue: counts match the accord guides' threshold reading.
   const woody = catalogue.filter(f => mainAccords(f).some(row => row.accord === 'woody'));
-  assert.equal(woody.length, 958); // carrot/mushroom/truffle filed woody; fireplace and woody musk no longer are
+  assert.equal(woody.length, 949); // Oriental subfamilies now weigh as amber, diluting nine woody shares under a fifth
 });
 
 test('bars are cached per profile but recompute after an edit', () => {
