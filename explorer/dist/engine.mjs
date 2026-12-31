@@ -71,6 +71,9 @@ export function expandGuidance(entry) {
   }
   return entry;
 }
+// Oriental profiles display as Amber everywhere in the app, so counts
+// and filters merge the two labels instead of showing two Amber rows.
+export const familyLabel = value => (value === 'Oriental' ? 'Amber' : value);
 export const occasionsOf = f => [...new Set((f?.occasions || []).map(o => o === 'Date' ? 'Date Night' : o))];
 // A profile field the data does not carry renders as nothing — never the
 // literal string "undefined" (esc() stringifies missing values). 245 Scento

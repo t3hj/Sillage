@@ -320,3 +320,12 @@ test('brand and family facet counts promise what the filter delivers', () => {
   ]);
   assert.deepEqual(split.brands, [{ value: 'Dolce&Gabbana', count: 3 }]);
 });
+
+test('Oriental and Amber are one Amber family facet, count matching the filter', () => {
+  const facets = facetOptions(catalogue);
+  assert.equal(facets.families.filter(row => row.value === 'Amber').length, 1);
+  assert.equal(facets.families.some(row => row.value === 'Oriental'), false);
+  const amber = facets.families.find(row => row.value === 'Amber');
+  assert.equal(searchCatalogue(catalogue, { families: ['Amber'] }).length, amber.count);
+  assert.equal(searchCatalogue(catalogue, { families: ['Oriental'] }).length, amber.count);
+});

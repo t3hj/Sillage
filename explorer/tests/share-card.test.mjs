@@ -214,3 +214,12 @@ test('drawing scent of the day and wrapped cards paints their models', () => {
   assert(wrappedCtx.texts.includes('Cedar'));
   assert(wrappedCtx.texts.some(text => text.includes('Made on my device')));
 });
+
+test('Oriental and Amber bottles share one Amber family row', () => {
+  const card = buildShareCard({
+    catalogue: [profile({ id: 'o', family: 'Oriental' }), profile({ id: 'a', family: 'Amber' })],
+    collection: [record('o'), record('a')],
+    journal: { entries: [], ratings: {} },
+  });
+  assert.deepEqual(card.topFamilies, [{ label: 'Amber', detail: '100%' }]);
+});

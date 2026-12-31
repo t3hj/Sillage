@@ -1,6 +1,6 @@
 import {localDay,isRealDateTime} from './journal.mjs';
 import {isDemoId,isDemoRecord} from './demo-wardrobe.mjs';
-import {noteKey,notesOf,occasionsOf} from './engine.mjs';
+import {noteKey,notesOf,occasionsOf,familyLabel} from './engine.mjs';
 
 const DAY=86400000;
 const text=x=>typeof x==='string'?x.trim():'';
@@ -165,7 +165,7 @@ export function shelfBalance(records,journal,{now=new Date(),profiles=[]}={}) {
       const label=text(note),key=noteKey(label);
       if(label&&key&&!notes.has(key))notes.set(key,label);
     }
-    shelf.push({...row,family:text(profile.family),occasions,seasons,notes,
+    shelf.push({...row,family:familyLabel(text(profile.family)),occasions,seasons,notes,
       versatility:occasions.length+seasons.length});
   }
   const byName=(a,b)=>a.name.localeCompare(b.name)||a.brand.localeCompare(b.brand);

@@ -1,6 +1,6 @@
 // Discovery: notes explorer and taste profile, computed on device from
 // the catalogue and the wearer's records. No hand-maintained lists.
-import { normalise, noteKey, matchesSearch, findProfile } from './engine.mjs';
+import { normalise, noteKey, matchesSearch, findProfile, familyLabel } from './engine.mjs';
 import { isRealDateTime } from './journal.mjs';
 import { isDemoId, isDemoRecord } from './demo-wardrobe.mjs';
 
@@ -37,7 +37,7 @@ function noteIndex(catalogue) {
         if (!seenInProfile.has(key)) {
           seenInProfile.add(key);
           entry.profiles.set(profile.id, profile);
-          const family = text(profile.family);
+          const family = familyLabel(text(profile.family));
           if (family) entry.families.set(family, (entry.families.get(family) || 0) + 1);
         }
       }
@@ -224,7 +224,7 @@ export function tasteProfile({ catalogue = [], collection = [], journal = null, 
     for (const [key, { weight: tierWeight, label }] of tierWeights) {
       bump(noteScores, key, label, noteTotal ? weight * tierWeight / noteTotal : 0);
     }
-    const family = text(profile.family);
+    const family = familyLabel(text(profile.family));
     if (family) bump(familyScores, normalise(family), family, weight);
     const seasons = [...new Map(list(profile.seasons).map(s => [normalise(s), s.trim()])).values()];
     for (const season of seasons) bump(seasonScores, normalise(season), season, weight / seasons.length);
@@ -243,13 +243,13 @@ export function tasteProfile({ catalogue = [], collection = [], journal = null, 
   if (shelf.length >= 3 && profiles.length) {
     const catalogueFamilies = new Map(), catalogueSeasons = new Map();
     for (const profile of profiles) {
-      const family = text(profile.family);
+      const family = familyLabel(text(profile.family));
       if (family) catalogueFamilies.set(family, (catalogueFamilies.get(family) || 0) + 1);
       for (const season of new Set(list(profile.seasons).map(s => s.trim()))) {
         catalogueSeasons.set(season, (catalogueSeasons.get(season) || 0) + 1);
       }
     }
-    const shelfFamilies = new Set(shelf.map(p => text(p.family)).filter(Boolean));
+    const shelfFamilies = new Set(shelf.map(p => familyLabel(text(p.family))).filter(Boolean));
     for (const [family, count] of [...catalogueFamilies].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) {
       if (gaps.filter(g => g.kind === 'family').length >= 3) break;
       if (count >= Math.max(10, profiles.length * 0.02) && !shelfFamilies.has(family)) {

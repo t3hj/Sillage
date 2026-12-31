@@ -1,6 +1,6 @@
 // Explore search engine: OR within a facet, AND across facets. Accords
 // match on main accords (a fifth or more of the computed profile).
-import { normalise, noteKey, matchesSearch, notesOf, occasionsOf, categories } from './engine.mjs';
+import { normalise, noteKey, matchesSearch, notesOf, occasionsOf, categories, familyLabel } from './engine.mjs';
 import { accordIds, accordLabels, mainAccords } from './accords.mjs';
 import { verdictLabels } from './verdicts.mjs';
 
@@ -51,6 +51,7 @@ export function normaliseSearchFilters(input = {}) {
   const filters = emptySearchFilters();
   filters.query = typeof source.query === 'string' ? source.query.slice(0, 200) : '';
   for (const field of listFields) filters[field] = cleanList(source[field]);
+  filters.families = [...new Set(filters.families.map(familyLabel))];
   if (typeof source.weather === 'string' && source.weather) filters.weather = cleanList([source.weather]);
   if (typeof source.occasion === 'string' && source.occasion) filters.occasions = cleanList([source.occasion]);
   filters.noteMode = source.noteMode === 'all' ? 'all' : 'any';
@@ -123,8 +124,8 @@ export function facetOptions(catalogue = []) {
       count: row.count,
     }));
   };
-  const familyKeys = new Set(profiles.map(f => normalise(f.family)).filter(Boolean));
-  const familyRows = tallyMerged(f => [f.family, f.subfamily])
+  const familyKeys = new Set(profiles.map(f => normalise(familyLabel(f.family))).filter(Boolean));
+  const familyRows = tallyMerged(f => [familyLabel(f.family), familyLabel(f.subfamily)])
     .filter(row => familyKeys.has(normalise(row.value)));
   return {
     brands: tallyMerged(f => [f.brand]).sort((a, b) => a.value.localeCompare(b.value)),
@@ -186,7 +187,7 @@ function matchesNormalised(profile, f, context = {}) {
   if (f.excludeNotes.some(note => noteKeys.has(noteKey(note)))) return false;
 
   if (!anyOf([profile.brand], f.brands)) return false;
-  if (!anyOf([profile.family, profile.subfamily], f.families)) return false;
+  if (!anyOf([familyLabel(profile.family), familyLabel(profile.subfamily)], f.families)) return false;
   if (!anyOf([profile.concentration], f.concentrations)) return false;
   if (!anyOf(profile.seasons, f.seasons)) return false;
   if (!anyOf(occasionsOf({ occasions: profile.occasions || [] }), f.occasions)) return false;
