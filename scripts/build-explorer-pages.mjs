@@ -12,5 +12,12 @@ if (!Array.isArray(collection.records) || collection.records.length !== 0) {
 rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
 cpSync(source, output, { recursive: true });
+// Pipeline intermediates live in explorer/dist because the catalogue
+// build reads and writes them there, but nothing shipped fetches them:
+// the app loads the index/details pair and falls back to the all, extra,
+// scento and core files. Do not deploy the rest.
+for (const intermediate of ["catalogue-fragrance-hunter.json"]) {
+  rmSync(resolve(output, intermediate), { force: true });
+}
 writeFileSync(resolve(output, ".nojekyll"), "");
 console.log("Sillage explorer prepared in dist/client");
