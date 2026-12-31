@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+// Bottle-photo provenance ratchet. "Verified" means the bottle identity
+// was checked; it does not by itself mean the image rights are cleared.
+// 79 legacy photos predate licence provenance: they are credited and
+// checksum-pinned, but no licence is recorded for them. That number may
+// only shrink as licensed replacements land. Every photo added through
+// a current route must carry its entitlement on the manifest entry, so
+// the unlicensed pool can never quietly grow again.
+
+const photos = JSON.parse(
+  readFileSync(new URL('../dist/photos.json', import.meta.url), 'utf8'),
+);
+const entries = Object.entries(photos).filter(([, entry]) => entry.path);
+const LEGACY_UNLICENSED_CEILING = 79;
+
+test('every shipped bottle photo is credited, sourced and checksum-pinned', () => {
+  const paths = new Set();
+  const checksums = new Set();
+  for (const [id, entry] of entries) {
+    assert.ok(entry.credit, `${id}: credit`);
+    assert.match(entry.url, /^https:\/\//, `${id}: image url`);
+    assert.match(entry.source, /^https:\/\//, `${id}: source page`);
+    assert.match(entry.sha256, /^[0-9a-f]{64}$/, `${id}: sha256`);
+    assert.match(entry.retrieved, /^\d{4}-\d{2}-\d{2}$/, `${id}: retrieved`);
+    assert.ok(
+      Math.max(entry.width, entry.height) >= 360 &&
+        Math.min(entry.width, entry.height) >= 230,
+      `${id}: dimensions ${entry.width}x${entry.height}`,
+    );
+    assert.ok(!paths.has(entry.path), `${id}: duplicate path`);
+    assert.ok(!checksums.has(entry.sha256), `${id}: same image bytes as another entry`);
+    paths.add(entry.path);
+    checksums.add(entry.sha256);
+  }
+});
+
+test('unlicensed legacy photos only ever shrink', () => {
+  const unlicensed = entries.filter(([, entry]) => !entry.licence);
+  assert.ok(
+    unlicensed.length <= LEGACY_UNLICENSED_CEILING,
+    `${unlicensed.length} photos have no licence recorded; ceiling is ` +
+      `${LEGACY_UNLICENSED_CEILING}. New photos need a recorded licence, ` +
+      'and when a legacy photo is replaced, lower the ceiling.',
+  );
+  for (const [id, entry] of unlicensed) {
+    assert.equal(
+      entry.sourceType,
+      undefined,
+      `${id}: a current-route photo must record its licence, not join the legacy pool`,
+    );
+  }
+});
+
+test('licensed photos record a reusable licence and its terms', () => {
+  for (const [id, entry] of entries.filter(([, e]) => e.licence)) {
+    assert.ok(entry.sourceType, `${id}: sourceType`);
+    assert.doesNotMatch(
+      entry.licence,
+      /\b(NC|ND)\b|non-?commercial|no ?derivatives|fair use/i,
+      `${id}: licence ${entry.licence} is not reusable here`,
+    );
+    if (!/public domain|cc0/i.test(entry.licence)) {
+      assert.match(entry.licenceUrl ?? '', /^https:\/\//, `${id}: licenceUrl`);
+    }
+  }
+});
