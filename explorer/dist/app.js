@@ -617,7 +617,10 @@ function card(f) {
   // a flat key-note list (191 profiles) or a two-stage pyramid used to
   // show a single note on the card while full pyramids showed three.
   const staged=[f.topNotes[0],f.middleNotes[0],f.baseNotes[0]].filter(Boolean);
-  const cardNotes=[...new Set([...staged,...notesOf(f)])].slice(0,3);
+  // De-duplicated by canonical note: Cedar staged and Cedarwood in the
+  // fill are one note, and a card has only three slots to spend.
+  const cardNotes=[...new Map([...staged,...notesOf(f)].filter(Boolean)
+    .map(note=>[noteKey(note),note])).values()].slice(0,3);
   const conc=concentrationText(f);
   return `<article class="fragrance-card"><div class="art-wrap" style="--tint:${theme(f)[0]}"><button class="card-open" data-open="${f.id}" aria-label="Explore ${esc(f.name)}${conc?` ${esc(conc)}`:''} by ${esc(f.brand)}">${bottle(f,false,true)}</button><span class="family-tag">${esc(f.family==='Oriental'?'Amber':f.family)}</span>${verdictTag(f)}<button class="save-button ${isSaved(f)?'saved':''}" data-save="${f.id}" aria-label="${isSaved(f)?'Unsave':'Save'} ${esc(f.name)}${conc?` ${esc(conc)}`:''}" aria-pressed="${isSaved(f)}">${icon('bookmark')}</button></div><div class="card-copy"><p class="card-brand">${esc(f.brand)}</p><button class="card-name" data-open="${f.id}">${esc(f.name)}</button>${conc?`<p class="concentration">${esc(conc)}</p>`:''}<p class="card-notes">${journeyDots(f)}${esc(cardNotes.join(' · ')||'Notes not supplied')}</p><div class="card-bottom"><span class="card-context">${esc(f.weather.slice(0,2).join(' / '))}</span>${compareToggle(f)}</div></div></article>`;
 }

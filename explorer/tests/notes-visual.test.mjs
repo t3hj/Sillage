@@ -39,7 +39,7 @@ test('notes.css ships linked and precached', () => {
 test('cards show three notes even for flat or two-stage pyramids', () => {
   // One per listed stage, then fill from the rest of the listed notes.
   assert.match(app, /const staged=\[f\.topNotes\[0\],f\.middleNotes\[0\],f\.baseNotes\[0\]\]/);
-  assert.match(app, /cardNotes=\[\.\.\.new Set\(\[\.\.\.staged,\.\.\.notesOf\(f\)\]\)\]\.slice\(0,3\)/);
+  assert.match(app, /cardNotes=\[\.\.\.new Map\(\[\.\.\.staged,\.\.\.notesOf\(f\)\]\.filter\(Boolean\)/);
   // Same-name variants (EDT/EDP pairs) are told apart in the label a
   // screen reader hears, not only in the visible concentration line.
   assert.match(app, /aria-label="Explore \$\{esc\(f\.name\)\}\$\{conc\?/);
