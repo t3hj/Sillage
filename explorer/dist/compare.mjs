@@ -55,10 +55,17 @@ export function noteOverlap(scents = []) {
   return { shared, unique, pairs, distinct: counts.size };
 }
 
+// Values compare as the filters compare them: case and spacing aside,
+// duplicates once. "Summer" and "summer" are one shared season, and a
+// season listed three times is still one season of wearing range.
+const distinctValues = values => [...new Map((Array.isArray(values) ? values : [])
+  .filter(value => typeof value === 'string' && value.trim())
+  .map(value => [normalise(value), value.trim()])).values()];
 const sharedValues = (scents, pick) => {
   if (scents.length < 2) return [];
-  const [first, ...rest] = scents.map(f => new Set(pick(f) || []));
-  return [...first].filter(value => rest.every(set => set.has(value)));
+  const [first, ...rest] = scents.map(f => distinctValues(pick(f)));
+  const restKeys = rest.map(values => new Set(values.map(normalise)));
+  return first.filter(value => restKeys.every(set => set.has(normalise(value))));
 };
 
 // One honest line about how alike the selection is, from notes and the
@@ -71,9 +78,12 @@ export function compareSummary(scents = []) {
     ? `They share ${shared.length} of ${distinct} distinct notes (${shared.slice(0, 4).map(s => s.note).join(', ')}${shared.length > 4 ? '…' : ''}).`
     : `No notes in common across ${distinct} distinct notes — these pull in different directions.`);
   if (pairs.length > 1) {
-    const closest = [...pairs].sort((a, b) => b.overlap - a.overlap)[0];
+    const top = Math.max(...pairs.map(pair => pair.overlap));
     const name = id => scents.find(f => f.id === id)?.name || id;
-    if (closest.overlap) parts.push(`Closest pair: ${name(closest.a)} and ${name(closest.b)} at ${closest.overlap}% note overlap.`);
+    const tied = pairs.filter(pair => pair.overlap === top);
+    if (top) parts.push(tied.length === 1
+      ? `Closest pair: ${name(tied[0].a)} and ${name(tied[0].b)} at ${top}% note overlap.`
+      : `Closest pairs: ${tied.map(pair => `${name(pair.a)} and ${name(pair.b)}`).join(', ')} at ${top}% note overlap.`);
   }
   const occasions = sharedValues(scents, occasionsOf);
   const seasons = sharedValues(scents, f => f.seasons);
@@ -93,12 +103,13 @@ const leader = (scents, label, score, detail) => {
   const winners = scored.filter(row => row.value === top);
   return winners.length === 1
     ? { label, id: winners[0].f.id, name: winners[0].f.name, detail: detail(winners[0].f, top) }
-    : { label, id: null, name: null, detail: `Level: ${winners.map(row => row.f.name).join(' and ')}` };
+    : { label, id: null, name: null, detail: `Level: ${winners.map(row => row.f.name).join(', ').replace(/, ([^,]*)$/, ' and $1')}` };
 };
 
 export function compareLeaders(scents = []) {
   if (scents.length < 2) return [];
-  const breadth = f => occasionsOf(f).length + (f.seasons?.length || 0) + (f.weather?.length || 0);
+  const breadth = f => distinctValues(occasionsOf(f)).length
+    + distinctValues(f.seasons).length + distinctValues(f.weather).length;
   // Most ratings and wearing tags are estimated; a leader crowned on
   // them says so instead of presenting an estimate as a measurement.
   const est = (f, field) => (isEstimated(f, field) ? ' (estimated)' : '');
@@ -107,7 +118,7 @@ export function compareLeaders(scents = []) {
     leader(scents, 'Biggest trail', f => rank(f.sillage), f => `${f.sillage} sillage${est(f, 'sillage')}`),
     leader(scents, 'Most intense', f => rank(f.intensity), f => `${f.intensity} intensity${est(f, 'intensity')}`),
     leader(scents, 'Widest wearing range', breadth,
-      f => `${occasionsOf(f).length} occasions · ${(f.seasons || []).length} seasons · ${(f.weather || []).length} weather settings${['occasions', 'seasons', 'weather'].some(field => isEstimated(f, field)) ? ' (estimated)' : ''}`),
+      f => `${distinctValues(occasionsOf(f)).length} occasions · ${distinctValues(f.seasons).length} seasons · ${distinctValues(f.weather).length} weather settings${['occasions', 'seasons', 'weather'].some(field => isEstimated(f, field)) ? ' (estimated)' : ''}`),
     leader(scents, 'Deepest note pyramid', f => noteSet(f).size, (f, top) => `${top} distinct notes`),
   ].filter(Boolean);
 }

@@ -143,3 +143,19 @@ test('picker matches word prefixes, not substrings, and aliases resolve', () => 
   assert.deepEqual(empty.shared, []);
   assert.equal(empty.distinct, 0);
 });
+
+test('shared seasons and wearing range ignore case and repeats', () => {
+  const a = scent('a', { seasons: ['Summer', 'summer', 'Summer'], weather: ['Warm', 'Warm'] });
+  const b = scent('b', { seasons: ['SUMMER'], weather: ['Warm'] });
+  assert.match(compareSummary([a, b]), /Shared seasons: Summer\./);
+  const breadth = compareLeaders([a, b]).find(row => row.label === 'Widest wearing range');
+  assert.equal(breadth.id, null);
+});
+
+test('a tied closest pair is named as a tie, not a winner', () => {
+  const rows = ['c', 'd', 'e'].map(id => scent(id, {
+    topNotes: ['Bergamot'], middleNotes: [], baseNotes: [],
+  }));
+  const summary = compareSummary(rows);
+  assert.match(summary, /Closest pairs: c and d, c and e, d and e at 100% note overlap\./);
+});
