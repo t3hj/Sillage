@@ -29,7 +29,14 @@ export async function cacheable(response,kind){
   if(kind==='image')return type.startsWith('image/');
   return !type.includes('text/html')&&/javascript|json|css|image\/|manifest/.test(type);
 }
+// Guide redirect stubs (cedar -> cedarwood and nine like it) are plain
+// meta-refresh pages with no app marker. Treating one as a sign-in gate
+// purged the whole offline cache whenever an old guide link was followed,
+// so a refresh stub is neither a gate nor cacheable content.
+const isRefreshStub=html=>/<meta[^>]+http-equiv=["']?refresh/i.test(html);
 export async function authenticationGate(response,kind){
   if(response.status===401||response.status===403)return true;
-  return kind==='navigation'&&response.ok&&(response.headers.get('Content-Type')||'').includes('text/html')&&!(await response.clone().text()).includes('data-sillage-app');
+  if(kind!=='navigation'||!response.ok||!(response.headers.get('Content-Type')||'').includes('text/html'))return false;
+  const html=await response.clone().text();
+  return !html.includes('data-sillage-app')&&!isRefreshStub(html);
 }

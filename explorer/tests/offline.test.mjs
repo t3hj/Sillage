@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cacheKind,cacheable} from '../dist/offline-policy.mjs';
+import {cacheKind,cacheable,authenticationGate} from '../dist/offline-policy.mjs';
 import {readFileSync} from 'node:fs';
 const scope='https://sillage.test/explorer/';
 test('offline policy excludes account APIs, authentication, other sites and writes',()=>{
@@ -156,4 +156,16 @@ test('manifest icons declare any and maskable purposes separately',()=>{
   assert.match(app,/data-dismiss-update/);
   assert.match(app,/Back online · changes will sync\./);
   assert.match(app,/You are using the installed app\./);
+});
+
+test('a guide redirect stub is not a sign-in gate and never purges the cache',async()=>{
+  // Ten published guide stubs (cedar -> cedarwood etc.) are meta-refresh
+  // pages without the app marker; the worker used to read one as an auth
+  // gate and delete every offline cache when an old link was followed.
+  const stub='<html><head><meta http-equiv="refresh" content="0; url=cedarwood.html"></head></html>';
+  const html={'Content-Type':'text/html'};
+  assert.equal(await authenticationGate(new Response(stub,{headers:html}),'navigation'),false);
+  assert.equal(await cacheable(new Response(stub,{headers:html}),'navigation'),false);
+  assert.equal(await authenticationGate(new Response('<h1>Log in</h1>',{headers:html}),'navigation'),true);
+  assert.equal(await authenticationGate(new Response('<html data-sillage-app>',{headers:html}),'navigation'),false);
 });
