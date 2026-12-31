@@ -98,13 +98,8 @@ export function monogramFor(f) {
   const pick = value => { const m = String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[A-Za-z]/); return m ? m[0].toUpperCase() : ''; };
   return pick(f?.brand) || pick(f?.name) || 'S';
 }
-// The credit line model for a bottle photo, from the manifest entry
-// alone. Nothing is invented: a missing credit or licence is reported
-// as not recorded, and only https source/licence addresses become
-// links. A photo with a path but no licence is a legacy photo — the
-// line says so instead of letting it borrow the licensed pool's
-// standing. No path means the monogram tile, with the recorded note
-// when the manifest carries one.
+// Credit line model from the manifest entry alone: nothing invented,
+// only https addresses become links, no licence means legacy.
 export function photoCreditModel(photo) {
   const text = value => (typeof value === 'string' ? value.trim() : '');
   const https = value => (/^https:\/\/\S+$/.test(text(value)) ? text(value) : '');

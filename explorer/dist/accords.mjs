@@ -78,12 +78,8 @@ const VIBE_ACCORD = {
 };
 const TIERS = ['topNotes', 'middleNotes', 'baseNotes'];
 
-// Exact notes whose name contains a misleading stem: honeysuckle is a
-// flower, not honey; clover is not clove; gunpowder is not powder;
-// pittosporum only contains "rum" by spelling. The stem scan below
-// would file each of these under the wrong accord, so they are pinned
-// by exact note key first. Head-noun cases sit here too (a tobacco
-// flower and a raspberry blossom are flowers, a woody musk is a musk).
+// Exact notes whose name contains a misleading stem (honeysuckle is
+// not honey, clover is not clove), pinned before the stem scan.
 const NOTE_ACCORD_OVERRIDES = {
   honeysuckle: 'floral', 'sweet pea': 'floral', pittosporum: 'floral',
   'tobacco flower': 'floral', 'raspberry blossom': 'floral',
