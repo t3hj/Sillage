@@ -155,3 +155,13 @@ test('the app wires scent links through open, close, back and landing', async ()
   assert.match(app, /That scent link is no longer in the catalogue/,
     'a stale link says so plainly instead of guessing');
 });
+
+test('scent of the day headline notes cover flat and incomplete pyramids', () => {
+  const flat = [{ id: 'flat', name: 'Flat', brand: 'Brand', seasons: ['Winter'],
+    topNotes: [], middleNotes: ['Iris', 'Musk'], baseNotes: [], notesAreFlat: true }];
+  assert.deepEqual(scentOfTheDay(flat, new Date(2026, 11, 13)).headlineNotes, ['Iris', 'Musk']);
+  const repeated = [{ id: 'rep', name: 'Rep', brand: 'Brand', seasons: ['Winter'],
+    topNotes: ['Lavender'], middleNotes: ['Lavender', 'Jasmine'], baseNotes: ['Lavender', 'Vanilla'] }];
+  assert.deepEqual(scentOfTheDay(repeated, new Date(2026, 11, 13)).headlineNotes,
+    ['Lavender', 'Jasmine', 'Vanilla']);
+});

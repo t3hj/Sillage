@@ -55,8 +55,29 @@ export function scentOfTheDay(catalogue = [], date = new Date()) {
     .slice()
     .sort((a, b) => a.id.localeCompare(b.id));
   const profile = pool[hashKey(`sillage-scent-of-the-day:${dateKey}`) % pool.length];
-  const headlineNotes = [...(profile.topNotes || []), ...(profile.baseNotes || [])]
-    .map(note => clean(note, 40)).filter(Boolean).slice(0, 3);
+  // One headline note per stage, so flat profiles (key notes only, in
+  // the heart tier) and incomplete pyramids still show their notes, and
+  // a note repeated across stages is named once.
+  const seen = new Set();
+  const headlineNotes = [];
+  for (const tier of [profile.topNotes, profile.middleNotes, profile.baseNotes]) {
+    for (const raw of tier || []) {
+      const note = clean(raw, 40);
+      if (!note || seen.has(note.toLowerCase())) continue;
+      seen.add(note.toLowerCase());
+      headlineNotes.push(note);
+      break;
+    }
+  }
+  if (headlineNotes.length < 3) {
+    for (const raw of [...(profile.topNotes || []), ...(profile.middleNotes || []), ...(profile.baseNotes || [])]) {
+      const note = clean(raw, 40);
+      if (!note || seen.has(note.toLowerCase())) continue;
+      seen.add(note.toLowerCase());
+      headlineNotes.push(note);
+      if (headlineNotes.length === 3) break;
+    }
+  }
   return {
     profile,
     dateKey,

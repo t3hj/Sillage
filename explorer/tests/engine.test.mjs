@@ -156,3 +156,19 @@ test('every catalogue family belongs to exactly one category', async () => {
   assert.match(app, /Fruity:\[/);
   assert.match(app, /Musk:\[/);
 });
+
+test('daily ranking never puts an unsuited or cautioned scent first', () => {
+  const mk = (id, over = {}) => ({ id, name: id, brand: 'B', family: 'Woody',
+    topNotes: ['Bergamot'], middleNotes: ['Rose'], baseNotes: ['Musk'],
+    weather: [], occasions: [], seasons: [], timeOfDay: [], vibes: [],
+    sillage: 'Moderate', longevity: 'Moderate', intensity: 'Moderate', ...over });
+  const pool = [
+    mk('suited-plain', { occasions: ['Work'] }),
+    mk('unsuited-perfect-else', { weather: ['Hot'], seasons: ['Summer'], timeOfDay: ['Day'], topNotes: ['Vanilla'] }),
+    mk('cautioned-strong', { weather: ['Hot'], occasions: ['Work'], seasons: ['Summer'], timeOfDay: ['Day'], sillage: 'Strong', topNotes: ['Vanilla'] }),
+  ];
+  const ranked = rankFragrances(pool, { weather: 'Hot', occasion: 'Work', note: 'Vanilla', temperature: 30, dayKey: '2026-07-01', timeOfDay: 'Day' });
+  assert.deepEqual(ranked.map(r => r.f.id), ['suited-plain', 'cautioned-strong', 'unsuited-perfect-else']);
+  // Missing wearing fields rank as unknown, never crash the pick.
+  assert.equal(rankFragrances([{ id: 'x', name: 'X', brand: 'B' }], { weather: 'Cool', occasion: 'Work' }).length, 1);
+});

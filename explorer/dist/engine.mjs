@@ -403,10 +403,10 @@ export function rankFragrances(data, {weather='Cool', occasion='Work', note='', 
   return data.map(f => {
     let score = 0;
     const reasons = [];
-    const weatherMatch = f.weather.includes(weather);
+    const weatherMatch = (f.weather || []).includes(weather);
     const occasionMatch = occasionsOf(f).includes(occasion);
     const noteMatch = note && hasNote(f,note);
-    const conditionMatch=weatherTags.find(tag=>tag!==weather&&f.weather.includes(tag));
+    const conditionMatch=weatherTags.find(tag=>tag!==weather&&(f.weather || []).includes(tag));
     if(weatherMatch) { score += 4; reasons.push(`Suited to ${weather.toLowerCase()} weather`); }
     if(occasionMatch) { score += 6; reasons.push(`Suited to ${occasion.toLowerCase()}`); }
     else score-=3;
@@ -458,5 +458,14 @@ export function rankFragrances(data, {weather='Cool', occasion='Work', note='', 
     if(!reasons.length) reasons.push('An alternative to explore beyond this setting');
     const label = caution ? 'Use with care' : weatherMatch && occasionMatch && (!note || noteMatch) ? 'Strong match' : (weatherMatch && occasionMatch ? 'Good match' : 'Alternative');
     return {f, score, reasons:reasons.slice(0,3), personalReasons:personalReasons.slice(0,3), caution, label, weatherMatch, occasionMatch, noteMatch:!!noteMatch};
-  }).sort((a,b) => b.score - a.score || (dayKey?dailyOrder(a.f.id)-dailyOrder(b.f.id):0) || a.f.name.localeCompare(b.f.name));
+  // Plans first, then safety, then weather, then score: a scent that
+  // does not suit the occasion, or carries a caution for the setting,
+  // must never outrank a suited one just by stacking season, time and
+  // note points. Score orders bottles inside the same suitability tier.
+  }).sort((a,b) => (b.occasionMatch-a.occasionMatch)
+    || (!!a.caution-!!b.caution)
+    || (b.weatherMatch-a.weatherMatch)
+    || b.score - a.score
+    || (dayKey?dailyOrder(a.f.id)-dailyOrder(b.f.id):0)
+    || a.f.name.localeCompare(b.f.name));
 }
