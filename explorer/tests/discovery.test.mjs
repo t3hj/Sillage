@@ -236,6 +236,14 @@ test('note taxonomy merges true synonyms and case variants, keeps near neighbour
   assert.equal(noteKey('Litchi'), noteKey('Lychee'));
   assert.equal(noteKey('Cedar'), noteKey('Cedarwood'));
   assert.equal(noteKey('Woody Notes'), noteKey('woody notes'));
+  assert.equal(noteKey('Muguet'), noteKey('Lily of the Valley'));
+  assert.equal(noteKey('Whiskey'), noteKey('Whisky'));
+  assert.equal(noteKey('Licorice'), noteKey('Liquorice'));
+  assert.equal(noteKey('Redcurrant'), noteKey('Red currant'));
+  assert.equal(noteKey('Peru Balsam'), noteKey('Balsam of Peru'));
+  assert.equal(noteKey('Blonde Woods'), noteKey('Blond Woods'));
+  assert.notEqual(noteKey('Spice'), noteKey('Spices'));
+  assert.notEqual(noteKey('Sea Notes'), noteKey('Marine Notes'));
   assert.notEqual(noteKey('Orris'), noteKey('Iris'));
   assert.notEqual(noteKey('White Musk'), noteKey('Musk'));
   assert.notEqual(noteKey('Virginia Cedar'), noteKey('Cedarwood'));

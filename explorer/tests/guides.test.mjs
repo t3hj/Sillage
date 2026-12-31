@@ -181,7 +181,7 @@ test('committed guide pages match the generator exactly', () => {
   for (const [path, html] of pages) {
     assert.equal(read(path), html, `${path} drifted; run npm run guides`);
   }
-  assert.equal(pages.size, 580); // 560 guides + 19 hubs + 1 alias redirect stub
+  assert.equal(pages.size, 581); // 560 guides + 19 hubs + 2 alias redirect stubs (Cedar, Muguet)
 });
 
 test('sitemap lists the app pages and every guide once', () => {

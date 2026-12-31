@@ -66,7 +66,7 @@ not only in a source line at the bottom of a profile.
   while the app merged them (528). Guides now use the app taxonomy
   for notes, pairings and positions; the old Cedar URL is a
   noindex redirect stub to Cedarwood, excluded from the sitemap.
-- Guide count is now 560 guides + 19 hubs + 1 redirect stub.
+- Guide count is now 560 guides + 19 hubs + 2 redirect stubs.
   Page-weight cap raised 10k → 11.5k gzipped for the hero,
   monograms and honesty counts (median page ~9k, still no JS,
   no `<img>` on any guide page).

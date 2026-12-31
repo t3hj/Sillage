@@ -5,7 +5,15 @@ export const notesOf = f => [...(f?.topNotes || []), ...(f?.middleNotes || []), 
 // neighbours with a real difference (Orris vs Iris, White Musk vs Musk,
 // Virginia Cedar vs Cedarwood) stay distinct. Display labels still come
 // from the catalogue's own most common spelling.
-const NOTE_ALIASES = { ambrox: 'ambroxan', litchi: 'lychee', cedar: 'cedarwood' };
+// Muguet is lily of the valley under its French name (39 scents sat in a
+// rival guide); whisky/liquorice/redcurrant/blond woods are spelling
+// variants and Peru balsam is Balsam of Peru reordered — all exact
+// synonyms, so they merge. Near neighbours (Spice/Spices, Wood/Woods,
+// Sea/Marine notes) stay distinct: sources use them at different grains.
+const NOTE_ALIASES = { ambrox: 'ambroxan', litchi: 'lychee', cedar: 'cedarwood',
+  muguet: 'lily of the valley', whiskey: 'whisky', licorice: 'liquorice',
+  redcurrant: 'red currant', 'peru balsam': 'balsam of peru',
+  'blonde woods': 'blond woods', 'celery seeds': 'celery seed' };
 export const noteKey = note => { const key = normalise(note); return NOTE_ALIASES[key] || key; };
 export const hasNote = (f, note) => { const key = noteKey(note); return !!key && notesOf(f).some(n => noteKey(n) === key); };
 export const normalise = s => String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’'`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
