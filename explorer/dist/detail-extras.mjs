@@ -24,8 +24,9 @@ export function layeringPlan(a,b){
   // A light top layer over a deep base can take a second spray; two
   // strong scents start at one each so neither drowns the other.
   const secondSprays=!bothStrong&&secondLight&&layerDepth(first)-layerDepth(second)>=4?2:1;
-  const sharedBase=(a.baseNotes||[]).filter(note=>
-    (b.baseNotes||[]).some(other=>noteKey(other)===noteKey(note)));
+  const sharedBase=[...new Map((a.baseNotes||[])
+    .filter(note=>(b.baseNotes||[]).some(other=>noteKey(other)===noteKey(note)))
+    .map(note=>[noteKey(note),note])).values()];
   const caution=bothStrong
     ?'Both wear strong — start on different areas (chest and neck) so they meet in the air, not at full strength.'
     :'Test on one wrist first and give it an hour before a full wear.';
@@ -45,7 +46,8 @@ export function personalWearSummary(journal,{catalogueId='',aliases=[],recordId=
   // (see journal.mjs); later today still counts, for clock skew.
   const endOfToday=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getTime();
   const entries=(Array.isArray(journal?.entries)?journal.entries:[])
-    .filter(e=>e&&typeof e==='object'&&isRealDateTime(e.when)&&Date.parse(e.when)<endOfToday
+    .filter(e=>e&&typeof e==='object'&&!String(e.recordId||'').startsWith('demo-')
+      &&isRealDateTime(e.when)&&Date.parse(e.when)<endOfToday
       &&((recordId&&e.recordId===recordId)||ids.has(e.catalogueId)));
   if(!entries.length)return null;
   // Zero compliments counts; zero sprays or hours does not (see insights).
@@ -58,14 +60,14 @@ export function personalWearSummary(journal,{catalogueId='',aliases=[],recordId=
       wearsWithData:values.length}:null;
   };
   const occasions=new Map();
-  for(const e of entries){const label=text(e.occasion);if(label)occasions.set(label,(occasions.get(label)||0)+1);}
+  for(const e of entries){const label=text(e.occasion);if(label){const row=occasions.get(label.toLowerCase())||{label,count:0};row.count+=1;occasions.set(label.toLowerCase(),row);}}
   return {
     wears:entries.length,
     lastWornAt:Math.max(...entries.map(e=>Date.parse(e.when))),
     longevityHours:mean('longevityHours'),
     complimentsPerWear:mean('compliments',-1),
     sprays:mean('sprays'),
-    topOccasion:[...occasions].map(([label,count])=>({label,count}))
+    topOccasion:[...occasions.values()]
       .sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label))[0]||null,
   };
 }

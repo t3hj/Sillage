@@ -9,30 +9,40 @@ const countField=x=>Number.isInteger(x)&&x>=0&&x<=999;
 // windowDays: 30, 90, or null for all time. Period figures (wears, days,
 // bottles, most worn, occasion/weather, compliments, sprays) cover the
 // window; streak, neglected favourites and never-worn use the full journal.
-export function wearInsights(journal,records,{now=new Date(),windowDays=30}={}) {
+export function wearInsights(journal,records,{now=new Date(),windowDays=30,catalogue=[]}={}) {
   // Only a positive whole number of days, or null for all time: a
   // negative or NaN window would empty the period figures silently.
   if(windowDays!==null&&(!Number.isInteger(windowDays)||windowDays<1))windowDays=30;
   const entries=Array.isArray(journal?.entries)?journal.entries:[];
   const ratings=journal?.ratings&&typeof journal.ratings==='object'&&!Array.isArray(journal.ratings)?journal.ratings:{};
-  const owned=(Array.isArray(records)?records:[]).filter(r=>r&&typeof r==='object'&&(!r.productType||r.productType==='fragrance'));
+  const owned=(Array.isArray(records)?records:[]).filter(r=>r&&typeof r==='object'
+    &&r.demo!==true&&!String(r.id||'').startsWith('demo-')
+    &&(!r.productType||r.productType==='fragrance'));
   // A wear dated after today (clock change, imported backup) is not
   // evidence yet: it must not inflate the window, the streak or the
   // most-worn list. Later today still counts, for clock skew.
   const endOfToday=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getTime();
   const valid=entries
     .map(e=>({e,t:Date.parse(e?.when)}))
-    .filter(x=>x.e&&typeof x.e==='object'&&Number.isFinite(x.t)&&x.t<endOfToday&&isRealDateTime(x.e.when));
+    .filter(x=>x.e&&typeof x.e==='object'&&!String(x.e.recordId||'').startsWith('demo-')
+      &&Number.isFinite(x.t)&&x.t<endOfToday&&isRealDateTime(x.e.when));
   const cutoff=windowDays==null?null:now.getTime()-windowDays*DAY;
   const inWindow=cutoff==null?valid:valid.filter(({t})=>t>=cutoff);
 
   // One scent, one row: a wear logged against a bottle and a wear logged
   // against its catalogue profile are the same scent, not two.
+  // A wear filed under a profile's old id is the same scent as one
+  // filed under its current id, not a second most-worn row.
+  const canonical=new Map();
+  for(const profile of Array.isArray(catalogue)?catalogue:[])
+    for(const alias of Array.isArray(profile?.aliases)?profile.aliases:[])
+      if(alias&&profile.id)canonical.set(alias,profile.id);
+  const canon=id=>canonical.get(id)||id;
   const catalogueOfRecord=new Map(owned.filter(r=>r.id&&r.catalogueId)
-    .map(r=>[r.id,r.catalogueId]));
+    .map(r=>[r.id,canon(r.catalogueId)]));
   const byRecord=new Map();
   for(const {e,t} of inWindow){
-    const id=e.catalogueId||catalogueOfRecord.get(e.recordId)||e.recordId
+    const id=(e.catalogueId?canon(e.catalogueId):null)||catalogueOfRecord.get(e.recordId)||e.recordId
       ||`${text(e.brand).toLowerCase()}|${text(e.name).toLowerCase()}`;
     const cur=byRecord.get(id)||{recordId:e.recordId??null,name:text(e.name),brand:text(e.brand),count:0,lastWorn:0};
     cur.count+=1;cur.lastWorn=Math.max(cur.lastWorn,t);
@@ -51,11 +61,17 @@ export function wearInsights(journal,records,{now=new Date(),windowDays=30}={}) 
     const counts=new Map();
     for(const {e} of inWindow){
       const label=text(e[key]);
-      if(!label||skip.includes(label))continue;
-      counts.set(label,(counts.get(label)||0)+1);
+      if(!label||skip.some(value=>value.toLowerCase()===label.toLowerCase()))continue;
+      // "Work" and "work" are one occasion, labelled as most often typed.
+      const row=counts.get(label.toLowerCase())||{count:0,spellings:new Map()};
+      row.count+=1;
+      row.spellings.set(label,(row.spellings.get(label)||0)+1);
+      counts.set(label.toLowerCase(),row);
     }
-    return [...counts].map(([label,count])=>({label,count}))
-      .sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label));
+    return [...counts.values()].map(row=>({
+      label:[...row.spellings].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0][0],
+      count:row.count,
+    })).sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label));
   };
 
   // Zero compliments is a real observation; zero sprays or zero hours
@@ -72,11 +88,12 @@ export function wearInsights(journal,records,{now=new Date(),windowDays=30}={}) 
 
   const lastWornById=new Map();
   for(const {e,t} of valid)
-    for(const id of [e.recordId,e.catalogueId])
+    for(const id of [e.recordId,e.catalogueId,e.catalogueId?canon(e.catalogueId):null])
       if(id)lastWornById.set(id,Math.max(lastWornById.get(id)||0,t));
-  const ratingOf=r=>firstRating(ratings,[r.id,r.catalogueId]);
+  const ratingOf=r=>firstRating(ratings,[r.id,canon(r.catalogueId),r.catalogueId]);
   const daysSinceOf=r=>{
-    const last=Math.max(lastWornById.get(r.id)||0,lastWornById.get(r.catalogueId)||0);
+    const last=Math.max(lastWornById.get(r.id)||0,
+      lastWornById.get(canon(r.catalogueId))||0,lastWornById.get(r.catalogueId)||0);
     return last?Math.max(0,Math.floor((now.getTime()-last)/DAY)):null;
   };
   const neglectedFavourites=owned

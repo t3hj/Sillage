@@ -885,7 +885,7 @@ function paintInsights(records){
 }
 function renderInsights(records,wearInsights){
   const windowDays=insightsPeriod==='all'?null:Number(insightsPeriod);
-  const ins=wearInsights(journal,records,{windowDays});
+  const ins=wearInsights(journal,records,{windowDays,catalogue});
   const periodControl=`<div class="insights-period" role="group" aria-label="Insights period">${[['30','30 days'],['90','90 days'],['all','All time']].map(([value,label])=>`<button type="button" data-insights-period="${value}" aria-pressed="${insightsPeriod===value}" class="${insightsPeriod===value?'active':''}">${label}</button>`).join('')}</div>`;
   const head=`<section class="insights" aria-labelledby="insights-title"><div class="insights-head"><div><p class="eyebrow">INSIGHTS</p><h2 id="insights-title">What you actually wear.</h2></div><div class="collection-actions">${periodControl}${ins.totalWears?'<button type="button" class="button outline small" data-share-wrapped>Wrapped card ↗</button>':''}</div></div>`;
   const foot=`<p class="data-note">Insights are worked out on this device from your journal. Nothing is uploaded.${authSession?' Your journal syncs to your account; insights still run locally.':''}</p></section>`;

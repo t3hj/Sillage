@@ -222,3 +222,42 @@ test('an invalid insights window falls back to thirty days', () => {
   }
   assert.equal(wearInsights({ entries: [], ratings: {} }, [], { now, windowDays: null }).windowDays, null);
 });
+
+test('demo bottles, old ids and occasion case do not split insights', () => {
+  const now = new Date('2026-12-31T12:00:00');
+  const journal = {
+    ratings: { 'demo-a': 5 },
+    entries: [
+      { id: '1', recordId: 'gone', catalogueId: 'old-a', name: 'A', brand: 'B', when: '2026-12-20T10:00:00', occasion: 'Work', weather: 'Cool' },
+      { id: '2', recordId: 'r-new', catalogueId: 'a', name: 'A', brand: 'B', when: '2026-12-21T10:00:00', occasion: 'work', weather: 'cool' },
+      { id: '3', recordId: 'demo-a', catalogueId: 'a', name: 'A', brand: 'B', when: '2026-12-22T10:00:00', occasion: 'Work', weather: 'Cool' },
+    ],
+  };
+  const records = [
+    { id: 'demo-a', name: 'Demo', brand: 'B', catalogueId: 'demo-a', demo: true },
+    { id: 'r-new', name: 'A', brand: 'B', catalogueId: 'a' },
+  ];
+  const ins = wearInsights(journal, records,
+    { now, windowDays: null, catalogue: [{ id: 'a', aliases: ['old-a'] }] });
+  assert.equal(ins.totalWears, 2);
+  assert.equal(ins.distinctScents, 1);
+  assert.equal(ins.mostWorn[0].count, 2);
+  assert.equal(ins.byOccasion.length, 1);
+  assert.equal(ins.byOccasion[0].count, 2);
+  assert.equal(ins.byOccasion[0].label.toLowerCase(), 'work');
+  assert.equal(ins.byWeather.length, 1);
+  assert.equal(ins.byWeather[0].count, 2);
+  assert.deepEqual(ins.neglectedFavourites, []);
+  assert.equal(ins.neverWorn.count, 0);
+});
+
+test('personal wear evidence ignores demo wears and merges occasion case', () => {
+  const now = new Date('2026-12-31T12:00:00');
+  const summary = personalWearSummary({ entries: [
+    { recordId: 'demo-a', catalogueId: 'a', when: '2026-12-01T10:00:00', occasion: 'Work' },
+    { recordId: 'r1', catalogueId: 'a', when: '2026-12-02T10:00:00', occasion: 'work' },
+    { recordId: 'r1', catalogueId: 'a', when: '2026-12-03T10:00:00', occasion: 'Work' },
+  ] }, { catalogueId: 'a', now });
+  assert.equal(summary.wears, 2);
+  assert.deepEqual(summary.topOccasion, { label: 'work', count: 2 });
+});
