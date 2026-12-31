@@ -22,6 +22,8 @@ test('comparison links round-trip and drop unknown, repeated or extra ids', () =
   assert.deepEqual(parseCompareHash('#compare=a-one,a-one,missing,b-two,c-three,d-four', catalogue).ids,
     ['a-one', 'b-two', 'c-three']);
   assert.deepEqual(parseCompareHash('#compare', catalogue), { view: 'compare', ids: [] });
+  assert.deepEqual(parseCompareHash('#compare=A-ONE,B-Two', catalogue).ids, ['a-one', 'b-two'],
+    'a shouted comparison link still lands');
   assert.equal(parseCompareHash('#explore', catalogue), null);
   assert.equal(parseCompareHash('#compare=<script>', catalogue), null);
   assert.equal(parseCompareHash('', catalogue), null);

@@ -129,8 +129,12 @@ export const scentHash = id => `#scent=${id}`;
 export function parseScentHash(hash, catalogue = []) {
   const match = /^#scent=([a-z0-9][a-z0-9-]*)$/i.exec(String(hash || ''));
   if (!match) return null;
+  // Ids are lower-case, but a link retyped or shouted by another app
+  // should still land on the scent it names.
+  const wanted = match[1].toLowerCase();
   const found = (Array.isArray(catalogue) ? catalogue : [])
-    .find(f => f?.id === match[1] || (Array.isArray(f?.aliases) && f.aliases.includes(match[1])));
+    .find(f => f?.id === wanted
+      || (Array.isArray(f?.aliases) && f.aliases.some(alias => String(alias).toLowerCase() === wanted)));
   return found ? found.id : null;
 }
 

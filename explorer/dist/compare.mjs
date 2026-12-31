@@ -17,7 +17,7 @@ export function parseCompareHash(hash, catalogue = []) {
   const match = /^#compare(?:=([a-z0-9][a-z0-9,-]*))?$/i.exec(String(hash || ''));
   if (!match) return null;
   const known = catalogue.length ? new Set(catalogue.map(f => f.id)) : null;
-  const ids = [...new Set((match[1] || '').split(',').filter(Boolean))]
+  const ids = [...new Set((match[1] || '').toLowerCase().split(',').filter(Boolean))]
     .filter(id => !known || known.has(id)).slice(0, compareLimit);
   return { view: 'compare', ids };
 }

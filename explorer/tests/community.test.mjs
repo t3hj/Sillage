@@ -150,6 +150,8 @@ test('a scent link round-trips, resolves aliases and forgives stale ids', () => 
   assert.equal(scentHash('woody'), '#scent=woody');
   assert.equal(parseScentHash('#scent=woody', withAlias), 'woody');
   assert.equal(parseScentHash('#scent=old-name', withAlias), 'renamed', 'an old alias lands on the current profile');
+  assert.equal(parseScentHash('#scent=WOODY', withAlias), 'woody', 'a shouted link still lands');
+  assert.equal(parseScentHash('#scent=OLD-NAME', withAlias), 'renamed');
   assert.equal(parseScentHash('#scent=gone', withAlias), null, 'a stale link resolves to nothing, not a guess');
   for (const hash of ['', '#explore', '#scent', '#scent=', '#scent=woody,amber', '#scent=woody ', '#compare=woody']) {
     assert.equal(parseScentHash(hash, withAlias), null, `${hash} is not a scent link`);
