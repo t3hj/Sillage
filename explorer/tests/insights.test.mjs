@@ -41,11 +41,11 @@ test('period figures cover the window; all time covers everything',()=>{
 
 test('most worn ordering uses count, then recency, then name',()=>{
   const journal={entries:[
-    entry({recordId:'b',name:'Beta',when:'2026-12-10T09:00:00'}),
-    entry({recordId:'b',name:'Beta',when:'2026-12-11T09:00:00'}),
+    entry({recordId:'b',catalogueId:'cat-b',name:'Beta',when:'2026-12-10T09:00:00'}),
+    entry({recordId:'b',catalogueId:'cat-b',name:'Beta',when:'2026-12-11T09:00:00'}),
     entry({when:'2026-12-12T09:00:00'}),
     entry({}),
-    entry({recordId:'c',name:'Gamma',when:'2026-12-13T10:00:00'}),
+    entry({recordId:'c',catalogueId:'cat-c',name:'Gamma',when:'2026-12-13T10:00:00'}),
   ],ratings:{}};
   const r=wearInsights(journal,[],{now,windowDays:null});
   assert.deepEqual(r.mostWorn.map(x=>[x.name,x.count]),[['Alpha',2],['Beta',2],['Gamma',1]]);
@@ -186,4 +186,17 @@ test('zero sprays or hours is not recorded, zero compliments is',()=>{
   const p=personalWearSummary(journal,{catalogueId:'cat-a',now});
   assert.deepEqual(p.sprays,{average:4,wearsWithData:1});
   assert.deepEqual(p.complimentsPerWear,{average:1,wearsWithData:2});
+});
+
+test('one scent logged two ways is one scent, and impossible counts average nowhere', () => {
+  const result = wearInsights({ ratings: {}, entries: [
+    { recordId: 'r1', catalogueId: 'x', name: 'Alpha', brand: 'Brand', when: '2026-12-30T10:00:00', compliments: 1.5, sprays: 2.5, longevityHours: 100 },
+    { recordId: 'r2', catalogueId: null, name: 'Alpha', brand: 'Brand', when: '2026-12-29T10:00:00' },
+  ] }, [{ id: 'r2', catalogueId: 'x', name: 'Alpha', brand: 'Brand', productType: 'fragrance' }],
+  { now: new Date('2026-12-31T12:00:00'), windowDays: null });
+  assert.equal(result.distinctScents, 1);
+  assert.equal(result.mostWorn[0].count, 2);
+  assert.equal(result.compliments, null);
+  assert.equal(result.sprays, null);
+  assert.equal(result.longevity, null);
 });

@@ -4,7 +4,7 @@ import {localDay,isRealDateTime} from './journal.mjs';
 
 const DAY=86400000;
 const text=x=>typeof x==='string'?x.trim():'';
-const countField=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0;
+const countField=x=>Number.isInteger(x)&&x>=0&&x<=999;
 
 // windowDays: 30, 90, or null for all time. Period figures (wears, days,
 // bottles, most worn, occasion/weather, compliments, sprays) cover the
@@ -23,9 +23,14 @@ export function wearInsights(journal,records,{now=new Date(),windowDays=30}={}) 
   const cutoff=windowDays==null?null:now.getTime()-windowDays*DAY;
   const inWindow=cutoff==null?valid:valid.filter(({t})=>t>=cutoff);
 
+  // One scent, one row: a wear logged against a bottle and a wear logged
+  // against its catalogue profile are the same scent, not two.
+  const catalogueOfRecord=new Map(owned.filter(r=>r.id&&r.catalogueId)
+    .map(r=>[r.id,r.catalogueId]));
   const byRecord=new Map();
   for(const {e,t} of inWindow){
-    const id=e.recordId??e.catalogueId??e.name;
+    const id=e.catalogueId||catalogueOfRecord.get(e.recordId)||e.recordId
+      ||`${text(e.brand).toLowerCase()}|${text(e.name).toLowerCase()}`;
     const cur=byRecord.get(id)||{recordId:e.recordId??null,name:text(e.name),brand:text(e.brand),count:0,lastWorn:0};
     cur.count+=1;cur.lastWorn=Math.max(cur.lastWorn,t);
     if(!cur.name)cur.name=text(e.name);
@@ -53,7 +58,10 @@ export function wearInsights(journal,records,{now=new Date(),windowDays=30}={}) 
   // Zero compliments is a real observation; zero sprays or zero hours
   // is "not recorded" wearing a number, and must not drag the average.
   const average=(field,floor=0)=>{
-    const values=inWindow.map(({e})=>e[field]).filter(v=>countField(v)&&v>floor);
+    const usable=field==='longevityHours'
+      ?v=>typeof v==='number'&&Number.isFinite(v)&&v>0&&v<=48
+      :v=>countField(v)&&v>floor;
+    const values=inWindow.map(({e})=>e[field]).filter(usable);
     if(!values.length)return null;
     const total=values.reduce((a,b)=>a+b,0);
     return {total,wearsWithData:values.length,perWear:total/values.length};
