@@ -436,3 +436,43 @@ Photos unchanged: 134/2,097 (55 licensed, 79 licence not recorded,
   de Nuit Intense Man variants of six). Scores are never displayed.
 - First-paint headroom is 67 gz bytes. Small text (9-11px labels,
   ~26px chips) remains a design choice for visual QA to judge.
+
+## Round 29 audit (31 Dec 2026, night)
+
+- **The first-paint budget was measuring the wrong download.** The
+  budget test counted only app.js's direct imports, but wishlist.mjs
+  imported price.mjs statically for price-history cleaning, so the
+  "lazy" price tools shipped on first paint: 263,933 gz counted,
+  267,306 actually downloaded. History cleaning now lives in
+  wishlist.mjs (price.mjs imports it back), four dead exports came
+  out (filterFragrances, personalProfiles, matchesFilters,
+  emptyVerdicts — none reachable from the app), and the budget test
+  walks the transitive import closure. Honest total 264,596 gz
+  against a 265k budget; the 264k figure rested on the false count.
+- **Sync carried junk price history verbatim.** makeSyncPayload
+  cloned the wishlist raw, so a stored item with 100,000 junk
+  history entries validated and synced as-is. The payload now
+  normalises the wishlist, and validation bounds each history to
+  the 120-sighting cap. A sub-penny feed price also rounded to a
+  stored £0.00 sighting, and retailer links could carry
+  credentials; both are rejected now.
+- **Unknown weather codes invented conditions.** WMO codes were
+  matched as ranges, so code 100 read "Thunderstorms" and tagged
+  the day Rainy; 52 read "Drizzle". Codes match the exact WMO set
+  now, and anything outside it reads as unknown.
+- Smaller honesty fixes: accord share labels can no longer print
+  "~NaN%" or "~200%", a repeated scent cannot waste a comparison
+  slot in a shared link, an invalid insights window falls back to
+  thirty days instead of silently emptying the figures, and a
+  newline in an exported name cannot forge a Markdown heading.
+
+### Still true, not fixed here
+
+- Photo coverage 134/2,097 with 79 licence-not-recorded, guides
+  with no bottle imagery, and the Oriental/Amber guide split are
+  unchanged. Credits remain unknown, not maxed.
+- Guidance saturation (Evening 96%, Cool 98%) and clone-dominated
+  similarity top-sixes are unchanged; both need a product decision
+  (tag recompute, diversity cap), not a quiet code change.
+- First-paint headroom is 404 gz bytes on the honest count. The
+  next initial-import feature must lazy-load or free real bytes.
