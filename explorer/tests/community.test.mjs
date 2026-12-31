@@ -284,3 +284,21 @@ test('invalid dates invent no season and export fields forge no headings', () =>
   assert.doesNotMatch(markdown, /^# Forged/m);
   assert.doesNotMatch(markdown, /^## Forged/m);
 });
+
+test('old alias ids still count in the pool and the export', () => {
+  const aliased = [profile({ id: 'new-id', name: 'Renamed One', aliases: ['old-id'] })];
+  const pool = thisOrThatPool({ catalogue: aliased, collection: [record('old-id')] });
+  assert.deepEqual(pool.map(p => p.id), ['new-id']);
+  const lists = listExport({
+    catalogue: aliased,
+    collection: [record('old-id', { name: 'Renamed One', concentration: '' })],
+    wishlist: [{ id: 'w1', catalogueId: 'old-id', name: 'Renamed One', brand: 'Brand', priority: 'top' }],
+    verdicts: { 'old-id': { verdict: 'like', note: '' }, 'new-id': { verdict: 'love', note: '' } },
+    journal: { ratings: { 'rec-old-id': 9, 'new-id': 5 } },
+  });
+  assert.equal(lists.owned[0].family, 'Woody');
+  assert.equal(lists.owned[0].concentration, 'Eau de Parfum');
+  assert.equal(lists.owned[0].rating, 5, 'junk on the bottle does not hide the profile rating');
+  assert.equal(lists.wishlist[0].concentration, 'Eau de Parfum');
+  assert.deepEqual(lists.verdicts, [{ brand: 'Brand', name: 'Renamed One', verdict: 'Love it' }]);
+});

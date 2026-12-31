@@ -4,6 +4,7 @@
 import { verdictLabels, normaliseVerdicts } from './verdicts.mjs';
 import { withoutDemoRecords } from './demo-wardrobe.mjs';
 import { estimatedFields, familyLabel, noteKey } from './engine.mjs';
+import { firstRating } from './journal.mjs';
 
 const text = value => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '');
 const clean = (value, limit = 72) => {
@@ -44,6 +45,19 @@ const hasNotes = profile =>
   [profile?.topNotes, profile?.middleNotes, profile?.baseNotes]
     .some(notes => Array.isArray(notes) && notes.length > 0);
 const named = profile => profile && text(profile.id) && text(profile.name) && text(profile.brand);
+
+// Old ids still resolve: a bottle, wishlist entry or verdict filed
+// under a profile's former id is that scent, not a stranger. The
+// canonical id wins if an alias ever collides with a real one.
+const profileIndex = catalogue => {
+  const byId = new Map();
+  const profiles = (Array.isArray(catalogue) ? catalogue : []).filter(named);
+  for (const profile of profiles)
+    for (const alias of Array.isArray(profile.aliases) ? profile.aliases : [])
+      if (text(alias) && !byId.has(alias)) byId.set(alias, profile);
+  for (const profile of profiles) byId.set(profile.id, profile);
+  return byId;
+};
 
 // Scent of the day: one catalogue scent per calendar day, chosen by
 // hashing the date over the season-appropriate pool (sorted by id, so
@@ -152,7 +166,7 @@ export function parseScentHash(hash, catalogue = []) {
 // liked. The tally is their own running score, kept on this device;
 // it is never presented as anyone else's opinion.
 export function thisOrThatPool({ catalogue = [], collection = [], wishlist = [], verdicts = {} } = {}) {
-  const byId = new Map((Array.isArray(catalogue) ? catalogue : []).filter(named).map(p => [p.id, p]));
+  const byId = profileIndex(catalogue);
   const ids = new Set();
   for (const record of withoutDemoRecords(collection)) {
     if (record?.catalogueId && (!record.productType || record.productType === 'fragrance')) ids.add(record.catalogueId);
@@ -163,7 +177,8 @@ export function thisOrThatPool({ catalogue = [], collection = [], wishlist = [],
   for (const [id, entry] of Object.entries(normaliseVerdicts(verdicts))) {
     if (entry.verdict === 'love' || entry.verdict === 'like') ids.add(id);
   }
-  return [...ids].map(id => byId.get(id)).filter(Boolean)
+  return [...new Map([...ids].map(id => byId.get(id)).filter(Boolean)
+    .map(profile => [profile.id, profile])).values()]
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
@@ -241,19 +256,19 @@ const csvCell = value => {
 };
 
 export function listExport({ catalogue = [], collection = [], wishlist = [], verdicts = {}, journal = null } = {}) {
-  const byId = new Map((Array.isArray(catalogue) ? catalogue : []).filter(named).map(p => [p.id, p]));
+  const byId = profileIndex(catalogue);
   const ratings = journal?.ratings && typeof journal.ratings === 'object' ? journal.ratings : {};
   const owned = withoutDemoRecords(collection)
     .filter(record => record && text(record.name) && (!record.productType || record.productType === 'fragrance'))
     .map(record => {
       const profile = byId.get(record.catalogueId);
-      const rating = ratings[record.id] ?? ratings[record.catalogueId];
+      const rating = firstRating(ratings, [record.id, profile?.id, record.catalogueId]);
       return {
         brand: clean(record.brand || profile?.brand, 60),
         name: clean(record.name, 72),
         concentration: clean(record.concentration || profile?.concentration, 48),
         family: clean(familyLabel(profile?.family), 40),
-        rating: Number.isInteger(rating) && rating >= 1 && rating <= 5 ? rating : null,
+        rating: rating || null,
       };
     })
     .sort(byBrandName);
@@ -266,16 +281,23 @@ export function listExport({ catalogue = [], collection = [], wishlist = [], ver
       priority: item.priority === 'top' ? 'Top priority' : 'Watching',
     }))
     .sort(byBrandName);
-  const calls = Object.entries(normaliseVerdicts(verdicts))
-    .map(([id, entry]) => {
-      const profile = byId.get(id);
-      return profile ? {
-        brand: clean(profile.brand, 60),
-        name: clean(profile.name, 72),
-        verdict: verdictLabels[entry.verdict],
-      } : null;
-    })
-    .filter(Boolean)
+  const callByProfile = new Map();
+  for (const [id, entry] of Object.entries(normaliseVerdicts(verdicts))) {
+    const profile = byId.get(id);
+    if (!profile) continue;
+    // One scent, one line: a verdict under both the old and current
+    // id exports once, under the current id's verdict.
+    const kept = callByProfile.get(profile.id);
+    if (kept && kept.canonical) continue;
+    callByProfile.set(profile.id, {
+      canonical: id === profile.id,
+      brand: clean(profile.brand, 60),
+      name: clean(profile.name, 72),
+      verdict: verdictLabels[entry.verdict],
+    });
+  }
+  const calls = [...callByProfile.values()]
+    .map(({ canonical, ...row }) => row)
     .sort(byBrandName);
   return { owned, wishlist: wanted, verdicts: calls };
 }
