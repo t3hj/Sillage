@@ -526,3 +526,36 @@ Photos unchanged: 134/2,097 (55 licensed, 79 licence not recorded,
   budget name should not be read as total transfer.
 - Small text remains (8-11px labels in places); note chips are
   already 44px targets. Visual QA judgement, unchanged.
+
+## Round 31 audit (31 Dec 2026, night)
+
+- **The payload budget still was not counting everything.** The
+  manifest and favicon linked from index.html, plus the service
+  worker script and its policy import, were outside the measured
+  set: the claimed 264,349 gz was really 268,417, over the 265k
+  budget. Rather than raise it, account sync moved behind a dynamic
+  import — signed-out visits no longer download the sync stack or
+  the account endpoints inside it, and the footer stops ending at
+  "Sign in to sync" for people who never asked to. Sync loads for a
+  stored session, a sign-in return, or when Data & backup opens.
+  Honest total now 263,065 gz, 1,935 bytes of headroom.
+- **Brand-and-name search buried the scent it named.** Exact name
+  ranked first, but "dior sauvage" tied with Sauvage Elixir (both
+  merely contained the phrase) and lost the popularity tie-break.
+  65 of 2,097 brand-and-name searches opened on a different scent;
+  exact brand-and-name now ranks with exact name.
+- **Shelf balance paid for every pair.** Close neighbours compared
+  all ~45,000 pairs on a 300-bottle shelf (~85ms on the journal
+  render). An inverted note index evaluates only pairs sharing at
+  least two notes: ~14ms, output verified identical on three
+  catalogue slices.
+- Wishlist/price helpers crashed on junk records (sort, total,
+  lookup, edition match, feed ingest) and the wishlist total let a
+  negative or NaN price subtract from the sum.
+- Verified clean: guides have no broken internal links (28,599
+  anchor links checked; the 10 pages outside the sitemap are
+  deliberate noindex aliases with canonicals); licensed photos do
+  reach the scent-of-the-day share card through the slim index;
+  scent of the day gives 340 distinct picks a year, never the same
+  two days running; catalogue 2,097 and photos 134/2,097 (55
+  licensed, 79 licence not recorded) unchanged, credits unknown.
