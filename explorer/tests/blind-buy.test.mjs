@@ -250,3 +250,16 @@ test('a recorded price of zero is not at target', () => {
   assert.ok(!check.signals.some(s => /target price|Low stakes/.test(s.label)));
   assert.ok(!JSON.stringify(check.signals).includes('£0.00'));
 });
+
+test('an Amber shelf is home territory for an Oriental profile', () => {
+  const ownedA = scent('owned-a', { family: 'Amber' });
+  const ownedB = scent('owned-b', { family: 'Amber', topNotes: ['Lemon'] });
+  const target = scent('target', { family: 'Oriental' });
+  const check = blindBuyCheck(target, {
+    catalogue: [ownedA, ownedB, target],
+    collection: [record('owned-a'), record('owned-b')],
+    journal: journal({ 'rec-owned-a': 5, 'rec-owned-b': 4 }),
+  });
+  assert.ok(check.signals.some(s => /Amber is home territory/.test(s.label)));
+  assert.ok(!check.signals.some(s => /first oriental scent/i.test(s.label)));
+});

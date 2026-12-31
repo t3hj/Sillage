@@ -9,7 +9,7 @@
 // reasoning can be checked, not just trusted. Notes are weighted by
 // pyramid position (top 1, heart 2, base 3), matching similarProfiles.
 
-import { findProfile, noteKey, normalise, occasionsOf } from './engine.mjs';
+import { familyLabel, findProfile, noteKey, normalise, occasionsOf } from './engine.mjs';
 import { verdictFor, verdictLabels } from './verdicts.mjs';
 import { isRealDateTime } from './journal.mjs';
 
@@ -262,16 +262,20 @@ export function blindBuyCheck(profile, {
       'No scent you own or love comes close, so this would be a leap rather than a variation.');
   }
 
-  const family = normalise(profile.family);
+  // Oriental displays as Amber everywhere in the app, so the two
+  // spellings are one family here too — an Amber shelf is home
+  // territory for an Oriental profile, not a first scent.
+  const family = normalise(familyLabel(text(profile.family)));
   if (family && positive.size >= 2) {
-    const known = [...positive.values()].some(row => normalise(row.profile.family) === family);
+    const known = [...positive.values()]
+      .some(row => normalise(familyLabel(text(row.profile.family))) === family);
     if (known) {
       score += 1;
-      add('for', 1, `${text(profile.family)} is home territory`,
+      add('for', 1, `${familyLabel(text(profile.family))} is home territory`,
         'You already own or love scents from this family.');
     } else {
       score -= 1;
-      add('unknown', 1, `Your first ${text(profile.family).toLowerCase()} scent`,
+      add('unknown', 1, `Your first ${familyLabel(text(profile.family)).toLowerCase()} scent`,
         'No bottle or verdict in your record comes from this family yet.');
     }
   }
