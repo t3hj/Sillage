@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {layeringProfiles,notesOf} from '../dist/engine.mjs';
+import {layeringProfiles,layeringPlan,notesOf} from '../dist/engine.mjs';
 const load=(p)=>JSON.parse(readFileSync(new URL(`../dist/${p}`,import.meta.url)));
 const core=load('catalogue.json');
 const merged=[...core,...load('catalogue-extra.json'),...load('catalogue-scento.json')];
@@ -138,4 +138,30 @@ test('every entry with a note pyramid gets layering suggestions, fast',()=>{
   const total=performance.now()-t0;
   assert(total<10000,`scoring all ${merged.length} detail views took ${total.toFixed(0)}ms`);
   assert(worst<250,`slowest single view ${worst.toFixed(1)}ms for ${worstId}`);
+});
+
+test('layering plan names the deeper scent first with a starting spray count',()=>{
+  const deep={id:'deep',name:'Deep',intensity:'Very Strong',sillage:'Strong',longevity:'Strong',topNotes:['Saffron'],middleNotes:['Rose'],baseNotes:['Oud','Amber','Musk']};
+  const bright={id:'bright',name:'Bright',intensity:'Light',sillage:'Light',longevity:'Moderate',topNotes:['Bergamot'],middleNotes:['Neroli'],baseNotes:['Musk']};
+  const plan=layeringPlan(bright,deep);
+  assert.equal(plan.firstId,'deep');
+  assert.equal(plan.secondId,'bright');
+  assert.equal(plan.firstSprays,1);
+  assert.equal(plan.secondSprays,2);
+  assert.deepEqual(plan.anchorNotes,['Musk']);
+  assert.match(plan.text,/1 spray of Deep first/);
+  assert.match(plan.text,/2 sprays of Bright/);
+  // Order does not depend on argument order.
+  assert.equal(layeringPlan(deep,bright).firstId,'deep');
+});
+
+test('two strong scents start at one spray each with a placement caution',()=>{
+  const a={id:'a',name:'A',intensity:'Strong',sillage:'Strong',longevity:'Strong',topNotes:[],middleNotes:[],baseNotes:['Vanilla']};
+  const b={id:'b',name:'B',intensity:'Very Strong',sillage:'Strong',longevity:'Strong',topNotes:[],middleNotes:[],baseNotes:['Vanilla']};
+  const plan=layeringPlan(a,b);
+  assert.equal(plan.firstSprays,1);
+  assert.equal(plan.secondSprays,1);
+  assert.match(plan.caution,/different areas/);
+  assert.equal(layeringPlan(a,a),null);
+  assert.equal(layeringPlan(null,b),null);
 });
