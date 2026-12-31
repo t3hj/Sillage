@@ -82,3 +82,15 @@ test('juniper berries and water lily file under their real accords', async () =>
   assert.equal(accordForNote('Guava'), 'fruity');
   assert.equal(accordForNote('Crème Brûlée'), 'sweet');
 });
+
+test('a failed photo index says so instead of claiming no photo exists', () => {
+  assert.match(app, /let photos=\{\},photosLoaded=false;/);
+  assert.match(app, /Bottle photos could not be loaded just now/);
+  // The owner-photo prompt only appears when the index loaded and
+  // genuinely carries no photo for the profile.
+  assert.match(app, /photosLoaded&&!photos\[f\.id\]\?\.path/);
+  // Only same-site paths render, and dimensions only when recorded
+  // as positive integers — never width="undefined".
+  assert.match(app, /delete photo\.path;/);
+  assert.match(app, /Number\.isInteger\(photo\.width\)/);
+});
