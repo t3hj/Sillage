@@ -11,8 +11,10 @@ const rank = value => strength.indexOf(value) + 1; // 0 = not rated
 
 // A comparison is shareable as #compare=id,id,id. Parsing is forgiving
 // (unknown, repeated or extra ids drop out) so a stale link still opens.
-export const compareHash = ids =>
-  `#compare${ids.length ? `=${ids.slice(0, compareLimit).join(',')}` : ''}`;
+export const compareHash = ids => {
+  const unique = [...new Set(ids)].slice(0, compareLimit);
+  return `#compare${unique.length ? `=${unique.join(',')}` : ''}`;
+};
 export function parseCompareHash(hash, catalogue = []) {
   const match = /^#compare(?:=([a-z0-9][a-z0-9,-]*))?$/i.exec(String(hash || ''));
   if (!match) return null;

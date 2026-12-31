@@ -17,6 +17,8 @@ test('comparison links round-trip and drop unknown, repeated or extra ids', () =
   const catalogue = [scent('a-one'), scent('b-two'), scent('c-three'), scent('d-four')];
   assert.equal(compareHash(['a-one', 'b-two']), '#compare=a-one,b-two');
   assert.equal(compareHash([]), '#compare');
+  // A repeated id must not waste one of the three slots.
+  assert.equal(compareHash(['a-one', 'a-one', 'b-two', 'c-three']), '#compare=a-one,b-two,c-three');
   assert.deepEqual(parseCompareHash('#compare=a-one,b-two', catalogue),
     { view: 'compare', ids: ['a-one', 'b-two'] });
   assert.deepEqual(parseCompareHash('#compare=a-one,a-one,missing,b-two,c-three,d-four', catalogue).ids,
