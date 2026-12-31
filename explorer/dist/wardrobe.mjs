@@ -199,18 +199,35 @@ export function shelfBalance(records,journal,{now=new Date(),profiles=[]}={}) {
       }
     }
 
+  // Close neighbours via an inverted index, not every pair: a
+  // 300-bottle shelf is ~45,000 pairs and the journal render paid
+  // ~85ms for them. Only pairs sharing at least two notes can pass
+  // either threshold, so count shared notes per pair from the note
+  // lists and evaluate just those.
+  const byNote=new Map();
+  shelf.forEach((row,i)=>{for(const key of row.notes.keys()){
+    if(!byNote.has(key))byNote.set(key,[]);
+    byNote.get(key).push(i);
+  }});
+  const pairShared=new Map();
+  for(const indices of byNote.values())
+    for(let x=0;x<indices.length;x++)for(let y=x+1;y<indices.length;y++){
+      const key=indices[x]*shelf.length+indices[y];
+      pairShared.set(key,(pairShared.get(key)||0)+1);
+    }
   const closeNeighbours=[];
-  for(let i=0;i<shelf.length;i++)for(let j=i+1;j<shelf.length;j++){
-    const a=shelf[i],b=shelf[j];
-    const shared=[...a.notes].filter(([key])=>b.notes.has(key)).map(([,label])=>label);
-    const union=new Set([...a.notes.keys(),...b.notes.keys()]).size;
-    const overlap=union?shared.length/union:0;
+  for(const [key,sharedCount] of pairShared){
+    if(sharedCount<2)continue;
+    const a=shelf[Math.floor(key/shelf.length)],b=shelf[key%shelf.length];
+    const union=a.notes.size+b.notes.size-sharedCount;
+    const overlap=union?sharedCount/union:0;
     const sameFamily=!!a.family&&a.family===b.family;
-    if(!(shared.length>=3&&overlap>=0.35)&&!(sameFamily&&shared.length>=2&&overlap>=0.5))continue;
+    if(!(sharedCount>=3&&overlap>=0.35)&&!(sameFamily&&sharedCount>=2&&overlap>=0.5))continue;
+    const shared=[...a.notes].filter(([k])=>b.notes.has(k)).map(([,label])=>label);
     closeNeighbours.push({
       a:{recordId:a.recordId,name:a.name,brand:a.brand},
       b:{recordId:b.recordId,name:b.name,brand:b.brand},
-      sharedNotes:shared.slice(0,4),sharedCount:shared.length,
+      sharedNotes:shared.slice(0,4),sharedCount,
       overlap:Math.round(overlap*100)/100,family:sameFamily?a.family:'',
     });
   }
