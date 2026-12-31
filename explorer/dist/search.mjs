@@ -398,9 +398,15 @@ function relevanceScore(profile, queryTokens, phrase) {
   // prefix of 9 PM Night Out.
   const compactQuery = queryTokens.join('');
   const compactName = nameTokens.join('');
-  if (name === phrase || compactName === compactQuery) score += 1000;
-  else if (name.startsWith(`${phrase} `) || compactName.startsWith(compactQuery)) score += 500;
-  else if (`${brandTokens.join(' ')} ${name}`.includes(phrase)) score += 300;
+  const brandName = `${brandTokens.join(' ')} ${name}`;
+  // Exact brand-and-name is exact too: "dior sauvage" once tied with
+  // Sauvage Elixir (both merely contained the phrase) and lost the
+  // popularity tie-break, so the scent actually named ranked second
+  // under its own flanker. Same for 64 other brand-and-name searches.
+  if (name === phrase || compactName === compactQuery || brandName === phrase) score += 1000;
+  else if (name.startsWith(`${phrase} `) || compactName.startsWith(compactQuery)
+    || brandName.startsWith(`${phrase} `)) score += 500;
+  else if (brandName.includes(phrase)) score += 300;
   for (const token of queryTokens) {
     if (nameTokens.includes(token)) score += 120;
     else if (token.length >= 3 && nameTokens.some(t => t.startsWith(token))) score += 70;
