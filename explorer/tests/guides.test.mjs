@@ -175,6 +175,17 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   assert.equal(slugify('Lily of the Valley'), 'lily-of-the-valley');
 });
 
+test('guide copy gets its articles, plurals and ties right', () => {
+  for (const [path, html] of pages) {
+    assert.doesNotMatch(html, /\bcarry a [aeiou]/, path);
+    assert.doesNotMatch(html, /\(1 scents\)/, path);
+  }
+  // Five families, one scent each: no family is "most often" anything.
+  assert.match(pages.get('guides/brands/atelier-des-ors.html'),
+    /no family ahead of the others \(1 scent each\)/);
+  assert.match(pages.get('guides/occasions/outdoor.html'), /carry an outdoor occasion tag/);
+});
+
 test('committed guide pages match the generator exactly', () => {
   const onDisk = walk('guides/', 'guides/').sort();
   assert.deepEqual(onDisk, [...pages.keys()].sort());
