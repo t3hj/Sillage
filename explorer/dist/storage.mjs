@@ -1,6 +1,6 @@
 import {emptyJournal,normaliseJournal,validJournal} from './journal.mjs';
 import {validRecord,mergeCollection} from './collection.mjs';
-import {validWishlistItem,normaliseWishlist} from './wishlist.mjs';
+import {validWishlistItem,normaliseWishlist,PRICE_HISTORY_CAP} from './wishlist.mjs';
 import {findProfile} from './engine.mjs';
 import {validLocation} from './weather.mjs';
 import {withoutDemoChanges,withoutDemoJournal,withoutDemoRecords} from './demo-wardrobe.mjs';
@@ -106,7 +106,10 @@ export function restoreBackup(storage,backup) {
 // bottles live under their own storage key and are stripped here as well, so
 // they can never reach another device through sync.
 export function makeSyncPayload(records,saved,journal,wishlist,verdicts) {
-  const payload={version:1,records:withoutDemoRecords(records).map(record=>({...record})).sort((a,b)=>a.id.localeCompare(b.id)),saved:[...saved].sort(),journal:structuredClone(withoutDemoJournal(journal)),wishlist:structuredClone(wishlist)};
+  // The wishlist is normalised, not cloned raw: an item whose stored
+  // price history held junk (or thousands of entries) would otherwise
+  // sync that junk to the account and every other device verbatim.
+  const payload={version:1,records:withoutDemoRecords(records).map(record=>({...record})).sort((a,b)=>a.id.localeCompare(b.id)),saved:[...saved].sort(),journal:structuredClone(withoutDemoJournal(journal)),wishlist:normaliseWishlist(wishlist)};
   if(verdicts!==undefined)payload.verdicts=normaliseVerdicts(verdicts);
   return payload;
 }
@@ -121,7 +124,8 @@ export function validSyncPayload(payload) {
     &&new Set(payload.records.map(r=>r.id)).size===payload.records.length
     &&ids(payload.saved)&&validJournal(payload.journal)
     &&(payload.wishlist===undefined||(Array.isArray(payload.wishlist)&&payload.wishlist.length<=500
-      &&payload.wishlist.every(validWishlistItem)
+      &&payload.wishlist.every(item=>validWishlistItem(item)
+        &&(item.priceHistory===undefined||item.priceHistory.length<=PRICE_HISTORY_CAP))
       &&new Set(payload.wishlist.map(r=>r.id)).size===payload.wishlist.length))
     &&(payload.verdicts===undefined||validVerdicts(payload.verdicts));
 }

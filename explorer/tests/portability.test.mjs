@@ -85,6 +85,13 @@ test('sync payload validation accepts a real payload and rejects malformed copie
   assert.equal(validSyncPayload(good),true);
   for(const bad of [null,[],{...good,version:2},{...good,records:[{id:'x'}]},{...good,saved:[1]},{...good,journal:null},{...good,wishlist:[{id:'w'}]}])
     assert.equal(validSyncPayload(bad),false,JSON.stringify(bad));
+  // Junk price history is cleaned out of the payload, not synced raw,
+  // and an oversized history arriving from an account copy is rejected.
+  const item={id:'w1',catalogueId:null,brand:'B',name:'N',concentration:'',retailer:'',retailerUrl:'',size:'',price:null,priceObserved:'',priceNote:'',gap:'',priority:'normal',targetPrice:null,note:'',priceHistory:Array.from({length:1000},()=>({junk:1}))};
+  const cleaned=makeSyncPayload([],[],emptyJournal(),[item]);
+  assert.deepEqual(cleaned.wishlist[0].priceHistory,[]);
+  assert.equal(validSyncPayload(cleaned),true);
+  assert.equal(validSyncPayload({...good,wishlist:[item]}),false);
 });
 
 test('a backup never carries device coordinates, and always parses back',()=>{
