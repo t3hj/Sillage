@@ -235,7 +235,7 @@ confidence at all.
   family weight 3, subfamily 2, vibes 1.5 each (vibes estimated for
   most profiles), flat notes silently weighed as heart notes, and a
   note repeated across tiers counted once at its deepest. The top bar
-  has no supporting listed note on 22 profiles, 54 profiles have no
+  has no supporting listed note on 24 profiles, 59 profiles have no
   main accord, and the six shown bars can sum to 71% of the profile.
   The section is labelled computed; the numbers still look measured.
 - **Debatable filings remain:** oud as leather-and-smoky rather than
