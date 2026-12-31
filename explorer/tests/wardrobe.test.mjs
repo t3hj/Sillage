@@ -237,3 +237,17 @@ test('shelf balance family lean counts bottles and never crowns a tie',()=>{
     {entries:[],ratings:{}},{now,profiles});
   assert.equal(tied.topFamily,null);
 });
+
+test('rotation share counts owned wears only, and compliments are capped',()=>{
+  // Six wears of Alpha spread over the month, plus twenty wears of a
+  // bottle since deleted: Alpha is all of the owned rotation, so it
+  // is overplayed, and a five-figure compliment count is not data.
+  const entries=[8,9,10,11,12,13].map(days=>entry({
+    when:new Date(now.getTime()-days*86400000).toISOString(),compliments:100000}));
+  for(let i=0;i<20;i++)entries.push(entry({recordId:'gone',name:'Gone',
+    when:new Date(now.getTime()-i*3600000).toISOString()}));
+  const r=wardrobeRotation([record()],{entries,ratings:{}},{now,profiles:[profile()]});
+  assert.equal(r.overplayed.length,1);
+  assert.equal(r.overplayed[0].shareLast30,1);
+  assert.equal(r.complimentLeaders.length,0,'impossible compliment counts do not lead');
+});

@@ -4,7 +4,7 @@ import {noteKey,notesOf,occasionsOf,familyLabel} from './engine.mjs';
 
 const DAY=86400000;
 const text=x=>typeof x==='string'?x.trim():'';
-const countField=x=>Number.isInteger(x)&&x>=0;
+const countField=x=>Number.isInteger(x)&&x>=0&&x<=999;
 export const wardrobeOccasions=['Work','University','Casual','Date Night','Night Out','Formal','Gym','Outdoor','Home','Evening'];
 export const wardrobeSeasons=['Spring','Summer','Autumn','Winter'];
 
@@ -31,7 +31,6 @@ function rotationRows(records,journal,{now=new Date(),occasion=''}={}) {
     if(!byRecord.has(e.recordId))byRecord.set(e.recordId,[]);
     byRecord.get(e.recordId).push(e);
   }
-  const wearsLast30Total=entries.filter(e=>nowMs-Date.parse(e.when)<30*DAY).length;
   const rows=new Map();
   for(const record of owned){
     const key=record.catalogueId||record.id;
@@ -66,6 +65,10 @@ function rotationRows(records,journal,{now=new Date(),occasion=''}={}) {
       }
     }
   }
+  // The share is of wears of bottles still owned: wears logged
+  // against a since-deleted bottle must not dilute it, or a scent
+  // worn for every owned wear last month reads as a minority.
+  const wearsLast30Total=[...rows.values()].reduce((sum,row)=>sum+row.wearsLast30,0);
   for(const row of rows.values()){
     row.daysSince=row.lastWornAt===null?null:Math.max(0,Math.floor((nowMs-row.lastWornAt)/DAY));
     row.complimentPerWear=row.wearsWithComplimentData
