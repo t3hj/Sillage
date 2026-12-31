@@ -157,3 +157,16 @@ test('scripted scrolling stills for reduced-motion users', () => {
     'an explicit smooth behaviour would override the reduced-motion sheet');
   assert.match(app, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches\?'auto':'smooth'/);
 });
+
+test('every top-level page loads style.css before theme.css', () => {
+  // 69 selectors are defined in both sheets, so the order decides which
+  // wins. The app loads style then theme; privacy, data-notice and
+  // for-brands loaded them the other way round, so their buttons and
+  // eyebrows rendered from the losing layer.
+  for (const page of ['index.html', 'privacy.html', 'data-notice.html', 'for-brands.html', '404.html']) {
+    const source = readFileSync(new URL(`../dist/${page}`, import.meta.url), 'utf8');
+    const style = source.indexOf('style.css');
+    const theme = source.indexOf('theme.css');
+    assert.ok(style >= 0 && theme > style, `${page} loads theme.css before style.css`);
+  }
+});
