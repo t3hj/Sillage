@@ -269,3 +269,18 @@ test('exports treat out-of-range ratings as unrated instead of crashing',()=>{
   const csv=listExportCsv(lists);
   assert(!csv.includes('9/5')&&!csv.includes('2.5/5')&&csv.includes('4/5'));
 });
+
+test('invalid dates invent no season and export fields forge no headings', () => {
+  assert.equal(seasonForDate(new Date('not a date')), '');
+  assert.equal(scentOfTheDay(catalogue, new Date('not a date')), null);
+  const pair = thisOrThatPair(catalogue, new Date('not a date'));
+  assert.equal(pair.length, 2);
+  assert.notEqual(pair[0].id, pair[1].id);
+  const markdown = listExportMarkdown({
+    owned: [],
+    wishlist: [{ brand: 'A', name: 'B', priority: 'x\n# Forged' }],
+    verdicts: [{ brand: 'A', name: 'B', verdict: 'y\n## Forged' }],
+  });
+  assert.doesNotMatch(markdown, /^# Forged/m);
+  assert.doesNotMatch(markdown, /^## Forged/m);
+});

@@ -31,7 +31,9 @@ export const localDateKey = (date = new Date()) =>
 // Meteorological seasons, northern hemisphere — the catalogue's season
 // tags are written that way, and the app is en-GB throughout.
 export function seasonForDate(date = new Date()) {
-  const month = date.getMonth();
+  const month = date?.getMonth?.();
+  // An invalid date has no season; NaN used to fall through to Autumn.
+  if (!Number.isInteger(month)) return '';
   if (month === 11 || month <= 1) return 'Winter';
   if (month <= 4) return 'Spring';
   if (month <= 7) return 'Summer';
@@ -49,6 +51,7 @@ const named = profile => profile && text(profile.id) && text(profile.name) && te
 // that day — a shared talking point, labelled as computed rather than
 // dressed up as a chart position.
 export function scentOfTheDay(catalogue = [], date = new Date()) {
+  if (!Number.isFinite(date?.getTime?.())) return null;
   const season = seasonForDate(date);
   const dateKey = localDateKey(date);
   const usable = (Array.isArray(catalogue) ? catalogue : []).filter(named);
@@ -170,7 +173,8 @@ export function thisOrThatPool({ catalogue = [], collection = [], wishlist = [],
 export function thisOrThatPair(pool = [], date = new Date(), round = 0) {
   const usable = (Array.isArray(pool) ? pool : []).filter(named);
   if (usable.length < 2) return null;
-  const seed = hashKey(`sillage-this-or-that:${localDateKey(date)}:${Math.max(0, Math.floor(round) || 0)}`);
+  const day = Number.isFinite(date?.getTime?.()) ? date : new Date();
+  const seed = hashKey(`sillage-this-or-that:${localDateKey(day)}:${Math.max(0, Math.floor(round) || 0)}`);
   const first = seed % usable.length;
   let second = Math.floor(seed / usable.length) % (usable.length - 1);
   if (second >= first) second += 1;
@@ -290,11 +294,11 @@ export function listExportMarkdown(lists) {
   }
   if (lists.wishlist.length) {
     sections.push(`## Wishlist (${lists.wishlist.length})`,
-      ...lists.wishlist.map(row => `${line(row)} — ${row.priority.toLowerCase()}`));
+      ...lists.wishlist.map(row => `${line(row)} — ${md(String(row.priority ?? '').toLowerCase())}`));
   }
   if (lists.verdicts.length) {
     sections.push(`## My verdicts (${lists.verdicts.length})`,
-      ...lists.verdicts.map(row => `${line(row)} — ${row.verdict.toLowerCase()}`));
+      ...lists.verdicts.map(row => `${line(row)} — ${md(String(row.verdict ?? '').toLowerCase())}`));
   }
   if (sections.length === 1) sections.push('Nothing here yet — add a bottle and this list writes itself.');
   return sections.join('\n');
