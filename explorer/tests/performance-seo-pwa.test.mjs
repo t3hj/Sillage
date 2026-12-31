@@ -14,7 +14,7 @@ const read = name => readFileSync(new URL(name, dist), 'utf8');
 const gz = name => gzipSync(readFileSync(new URL(name, dist)), { level: 9 }).length;
 const json = name => JSON.parse(read(name));
 
-test('catalogue split reconstructs the unified catalogue exactly', () => {
+test('catalogue split reconstructs the unified catalogue exactly', async () => {
   const all = json('catalogue-all.json');
   const index = json('catalogue-index.json');
   const details = json('catalogue-details.json');
@@ -25,8 +25,15 @@ test('catalogue split reconstructs the unified catalogue exactly', () => {
   for (const entry of index.fragrances) {
     for (const field of DETAIL_FIELDS) assert.ok(!(field in entry), `${entry.id} leaks ${field} into the index`);
   }
-  const rebuilt = index.fragrances.map(entry => ({ ...entry, ...details.details[entry.id] }));
+  const rebuilt = index.fragrances.map(({ est, ...entry }) => ({ ...entry, ...details.details[entry.id] }));
   assert.deepEqual(rebuilt, all.fragrances);
+  // Estimated-field flags ride in the index as a bitmask so guidance is
+  // labelled at first paint; it must decode to the details list exactly.
+  const { estimatedFields } = await import('../dist/engine.mjs');
+  for (const entry of index.fragrances) {
+    assert.deepEqual([...estimatedFields(entry)].sort(),
+      [...(details.details[entry.id].estimated || [])].sort(), entry.id);
+  }
   // The generator and the committed files agree.
   assert.deepEqual(splitCatalogue(all.fragrances).index, index.fragrances);
   // Fields the year filter, newest/popularity sorts and perfumer search

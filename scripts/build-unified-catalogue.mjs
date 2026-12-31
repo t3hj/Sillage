@@ -19,6 +19,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { writeFileAtomic } from "./atomic-write.mjs";
 import { join, dirname } from "node:path";
+import { ESTIMATED_FIELDS } from "../explorer/dist/engine.mjs";
 import { fileURLToPath } from "node:url";
 
 // Fields no list, search, filter or ranking path reads. Keep this list in
@@ -130,6 +131,13 @@ export function splitCatalogue(fragrances) {
     for (const [field, value] of Object.entries(entry)) {
       if (detailFields.has(field)) detail[field] = value;
       else slim[field] = value;
+    }
+    // Honesty flags ride in the index as a bitmask so estimated
+    // guidance is labelled at first paint, not after the lazy
+    // details file arrives. See estimatedFields in engine.mjs.
+    if (Array.isArray(entry.estimated) && entry.estimated.length) {
+      slim.est = entry.estimated.reduce(
+        (mask, field) => mask | (1 << ESTIMATED_FIELDS.indexOf(field)), 0);
     }
     index.push(slim);
     details[entry.id] = detail;

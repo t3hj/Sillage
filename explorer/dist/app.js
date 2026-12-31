@@ -8,7 +8,7 @@ import {firstRunKey,firstRunState,firstRunDismissed} from './first-run.mjs';
 import {verdictOptions,verdictLabels,normaliseVerdicts,setVerdict,verdictFor,verdictCounts,verdictTotal} from './verdicts.mjs';
 import {searchCatalogue,facetOptions,activeFilterCount,closestNoteMatches,sortOptions,strengthLevels,matchExplanation,noteTiers} from './search.mjs';
 import {accordBars,accordSummary} from './accords.mjs';
-import {rankFragrances, notesOf, occasionsOf, applyWearingGuidance,matchesSearch,similarProfiles,layeringProfiles,findProfile,noteKey,timeOfDayFor,normalise,concentrationText,subfamilyText,editionLine,monogramFor} from './engine.mjs';
+import {rankFragrances, notesOf, occasionsOf, applyWearingGuidance,matchesSearch,similarProfiles,layeringProfiles,findProfile,noteKey,timeOfDayFor,normalise,concentrationText,subfamilyText,editionLine,monogramFor,estimatedFields,isEstimated} from './engine.mjs';
 import {tileFor} from './engine.mjs';
 import {mergeCollection,eligibleOwnedProfiles,duplicateRecord,searchCollection,needsReview,createRecordId,wearGroupOptions,groupsForRecord,filterWearGroup,validRecord} from './collection.mjs';
 import {gapOptions,gapLabels,priorityOptions,priorityLabels,validWishlistItem,normaliseWishlist,sortWishlist,wishlistTotal,wishlistForProfile,createWishlistId,wishlistItemFromProfile,wishlistMatchesProfile} from './wishlist.mjs';
@@ -185,7 +185,7 @@ function bottle(f,eager=false,prompt=false) {
 // Estimated fields named exactly (longevity: 97% of profiles).
 function estimatedNote(f) {
   const labels={description:'the description',occasions:'occasion tags',weather:'weather tags',seasons:'season tags',timeOfDay:'time-of-day tags',vibes:'vibe tags',longevity:'the longevity rating',sillage:'the trail rating',intensity:'the intensity rating'};
-  const named=[...new Set((f.estimated||[]).map(field=>labels[field]).filter(Boolean))];
+  const named=[...new Set(estimatedFields(f).map(field=>labels[field]).filter(Boolean))];
   return named.length?`; estimated for this profile: ${named.join(', ')}`:'';
 }
 function photoCredit(f) {

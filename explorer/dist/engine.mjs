@@ -34,6 +34,19 @@ export function matchesSearch(text,query) {
       ||(word.length>=4&&token.length>=4&&!/\d/.test(word)&&oneEditApart(word,token)))
     ||(word.length>=3&&/\d/.test(word)&&/[a-z]/.test(word)&&compact.includes(word)));
 }
+// Estimated-field flags. 2,060 of 2,098 profiles carry estimated wearing
+// guidance, but the flag list itself ships in the lazy details file, so
+// first paint presented estimated ratings as fact. The slim index now
+// carries the same flags as a bitmask (`est`); the full list stays in
+// details. Order is the wire format — append, never reorder.
+export const ESTIMATED_FIELDS = ['description','occasions','weather','seasons',
+  'timeOfDay','vibes','longevity','sillage','intensity'];
+export function estimatedFields(f) {
+  if (Array.isArray(f?.estimated)) return f.estimated;
+  if (!Number.isInteger(f?.est)) return [];
+  return ESTIMATED_FIELDS.filter((_, i) => f.est & (1 << i));
+}
+export const isEstimated = (f, field) => estimatedFields(f).includes(field);
 export const occasionsOf = f => [...new Set((f?.occasions || []).map(o => o === 'Date' ? 'Date Night' : o))];
 // A profile field the data does not carry renders as nothing — never the
 // literal string "undefined" (esc() stringifies missing values). 245 Scento
