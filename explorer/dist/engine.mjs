@@ -364,12 +364,15 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
 export function applyWearingGuidance(data, guidance={}) {
   return data.map(f=>guidance[f.id]?{...f,...guidance[f.id],estimated:[...new Set([...(f.estimated||[]),'weather','occasions','sillage','intensity','seasons'])]}:f);
 }
+// Every catalogue family belongs to exactly one category. Aromatic,
+// Fruity and Musk once belonged to none, so 372 of 2,098 scents were
+// unreachable from the category row and only appeared under "All".
 export const categories = {
   all: () => true,
-  fresh: f => ['Fresh','Citrus','Aquatic'].includes(f.family),
+  fresh: f => ['Fresh','Citrus','Aquatic','Aromatic','Fougère'].includes(f.family),
   woody: f => ['Woody','Chypre','Leather'].includes(f.family),
-  amber: f => ['Amber','Oriental','Gourmand'].includes(f.family),
-  floral: f => ['Floral','Fougère'].includes(f.family)
+  amber: f => ['Amber','Oriental','Gourmand','Musk'].includes(f.family),
+  floral: f => ['Floral','Fruity'].includes(f.family)
 };
 export function filterFragrances(data, {query='', notes=[], weather='', occasion='', category='all', saved=[]}={}) {
   return data.filter(f => {

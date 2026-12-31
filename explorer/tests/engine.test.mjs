@@ -143,3 +143,16 @@ test('monogram is the brand initial, accent-stripped, with name and Sillage fall
   assert.equal(monogramFor(null),'S');
   assert.equal(monogramFor({brand:'123',name:'456'}),'S');
 });
+
+test('every catalogue family belongs to exactly one category', async () => {
+  const { categories } = await import('../dist/engine.mjs');
+  const all = JSON.parse(readFileSync(new URL('../dist/catalogue-all.json', import.meta.url))).fragrances;
+  const keys = ['fresh', 'woody', 'amber', 'floral'];
+  for (const f of all) {
+    assert.equal(keys.filter(k => categories[k](f)).length, 1, `${f.id} family ${f.family}`);
+  }
+  assert.equal(keys.reduce((sum, k) => sum + all.filter(categories[k]).length, 0), all.length);
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.match(app, /Fruity:\[/);
+  assert.match(app, /Musk:\[/);
+});

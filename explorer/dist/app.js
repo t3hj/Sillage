@@ -27,7 +27,7 @@ let popularNotes = [];
 const weathers = ['Cold','Cool','Mild','Warm','Hot','Rainy','Humid','Dry'];
 const occasions = ['Work','University','Casual','Date Night','Night Out','Formal','Gym','Outdoor','Home','Evening'];
 const weatherLabels = {Cold:'Cold · below 10°C',Cool:'Cool · 10–15°C',Mild:'Mild · 15–20°C',Warm:'Warm · 20–25°C',Hot:'Hot · 25°C+',Rainy:'Rainy',Humid:'Humid',Dry:'Dry'};
-const categoryLabels = [['all','All scents'],['fresh','Fresh & citrus'],['woody','Woody'],['amber','Amber & spice'],['floral','Floral'],['saved','Saved']];
+const categoryLabels = [['all','All scents'],['fresh','Fresh & aromatic'],['woody','Woody'],['amber','Amber & gourmand'],['floral','Floral & fruity'],['saved','Saved']];
 let catalogue=[];
 let photos={};
 let collectionSeed=[];
@@ -170,7 +170,7 @@ function bindDayWeather() {
   });
 }
 const curated=['bleu-de-chanel-edp','maison-margiela-jazz-club','jomalone-wood-sage-sea-salt','dior-homme-intense','tf-oud-wood','kilian-angels-share','chanel-allure-homme-sport','parfums-de-marly-layton','hermes-terre-dhermes'];
-const themes={Woody:['#e4e8df','#525c42'],Chypre:['#e8e6dc','#6a6544'],Aquatic:['#e0e9e8','#426e71'],Citrus:['#eeecd9','#77652a'],Fresh:['#e5e9df','#55684f'],Amber:['#eee3d7','#8a5527'],Oriental:['#e9e1d8','#865332'],Gourmand:['#e8dfd6','#7f5128'],Floral:['#eee3e0','#7d5a4f'],Fougère:['#e4e5e9','#66647a'],Leather:['#e6e0d8','#6f5442'],Aromatic:['#e1e7e7','#466571']};
+const themes={Woody:['#e4e8df','#525c42'],Chypre:['#e8e6dc','#6a6544'],Aquatic:['#e0e9e8','#426e71'],Citrus:['#eeecd9','#77652a'],Fresh:['#e5e9df','#55684f'],Amber:['#eee3d7','#8a5527'],Oriental:['#e9e1d8','#865332'],Gourmand:['#e8dfd6','#7f5128'],Floral:['#eee3e0','#7d5a4f'],Fougère:['#e4e5e9','#66647a'],Leather:['#e6e0d8','#6f5442'],Aromatic:['#e1e7e7','#466571'],Fruity:['#f0e3da','#8a5a44'],Musk:['#e7e4ec','#5d5570']};
 const theme=f=>themes[f.family]||themes.Woody;
 // prompt: monogram tile asks owners for a photo.
 function bottle(f,eager=false,prompt=false) {
