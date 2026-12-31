@@ -177,3 +177,85 @@ not only in a source line at the bottom of a profile.
   `explorer/scripts/fetch-photos.py` with a coverage floor), so a
   local checkout shows tiles even for the 134 photographed scents
   until that script runs.
+
+## Round 25 — beauty, notes and images, 31 December 2026 (late)
+
+Measured from the shipped files at 2,097 catalogue entries. Photos are
+unchanged and nothing was invented for them: 134 verified bottle photos,
+55 with a recorded licence, 79 legacy photos with no licence recorded,
+1,963 monogram tiles. Every photographed entry carries a credit and a
+source; one licensed photo (public domain) has no licence URL. Five
+licensed photos are recorded as name-only matches, sixteen as exact,
+thirty-four as reviewed; the 79 legacy photos record no match
+confidence at all.
+
+### What was wrong
+
+- **Subfamily accord was filed by longest word.** "Marine woody" weighed
+  as aquatic, "Vanilla Amber" as sweet, "Fresh Spicy" as green, because
+  the whole phrase was scanned for the longest stem. Worse, an Oriental
+  subfamily (181 profiles) weighed nothing at all while an Amber
+  subfamily weighed as amber, although Oriental displays as Amber
+  everywhere else. Subfamilies now file under their head word, with
+  family names mapping as families do. Woody main-accord profiles fell
+  958 → 949 as Oriental subfamilies started diluting woody shares.
+- **Gingerbread filed spicy, rosehip floral, lemon sorbet citrus** —
+  each by a contained stem, not by what it is. Pinned as overrides.
+- **A failed photo index lied.** If `photos-index.json` failed to load,
+  every profile claimed "a verified photo is not available for this
+  catalogue variant", Explore claimed 0 of 2,097 photographed, and
+  owners were asked to offer photos that may already exist. The app now
+  says photos could not be loaded, and only same-site paths with
+  recorded positive dimensions render.
+- **Tier bars renormalised flat listings away.** The notes explorer and
+  the note guides divided opening/heart/dry-down by their own total, so
+  a note listed mostly with no position still drew a full pyramid bar.
+  Flat listings are now a hatched segment in both, and a row in the
+  guide breakdown.
+- **Guide hero colour was a name hash** (rose washed teal, citrus
+  washed purple) and the motif was always gold. Note and accord heroes
+  now wash in their accord hue with the accord colour on the motif;
+  accord colours live in one exported map, mirrored in `notes.css` and
+  pinned by test so app and guides cannot drift.
+- **Accord bars were all green/gold** whatever family they showed, the
+  selected note chip's motif sat gold-on-gold (citrus measured 1.2:1),
+  and the note-chip border was 1.8:1 against the band. Bars carry the
+  family colour (all twelve clear 3:1 on the track), selected motifs
+  take the chip ink, and the chip border clears the boundary gate.
+- **Share cards and cards split spelling variants.** Cedar beside
+  Cedarwood counted as two notes on scent-of-the-day and wrapped cards
+  and spent two of a card's three note slots. All de-duplicate by
+  canonical note now.
+- `accordBars` crashed on a bare string where a list belongs, although
+  its own compute path already guarded those shapes.
+
+### Still true, not fixed here
+
+- **Accord percentages are false precision.** One accord per note,
+  family weight 3, subfamily 2, vibes 1.5 each (vibes estimated for
+  most profiles), flat notes silently weighed as heart notes, and a
+  note repeated across tiers counted once at its deepest. The top bar
+  has no supporting listed note on 22 profiles, 54 profiles have no
+  main accord, and the six shown bars can sum to 71% of the profile.
+  The section is labelled computed; the numbers still look measured.
+- **Debatable filings remain:** oud as leather-and-smoky rather than
+  woody, frankincense smoky while resin is amber, sage green while
+  clary sage is aromatic, amberwood (39 profiles) amber, fir balsam
+  (22) amber. Each is a judgement call, not a stem accident.
+- **Two colour taxonomies disagree.** Monogram tile hue pulls neroli
+  toward citrus, vetiver toward green, tobacco toward spice and
+  lavender toward musk, while their chips file floral, woody, smoky
+  and aromatic. Sweet, amber, citrus and the brand gold are four close
+  yellows; green and aromatic are close greens. Colour is never the
+  only encoding, but it is not one language either.
+- **Bottle photos assume white backgrounds.** `mix-blend-mode: multiply`
+  on the cream stage tints any scene background and darkens it; there
+  is no per-photo background record to blend by. Source framing sets
+  bottle scale (aspect ratios run 0.54 to 1.68), at least one reviewed
+  photo shows the box beside the bottle while its alt text says
+  "bottle", and full-size files (up to 3600×5400) serve 52px
+  thumbnails with no `srcset`. Resizing is a derivative the 79 legacy
+  photos have no recorded licence for, so it stays undone.
+- **79 legacy photos still have no recorded licence** and no match
+  confidence. Credits are printed as recorded and never completed by
+  guesswork; replacing or re-licensing them is provenance work.
