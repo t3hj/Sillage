@@ -3,7 +3,7 @@
 // are named only where one scent is strictly ahead on a catalogue field
 // (a tie, or a missing rating, names nobody), and note overlap counts
 // canonical notes so Ambrox and Ambroxan read as the same note.
-import { notesOf, noteKey, normalise, occasionsOf } from './engine.mjs';
+import { notesOf, noteKey, normalise, occasionsOf, isEstimated } from './engine.mjs';
 
 export const compareLimit = 3;
 const strength = ['Light', 'Moderate', 'Strong', 'Very Strong'];
@@ -89,12 +89,15 @@ const leader = (scents, label, score, detail) => {
 export function compareLeaders(scents = []) {
   if (scents.length < 2) return [];
   const breadth = f => occasionsOf(f).length + (f.seasons?.length || 0) + (f.weather?.length || 0);
+  // Most ratings and wearing tags are estimated; a leader crowned on
+  // them says so instead of presenting an estimate as a measurement.
+  const est = (f, field) => (isEstimated(f, field) ? ' (estimated)' : '');
   return [
-    leader(scents, 'Longest-lasting', f => rank(f.longevity), f => `${f.longevity} longevity`),
-    leader(scents, 'Biggest trail', f => rank(f.sillage), f => `${f.sillage} sillage`),
-    leader(scents, 'Most intense', f => rank(f.intensity), f => `${f.intensity} intensity`),
+    leader(scents, 'Longest-lasting', f => rank(f.longevity), f => `${f.longevity} longevity${est(f, 'longevity')}`),
+    leader(scents, 'Biggest trail', f => rank(f.sillage), f => `${f.sillage} sillage${est(f, 'sillage')}`),
+    leader(scents, 'Most intense', f => rank(f.intensity), f => `${f.intensity} intensity${est(f, 'intensity')}`),
     leader(scents, 'Widest wearing range', breadth,
-      f => `${occasionsOf(f).length} occasions · ${(f.seasons || []).length} seasons · ${(f.weather || []).length} weather settings`),
+      f => `${occasionsOf(f).length} occasions · ${(f.seasons || []).length} seasons · ${(f.weather || []).length} weather settings${['occasions', 'seasons', 'weather'].some(field => isEstimated(f, field)) ? ' (estimated)' : ''}`),
     leader(scents, 'Deepest note pyramid', f => noteSet(f).size, (f, top) => `${top} distinct notes`),
   ].filter(Boolean);
 }

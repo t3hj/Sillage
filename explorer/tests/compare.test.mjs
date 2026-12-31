@@ -112,3 +112,11 @@ test('summary lists three or more shared occasions readably', () => {
   const summary = compareSummary([scent('a', { occasions }), scent('b', { occasions })]);
   assert.match(summary, /All suit Work, Casual, Evening and Formal\./);
 });
+
+test('a leader crowned on estimated ratings says so', () => {
+  const leaders = compareLeaders([
+    scent('Estimated One', { longevity: 'Very Strong', estimated: ['longevity'] }),
+    scent('Mild One', { longevity: 'Light' }),
+  ]);
+  assert.match(leaders.find(row => row.label === 'Longest-lasting').detail, /\(estimated\)$/);
+});
