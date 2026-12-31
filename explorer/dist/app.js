@@ -1263,7 +1263,7 @@ async function loadCatalogue(){
 }
 try {
   const cataloguePromise=loadCatalogue();
-  const seedsPromise=Promise.all(['./collection.json','./wearing.json','./wishlist.json','./photos.json'].map(file=>fetch(file).catch(()=>null)));
+  const seedsPromise=Promise.all(['./collection.json','./wearing.json','./wishlist.json','./photos-index.json'].map(file=>fetch(file).catch(()=>null)));
   catalogue=await cataloguePromise;
   const [collectionResponse,wearingResponse,wishlistResponse,photoResponse]=await seedsPromise;
   // Each seed is optional dressing around the catalogue: a corrupt or

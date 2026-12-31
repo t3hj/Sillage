@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { cacheKind } from '../dist/offline-policy.mjs';
 import { DETAIL_FIELDS, splitCatalogue } from '../../scripts/build-unified-catalogue.mjs';
+import { slimPhotos } from '../../scripts/build-photos-index.mjs';
 
 // Performance / SEO / PWA budgets, measured locally from the shipped files
 // (gzip level 9, the same compression GitHub Pages serves). Before the
@@ -58,13 +59,20 @@ test('critical-path bytes stay inside budget', () => {
   const app = read('app.js');
   const imports = [...new Set([...app.matchAll(/from '\.\/([^']+)'/g)].map(match => match[1]))];
   const initial = ['index.html', 'style.css', 'theme.css', 'design.css', 'notes.css', 'app.js', ...imports,
-    'catalogue-index.json', 'collection.json', 'wearing.json', 'wishlist.json', 'photos.json'];
+    'catalogue-index.json', 'collection.json', 'wearing.json', 'wishlist.json', 'photos-index.json'];
   const total = initial.reduce((sum, name) => sum + gz(name), 0);
-  // Budget raised 268k -> 274k on 31 Dec 2026 for the notes journey
-  // visual system and first-paint estimated-field flags: the catalogue
-  // was presenting estimated guidance and empty pyramid stages with no
-  // visual or label at all, which cost more trust than 6 KB gz.
-  assert.ok(total < 274_000, `initial payload ${total} gz over ${initial.length} files`);
+  // Budget history: 268k, raised to 274k on 31 Dec 2026 for the notes
+  // journey visual system and first-paint estimated-field flags, then
+  // tightened to 264k the same night once photo provenance (checksums,
+  // source URLs, barcodes) moved out of the first-paint download into
+  // the slim photos-index.json. The full photos.json manifest still
+  // ships as the attribution/checksum record, just not up front.
+  assert.ok(total < 264_000, `initial payload ${total} gz over ${initial.length} files`);
+  // The committed slim index is exactly the derivation of the manifest,
+  // and the app never fetches the full manifest at first paint.
+  assert.deepEqual(json('photos-index.json'), slimPhotos(json('photos.json')));
+  assert.doesNotMatch(read('app.js'), /'\.\/photos\.json'/);
+  assert.match(read('app.js'), /'\.\/photos-index\.json'/);
 });
 
 test('app loads the slim index first, seeds in parallel, details lazily', () => {
@@ -97,6 +105,7 @@ test('service worker precaches the whole offline app and revalidates data', () =
   assert.equal(kind('catalogue-details.json'), 'data');
   assert.equal(kind('wishlist.json'), 'data');
   assert.equal(kind('photos.json'), 'data');
+  assert.equal(kind('photos-index.json'), 'data');
   assert.equal(kind('app.js'), 'asset');
   assert.equal(kind('assets/bottles/example.jpg'), 'image');
 });

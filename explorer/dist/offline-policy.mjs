@@ -9,7 +9,7 @@
 const DATA_FILES = [
   'catalogue-index.json', 'catalogue-details.json', 'catalogue-all.json',
   'catalogue.json', 'catalogue-extra.json', 'catalogue-scento.json',
-  'collection.json', 'wearing.json', 'wishlist.json', 'photos.json',
+  'collection.json', 'wearing.json', 'wishlist.json', 'photos.json', 'photos-index.json',
 ];
 export function cacheKind(request,scope) {
   const base=new URL(scope),url=new URL(request.url);

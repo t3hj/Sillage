@@ -1,6 +1,7 @@
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
+import { slimPhotos } from "./build-photos-index.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const source = resolve(root, "explorer/dist");
@@ -19,5 +20,14 @@ cpSync(source, output, { recursive: true });
 for (const intermediate of ["catalogue-fragrance-hunter.json"]) {
   rmSync(resolve(output, intermediate), { force: true });
 }
+// The first-paint photo index is derived from the provenance manifest at
+// deploy time, so an ingest that only updated photos.json still ships a
+// matching index. photos.json itself stays deployed as the attribution
+// and checksum record; the app just no longer downloads it up front.
+const photos = JSON.parse(readFileSync(resolve(source, "photos.json"), "utf8"));
+writeFileSync(
+  resolve(output, "photos-index.json"),
+  JSON.stringify(slimPhotos(photos)) + "\n",
+);
 writeFileSync(resolve(output, ".nojekyll"), "");
 console.log("Sillage explorer prepared in dist/client");
