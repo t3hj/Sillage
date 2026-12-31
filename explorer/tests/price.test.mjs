@@ -140,3 +140,24 @@ test('applyFeedObservations only touches matched items and counts what it did', 
   assert.equal(items[0].priceHistory.length, 0, 'input items are not mutated');
   assert.deepEqual(applyFeedObservations(null, null), { items: [], applied: 0, ignored: 0 });
 });
+
+test('movement and drop alerts compare one bottle size only', () => {
+  // A 30ml sighting after a 100ml one is a different product, not a
+  // 60% drop, a new low, or a fall since the first sighting.
+  const mixed = [
+    obs({ observedAt: '2027-02-08', price: 100, sizeMl: 100 }),
+    obs({ observedAt: '2027-02-09', price: 40, sizeMl: 30 }),
+  ];
+  const summary = priceHistorySummary(mixed);
+  assert.equal(summary.count, 1);
+  assert.equal(summary.totalCount, 2);
+  assert.equal(summary.changeFromFirstPct, null);
+  assert.equal(summary.changeFromPreviousPct, null);
+  assert.equal(evaluatePriceAlert({ targetPrice: null, priceHistory: mixed }).state, 'watching');
+  // The same fall within one size still fires, skipping other sizes.
+  const real = [...mixed, obs({ observedAt: '2027-02-10', price: 85, sizeMl: 100 })];
+  const drop = evaluatePriceAlert({ targetPrice: null, priceHistory: real });
+  assert.equal(drop.kind, 'drop');
+  assert.equal(drop.dropPct, 15);
+  assert.equal(priceHistorySummary(real).changeFromFirstPct, -15);
+});

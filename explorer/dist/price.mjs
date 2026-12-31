@@ -75,23 +75,34 @@ export function pricePerMl(obs) {
 
 // What the wishlist card shows. Null when no feed has ever seen the scent —
 // the card then says so instead of inventing a price.
+// Movement is only ever measured within one bottle size: a 30ml sighting
+// after a 100ml one is a different product, not a 60% drop or a new low.
+// The series is the latest sighting's size (null size only compares with
+// null size, where the feed never stated one).
+const sameSizeSeries = entries => {
+  const latest = entries[entries.length - 1];
+  return entries.filter(o => o.sizeMl === latest.sizeMl);
+};
+
 export function priceHistorySummary(history) {
   const entries = normalisePriceHistory(history);
   if (!entries.length) return null;
   const latest = entries[entries.length - 1];
-  const first = entries[0];
-  const previous = entries.length > 1 ? entries[entries.length - 2] : null;
-  const low = entries.reduce((best, o) => (o.price < best.price ? o : best), entries[0]);
+  const series = sameSizeSeries(entries);
+  const first = series[0];
+  const previous = series.length > 1 ? series[series.length - 2] : null;
+  const low = series.reduce((best, o) => (o.price < best.price ? o : best), series[0]);
   const changePct = (from, to) => (from ? Math.round(((to - from) / from) * 1000) / 10 : null);
   return {
-    count: entries.length,
+    count: series.length,
+    totalCount: entries.length,
     latest,
     latestPerMl: pricePerMl(latest),
     low,
     isLowest: latest.price <= low.price,
-    changeFromFirstPct: entries.length > 1 ? changePct(first.price, latest.price) : null,
+    changeFromFirstPct: series.length > 1 ? changePct(first.price, latest.price) : null,
     changeFromPreviousPct: previous ? changePct(previous.price, latest.price) : null,
-    retailers: [...new Set(entries.map(o => o.retailer))],
+    retailers: [...new Set(series.map(o => o.retailer))],
   };
 }
 
@@ -104,7 +115,8 @@ export function evaluatePriceAlert(item) {
   const entries = normalisePriceHistory(item?.priceHistory);
   if (!entries.length) return { state: 'dormant', reason: 'no-feed-data' };
   const latest = entries[entries.length - 1];
-  const previous = entries.length > 1 ? entries[entries.length - 2] : null;
+  const series = sameSizeSeries(entries);
+  const previous = series.length > 1 ? series[series.length - 2] : null;
   const target = typeof item.targetPrice === 'number' ? item.targetPrice : null;
   if (target !== null && latest.price <= target) {
     return { state: 'triggered', kind: 'target', latest, target };
