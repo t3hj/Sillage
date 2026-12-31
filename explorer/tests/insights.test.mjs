@@ -200,3 +200,12 @@ test('one scent logged two ways is one scent, and impossible counts average nowh
   assert.equal(result.sprays, null);
   assert.equal(result.longevity, null);
 });
+
+test('personal wear summary ignores impossible check-in values', () => {
+  const out = personalWearSummary({ entries: [
+    entry({ compliments: 1.5, sprays: 2.5, longevityHours: 100 }),
+  ] }, { catalogueId: 'cat-a', now });
+  assert.equal(out.complimentsPerWear, null);
+  assert.equal(out.sprays, null);
+  assert.equal(out.longevityHours, null);
+});

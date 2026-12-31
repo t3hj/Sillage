@@ -50,7 +50,10 @@ export function personalWearSummary(journal,{catalogueId='',aliases=[],recordId=
   if(!entries.length)return null;
   // Zero compliments counts; zero sprays or hours does not (see insights).
   const mean=(field,floor=0)=>{
-    const values=entries.map(e=>e[field]).filter(v=>typeof v==='number'&&Number.isFinite(v)&&v>floor);
+    const usable=field==='longevityHours'
+      ?v=>typeof v==='number'&&Number.isFinite(v)&&v>0&&v<=48
+      :v=>Number.isInteger(v)&&v>=0&&v<=999&&v>floor;
+    const values=entries.map(e=>e[field]).filter(usable);
     return values.length?{average:Math.round(values.reduce((a,b)=>a+b,0)/values.length*10)/10,
       wearsWithData:values.length}:null;
   };
