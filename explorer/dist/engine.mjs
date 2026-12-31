@@ -139,16 +139,16 @@ const TILE_FAMILY_HUES = {
 // the hue each group pulls toward. Generic scent vocabulary only — never a
 // per-fragrance assignment.
 const TILE_NOTE_GROUPS = [
-  { hue: 50, stems: ['bergamot', 'lemon', 'lime', 'grapefruit', 'orange', 'mandarin', 'citrus', 'yuzu', 'neroli', 'petitgrain'] },
-  { hue: 128, stems: ['vetiver', 'green', 'fig leaf', 'tea', 'mint', 'basil', 'sage', 'galbanum', 'herbal', 'grass', 'fern', 'eucalyptus'] },
-  { hue: 196, stems: ['marine', 'sea salt', 'aquatic', 'salt', 'ozonic', 'calone'] },
-  { hue: 334, stems: ['rose', 'jasmine', 'tuberose', 'lily', 'iris', 'violet', 'peony', 'magnolia', 'orchid', 'freesia', 'gardenia', 'ylang', 'blossom', 'floral'] },
-  { hue: 258, stems: ['lavender', 'powder', 'musk', 'ambrette', 'cotton'] },
-  { hue: 348, stems: ['apple', 'pear', 'peach', 'plum', 'berry', 'currant', 'pineapple', 'mango', 'fig', 'cherry', 'raspberry', 'fruity'] },
-  { hue: 32, stems: ['cedar', 'sandalwood', 'patchouli', 'oak', 'wood', 'birch', 'guaiac', 'cashmere'] },
+  { hue: 50, stems: ['litsea', 'bergamot', 'lemon', 'lime', 'grapefruit', 'orange', 'mandarin', 'citrus', 'yuzu', 'neroli', 'petitgrain'] },
+  { hue: 128, stems: ['peppermint', 'spearmint', 'blackcurrant leaf', 'violet leaf', 'clover', 'vetiver', 'green', 'fig leaf', 'tea', 'mint', 'basil', 'sage', 'galbanum', 'herbal', 'grass', 'fern', 'eucalyptus'] },
+  { hue: 196, stems: ['sea fennel', 'driftwood', 'marine', 'sea salt', 'aquatic', 'salt', 'ozonic', 'calone'] },
+  { hue: 334, stems: ['orange blossom', 'honeysuckle', 'sweet pea', 'tobacco flower', 'rose', 'jasmine', 'tuberose', 'lily', 'iris', 'violet', 'peony', 'magnolia', 'orchid', 'freesia', 'gardenia', 'ylang', 'blossom', 'floral'] },
+  { hue: 258, stems: ['rosemary', 'clary sage', 'lavender', 'powder', 'musk', 'ambrette', 'cotton'] },
+  { hue: 348, stems: ['rosehip', 'apple', 'pear', 'peach', 'plum', 'berry', 'currant', 'pineapple', 'mango', 'fig', 'cherry', 'raspberry', 'fruity'] },
+  { hue: 32, stems: ['teak', 'rosewood', 'pepperwood', 'cedar', 'sandalwood', 'patchouli', 'oak', 'wood', 'birch', 'guaiac', 'cashmere'] },
   { hue: 16, stems: ['pepper', 'cardamom', 'cinnamon', 'clove', 'nutmeg', 'ginger', 'saffron', 'spice', 'anise', 'cumin', 'tobacco'] },
-  { hue: 36, stems: ['vanilla', 'tonka', 'caramel', 'honey', 'chocolate', 'coffee', 'cacao', 'praline', 'amber', 'benzoin', 'labdanum', 'sweet'] },
-  { hue: 21, stems: ['leather', 'oud', 'smoke', 'incense', 'suede', 'birch tar', 'styrax'] },
+  { hue: 36, stems: ['cotton candy', 'gingerbread', 'lemon sorbet', 'vanilla', 'tonka', 'caramel', 'honey', 'chocolate', 'coffee', 'cacao', 'praline', 'amber', 'benzoin', 'labdanum', 'sweet'] },
+  { hue: 21, stems: ['gunpowder', 'fireplace', 'leather', 'oud', 'smoke', 'incense', 'suede', 'birch tar', 'styrax'] },
 ];
 const tileHash = (value) => {
   let hash = 0;
@@ -166,9 +166,19 @@ export function tileFor(f) {
     for (const note of notes) {
       if (!headlineNote && typeof note === 'string' && note.trim()) headlineNote = note.trim();
       const name = noteKey(note);
+      // Longest stem wins, as in the accord taxonomy: Teak Wood is
+      // wood, not tea; Rosemary is a herb, not a rose; Peppermint is
+      // mint, not pepper. Counting every substring let one note pull
+      // two hues at once (Fig Leaf toward fruit and green together).
+      let bestIndex = -1, bestLength = 0;
       TILE_NOTE_GROUPS.forEach((group, index) => {
-        if (group.stems.some((stem) => name.includes(stem))) scores[index] += weight;
+        for (const stem of group.stems) {
+          if (name.includes(stem) && stem.length > bestLength) {
+            bestIndex = index; bestLength = stem.length;
+          }
+        }
       });
+      if (bestIndex >= 0) scores[bestIndex] += weight;
     }
   }
   const best = Math.max(...scores);
@@ -192,7 +202,7 @@ export function tileFor(f) {
     ink: `hsl(${hue} ${muted ? 24 : 34}% ${inkLightness}%)`,
     accent: `hsl(${hue} ${muted ? 36 : 48}% 62%)`,
     hue,
-    family: typeof f?.family === 'string' && f.family.trim() ? f.family.trim() : 'Woody',
+    family: typeof f?.family === 'string' && f.family.trim() ? familyLabel(f.family.trim()) : 'Woody',
     note: headlineNote,
   };
 }

@@ -105,3 +105,12 @@ test('tile: photo-less tiles sit deep in the theme, not pastel', () => {
     assert.ok(inkLightness >= 80, `${f.id}: tile ink ${inkLightness}% is not cream`);
   }
 });
+
+test('tile: compound notes pull one hue, by their longest stem', () => {
+  const hue = note => tileFor(profile({ topNotes: [note], middleNotes: [], baseNotes: [] })).hue;
+  const plain = tileFor(profile({ topNotes: [], middleNotes: [], baseNotes: [] })).hue;
+  // Teak is wood, not tea; rosemary a herb, not a rose.
+  assert.ok(Math.abs(hue('Teak Wood') - plain) <= 6, `teak hue ${hue('Teak Wood')}`);
+  assert.ok(hue('Rosemary') < plain, 'rosemary pulls toward the aromatic group');
+  assert.equal(tileFor(profile({ family: 'Oriental' })).family, 'Amber');
+});
