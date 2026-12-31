@@ -534,11 +534,11 @@ function orderedResults() {
   return searchCatalogue(catalogue,searchFiltersFromState(),searchContext());
 }
 function closestSection(values) {
-  if(state.notes.length<2||values.length>=6)return '';
+  if(state.noteMode!=='all'||state.notes.length<2||values.length>=6)return '';
   const pool=searchCatalogue(catalogue,searchFiltersFromState({notes:[],noteMode:'any',sort:'curated'}),searchContext());
-  const closest=closestNoteMatches(pool,state.notes,{limit:6,excludeIds:values.map(f=>f.id)});
+  const closest=closestNoteMatches(pool,state.notes,{limit:6,excludeIds:values.map(f=>f.id),noteTier:state.noteTier});
   if(!closest.length)return '';
-  return `<section class="closest-matches" aria-label="Closest note matches"><div class="results-heading"><span><b>Closest note matches</b></span><span>Few scents carry ${state.noteMode==='all'?'all':'these'} notes together — these come nearest.</span></div><div class="grid">${closest.map(row=>`<div class="closest-item">${card(row.profile)}<p class="closest-line">Matches ${esc(row.matched.join(' · '))} (${row.matchedCount} of ${row.total})${row.missing.length?` — missing ${esc(row.missing.join(' · '))}`:''}</p></div>`).join('')}</div></section>`;
+  return `<section class="closest-matches" aria-label="Closest note matches"><div class="results-heading"><span><b>Closest note matches</b></span><span>Few scents carry all these notes together — these come nearest.</span></div><div class="grid">${closest.map(row=>`<div class="closest-item">${card(row.profile)}<p class="closest-line">Matches ${esc(row.matched.join(' · '))} (${row.matchedCount} of ${row.total})${row.missing.length?` — missing ${esc(row.missing.join(' · '))}`:''}</p></div>`).join('')}</div></section>`;
 }
 function renderResults() {
   const values=orderedResults();

@@ -256,3 +256,30 @@ test('zero-result search suggests catalogue words that actually find scents', ()
   const multi = searchSuggestions([sauvage, ...pool], 'dior sovage');
   assert.equal(multi[0].query, 'dior sauvage');
 });
+
+test('search is word-prefix, not substring, and covers facet fields', () => {
+  const idsFor = query => searchCatalogue(catalogue, { query }).map(f => f.id);
+  // "sage" must not find Sauvage; "oud" must not find cloud/loud names.
+  assert(!searchCatalogue(catalogue, { query: 'sage' }).some(f => /sauvage/i.test(f.name)));
+  assert(idsFor('bergam').length > 100, 'partial words still match as you type');
+  assert(idsFor('no5').length > 0, 'compact letter+digit finds N°5');
+  assert(idsFor('santal33').length > 0);
+  assert(idsFor('winter').length > 100, 'season tags are searchable');
+  assert(idsFor('date night').length > 100, 'occasion tags are searchable');
+  assert(idsFor('edt').length > 100, 'concentration abbreviations are searchable');
+  const year2015 = searchCatalogue(catalogue, { query: '2015' });
+  assert(year2015.length > 0 && year2015.every(f => f.year === 2015
+    || `${f.brand} ${f.name}`.includes('2015')), 'years match exactly, never one edit away');
+});
+
+test('closest note matches respect the selected pyramid tier', () => {
+  const pool = [
+    profile({ id: 'base-hit', topNotes: [], middleNotes: [], baseNotes: ['Iris'] }),
+    profile({ id: 'heart-hit', topNotes: [], middleNotes: ['Iris'], baseNotes: [] }),
+    profile({ id: 'flat-hit', topNotes: [], middleNotes: ['Iris'], baseNotes: [], notesAreFlat: true }),
+  ];
+  const base = closestNoteMatches(pool, ['Iris', 'Vanilla'], { noteTier: 'base' });
+  assert.deepEqual(base.map(row => row.profile.id), ['base-hit']);
+  const anywhere = closestNoteMatches(pool, ['Iris', 'Vanilla']);
+  assert.equal(anywhere.length, 3);
+});

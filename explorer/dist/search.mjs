@@ -129,8 +129,16 @@ function matchesNormalised(profile, f, context = {}) {
   const main = (f.query || f.accords.length || f.excludeAccords.length)
     ? mainAccords(profile) : [];
   if (f.query) {
-    const text = [profile.name, profile.brand, profile.concentration, profile.family,
-      profile.subfamily, profile.perfumer, ...(profile.vibes || []), ...notesOf(profile),
+    // Seasons, occasions, weather, time of day and launch year are in
+    // the text too: searching "winter", "date night" or "2015" must not
+    // dead-end just because those live in facet fields. Concentration
+    // abbreviations are how people actually type them (EDT/EDP).
+    const abbrev = { 'Eau de Toilette': 'edt', 'Eau de Parfum': 'edp',
+      'Eau de Cologne': 'edc', 'Extrait de Parfum': 'extrait' }[profile.concentration] || '';
+    const text = [profile.name, profile.brand, profile.id, profile.concentration, abbrev, profile.family,
+      profile.subfamily, profile.perfumer, profile.year, ...(profile.vibes || []),
+      ...(profile.seasons || []), ...occasionsOf(profile), ...(profile.weather || []),
+      ...(profile.timeOfDay || []), ...notesOf(profile),
       ...main.map(row => row.label)].join(' ');
     if (!matchesSearch(text, f.query)) return false;
   }
@@ -239,7 +247,7 @@ export function matchExplanation(profile, input) {
   return parts.join(' · ');
 }
 
-export function closestNoteMatches(pool = [], notes = [], { limit = 6, excludeIds = [] } = {}) {
+export function closestNoteMatches(pool = [], notes = [], { limit = 6, excludeIds = [], noteTier = '' } = {}) {
   const wanted = [...new Map(cleanList(notes).map(note => [noteKey(note), note]))]
     .filter(([key]) => key);
   if (!wanted.length || !Array.isArray(pool)) return [];
@@ -249,6 +257,9 @@ export function closestNoteMatches(pool = [], notes = [], { limit = 6, excludeId
     if (!profile || typeof profile.id !== 'string' || excluded.has(profile.id)) continue;
     const depth = new Map();
     noteTiers.forEach(([tier], index) => {
+      // A tier-restricted search must not be "rescued" by matches in
+      // another tier (or by flat profiles, whose position is unknown).
+      if (noteTier && (tier !== noteTier || profile.notesAreFlat)) return;
       for (const note of profile[tierField[tier]] || []) {
         const key = noteKey(note);
         if (key && index + 1 > (depth.get(key) || 0)) depth.set(key, index + 1);

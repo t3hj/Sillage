@@ -1,4 +1,4 @@
-export const notesOf = f => [...f.topNotes, ...f.middleNotes, ...f.baseNotes];
+export const notesOf = f => [...(f?.topNotes || []), ...(f?.middleNotes || []), ...(f?.baseNotes || [])];
 // Note taxonomy: one canonical key per note, so spelling variants and true
 // synonyms count as the same note everywhere (notes explorer, similarity,
 // layering, taste profile, filters). Only exact synonyms merge — near
@@ -20,11 +20,21 @@ function oneEditApart(a,b) {
   }
   return edits+(i<a.length||j<b.length?1:0)<=1;
 }
+// Word-prefix matching, not substring: typing "bergam" still finds
+// bergamot, but "sage" no longer finds Sauvage, "oud" no longer finds
+// cloud/loud and "tea" no longer finds steamy. One-edit typo tolerance
+// stays for words of four letters or more. A letter+digit token also
+// matches the joined text, so "no5" and "santal33" find "N°5"/"Santal 33"
+// however the source spaced them.
 export function matchesSearch(text,query) {
-  const haystack=normalise(text),tokens=haystack.split(/\s+/);
-  return normalise(query).split(/\s+/).filter(Boolean).every(word=>haystack.includes(word)||(word.length>=4&&tokens.some(token=>token.length>=4&&oneEditApart(word,token))));
+  const tokens=normalise(text).split(/\s+/).filter(Boolean);
+  const compact=tokens.join('');
+  return normalise(query).split(/\s+/).filter(Boolean).every(word=>
+    tokens.some(token=>token.startsWith(word)
+      ||(word.length>=4&&token.length>=4&&!/\d/.test(word)&&oneEditApart(word,token)))
+    ||(word.length>=3&&/\d/.test(word)&&/[a-z]/.test(word)&&compact.includes(word)));
 }
-export const occasionsOf = f => [...new Set(f.occasions.map(o => o === 'Date' ? 'Date Night' : o))];
+export const occasionsOf = f => [...new Set((f?.occasions || []).map(o => o === 'Date' ? 'Date Night' : o))];
 // A profile field the data does not carry renders as nothing — never the
 // literal string "undefined" (esc() stringifies missing values). 245 Scento
 // entries carry no concentration and 463 carry no subfamily.
@@ -363,10 +373,12 @@ export const categories = {
 };
 export function filterFragrances(data, {query='', notes=[], weather='', occasion='', category='all', saved=[]}={}) {
   return data.filter(f => {
-    const text = [f.name, f.brand, f.concentration, f.family, f.subfamily, ...notesOf(f)].join(' ');
+    const text = [f.name, f.brand, f.concentration, f.family, f.subfamily, f.year,
+      ...(f.seasons || []), ...occasionsOf(f), ...(f.weather || []), ...(f.timeOfDay || []),
+      ...notesOf(f)].join(' ');
     return matchesSearch(text,query)
       && (!notes.length || notes.some(n => hasNote(f,n)))
-      && (!weather || f.weather.includes(weather))
+      && (!weather || (f.weather || []).includes(weather))
       && (!occasion || occasionsOf(f).includes(occasion))
       && (category==='saved' ? saved.some(sid=>sid===f.id||(Array.isArray(f.aliases)&&f.aliases.includes(sid))) : (categories[category] || categories.all)(f));
   });
