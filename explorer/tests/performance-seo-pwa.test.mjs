@@ -26,8 +26,22 @@ test('catalogue split reconstructs the unified catalogue exactly', async () => {
   for (const entry of index.fragrances) {
     for (const field of DETAIL_FIELDS) assert.ok(!(field in entry), `${entry.id} leaks ${field} into the index`);
   }
-  const rebuilt = index.fragrances.map(({ est, ...entry }) => ({ ...entry, ...details.details[entry.id] }));
-  assert.deepEqual(rebuilt, all.fragrances);
+  // Guidance arrays ship as bitmasks; expanding them must restore the
+  // same values (in vocabulary order, so sets compare equal), and
+  // every other field reconstructs exactly.
+  const { expandGuidance, GUIDANCE_VOCAB } = await import('../dist/engine.mjs');
+  const rebuilt = index.fragrances.map(({ est, ...entry }) =>
+    ({ ...expandGuidance(structuredClone(entry)), ...details.details[entry.id] }));
+  assert.equal(rebuilt.length, all.fragrances.length);
+  rebuilt.forEach((entry, at) => {
+    const source = { ...all.fragrances[at] };
+    for (const field of Object.keys(GUIDANCE_VOCAB)) {
+      assert.deepEqual([...entry[field]].sort(), [...source[field]].sort(),
+        `${entry.id} ${field}`);
+      delete entry[field]; delete source[field];
+    }
+    assert.deepEqual(entry, source, entry.id);
+  });
   // Estimated-field flags ride in the index as a bitmask so guidance is
   // labelled at first paint; it must decode to the details list exactly.
   const { estimatedFields } = await import('../dist/engine.mjs');
@@ -71,6 +85,8 @@ test('critical-path bytes stay inside budget', () => {
   // the slim photos-index.json. The full photos.json manifest still
   // ships as the attribution/checksum record, just not up front.
   assert.ok(total < 264_000, `initial payload ${total} gz over ${initial.length} files`);
+  // Guidance bitmasks freed ~9.4k gz on 31 Dec (round 15); the budget
+  // stays 264k so the headroom is spent deliberately, not by drift.
   // The committed slim index is exactly the derivation of the manifest,
   // and the app never fetches the full manifest at first paint.
   assert.deepEqual(json('photos-index.json'), slimPhotos(json('photos.json')));

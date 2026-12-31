@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {filterFragrances,rankFragrances,notesOf,similarProfiles,findProfile,seasonFor,timeOfDayFor,concentrationText,subfamilyText,editionLine,monogramFor} from '../dist/engine.mjs';
+import {filterFragrances,rankFragrances,notesOf,similarProfiles,findProfile,seasonFor,timeOfDayFor,concentrationText,subfamilyText,editionLine,monogramFor,expandGuidance,GUIDANCE_VOCAB} from '../dist/engine.mjs';
 const data=JSON.parse(readFileSync(new URL('../dist/catalogue.json',import.meta.url)));
 test('catalogue contains distinct real profiles without ownership claims',()=>{
   assert.equal(data.length,38);assert.equal(new Set(data.map(f=>f.id)).size,38);
@@ -171,4 +171,15 @@ test('daily ranking never puts an unsuited or cautioned scent first', () => {
   assert.deepEqual(ranked.map(r => r.f.id), ['suited-plain', 'cautioned-strong', 'unsuited-perfect-else']);
   // Missing wearing fields rank as unknown, never crash the pick.
   assert.equal(rankFragrances([{ id: 'x', name: 'X', brand: 'B' }], { weather: 'Cool', occasion: 'Work' }).length, 1);
+});
+
+test('guidance bitmasks expand to vocabulary-ordered arrays, arrays pass through',()=>{
+  const entry=expandGuidance({seasons:0b1101,occasions:0,weather:['Cold'],vibes:1<<11});
+  assert.deepEqual(entry.seasons,['Spring','Autumn','Winter']);
+  assert.deepEqual(entry.occasions,[]);
+  assert.deepEqual(entry.weather,['Cold']);
+  assert.deepEqual(entry.vibes,['Relaxed']);
+  assert.equal(expandGuidance(null),null);
+  // Every vocabulary fits a 31-bit mask with room to append.
+  for(const vocab of Object.values(GUIDANCE_VOCAB)) assert.ok(vocab.length<31);
 });

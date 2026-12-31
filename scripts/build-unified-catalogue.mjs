@@ -19,7 +19,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { writeFileAtomic } from "./atomic-write.mjs";
 import { join, dirname } from "node:path";
-import { ESTIMATED_FIELDS } from "../explorer/dist/engine.mjs";
+import { ESTIMATED_FIELDS, GUIDANCE_VOCAB } from "../explorer/dist/engine.mjs";
 import { fileURLToPath } from "node:url";
 
 // Fields no list, search, filter or ranking path reads. Keep this list in
@@ -135,6 +135,17 @@ export function splitCatalogue(fragrances) {
     // Honesty flags ride in the index as a bitmask so estimated
     // guidance is labelled at first paint, not after the lazy
     // details file arrives. See estimatedFields in engine.mjs.
+    // Guidance arrays ship as bitmasks over GUIDANCE_VOCAB; the app
+    // expands them back at load (expandGuidance in engine.mjs). An
+    // unknown value fails the build rather than vanishing silently.
+    for (const [field, vocab] of Object.entries(GUIDANCE_VOCAB)) {
+      if (!Array.isArray(slim[field])) continue;
+      slim[field] = slim[field].reduce((mask, value) => {
+        const at = vocab.indexOf(value);
+        if (at < 0) throw new Error(`${entry.id}: unknown ${field} value "${value}"`);
+        return mask | (1 << at);
+      }, 0);
+    }
     if (Array.isArray(entry.estimated) && entry.estimated.length) {
       slim.est = entry.estimated.reduce(
         (mask, field) => mask | (1 << ESTIMATED_FIELDS.indexOf(field)), 0);

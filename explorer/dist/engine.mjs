@@ -47,6 +47,30 @@ export function estimatedFields(f) {
   return ESTIMATED_FIELDS.filter((_, i) => f.est & (1 << i));
 }
 export const isEstimated = (f, field) => estimatedFields(f).includes(field);
+// Guidance vocabularies. The slim index ships seasons, occasions,
+// weather, time of day and vibes as bitmasks over these lists (the
+// arrays cost ~9.4k gz of first paint repeating the same 39 words);
+// expandGuidance restores the arrays, in vocabulary order, at load.
+// Order is the wire format — append, never reorder. Arrays pass
+// through untouched, so a cached older index still loads.
+export const GUIDANCE_VOCAB = {
+  seasons: ['Spring', 'Summer', 'Autumn', 'Winter'],
+  occasions: ['Casual', 'Work', 'University', 'Formal', 'Date', 'Date Night',
+    'Evening', 'Night Out', 'Gym', 'Outdoor', 'Home'],
+  weather: ['Cold', 'Cool', 'Mild', 'Warm', 'Hot', 'Dry', 'Humid', 'Rainy'],
+  timeOfDay: ['Morning', 'Day', 'Evening', 'Night'],
+  vibes: ['Fresh', 'Clean', 'Citrus', 'Woody', 'Spicy', 'Sweet', 'Elegant',
+    'Professional', 'Sexy', 'Dark', 'Playful', 'Relaxed'],
+};
+export function expandGuidance(entry) {
+  if (!entry || typeof entry !== 'object') return entry;
+  for (const [field, vocab] of Object.entries(GUIDANCE_VOCAB)) {
+    if (Number.isInteger(entry[field])) {
+      entry[field] = vocab.filter((_, i) => entry[field] & (1 << i));
+    }
+  }
+  return entry;
+}
 export const occasionsOf = f => [...new Set((f?.occasions || []).map(o => o === 'Date' ? 'Date Night' : o))];
 // A profile field the data does not carry renders as nothing — never the
 // literal string "undefined" (esc() stringifies missing values). 245 Scento

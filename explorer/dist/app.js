@@ -8,7 +8,7 @@ import {firstRunKey,firstRunState,firstRunDismissed} from './first-run.mjs';
 import {verdictOptions,verdictLabels,normaliseVerdicts,setVerdict,verdictFor,verdictCounts,verdictTotal} from './verdicts.mjs';
 import {searchCatalogue,facetOptions,activeFilterCount,closestNoteMatches,sortOptions,strengthLevels,matchExplanation,noteTiers} from './search.mjs';
 import {accordBars,accordSummary,accordForNote} from './accords.mjs';
-import {rankFragrances, notesOf, occasionsOf, applyWearingGuidance,matchesSearch,similarProfiles,layeringProfiles,findProfile,noteKey,timeOfDayFor,normalise,concentrationText,subfamilyText,editionLine,monogramFor,estimatedFields,isEstimated} from './engine.mjs';
+import {rankFragrances, notesOf, occasionsOf, applyWearingGuidance,matchesSearch,similarProfiles,layeringProfiles,findProfile,noteKey,timeOfDayFor,normalise,concentrationText,subfamilyText,editionLine,monogramFor,estimatedFields,isEstimated,expandGuidance} from './engine.mjs';
 import {tileFor} from './engine.mjs';
 import {mergeCollection,eligibleOwnedProfiles,duplicateRecord,searchCollection,needsReview,createRecordId,wearGroupOptions,groupsForRecord,filterWearGroup,validRecord} from './collection.mjs';
 import {gapOptions,gapLabels,priorityOptions,priorityLabels,validWishlistItem,normaliseWishlist,sortWishlist,wishlistTotal,wishlistForProfile,createWishlistId,wishlistItemFromProfile,wishlistMatchesProfile} from './wishlist.mjs';
@@ -1265,7 +1265,7 @@ async function loadCatalogue(){
     try{
       const response=await fetch(file);
       if(response.ok){const data=await response.json();
-        if(data&&Array.isArray(data.fragrances)&&data.count===data.fragrances.length&&data.fragrances.length&&data.fragrances.every(f=>f&&typeof f.id==='string')){catalogueComplete=file.endsWith('catalogue-all.json');catalogueVersion=typeof data.version==='string'?data.version:'';return data.fragrances;}}
+        if(data&&Array.isArray(data.fragrances)&&data.count===data.fragrances.length&&data.fragrances.length&&data.fragrances.every(f=>f&&typeof f.id==='string')){catalogueComplete=file.endsWith('catalogue-all.json');catalogueVersion=typeof data.version==='string'?data.version:'';return data.fragrances.map(expandGuidance);}}
     }catch{}
   }
   const response=await fetch('./catalogue.json');if(!response.ok)throw Error('Catalogue unavailable');
