@@ -32,16 +32,6 @@ export function logWear(journal,record,context={},now=new Date()) {
   if(!validWear(entry))throw Error('This wear could not be saved.');
   return {journal:{...journal,entries:[entry,...journal.entries]},added:true};
 }
-export function personalProfiles(records,journal,now=new Date()) {
-  const result={};
-  for(const record of records){if(!record.catalogueId)continue;
-    const wears=journal.entries.filter(e=>e.recordId===record.id&&isRealDateTime(e.when)&&localDay(e.when)<=localDay(now)).sort((a,b)=>b.when.localeCompare(a.when));
-    const daysSince=wears.length?Math.max(0,Math.floor((now-new Date(wears[0].when))/86400000)):null;
-    result[record.catalogueId]={rating:journal.ratings[record.id]||0,wornToday:wears.some(e=>localDay(e.when)===localDay(now)),daysSince};
-  }
-  return result;
-}
-
 // Evening check-in: today's wear(s) still missing optional details.
 // Pure and dismissible by the caller — Sillage offers, never nags. A
 // wear with every detail recorded, or no wear today, needs no check-in.

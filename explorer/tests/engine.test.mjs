@@ -1,8 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {filterFragrances,rankFragrances,notesOf,occasionsOf,similarProfiles,findProfile,seasonFor,timeOfDayFor,concentrationText,subfamilyText,editionLine,monogramFor,expandGuidance,GUIDANCE_VOCAB} from '../dist/engine.mjs';
+import {rankFragrances,notesOf,occasionsOf,similarProfiles,findProfile,seasonFor,timeOfDayFor,concentrationText,subfamilyText,editionLine,monogramFor,expandGuidance,GUIDANCE_VOCAB} from '../dist/engine.mjs';
 const data=JSON.parse(readFileSync(new URL('../dist/catalogue.json',import.meta.url)));
+import {searchCatalogue} from '../dist/search.mjs';
+// The shipped Explore search, exercised here on the curated catalogue.
+const filterFragrances=(pool,{query='',notes=[],weather='',occasion='',category='all',saved=[]}={})=>
+  searchCatalogue(pool,{query,notes,weather:weather?[weather]:[],occasions:occasion?[occasion]:[],category},{saved});
 test('catalogue contains distinct real profiles without ownership claims',()=>{
   assert.equal(data.length,38);assert.equal(new Set(data.map(f=>f.id)).size,38);
   assert(data.every(f=>!('owned' in f)&&f.topNotes.length&&f.weather.length));

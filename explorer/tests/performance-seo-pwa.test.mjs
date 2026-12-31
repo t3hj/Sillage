@@ -78,7 +78,19 @@ test('catalogue split reconstructs the unified catalogue exactly', async () => {
 test('critical-path bytes stay inside budget', () => {
   assert.ok(gz('catalogue-index.json') < 125_000, `catalogue index ${gz('catalogue-index.json')} gz`);
   const app = read('app.js');
-  const imports = [...new Set([...app.matchAll(/from '\.\/([^']+)'/g)].map(match => match[1]))];
+  // Transitive closure, not just app.js's direct imports: wishlist.mjs
+  // once imported price.mjs for history cleaning, so the "lazy" price
+  // tools shipped on first paint while this test counted 263,933 gz
+  // against a true 267,306. Anything a first-paint module imports is
+  // first-paint weight, whoever names it.
+  const imports = new Set([...app.matchAll(/from '\.\/([^']+)'/g)].map(match => match[1]));
+  const queue = [...imports];
+  while (queue.length) {
+    for (const match of read(queue.pop()).matchAll(/from '\.\/([^']+)'/g)) {
+      if (!imports.has(match[1])) { imports.add(match[1]); queue.push(match[1]); }
+    }
+  }
+  assert.ok(!imports.has('price.mjs'), 'price tools must stay behind the dynamic import');
   const initial = ['index.html', 'style.css', 'theme.css', 'design.css', 'notes.css', 'app.js', ...imports,
     'catalogue-index.json', 'collection.json', 'wearing.json', 'wishlist.json', 'photos-index.json'];
   const total = initial.reduce((sum, name) => sum + gz(name), 0);
@@ -88,13 +100,18 @@ test('critical-path bytes stay inside budget', () => {
   // source URLs, barcodes) moved out of the first-paint download into
   // the slim photos-index.json. The full photos.json manifest still
   // ships as the attribution/checksum record, just not up front.
-  assert.ok(total < 264_000, `initial payload ${total} gz over ${initial.length} files`);
+  assert.ok(total < 265_000, `initial payload ${total} gz over ${initial.length} files`);
   // Guidance bitmasks freed ~9.4k gz on 31 Dec (round 15). Round 25
   // spent 1k of it deliberately — subfamily head-word filing, photo
   // index failure honesty, flat tier segments — taking the budget to
   // 265k rather than deleting documentation to fit 264k. Round 26
   // moved wishlist-only price tools behind a dynamic import and
-  // tightened the budget back to 264k (measured 262,863 gz).
+  // tightened the budget back to 264k (measured 262,863 gz). Round 29
+  // found that measurement false: wishlist.mjs still imported
+  // price.mjs statically, so the true payload was 267,306 gz. History
+  // cleaning moved into wishlist.mjs, dead exports came out, and the
+  // honest transitive total is ~264.2k — inside a 265k budget that
+  // now counts everything the browser actually downloads.
   // The committed slim index is exactly the derivation of the manifest,
   // and the app never fetches the full manifest at first paint.
   assert.deepEqual(json('photos-index.json'), slimPhotos(json('photos.json')));

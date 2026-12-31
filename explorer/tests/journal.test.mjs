@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyJournal,logWear,normaliseJournal,personalProfiles,validJournal} from '../dist/journal.mjs';
+import {emptyJournal,logWear,normaliseJournal,validJournal} from '../dist/journal.mjs';
 import {rankFragrances} from '../dist/engine.mjs';
 import {makeBackup,parseBackup,restoreBackup,storageKeys} from '../dist/storage.mjs';
 const record={id:'test-record',catalogueId:'test-profile',name:'Test fragrance',brand:'Example',productType:'fragrance'};
@@ -28,12 +28,6 @@ test('journal validation rejects malformed dates, ratings and prototype keys',()
   assert(!validJournal({...emptyJournal(),ratings:JSON.parse('{"__proto__":5}')}));
   assert.deepEqual(normaliseJournal({entries:'bad'}),emptyJournal());
   const j=logWear(emptyJournal(),record,{},new Date()).journal;j.entries[0].when='not-a-date';assert(!validJournal(j));
-});
-test('personal profiles distinguish never worn, worn today and older wears',()=>{
-  const now=new Date('2026-10-28T15:00:00Z');
-  let j=logWear(emptyJournal(),record,{},new Date('2026-10-01T10:00:00Z')).journal;j.ratings[record.id]=5;
-  assert.equal(personalProfiles([record],j,now)['test-profile'].daysSince,27);
-  j=logWear(j,record,{},now).journal;assert(personalProfiles([record],j,now)['test-profile'].wornToday);
 });
 test('rating and rotation adjust equally suitable choices without promoting a heavy gym scent',()=>{
   const base={id:'a',name:'A',weather:['Hot'],occasions:['Gym'],sillage:'Light',intensity:'Light',topNotes:[],middleNotes:[],baseNotes:[]};

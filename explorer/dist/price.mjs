@@ -3,63 +3,17 @@
 // added by hand, so histories stay empty rather than inventing prices.
 
 export const PRICE_CURRENCY = 'GBP';
-export const PRICE_HISTORY_CAP = 120; // ~4 months of daily sightings
 export const DROP_ALERT_PCT = 10; // alert on a >=10% fall from the prior sighting
 
 const plain = value => !!value && typeof value === 'object' && !Array.isArray(value)
   && Object.getPrototypeOf(value) === Object.prototype;
-const text = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
-// Date.parse rolls 31 February over to 3 March; the stated day must exist.
-const isoDate = value => {
-  const m = typeof value === 'string' && /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!m) return false;
-  const month = +m[2], day = +m[3];
-  return month >= 1 && month <= 12 && day >= 1
-    && day <= new Date(Date.UTC(+m[1], month, 0)).getUTCDate();
-};
 
-export function validPriceObservation(obs) {
-  if (!plain(obs)) return false;
-  if (!text(obs.retailer, 120)) return false;
-  if (obs.url !== '' && !(typeof obs.url === 'string' && obs.url.length <= 500 && /^https:\/\//.test(obs.url))) return false;
-  if (!(obs.sizeMl === null || (typeof obs.sizeMl === 'number' && Number.isFinite(obs.sizeMl) && obs.sizeMl > 0 && obs.sizeMl <= 2000))) return false;
-  if (!(typeof obs.price === 'number' && Number.isFinite(obs.price) && obs.price > 0 && obs.price <= 100000)) return false;
-  if (obs.currency !== PRICE_CURRENCY) return false;
-  if (!isoDate(obs.observedAt)) return false;
-  if (obs.source !== 'feed') return false;
-  return true;
-}
-
-// Canonical form: trimmed retailer, price rounded to pence, size kept only
-// when the feed stated one. Returns null for anything invalid.
-export function normalisePriceObservation(obs) {
-  if (!validPriceObservation(obs)) return null;
-  return {
-    retailer: obs.retailer.trim(),
-    url: obs.url,
-    sizeMl: obs.sizeMl,
-    price: Math.round(obs.price * 100) / 100,
-    currency: PRICE_CURRENCY,
-    observedAt: obs.observedAt,
-    source: 'feed',
-  };
-}
-
-const sameSighting = (a, b) => a.retailer.toLowerCase() === b.retailer.toLowerCase()
-  && a.sizeMl === b.sizeMl && a.price === b.price && a.observedAt === b.observedAt;
-
-// A history is chronological, deduplicated, and capped to the most recent
-// sightings. Invalid entries are dropped, never repaired by guessing.
-export function normalisePriceHistory(value) {
-  if (!Array.isArray(value)) return [];
-  const out = [];
-  for (const raw of value) {
-    const obs = normalisePriceObservation(raw);
-    if (obs && !out.some(existing => sameSighting(existing, obs))) out.push(obs);
-  }
-  out.sort((a, b) => a.observedAt.localeCompare(b.observedAt));
-  return out.slice(-PRICE_HISTORY_CAP);
-}
+// Observation validation and history cleaning live in wishlist.mjs, which
+// normalises on first paint; this module loads lazily with the wishlist
+// view and must not be dragged into the initial download by that import.
+import { normalisePriceHistory, normalisePriceObservation } from './wishlist.mjs';
+export { PRICE_HISTORY_CAP, normalisePriceHistory, normalisePriceObservation,
+  validPriceObservation } from './wishlist.mjs';
 
 // Append one feed sighting. An unchanged price from the same retailer and
 // size as the latest sighting adds nothing — history records movement, not

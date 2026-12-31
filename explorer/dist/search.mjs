@@ -258,10 +258,6 @@ function preparedFilters(f) {
 const anySelected = (values, selected) => !selected.size
   || [...selected].some(value => values.has(value));
 
-export function matchesFilters(profile, input, context = {}) {
-  return matchesNormalised(profile, normaliseSearchFilters(input), context);
-}
-
 function matchesNormalised(profile, f, context = {}) {
   return failedComponents(profile, f, context).size === 0;
 }

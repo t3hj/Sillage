@@ -563,18 +563,6 @@ export const categories = {
   amber: f => ['Amber','Oriental','Gourmand','Musk'].includes(f.family),
   floral: f => ['Floral','Fruity'].includes(f.family)
 };
-export function filterFragrances(data, {query='', notes=[], weather='', occasion='', category='all', saved=[]}={}) {
-  return data.filter(f => {
-    const text = [f.name, f.brand, f.concentration, f.family, f.subfamily, f.year,
-      ...(f.seasons || []), ...occasionsOf(f), ...(f.weather || []), ...(f.timeOfDay || []),
-      ...notesOf(f)].join(' ');
-    return matchesSearch(text,query)
-      && (!notes.length || notes.some(n => hasNote(f,n)))
-      && (!weather || (f.weather || []).includes(weather))
-      && (!occasion || occasionsOf(f).includes(occasion))
-      && (category==='saved' ? saved.some(sid=>sid===f.id||(Array.isArray(f.aliases)&&f.aliases.includes(sid))) : (categories[category] || categories.all)(f));
-  });
-}
 export function seasonFor(dayKey='') {
   const month=Number(String(dayKey).slice(5,7));
   if(!Number.isInteger(month)||month<1||month>12) return '';

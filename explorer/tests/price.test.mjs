@@ -39,6 +39,11 @@ test('validPriceObservation accepts a feed sighting and rejects hand-added or ma
   assert.equal(validPriceObservation(obs({ url: 'http://example.com/x' })), false);
   assert.equal(validPriceObservation(obs({ retailer: '  ' })), false);
   assert.equal(validPriceObservation(null), false);
+  // A sub-penny price rounds to £0.00: not a sighting, never stored.
+  assert.equal(validPriceObservation(obs({ price: 0.001 })), false);
+  assert.deepEqual(normalisePriceHistory([obs({ price: 0.001 })]), []);
+  // Retailer links carry no credentials, same rule as wishlist links.
+  assert.equal(validPriceObservation(obs({ url: 'https://user:pass@example.com/x' })), false);
 });
 
 test('normalisePriceHistory sorts, dedupes, drops invalid rows and caps', () => {

@@ -1,7 +1,6 @@
 // Wishlist: the eye-on list. The seed is empty by design; edits live in
 // localStorage and items can be added, edited or removed freely.
 import { normalise } from './engine.mjs';
-import { normalisePriceHistory } from './price.mjs';
 
 export const gapOptions = [
   ['tea', 'Tea'],
@@ -38,6 +37,39 @@ const observedDate = value => {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1
     && date.getUTCDate() === day;
 };
+
+// Feed price sightings are cleaned here, not in price.mjs: the wishlist
+// normalises on first paint, and importing the price tools for this one
+// job pulled that whole lazy module into the initial download (the
+// first-paint budget only counted direct imports, so it went unseen).
+// price.mjs imports these back for its summaries and alerts.
+export const PRICE_HISTORY_CAP=120; // ~4 months of daily sightings
+export function validPriceObservation(obs){
+  return plain(obs)&&text(obs.retailer,120)&&webUrl(obs.url)
+    &&(obs.sizeMl===null||(Number.isFinite(obs.sizeMl)&&obs.sizeMl>0&&obs.sizeMl<=2000))
+    // A price rounding to £0.00 is not a sighting: storing it prints
+    // "Feed price £0.00", then fails validation on the next pass.
+    &&Number.isFinite(obs.price)&&Math.round(obs.price*100)>0&&obs.price<=100000
+    &&obs.currency==='GBP'&&typeof obs.observedAt==='string'&&obs.observedAt!==''
+    &&observedDate(obs.observedAt)&&obs.source==='feed';
+}
+// Canonical form: trimmed retailer, price in pence, size only when stated.
+export function normalisePriceObservation(obs){
+  return validPriceObservation(obs)?{retailer:obs.retailer.trim(),url:obs.url,
+    sizeMl:obs.sizeMl,price:Math.round(obs.price*100)/100,currency:'GBP',
+    observedAt:obs.observedAt,source:'feed'}:null;
+}
+const sameSighting=(a,b)=>a.retailer.toLowerCase()===b.retailer.toLowerCase()
+  &&a.sizeMl===b.sizeMl&&a.price===b.price&&a.observedAt===b.observedAt;
+// Chronological, deduplicated, capped; invalid entries drop, never guess.
+export function normalisePriceHistory(value){
+  if(!Array.isArray(value))return [];
+  const out=[];
+  for(const raw of value){const obs=normalisePriceObservation(raw);
+    if(obs&&!out.some(e=>sameSighting(e,obs)))out.push(obs);}
+  out.sort((a,b)=>a.observedAt.localeCompare(b.observedAt));
+  return out.slice(-PRICE_HISTORY_CAP);
+}
 
 export function validWishlistItem(item) {
   if (!plain(item)) return false;

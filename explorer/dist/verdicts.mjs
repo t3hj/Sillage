@@ -50,7 +50,6 @@ export function normaliseVerdicts(value) {
   return result;
 }
 
-export const emptyVerdicts = () => ({});
 
 // Set (or, with verdict '', clear) the verdict for one catalogue id.
 // Returns a new map; the input is never mutated. An unknown verdict

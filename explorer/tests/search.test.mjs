@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   emptySearchFilters, normaliseSearchFilters, activeFilterCount, facetOptions,
-  matchesFilters, searchCatalogue, sortProfiles, closestNoteMatches, strengthRank,
+  searchCatalogue, sortProfiles, closestNoteMatches, strengthRank,
   matchExplanation,
 } from '../dist/search.mjs';
 import { searchSuggestions } from '../dist/search-suggest.mjs';
@@ -79,7 +79,7 @@ test('notes match any or all, and excluded notes remove a scent', () => {
   assert.deepEqual(ids(searchCatalogue(pool, { notes: ['Bergamot'], excludeNotes: ['Musk'] })), ['a']);
   // Synonyms share a canonical key: Ambrox finds Ambroxan.
   const ambroxan = profile({ id: 'd', baseNotes: ['Ambroxan'] });
-  assert.equal(matchesFilters(ambroxan, { notes: ['Ambrox'] }), true);
+  assert.deepEqual(ids(searchCatalogue([ambroxan], { notes: ['Ambrox'] })), ['d']);
 });
 
 test('minimum strength and year ranges exclude unknown values', () => {
@@ -205,8 +205,8 @@ test('note tier filter reads one pyramid position only', () => {
     { notes: ['Bergamot', 'Iris'], noteMode: 'all', noteTier: 'top' })), []);
   // A flat note list claims no position, so a tier filter cannot match it.
   const flat = profile({ id: 'flat', notesAreFlat: true, topNotes: [], middleNotes: ['Vanilla'], baseNotes: [] });
-  assert.equal(matchesFilters(flat, { notes: ['Vanilla'] }), true);
-  assert.equal(matchesFilters(flat, { notes: ['Vanilla'], noteTier: 'middle' }), false);
+  assert.deepEqual(ids(searchCatalogue([flat], { notes: ['Vanilla'] })), ['flat']);
+  assert.deepEqual(ids(searchCatalogue([flat], { notes: ['Vanilla'], noteTier: 'middle' })), []);
 });
 
 test('accord strength sort and match explanations', () => {
