@@ -152,6 +152,11 @@ test('manifest is installable with working shortcuts', () => {
   const html = read('index.html');
   assert.match(html, /name="mobile-web-app-capable" content="yes"/);
   assert.match(html, /rel="apple-touch-icon"/);
+  // Every shipped page, not just the app shell, carries the touch icon
+  // so a home-screen save from privacy/brands/404 keeps the brand mark.
+  for (const page of ['privacy.html', 'data-notice.html', 'for-brands.html', '404.html']) {
+    assert.match(read(page), /rel="apple-touch-icon"/, page);
+  }
 });
 
 test('accessibility basics stay pinned', () => {
