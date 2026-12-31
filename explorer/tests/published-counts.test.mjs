@@ -19,7 +19,11 @@ test('README catalogue, brand, guide and photo counts match shipped data', () =>
   const guideCount = readdirSync(new URL('../dist/guides', import.meta.url), {
     recursive: true,
   }).filter(
-    name => String(name).endsWith('.html') && !String(name).endsWith('index.html'),
+    name =>
+      String(name).endsWith('.html') &&
+      !String(name).endsWith('index.html') &&
+      // Alias redirect stubs (Cedar -> Cedarwood) are not guides.
+      !read(`../dist/guides/${name}`).includes('http-equiv="refresh"'),
   ).length;
 
   const entries = catalogue.fragrances.length;

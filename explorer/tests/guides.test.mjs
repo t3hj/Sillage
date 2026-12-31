@@ -21,7 +21,7 @@ const dist = new URL('../dist/', import.meta.url);
 const read = name => readFileSync(new URL(name, dist), 'utf8');
 const catalogue = JSON.parse(read('catalogue-all.json'));
 const { accordBars } = await import('../dist/accords.mjs');
-const pages = buildGuidePages(catalogue);
+const pages = buildGuidePages(catalogue, collectGuides(catalogue.fragrances), JSON.parse(read('photos.json')));
 const guides = collectGuides(catalogue.fragrances);
 
 function walk(dir, prefix = '') {
@@ -36,9 +36,9 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   const names = kind => guides[kind].map(subject => subject.name);
   assert.equal(catalogue.count, 2098);
   const totalGuides = Object.values(guides).reduce((sum, subjects) => sum + subjects.length, 0);
-  assert.equal(totalGuides, 561);
+  assert.equal(totalGuides, 562);
   assert.ok(totalGuides > 465, 'guide count stays past the 465-guide wave-7 set');
-  assert.equal(guides.notes.length, 130);
+  assert.equal(guides.notes.length, 129); // Cedar merged into Cedarwood
   assert.equal(guides.brands.length, 97); // spelling variants merged, e.g. Hermes/Hermès
   assert.equal(guides.families.length, 14);
   assert.equal(guides.subfamilies.length, 11);
@@ -66,7 +66,7 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   assert.ok(!names('vibes').includes('Professional')); // 9 tagged
   assert.ok(!names('vibes').includes('Relaxed')); // 8 tagged
   assert.ok(!names('concentrations').includes('Parfum Intense')); // 1 listed
-  assert.equal(guides.pairings.length, 59);
+  assert.equal(guides.pairings.length, 63);
   assert.equal(guides.performance.length, 12);
   for (const subject of guides.performance) {
     assert.ok(subject.count >= THRESHOLDS.performance, subject.name);
@@ -87,7 +87,7 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   }
   assert.ok(!names('conditions').includes('Cool weather')); // near-universal
   assert.ok(!names('conditions').includes('Evening')); // near-universal
-  assert.equal(guides.positions.length, 59);
+  assert.equal(guides.positions.length, 57);
   for (const subject of guides.positions) {
     assert.ok(subject.count >= THRESHOLDS.positions, subject.name);
     assert.ok(subject.count / subject.noteCount <= 0.8, subject.name);
@@ -170,16 +170,20 @@ test('committed guide pages match the generator exactly', () => {
   for (const [path, html] of pages) {
     assert.equal(read(path), html, `${path} drifted; run npm run guides`);
   }
-  assert.equal(pages.size, 580); // 561 guides + 19 hubs
+  assert.equal(pages.size, 582); // 562 guides + 19 hubs + 1 alias redirect stub
 });
 
 test('sitemap lists the app pages and every guide once', () => {
   const sitemap = read('sitemap.xml');
   assert.equal(sitemap, buildSitemap(pages));
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-  assert.equal(locs.length, 584); // 580 guides/hubs + app, privacy, data notice, for-brands
+  assert.equal(locs.length, 585); // 581 guides/hubs + app, privacy, data notice, for-brands; redirect stub excluded
   assert.equal(new Set(locs).size, locs.length);
-  for (const path of pages.keys()) {
+  for (const [path, html] of pages) {
+    if (html.includes('http-equiv="refresh"')) {
+      assert.ok(!locs.includes(SITE + path), `redirect stub ${path} stays out of the sitemap`);
+      continue;
+    }
     assert.ok(locs.includes(SITE + path.replace(/index\.html$/, '')), path);
   }
   assert.match(read('robots.txt'), /Sitemap: https:\/\/t3hj\.github\.io\/Sillage\/sitemap\.xml/);
@@ -193,6 +197,10 @@ test('every guide page is indexable, described and light', () => {
   const titles = new Set();
   const descriptions = new Set();
   for (const [path, html] of pages) {
+    if (html.includes('http-equiv="refresh"')) {
+      assert.match(html, /<meta name="robots" content="noindex,follow">/, path);
+      continue;
+    }
     const canonical = SITE + path.replace(/index\.html$/, '');
     assert.match(html, /<html lang="en-GB" data-sillage-app>/, path);
     assert.match(html, /<meta name="robots" content="index,follow">/, path);
@@ -221,7 +229,10 @@ test('every guide page is indexable, described and light', () => {
     descriptions.add(description);
     assert.ok(description.length >= 80 && description.length <= 200, `${path} description ${description.length}`);
     const gz = gzipSync(Buffer.from(html), { level: 9 }).length;
-    assert.ok(gz < 10_000, `${path} is ${gz} bytes gzipped`);
+    // Cap raised 10k -> 11.5k on 31 Dec 2026: guides gained a hero
+    // visual, monogram scent rows and estimated/photo honesty counts.
+    // Still no JavaScript, no images; median page is ~9k gzipped.
+    assert.ok(gz < 11_500, `${path} is ${gz} bytes gzipped`);
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     assert.ok(Array.isArray(ld) && ld[0]['@type'] === 'WebPage' && ld[0].url === canonical, path);
   }
@@ -491,7 +502,7 @@ test('sampling is deterministic and slug collisions fail loudly', () => {
     brand: 'Brand',
     name: `Scent ${i}`,
     family: 'Woody',
-    topNotes: [i % 2 ? 'Café Noir' : 'Cafe Noir'],
+    topNotes: [i % 2 ? 'Salt & Pepper' : 'Salt and Pepper'],
     middleNotes: [],
     baseNotes: [],
     seasons: [],
@@ -523,4 +534,22 @@ test('guide pages carry the app manifest, touch icon and a skip link', () => {
   assert.match(hub, /<main id="main">/);
   const note = readFileSync(new URL('../dist/guides/notes/bergamot.html', import.meta.url), 'utf8');
   assert.match(note, /rel="manifest" href="\.\.\/\.\.\/manifest\.webmanifest"/);
+});
+
+test('guides carry a type-and-colour hero, monograms and honesty counts', () => {
+  const cedarwood = pages.get('guides/notes/cedarwood.html');
+  assert.match(cedarwood, /class="hero"/);
+  assert.match(cedarwood, /class="tierbar"/);
+  assert.match(cedarwood, /528 fragrances list Cedarwood|528 of the 2,098/);
+  assert.match(cedarwood, /have a verified bottle photo in the app/);
+  assert.match(cedarwood, /Wearing guidance is estimated for/);
+  assert.match(cedarwood, /class="mono"/);
+  assert.doesNotMatch(cedarwood, /<img/);
+  const stub = pages.get('guides/notes/cedar.html');
+  assert.match(stub, /http-equiv="refresh" content="0; url=cedarwood\.html"/);
+  for (const [path, html] of pages) {
+    if (html.includes('http-equiv="refresh"')) continue;
+    assert.match(html, /class="hero"/, path);
+    assert.doesNotMatch(html, /<img/, path);
+  }
 });

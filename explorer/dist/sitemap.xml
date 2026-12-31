@@ -287,7 +287,6 @@
   <url><loc>https://t3hj.github.io/Sillage/guides/notes/carnation.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/notes/cashmeran.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/notes/cashmere-wood.html</loc><priority>0.6</priority></url>
-  <url><loc>https://t3hj.github.io/Sillage/guides/notes/cedar.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/notes/cedarwood.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/notes/cherry.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/notes/chocolate.html</loc><priority>0.6</priority></url>
@@ -415,6 +414,7 @@
   <url><loc>https://t3hj.github.io/Sillage/guides/occasions/university.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/occasions/work.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/pairings/amber-and-bergamot.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/pairings/amber-and-cedarwood.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/pairings/amber-and-jasmine.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/pairings/amber-and-lemon.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/pairings/amber-and-mandarin.html</loc><priority>0.6</priority></url>
@@ -438,9 +438,12 @@
   <url><loc>https://t3hj.github.io/Sillage/guides/pairings/bergamot-and-vanilla.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/pairings/bergamot-and-vetiver.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/pairings/cedarwood-and-jasmine.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/pairings/cedarwood-and-lemon.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/pairings/cedarwood-and-musk.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/pairings/cedarwood-and-patchouli.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/pairings/cedarwood-and-rose.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/pairings/cedarwood-and-sandalwood.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/pairings/cedarwood-and-vanilla.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/pairings/cedarwood-and-vetiver.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/pairings/</loc><priority>0.8</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/pairings/jasmine-and-mandarin.html</loc><priority>0.6</priority></url>
@@ -494,8 +497,6 @@
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/blackcurrant-top-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/cardamom-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/cardamom-top-note.html</loc><priority>0.6</priority></url>
-  <url><loc>https://t3hj.github.io/Sillage/guides/positions/cedar-base-note.html</loc><priority>0.6</priority></url>
-  <url><loc>https://t3hj.github.io/Sillage/guides/positions/cedar-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/cedarwood-base-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/cedarwood-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/cinnamon-heart-note.html</loc><priority>0.6</priority></url>

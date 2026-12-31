@@ -15,7 +15,8 @@
 // tests read. Re-run after a catalogue refresh: `npm run guides`.
 // The guide test fails if the committed pages drift from this generator.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { accordBars } from "../explorer/dist/accords.mjs";
+import { accordBars, accordForNote } from "../explorer/dist/accords.mjs";
+import { noteKey, tileFor, monogramFor } from "../explorer/dist/engine.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -26,13 +27,13 @@ export const SITE = "https://t3hj.github.io/Sillage/";
 // notes and brands stay in the app's Explore view only. The family line
 // sits at five so the whole family taxonomy is covered — Fresh, Chypre
 // and Fougère are small but complete, with every listed scent named.
-// At the current 2,098-fragrance catalogue these give 560 guides: 129
+// At the current 2,098-fragrance catalogue these give 562 guides: 129
 // notes, 97 brands (spelling variants such as Dolce & Gabbana /
 // Dolce&Gabbana counted as one house), all 14 families, 11 subfamilies,
 // 11 accords, the four seasons, 7 occasions, 10 vibes, 6 concentrations,
-// 59 note pairings, 60 comparisons, 12 performance ratings (longevity,
+// 63 note pairings, 60 comparisons, 12 performance ratings (longevity,
 // sillage and intensity), 5 wearing conditions, 9 seasonal family
-// guides, 59 note-position guides, 30 family-for-occasion guides, 28
+// guides, 57 note-position guides, 30 family-for-occasion guides, 28
 // family-vibe guides and 9 occasion-season guides, plus 19 hub pages.
 // The note, brand and pairing lines sit where a page still names every
 // listed scent (or a labelled sample) with breakdowns that mean
@@ -255,9 +256,52 @@ const ordinal = (n) => {
   const suffix = n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th";
   return `${fmt(n)}${suffix}`;
 };
-const notesOf = (entry) => [
-  ...new Set([...(entry.topNotes || []), ...(entry.middleNotes || []), ...(entry.baseNotes || [])]),
-];
+// One canonical label per note in the app taxonomy: Cedar and
+// Cedarwood (Ambrox/Ambroxan, Litchi/Lychee, Tiare/Tiaré) are one
+// note, so guides must not split them into rival pages with rival
+// counts while the app merges them.
+let canonicalNotes = new Map();
+let noteAliasSpellings = new Map();
+function setCanonicalNotes(fragrances) {
+  const spellings = new Map();
+  for (const entry of fragrances) {
+    for (const tier of ["topNotes", "middleNotes", "baseNotes"]) {
+      for (const raw of entry[tier] || []) {
+        const key = noteKey(raw);
+        if (!key) continue;
+        if (!spellings.has(key)) spellings.set(key, new Map());
+        const forms = spellings.get(key);
+        const label = String(raw).trim();
+        forms.set(label, (forms.get(label) || 0) + 1);
+      }
+    }
+  }
+  canonicalNotes = new Map(
+    [...spellings].map(([key, forms]) => [
+      key,
+      [...forms].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "en-GB"))[0][0],
+    ]),
+  );
+  noteAliasSpellings = new Map(
+    [...spellings].map(([key, forms]) => [
+      key,
+      [...forms.keys()].filter((label) => label !== canonicalNotes.get(key)),
+    ]),
+  );
+}
+const canonicalNote = (raw) => canonicalNotes.get(noteKey(raw)) || String(raw).trim();
+const notesOf = (entry) => {
+  const seen = new Map();
+  for (const tier of ["topNotes", "middleNotes", "baseNotes"]) {
+    for (const raw of entry[tier] || []) {
+      const key = noteKey(raw);
+      if (key && !seen.has(key)) seen.set(key, canonicalNote(raw));
+    }
+  }
+  return [...seen.values()];
+};
+const tierHasNote = (entry, field, name) =>
+  (entry[field] || []).some((raw) => noteKey(raw) === noteKey(name));
 // Prominent accord labels per entry, computed once: every guide page
 // asks for them, and recomputing the profile per page dominated the
 // build as the guide count grew.
@@ -291,6 +335,7 @@ const distinct = (entries, valuesOf) => new Set(entries.flatMap(valuesOf)).size;
 // (1 + how many subjects are strictly larger), so tied counts share a rank
 // and "the 3rd most common note" stays true.
 export function collectGuides(fragrances) {
+  setCanonicalNotes(fragrances);
   const group = (valuesOf, minimum, { mergeSlugAliases = false } = {}) => {
     const buckets = new Map();
     for (const entry of fragrances) {
@@ -570,7 +615,7 @@ export function collectGuides(fragrances) {
   const positions = notes
     .flatMap((note) =>
       NOTE_TIERS.map(([tier, field]) => {
-        const entries = note.entries.filter((entry) => (entry[field] || []).includes(note.name));
+        const entries = note.entries.filter((entry) => tierHasNote(entry, field, note.name));
         return {
           name: `${note.name} ${tier} note`,
           note: note.name,
@@ -699,9 +744,50 @@ td.num,th.num{text-align:right;padding-right:0;white-space:nowrap}
 footer{border-top:1px solid var(--line);margin-top:44px;padding-top:18px;font-size:12px;color:var(--muted);display:flex;gap:22px;flex-wrap:wrap}
 footer a{color:var(--muted)}
 @media(max-width:640px){h1{font-size:34px}.cols,.scents{grid-template-columns:1fr}}
+.hero{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:14px;padding:26px 28px;margin:20px 0 24px;background:linear-gradient(120deg,hsl(var(--hero-hue,140) 34% 16%),var(--paper) 68%)}
+.hero-art{position:absolute;right:-30px;top:50%;transform:translateY(-50%);width:340px;height:220px;opacity:.55;pointer-events:none}
+.hero-art path,.hero-art ellipse{fill:none;stroke:#d9b45c99;stroke-width:.8}
+.hero-row{position:relative;display:flex;gap:22px;align-items:center}
+.hero-initial{font:84px/1 Georgia,"Times New Roman",serif;color:#f3ecd9;text-shadow:0 2px 24px #0008}
+.hero-copy{min-width:0}
+.hero-copy b{display:block;font:600 11px/1.5 -apple-system,sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--gold)}
+.hero-copy span{display:block;color:#e6dfca;font-size:14px;line-height:1.65;max-width:34rem;margin-top:6px}
+.tierbar{display:flex;height:12px;border-radius:999px;overflow:hidden;border:1px solid var(--line);margin:16px 0 8px;position:relative}
+.tierbar i{display:block;height:100%}
+.tierbar .tb-top{background:#e8c95a}.tierbar .tb-heart{background:#7fb069}.tierbar .tb-base{background:#a97c50}
+.tierbar-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:11px;color:var(--muted);position:relative}
+.tierbar-legend b{color:var(--ink)}
+.scents li{display:flex;gap:12px;align-items:flex-start}
+.mono{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font:20px Georgia,serif;background:radial-gradient(circle at 50% 38%,transparent 0 34%,color-mix(in srgb,var(--mono-accent) 18%,transparent) 35% 36%,transparent 37%),var(--mono-bg);color:var(--mono-ink);border:1px solid var(--line)}
+.scent-copy{min-width:0}
+@media(max-width:640px){.hero{padding:20px}.hero-initial{font-size:64px}}
 .skip{position:fixed;top:-60px;left:20px;z-index:99;background:var(--ink);color:var(--bg);padding:12px 16px}.skip:focus{top:10px}`;
 
-function pageShell({ path, title, description, heading, eyebrow, crumbs, body, itemList }) {
+// Hero visual: type, colour and counted bars only. Guides carry no
+// ingredient photography and no stand-in bottle imagery; the monogram
+// tiles in the scent list are the same designed tiles the app shows
+// where no verified bottle photo exists.
+function heroVisual({ initial, hue, label, caption, tiers }) {
+  const total = tiers ? tiers.reduce((sum, [, count]) => sum + count, 0) : 0;
+  const bar = total
+    ? `<div class="tierbar" role="img" aria-label="${esc(tiers.map(([name, count]) => `${name} ${fmt(count)}`).join(", "))}">${tiers
+        .map(
+          ([name, count], index) =>
+            `<i class="${["tb-top", "tb-heart", "tb-base"][index]}" style="width:${pct(count, total)}%"></i>`,
+        )
+        .join("")}</div><p class="tierbar-legend">${tiers
+        .map(([name, count]) => `<span><b>${esc(name)}</b> ${fmt(count)}</span>`)
+        .join("")}<span>counted from listed pyramids</span></p>`
+    : "";
+  return `<div class="hero" style="--hero-hue:${hue}"><svg class="hero-art" viewBox="0 0 340 220" aria-hidden="true"><ellipse cx="210" cy="110" rx="130" ry="66" transform="rotate(-24 210 110)"/><ellipse cx="210" cy="110" rx="96" ry="47" transform="rotate(-24 210 110)"/><ellipse cx="210" cy="110" rx="62" ry="29" transform="rotate(-24 210 110)"/><path d="M20 196C90 128 170 70 318 18M110 150q-16-36 8-60 18 34-8 60M178 116q18-34 48-30-14 30-48 30"/></svg><div class="hero-row"><span class="hero-initial" aria-hidden="true">${esc(initial)}</span><span class="hero-copy"><b>${esc(label)}</b><span>${esc(caption)}</span></span></div>${bar}</div>`;
+}
+const heroHue = (text) => {
+  let hash = 0;
+  for (const ch of String(text)) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
+  return 90 + (hash % 160);
+};
+
+function pageShell({ path, title, description, heading, eyebrow, crumbs, body, itemList, visual }) {
   const canonical = canonicalOf(path);
   const root = href(path, "index.html");
   const jsonLd = [
@@ -786,6 +872,15 @@ function pageShell({ path, title, description, heading, eyebrow, crumbs, body, i
 <main id="main">
 <p class="eyebrow">${esc(eyebrow)}</p>
 <h1>${esc(heading)}</h1>
+${heroVisual(
+  visual || {
+    initial: (heading.match(/[A-Za-z]/) || ["S"])[0].toUpperCase(),
+    hue: heroHue(heading),
+    label: eyebrow.replace("SILLAGE GUIDES / ", "").replace("SILLAGE GUIDES", "Fragrance guides"),
+    caption:
+      "Counted from the Sillage catalogue itself — type, colour and bars only, with no ingredient imagery and no stand-in bottles.",
+  },
+)}
 ${body}
 </main>
 <footer><span>Sillage — a little discovery, a lasting impression.</span><a href="${root}">Open the app</a><a href="${href(path, hubPath())}">Fragrance guides</a><a href="${href(path, "data-notice.html")}">Data credits</a><a href="${href(path, "privacy.html")}">Privacy</a></footer>
@@ -852,22 +947,22 @@ function scentList({ path, subject, kind }) {
     if (kind !== "brands") parts.push(entry.brand);
     if (kind === "notes") {
       const tiers = [
-        ["Top", entry.topNotes],
-        ["Heart", entry.middleNotes],
-        ["Base", entry.baseNotes],
+        ["Top", "topNotes"],
+        ["Heart", "middleNotes"],
+        ["Base", "baseNotes"],
       ]
-        .filter(([, notes]) => (notes || []).includes(subject.name))
+        .filter(([, field]) => tierHasNote(entry, field, subject.name))
         .map(([tier]) => tier);
       if (tiers.length) parts.push(`${subject.name} in the ${tiers.join(" and ").toLowerCase()}`);
     }
     if (kind === "pairings") {
       const tiersOf = (note) =>
         [
-          ["top", entry.topNotes],
-          ["heart", entry.middleNotes],
-          ["base", entry.baseNotes],
+          ["top", "topNotes"],
+          ["heart", "middleNotes"],
+          ["base", "baseNotes"],
         ]
-          .filter(([, notes]) => (notes || []).includes(note))
+          .filter(([, field]) => tierHasNote(entry, field, note))
           .map(([tier]) => tier)
           .join("/");
       parts.push(subject.pair.map((note) => `${note} (${tiersOf(note)})`).join(" + "));
@@ -897,10 +992,10 @@ function scentList({ path, subject, kind }) {
   return {
     names: sample.map((entry) => `${entry.brand} ${entry.name}`),
     html: `<section><h2>${sampled ? "A sample of the scents" : "The scents"}</h2><p class="note">${intro}</p><ul class="scents">${sample
-      .map(
-        (entry) =>
-          `<li><a href="${href(path, "index.html")}#scent=${esc(entry.id)}"><b>${esc(entry.name)}</b></a><span>${esc(detail(entry))}</span></li>`,
-      )
+      .map((entry) => {
+        const tile = tileFor(entry);
+        return `<li><span class="mono" aria-hidden="true" style="--mono-bg:${tile.background};--mono-ink:${tile.ink};--mono-accent:${tile.accent}">${esc(monogramFor(entry))}</span><span class="scent-copy"><a href="${href(path, "index.html")}#scent=${esc(entry.id)}"><b>${esc(entry.name)}</b></a><span>${esc(detail(entry))}</span></span></li>`;
+      })
       .join(
         "",
       )}</ul><a class="cta" href="${href(path, "index.html")}#explore">Explore the full catalogue ↗</a></section>`,
@@ -915,11 +1010,23 @@ function methodBox({ path, total, version, subject, extra = "" }) {
     estimatedSeasons === null
       ? "Season tags are wearing guidance, estimated from notes and family where a source did not carry them."
       : `Season tags are wearing guidance; for ${fmt(estimatedSeasons)} of the ${fmt(subject.count)} profiles here they were estimated from the notes and family where the source did not carry them.`;
-  return `<section class="method"><h2>How this page was made</h2><p>Every figure here is counted from the ${fmt(total)}-fragrance Sillage catalogue (version ${esc(version)}) when the site is built — nothing is hand-written per scent. Counts describe what the catalogue sources cover, not sales, popularity or quality, so a brand with more listed scents is not a bigger or better house.</p><p>${seasonLine}${extra} Unknown fields are left unspecified rather than guessed. Sources and licences are credited in the <a href="${href(path, "data-notice.html")}">data notice</a>.</p></section>`;
+  const estimatedAny = subject
+    ? subject.entries.filter((entry) => (entry.estimated || []).length).length
+    : null;
+  const estimatedLine =
+    estimatedAny === null
+      ? " Wearing guidance (weather, occasion and strength tags) is estimated for most profiles and labelled as such in the app."
+      : ` Wearing guidance is estimated for ${fmt(estimatedAny)} of the ${fmt(subject.count)} profiles here; each profile names its estimated fields in the app.`;
+  const photoLine =
+    subject && Number.isInteger(subject._photoCount)
+      ? ` ${fmt(subject._photoCount)} of the ${fmt(subject.count)} scents here have a verified bottle photo in the app; the rest show a designed monogram tile, never a stand-in bottle. This page uses type, colour and counted bars only — no ingredient imagery.`
+      : " This page uses type, colour and counted bars only — no ingredient imagery and no stand-in bottles.";
+  return `<section class="method"><h2>How this page was made</h2><p>Every figure here is counted from the ${fmt(total)}-fragrance Sillage catalogue (version ${esc(version)}) when the site is built — nothing is hand-written per scent. Counts describe what the catalogue sources cover, not sales, popularity or quality, so a brand with more listed scents is not a bigger or better house.</p><p>${seasonLine}${estimatedLine}${photoLine}${extra} Unknown fields are left unspecified rather than guessed. Sources and licences are credited in the <a href="${href(path, "data-notice.html")}">data notice</a>.</p></section>`;
 }
 
-export function buildGuidePages(catalogue, guides = collectGuides(catalogue.fragrances)) {
+export function buildGuidePages(catalogue, guides = collectGuides(catalogue.fragrances), photos = {}) {
   const fragrances = catalogue.fragrances;
+  setCanonicalNotes(fragrances);
   const total = fragrances.length;
   const lookup = {};
   for (const kind of Object.keys(guides)) {
@@ -953,6 +1060,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
   const subjectPage = (kind, subject) => {
     const path = guidePath(kind, subject.slug);
     const entries = subject.entries;
+    subject._photoCount = entries.filter((entry) => photos[entry.id]?.path).length;
     const families = countBy(entries, (entry) => [entry.family]);
     const brands = countBy(entries, (entry) => [entry.brand]);
     const notes = countBy(entries, notesOf).filter(
@@ -979,15 +1087,15 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       const tiers = [
         [
           "Top notes",
-          entries.filter((entry) => (entry.topNotes || []).includes(subject.name)).length,
+          entries.filter((entry) => tierHasNote(entry, "topNotes", subject.name)).length,
         ],
         [
           "Heart notes",
-          entries.filter((entry) => (entry.middleNotes || []).includes(subject.name)).length,
+          entries.filter((entry) => tierHasNote(entry, "middleNotes", subject.name)).length,
         ],
         [
           "Base notes",
-          entries.filter((entry) => (entry.baseNotes || []).includes(subject.name)).length,
+          entries.filter((entry) => tierHasNote(entry, "baseNotes", subject.name)).length,
         ],
       ].map(([name, count]) => ({ name, count }));
       const mainTier = [...tiers].sort(byCountThenName)[0];
@@ -1181,8 +1289,8 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       });
     } else if (kind === "pairings") {
       const [noteA, noteB] = subject.pair;
-      const countA = fragrances.filter((entry) => notesOf(entry).includes(noteA)).length;
-      const countB = fragrances.filter((entry) => notesOf(entry).includes(noteB)).length;
+      const countA = fragrances.filter((entry) => notesOf(entry).includes(canonicalNote(noteA))).length;
+      const countB = fragrances.filter((entry) => notesOf(entry).includes(canonicalNote(noteB))).length;
       lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) list both ${noteA.toLowerCase()} and ${noteB.toLowerCase()}. That is ${pctText(subject.count, countA)} of the ${fmt(countA)} scents that list ${noteA.toLowerCase()}, and ${pctText(subject.count, countB)} of the ${fmt(countB)} that list ${noteB.toLowerCase()} — so the pairing is ${subject.count / Math.min(countA, countB) >= 0.4 ? "a recurring combination in the catalogue, not a coincidence of two common notes" : "worth reading against how common each note is on its own"}. The family they fall into most is ${topFamily.name} (${fmt(topFamily.count)} scents), and the note most often listed alongside both is ${topNote.name} (${fmt(topNote.count)}).`;
       cards = [
         [fmt(subject.count), "fragrances list both notes"],
@@ -1843,6 +1951,20 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
         title,
         description,
         heading,
+        visual:
+          kind === "notes" || kind === "positions"
+            ? {
+                initial: (subject.name.match(/[A-Za-z]/) || ["S"])[0].toUpperCase(),
+                hue: heroHue(subject.name),
+                label: kind === "notes" ? "Note guide" : "Note position guide",
+                caption: `${subject.name} counted from listed note pyramids across ${fmt(subject.count)} fragrances. Colour and type only — no ingredient photography.`,
+                tiers: [
+                  ["Opening", fragrances.filter((entry) => tierHasNote(entry, "topNotes", kind === "notes" ? subject.name : subject.note)).length],
+                  ["Heart", fragrances.filter((entry) => tierHasNote(entry, "middleNotes", kind === "notes" ? subject.name : subject.note)).length],
+                  ["Dry-down", fragrances.filter((entry) => tierHasNote(entry, "baseNotes", kind === "notes" ? subject.name : subject.note)).length],
+                ],
+              }
+            : undefined,
         eyebrow: `SILLAGE GUIDES / ${KIND_LABEL[kind].toUpperCase()}`,
         crumbs: [
           { label: "Sillage", path: "index.html" },
@@ -1986,7 +2108,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       }</p><ul class="scents">${overlapSample
         .map(
           (entry) =>
-            `<li><a href="${href(path, "index.html")}#scent=${esc(entry.id)}"><b>${esc(entry.name)}</b></a><span>${esc([entry.brand, entry.family, entry.concentration].filter(Boolean).join(" · "))}</span></li>`,
+            `<li><span class="mono" aria-hidden="true" style="--mono-bg:${tileFor(entry).background};--mono-ink:${tileFor(entry).ink};--mono-accent:${tileFor(entry).accent}">${esc(monogramFor(entry))}</span><span class="scent-copy"><a href="${href(path, "index.html")}#scent=${esc(entry.id)}"><b>${esc(entry.name)}</b></a><span>${esc([entry.brand, entry.family, entry.concentration].filter(Boolean).join(" · "))}</span></span></li>`,
         )
         .join("")}</ul></section>`;
     }
@@ -2007,7 +2129,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
           } Select a scent to open its profile.</p><ul class="scents">${sample
             .map(
               (entry) =>
-                `<li><a href="${href(path, "index.html")}#scent=${esc(entry.id)}"><b>${esc(entry.name)}</b></a><span>${esc([entry.brand, entry.family, entry.concentration].filter(Boolean).join(" · "))}</span></li>`,
+                `<li><span class="mono" aria-hidden="true" style="--mono-bg:${tileFor(entry).background};--mono-ink:${tileFor(entry).ink};--mono-accent:${tileFor(entry).accent}">${esc(monogramFor(entry))}</span><span class="scent-copy"><a href="${href(path, "index.html")}#scent=${esc(entry.id)}"><b>${esc(entry.name)}</b></a><span>${esc([entry.brand, entry.family, entry.concentration].filter(Boolean).join(" · "))}</span></span></li>`,
             )
             .join("")}</ul></section>`;
         })
@@ -2083,6 +2205,42 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
     for (const subject of guides[kind]) {
       if (kind === "comparisons") comparisonPage(subject);
       else subjectPage(kind, subject);
+    }
+  }
+
+  // Alias spellings that once had their own guide (Cedar, before the
+  // taxonomy merge) keep a redirect stub so external links land on
+  // the merged page instead of a 404. Stubs are noindex and stay out
+  // of the sitemap.
+  for (const subject of guides.notes) {
+    for (const alias of noteAliasSpellings.get(noteKey(subject.name)) || []) {
+      const aliasEntries = fragrances.filter((entry) =>
+        ["topNotes", "middleNotes", "baseNotes"].some((field) =>
+          (entry[field] || []).some((raw) => String(raw).trim() === alias),
+        ),
+      ).length;
+      const aliasSlug = slugify(alias);
+      if (aliasEntries < THRESHOLDS.notes || aliasSlug === subject.slug) continue;
+      const path = guidePath("notes", aliasSlug);
+      if (pages.has(path)) continue;
+      const target = href(path, guidePath("notes", subject.slug));
+      addPage(
+        path,
+        `<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="${canonicalOf(guidePath("notes", subject.slug))}">
+<meta http-equiv="refresh" content="0; url=${target}">
+<title>${esc(alias)} note guide | Sillage</title>
+</head>
+<body>
+<p>${esc(alias)} is counted with ${esc(subject.name)} in Sillage. <a href="${target}">Open the ${esc(subject.name)} note guide</a>.</p>
+</body>
+</html>
+`,
+      );
     }
   }
 
@@ -2217,7 +2375,11 @@ export function buildSitemap(pages) {
     { url: `${SITE}data-notice.html`, priority: "0.3" },
     { url: `${SITE}for-brands.html`, priority: "0.3" },
     { url: `${SITE}submit-brand.html`, priority: "0.3" },
-    ...[...pages.keys()].sort().map((path) => ({
+    ...[...pages.entries()]
+      .filter(([, html]) => !html.includes('http-equiv="refresh"'))
+      .map(([path]) => path)
+      .sort()
+      .map((path) => ({
       url: canonicalOf(path),
       priority: path === hubPath() ? "0.9" : path.endsWith("/index.html") ? "0.8" : "0.6",
     })),
@@ -2239,7 +2401,10 @@ if (isMain) {
     );
   }
   const guides = collectGuides(catalogue.fragrances);
-  const pages = buildGuidePages(catalogue, guides);
+  const photos = JSON.parse(
+    readFileSync(join(root, "explorer/dist/photos.json"), "utf8"),
+  );
+  const pages = buildGuidePages(catalogue, guides, photos);
   const guidesDir = join(root, "explorer/dist/guides");
   rmSync(guidesDir, { recursive: true, force: true });
   for (const [path, html] of pages) {
