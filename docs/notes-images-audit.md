@@ -1,0 +1,172 @@
+# Notes, images and data-logic audit — 31 December 2026
+
+Harsh pass over the shipped catalogue (2,098 fragrances), the explorer
+logic and the static guides. Everything below was measured from the
+shipped files, not estimated. Fixes landed as local commits on
+`bottle-max-20261229`; nothing was pushed and nothing was bought.
+
+## The uncomfortable numbers
+
+| Measure | Count |
+| --- | ---: |
+| Catalogue entries | 2,098 |
+| Full top/heart/base pyramid listed | 1,863 (88.8%) |
+| Opening (top) notes missing | 207 |
+| Heart notes missing | 19 |
+| Dry-down (base) notes missing | 200 |
+| Flat key-note lists, position not given | 191 |
+| Profiles with any estimated field | 2,060 (98.2%) |
+| Weather/occasion tags estimated | 2,060 |
+| Longevity rating estimated | 2,032 |
+| Verified bottle photos | 134 (6.4%) |
+| Photos with a recorded licence | 55 |
+| Legacy photos, licence not recorded | 79 |
+| Designed monogram tiles | 1,964 |
+| Launch year known | 122 |
+| Concentration listed | 1,298 |
+| Perfumer recorded | 79 |
+| Profiles listing a generic note ("Woody notes" etc.) | 167 |
+| Profiles repeating a note across tiers | 143 |
+
+Read that plainly: the note pyramids are mostly real, but almost
+every wearing judgement around them (weather, occasion, season,
+strength) is estimated, and 93.6% of the catalogue has no bottle
+photo. The product must therefore look designed without pretending
+to be photographed, and must label estimates where they are used —
+not only in a source line at the bottom of a profile.
+
+## What was wrong, and what changed
+
+### Notes visuals (CSS/SVG/text only)
+
+- Detail profiles showed three plain text columns; an empty stage
+  read "Not supplied" with no explanation, and flat lists looked
+  like a pyramid with two missing tiers. Profiles now show a note
+  journey: one band per stage (opening / heart / dry-down), note
+  chips dotted by computed accord family, dashed empty bands that
+  say the source lists nothing there and nothing is inferred,
+  "x of 3 stages listed" / "Incomplete pyramid" / "Position not
+  given" badges, and generic source groupings ("Woody notes")
+  marked dashed/italic as generic, not specific notes.
+- Cards gained journey dots (filled = stage listed, hollow = not
+  supplied, dashed = flat), so incompleteness is visible before
+  opening a profile.
+- The notes explorer gained a counted tier bar (opening/heart/
+  dry-down) for the selected note.
+- No ingredient photography, no generated bottles, no unlicensed
+  imagery anywhere in this work. Colour and type only.
+
+### Guides had zero images and split taxonomy
+
+- All 581 guide pages now carry a hero visual (initial, SVG arcs,
+  counted tier bar on note/position guides), monogram tiles in
+  scent lists, and a method box that states the estimated-guidance
+  share and verified-photo coverage for that page's set.
+- Guides counted Cedar and Cedarwood as rival notes (159 vs 380)
+  while the app merged them (528). Guides now use the app taxonomy
+  for notes, pairings and positions; the old Cedar URL is a
+  noindex redirect stub to Cedarwood, excluded from the sitemap.
+- Guide count is now 562 guides + 19 hubs + 1 redirect stub.
+  Page-weight cap raised 10k → 11.5k gzipped for the hero,
+  monograms and honesty counts (median page ~9k, still no JS,
+  no `<img>` on any guide page).
+
+### Data honesty labels
+
+- Estimated-field flags only shipped in the lazy details file, so
+  first paint presented estimated ratings as fact. The slim index
+  now carries them as a bitmask (`est`, +373 bytes gzipped) and
+  labels appear at point of use: weather/occasion headings,
+  trail/longevity/intensity/season, estimated descriptions, and
+  "guidance estimated" on daily-pick cards.
+- Explore states live photo coverage ("134 of 2,098 … the rest
+  show a designed monogram tile, never a stand-in bottle") and
+  that weather/occasion tags are estimated for most profiles.
+- Legacy photos now say "Licence not recorded for this legacy
+  photo" in the credit line instead of implying the same standing
+  as the 55 licensed photos.
+- A "main accord" could be promoted by family/vibe weight alone
+  with zero supporting notes (100 profiles). Main accords now
+  require a listed note; the bars still show the family signal,
+  labelled computed. Common unmapped notes (muguet, orris,
+  lavandin, cypriol, pomegranate, ambrofix, coumarin…) now map to
+  an accord; unmapped note occurrences fell 728 → 404 of 16,894.
+- 35 generated descriptions read "A aromatic/amber…". Template
+  and shipped text fixed to "An …"; descriptions remain labelled
+  estimated where they are generated.
+
+### Logic bugs
+
+- **Notes explorer alias bug:** Cedar/Ambrox/Litchi/Tiare resolved
+  to the canonical note but tier lookup compared raw spelling, so
+  157 cedar scents rendered with no tier and the summary lookup
+  found nothing for the alias spelling. Fixed to `noteKey`
+  everywhere.
+- **Search substring false positives:** "sage" found Sauvage,
+  "oud" found cloud/loud, "tea" found steamy; "no5", "winter",
+  "2015", "date night" and "edt" found nothing. Search is now
+  word-prefix with one-edit typo tolerance (never for digit
+  tokens, so years match exactly), compact letter+digit matching,
+  and seasons/occasions/weather/time/year/concentration
+  abbreviations in the search text.
+- **Closest note matches** ignored the selected pyramid tier and
+  appeared in "any note" mode, where results already are the
+  partial matches. They now respect tier (flat profiles excluded
+  from tier claims) and only rescue "all notes" searches.
+- **Categories orphaned 372 scents:** Aromatic, Fruity and Musk
+  belonged to no category tab. Every family now belongs to
+  exactly one category (test asserts the partition), and Fruity/
+  Musk got their own card tints instead of the Woody fallback.
+- **Daily pick ranking:** an occasion-unsuited or heat-cautioned
+  scent could outrank a suited one by stacking season/time/note
+  points, contradicting "plans come first". Ranking is now
+  lexicographic: occasion, then no caution, then weather, then
+  score. The scent-of-the-day selection algorithm itself was left
+  alone (deferred decision); its headline notes now cover flat
+  and incomplete pyramids and never repeat a note.
+- **Layering honesty:** 12% of sampled top suggestions claimed a
+  dry-down anchor ("Anchored on…") for a heart-only link. Reasons
+  now name the link that exists. The owned/catalogue split
+  truncated to 6 before splitting, starving one shelf; it now
+  fetches 12. Same-house flankers (Sauvage / Sauvage Elixir) are
+  no longer layering partners or duplicate slots.
+- Defensive guards: ranking/search no longer crash on profiles
+  missing weather/occasions/note tiers.
+
+### Budgets, changed openly
+
+- Initial payload budget 268k → 274k gzipped (notes journey
+  system + first-paint honesty flags). Catalogue index budget
+  unchanged and still met.
+- Guide page cap 10k → 11.5k gzipped (above).
+
+## Still true, not fixed here
+
+- **1,964 of 2,098 scents have no verified bottle photo.** Tiles
+  are the product look for the catalogue; only licensed sources
+  (retailer feeds Sillage is accepted into, Open Beauty Facts,
+  Wikimedia Commons) or owner UGC can change that. See
+  `docs/photo-coverage.md` for the gap by brand (Armaf 208).
+- **79 legacy photos have no recorded licence.** They are credited
+  but their licence standing is weaker than the 55 recorded ones;
+  replacing or re-licensing them is a provenance task, not a UI one.
+- **207/19/200 empty pyramid stages and 191 flat lists** stay
+  empty/flat until a source supplies tiers. The UI now says so
+  instead of filling gaps.
+- **98.2% estimated wearing guidance** is labelled, not removed:
+  weather/occasion/strength filters and the daily pick still run
+  on estimates for most profiles. Treat rankings as guidance.
+- Launch year (122 known), perfumer (79) and gender (38) are too
+  sparse to filter or rank on; year search/filter only covers the
+  listed minority and the UI says so.
+- Search prefix matching still returns rosemary/rosewood for
+  "rose" (prefix ambiguity); the exact note chips/filters are the
+  precise path.
+- Scent of the day can repeat on consecutive days (1 repeat in a
+  2027 simulation, 336 unique picks) and its pool shifts when the
+  catalogue refresh adds seasonal scents. Selection was left as-is
+  per the deferred calendar decision.
+- Bottle photo files are not in the repo (restored at deploy by
+  `explorer/scripts/fetch-photos.py` with a coverage floor), so a
+  local checkout shows tiles even for the 134 photographed scents
+  until that script runs.
