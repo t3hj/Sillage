@@ -28,8 +28,11 @@ export function contextFromWeather(snapshot) {
   const snowing=(code>=71&&code<=77)||code===85||code===86;
   if((code>=51&&code<=67)||(code>=80&&code<=82)||code>=95
     ||(current.precipitation>0.05&&!snowing))tags.push('Rainy');
-  if(current.relative_humidity_2m>=80&&current.temperature_2m>=20)tags.push('Humid');
-  if(current.relative_humidity_2m<40)tags.push('Dry');
+  // No Humid/Dry match tags: the catalogue carries them on 8 and 5 of
+  // 2,098 profiles, so a humid or dry day matched almost nothing and
+  // the temperature band is the honest signal. Rainy (530 profiles)
+  // stays. The values remain in the guidance vocabulary for profiles
+  // that carry them.
   return {weather,weatherTags:tags,temperature:current.temperature_2m,dayKey:String(current.time||'').slice(0,10)};
 }
 export function weatherIsFresh(snapshot,now=Date.now()) {

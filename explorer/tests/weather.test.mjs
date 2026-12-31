@@ -6,11 +6,11 @@ test('temperature boundaries match the settings shown in the UI',()=>{
   assert.deepEqual([9.9,10,14.9,15,19.9,20,24.9,25].map(temperatureBand),['Cold','Cool','Cool','Mild','Mild','Warm','Warm','Hot']);
   assert.throws(()=>temperatureBand(null));
 });
-test('rain and humidity supplement temperature instead of replacing it',()=>{
+test('rain supplements temperature; humidity adds no near-empty match tag',()=>{
   const rainy=contextFromWeather(snapshot(28,63,85));
-  assert.equal(rainy.weather,'Hot');assert.deepEqual(rainy.weatherTags,['Hot','Rainy','Humid']);
+  assert.equal(rainy.weather,'Hot');assert.deepEqual(rainy.weatherTags,['Hot','Rainy']);
   assert.equal(rainy.temperature,28);assert.equal(rainy.dayKey,'2026-10-28');
-  assert.deepEqual(contextFromWeather(snapshot(8,3,30)).weatherTags,['Cold','Dry']);
+  assert.deepEqual(contextFromWeather(snapshot(8,3,30)).weatherTags,['Cold']);
 });
 test('stale or future cached weather is never presented as current',()=>{
   assert(weatherIsFresh({fetchedAt:1000},2000));
