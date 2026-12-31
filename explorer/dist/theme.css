@@ -122,7 +122,7 @@ input[type=file]::file-selector-button {
 .scope-button, .weather-mode button { color: #ccd6b4; }
 .scope-button.active, .weather-mode button.active { background: var(--forest); color: #fff; }
 .day-weather {
-  background: linear-gradient(115deg, #15241a, #121a15 80%);
+  background: var(--paper);
   border-color: #4a6b52;
   border-left: 3px solid var(--gold);
 }

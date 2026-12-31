@@ -169,7 +169,7 @@ select, .form-field input, .form-field select, .form-field textarea,
 .empty { padding: 72px var(--space-6); border-style: dashed; }
 .empty p { font-size: 14px; line-height: 1.8; max-width: 52ch; margin-inline: auto; }
 .first-run, .notes-explorer, .context-panel, .checkin { padding: var(--space-6); }
-.first-run-steps li { border-radius: var(--radius-m); padding: 14px 16px; }
+.first-run-steps li { border: 0; border-top: 1px solid var(--hairline); background: transparent; border-radius: 0; padding: 14px 2px; }
 .first-run-copy b { font-size: 14px; }
 .first-run-copy small { font-size: 12.5px; }
 .insights-card h3, .detail-body h3, .comparison h3, .filter-section h3 {
@@ -851,3 +851,9 @@ input[type="range"]{min-height:44px}
 .photo-credit a { color: inherit; text-underline-offset: 3px; }
 .detail-actions .button.outline { border-color: var(--hairline); color: var(--muted); }
 .detail-actions .button.outline:hover { border-color: var(--gold); color: var(--ink); }
+
+@media (max-width: 600px) {
+  .art-wrap .bottle-mono-prompt { display: none; }
+  .detail-meta span + span:before { content: none; }
+  .dialog-head { font-size: 10.5px; letter-spacing: .08em; }
+}
