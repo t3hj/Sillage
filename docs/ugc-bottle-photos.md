@@ -2,7 +2,7 @@
 
 Coverage is generated in [photo-coverage.md](photo-coverage.md) and the
 existing sources are documented in [bottle-images.md](bottle-images.md):
-118 of 2,098 entries have a verified bottle photo, and the licensed
+134 of 2,098 entries have a verified bottle photo, and the licensed
 pools (retailer feeds, Open Beauty Facts, Wikimedia Commons) grow that
 slowly. The other legal route is the wearers themselves: someone who
 owns the bottle photographs it and licences the photo to Sillage.
