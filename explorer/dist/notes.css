@@ -1,6 +1,8 @@
 /* Notes visuals: CSS/SVG/text only. No ingredient photography, no
-   stand-in bottles — colour and type carry the pyramid. Accord dots
-   use the same computed accord grouping as the bars and filters. */
+   stand-in bottles. Each note carries a drawn line motif for its
+   computed accord family (the same grouping as the bars and
+   filters); the motif is a symbol for the family, not a picture of
+   the ingredient. */
 .note-journey { display: grid; gap: 10px; margin: 0 0 28px; }
 .note-journey-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .honesty-badge {
@@ -19,7 +21,8 @@
   position: relative; overflow: hidden; border: 1px solid var(--line);
   border-radius: 8px; padding: 14px 18px 12px;
   border-left: 3px solid color-mix(in srgb, var(--forest) 55%, var(--line));
-  background: var(--paper);
+  background: linear-gradient(100deg, var(--paper) 50%,
+    color-mix(in srgb, var(--accord, var(--gold)) 14%, var(--paper)));
 }
 .note-band[data-stage="heart"] {
   border-left-color: var(--forest);
@@ -34,11 +37,11 @@
   border-style: dashed; background: transparent;
 }
 .note-band-art {
-  position: absolute; right: -18px; top: 50%; transform: translateY(-50%);
-  width: 150px; height: 110px; opacity: .26; pointer-events: none;
-}
-.note-band-art path, .note-band-art ellipse {
-  fill: none; stroke: color-mix(in srgb, var(--gold) 62%, transparent); stroke-width: .8;
+  position: absolute; right: 2px; top: 50%; transform: translateY(-50%) rotate(-6deg);
+  width: 124px; height: 124px; opacity: .3; pointer-events: none;
+  color: var(--accord, var(--gold));
+  fill: none; stroke: currentColor; stroke-width: .85;
+  stroke-linecap: round; stroke-linejoin: round;
 }
 .note-band-label {
   display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline;
@@ -57,23 +60,34 @@
   color: var(--ink); font: 500 14px/1.25 Georgia, "Times New Roman", serif;
 }
 .note-chip:hover, .note-chip:focus-visible { border-color: var(--gold); color: var(--gold); }
-.note-chip i {
-  width: 9px; height: 9px; border-radius: 50%; flex: none;
-  background: var(--accord, #9aa78f);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accord, #9aa78f) 22%, transparent);
+.note-motif {
+  width: 19px; height: 19px; flex: none;
+  color: var(--accord, #9aa78f);
+  fill: none; stroke: currentColor; stroke-width: 1.5;
+  stroke-linecap: round; stroke-linejoin: round;
 }
-.note-chip[data-accord="citrus"] { --accord: #e8c95a; }
-.note-chip[data-accord="green"] { --accord: #7fb069; }
-.note-chip[data-accord="floral"] { --accord: #d98cb3; }
-.note-chip[data-accord="fruity"] { --accord: #e08a5a; }
-.note-chip[data-accord="woody"] { --accord: #a97c50; }
-.note-chip[data-accord="spicy"] { --accord: #c65d3b; }
-.note-chip[data-accord="sweet"] { --accord: #d9a05b; }
-.note-chip[data-accord="amber"] { --accord: #c98a2d; }
-.note-chip[data-accord="musky"] { --accord: #b8b2c9; }
-.note-chip[data-accord="smoky"] { --accord: #8a7f72; }
-.note-chip[data-accord="aquatic"] { --accord: #5aa7c7; }
-.note-chip[data-accord="aromatic"] { --accord: #8fae94; }
+.chip .note-motif { width: 15px; height: 15px; vertical-align: -3px; margin-right: 6px; }
+.note-detail-motif {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 58px; height: 58px; flex: none; border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accord, var(--gold)) 55%, var(--line));
+  background: radial-gradient(circle at 35% 30%,
+    color-mix(in srgb, var(--accord, var(--gold)) 22%, var(--paper)), var(--paper) 72%);
+}
+.note-detail-motif .note-motif { width: 34px; height: 34px; stroke-width: 1.25; }
+.note-detail-head > div { flex: 1; min-width: min(320px, 100%); }
+[data-accord="citrus"] { --accord: #e8c95a; }
+[data-accord="green"] { --accord: #7fb069; }
+[data-accord="floral"] { --accord: #d98cb3; }
+[data-accord="fruity"] { --accord: #e08a5a; }
+[data-accord="woody"] { --accord: #a97c50; }
+[data-accord="spicy"] { --accord: #c65d3b; }
+[data-accord="sweet"] { --accord: #d9a05b; }
+[data-accord="amber"] { --accord: #c98a2d; }
+[data-accord="musky"] { --accord: #b8b2c9; }
+[data-accord="smoky"] { --accord: #8a7f72; }
+[data-accord="aquatic"] { --accord: #5aa7c7; }
+[data-accord="aromatic"] { --accord: #8fae94; }
 .note-chip.generic { border-style: dashed; font-style: italic; }
 .note-band-empty { margin: 0; font-size: 13px; color: var(--muted); position: relative; }
 .note-journey-foot { margin: 2px 0 0; font-size: 11.5px; line-height: 1.7; color: var(--muted); }
@@ -98,7 +112,7 @@
 
 @media (max-width: 600px) {
   .note-band { padding: 14px; }
-  .note-band-art { width: 104px; opacity: .2; }
+  .note-band-art { width: 92px; height: 92px; opacity: .22; }
   .note-chip { font-size: 13px; }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -109,5 +123,6 @@
 }
 @media (forced-colors: active) {
   .note-chip, .honesty-badge, .est-tag, .note-band { border: 1px solid ButtonText; }
-  .note-chip i, .journey-dots i.on { background: ButtonText; }
+  .journey-dots i.on { background: ButtonText; }
+  .note-motif, .note-band-art { color: ButtonText; }
 }
