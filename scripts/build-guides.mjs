@@ -698,7 +698,8 @@ td.num,th.num{text-align:right;padding-right:0;white-space:nowrap}
 .method h2{margin-top:0;font-size:21px}.method p{font-size:13px;color:var(--muted);margin:0 0 8px}
 footer{border-top:1px solid var(--line);margin-top:44px;padding-top:18px;font-size:12px;color:var(--muted);display:flex;gap:22px;flex-wrap:wrap}
 footer a{color:var(--muted)}
-@media(max-width:640px){h1{font-size:34px}.cols,.scents{grid-template-columns:1fr}}`;
+@media(max-width:640px){h1{font-size:34px}.cols,.scents{grid-template-columns:1fr}}
+.skip{position:fixed;top:-60px;left:20px;z-index:99;background:var(--ink);color:var(--bg);padding:12px 16px}.skip:focus{top:10px}`;
 
 function pageShell({ path, title, description, heading, eyebrow, crumbs, body, itemList }) {
   const canonical = canonicalOf(path);
@@ -767,9 +768,12 @@ function pageShell({ path, title, description, heading, eyebrow, crumbs, body, i
 <meta name="theme-color" content="#0a0f0c">
 <title>${esc(title)}</title>
 <link rel="icon" href="${href(path, "icon.svg")}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="${href(path, "app-icon-192.png")}">
+<link rel="manifest" href="${href(path, "manifest.webmanifest")}">
 <style>${CSS}</style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <div class="wrap">
 <header><a class="brand" href="${root}">Sillage<small>THE FRAGRANCE EXPLORER</small></a></header>
 <nav class="crumbs" aria-label="Breadcrumb">${crumbs
@@ -779,7 +783,7 @@ function pageShell({ path, title, description, heading, eyebrow, crumbs, body, i
         : `<a href="${href(path, crumb.path)}">${esc(crumb.label)}</a>`,
     )
     .join(" / ")}</nav>
-<main>
+<main id="main">
 <p class="eyebrow">${esc(eyebrow)}</p>
 <h1>${esc(heading)}</h1>
 ${body}

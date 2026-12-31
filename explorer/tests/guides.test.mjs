@@ -514,3 +514,13 @@ test('sampling is deterministic and slug collisions fail loudly', () => {
   assert.deepEqual(merged[0].aliases, ['Dolce&Gabbana']);
   assert.equal(merged[0].count, 28);
 });
+
+test('guide pages carry the app manifest, touch icon and a skip link', () => {
+  const hub = readFileSync(new URL('../dist/guides/index.html', import.meta.url), 'utf8');
+  assert.match(hub, /rel="manifest" href="\.\.\/manifest\.webmanifest"/);
+  assert.match(hub, /rel="apple-touch-icon" href="\.\.\/app-icon-192\.png"/);
+  assert.match(hub, /class="skip" href="#main"/);
+  assert.match(hub, /<main id="main">/);
+  const note = readFileSync(new URL('../dist/guides/notes/bergamot.html', import.meta.url), 'utf8');
+  assert.match(note, /rel="manifest" href="\.\.\/\.\.\/manifest\.webmanifest"/);
+});
