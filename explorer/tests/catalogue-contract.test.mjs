@@ -351,3 +351,27 @@ test('note lists are normalised: no same-tier duplicates, one casing, flat lists
     }
   }
 });
+
+test('display names carry no listing punctuation and subfamilies one casing', () => {
+  const built = buildUnifiedCatalogue([['core', [
+    { id: 'a', name: 'Amber Musk :', subfamily: 'Fresh woody', topNotes: ['Bergamot'] },
+    { id: 'b', name: 'Devotion Intense, .', subfamily: 'Fresh Woody', topNotes: ['Bergamot'] },
+    { id: 'c', name: 'Si Eau de Toilette - .', subfamily: 'Fresh Woody', topNotes: ['Bergamot'] },
+    { id: 'd', name: 'R.E.M.', topNotes: ['Bergamot'] },
+  ]]]);
+  assert.deepEqual(built.fragrances.map(entry => entry.name),
+    ['Amber Musk', 'Devotion Intense', 'Si Eau de Toilette', 'R.E.M.']);
+  assert.deepEqual(built.fragrances.slice(0, 3).map(entry => entry.subfamily),
+    ['Fresh Woody', 'Fresh Woody', 'Fresh Woody']);
+  const unified = load('../dist/catalogue-all.json');
+  for (const entry of unified.fragrances) {
+    assert.doesNotMatch(entry.name, /\s+:\s*$|,\s*\.\s*$|\s+-\s*\.\s*$/, `${entry.id} name dirt: ${entry.name}`);
+  }
+  const casings = new Map();
+  for (const entry of unified.fragrances) {
+    if (!entry.subfamily) continue;
+    const key = entry.subfamily.toLowerCase();
+    if (casings.has(key)) assert.equal(casings.get(key), entry.subfamily, `subfamily casing split: ${entry.subfamily}`);
+    else casings.set(key, entry.subfamily);
+  }
+});

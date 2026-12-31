@@ -57,7 +57,32 @@ const NOTE_TIERS = ["topNotes", "middleNotes", "baseNotes"];
 // note to its majority casing across the catalogue, and flag a
 // single-tier list as flat so it is presented as key notes with no
 // invented order. Source files keep their original provenance.
+// Source names also arrive with listing punctuation stuck on the end
+// ("Amber Musk :", "Devotion Intense, .", "Si Eau de Toilette - .") and
+// subfamilies split across casings ("Fresh Woody" / "Fresh woody"),
+// which splits facet and guide counts the same way note casings did.
+// Strip only the trailing dirt — real punctuation in a name ("R.E.M.",
+// "Mmmm...") stays — and rewrite subfamilies to majority casing.
+const cleanDisplayName = (name) =>
+  typeof name === "string"
+    ? name.replace(/\s+/g, " ").replace(/\s+:\s*$|\s*,\s*\.\s*$|\s+-\s*\.\s*$/, "").trim()
+    : name;
+
 export function normaliseNotes(fragrances) {
+  const subfamilyForms = new Map();
+  for (const entry of fragrances) {
+    if (typeof entry.subfamily !== "string" || !entry.subfamily) continue;
+    const key = entry.subfamily.toLowerCase();
+    if (!subfamilyForms.has(key)) subfamilyForms.set(key, new Map());
+    const forms = subfamilyForms.get(key);
+    forms.set(entry.subfamily, (forms.get(entry.subfamily) || 0) + 1);
+  }
+  const subfamilyCanonical = new Map(
+    [...subfamilyForms].map(([key, forms]) => [
+      key,
+      [...forms].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0],
+    ]),
+  );
   const casing = new Map();
   for (const entry of fragrances) {
     for (const tier of NOTE_TIERS) {
@@ -76,8 +101,15 @@ export function normaliseNotes(fragrances) {
     ]),
   );
   return fragrances.map((entry) => {
-    if (!NOTE_TIERS.some((tier) => Array.isArray(entry[tier]))) return entry;
-    const next = { ...entry };
+    const cleaned = {
+      ...entry,
+      name: cleanDisplayName(entry.name),
+      ...(typeof entry.subfamily === "string" && entry.subfamily
+        ? { subfamily: subfamilyCanonical.get(entry.subfamily.toLowerCase()) || entry.subfamily }
+        : {}),
+    };
+    if (!NOTE_TIERS.some((tier) => Array.isArray(entry[tier]))) return cleaned;
+    const next = { ...cleaned };
     let filled = 0;
     for (const tier of NOTE_TIERS) {
       if (!Array.isArray(entry[tier])) continue;
