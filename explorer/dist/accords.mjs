@@ -166,14 +166,19 @@ function computeBars(profile) {
 const barsCache = new WeakMap();
 export function accordBars(profile, { limit = 6 } = {}) {
   if (!profile || typeof profile !== 'object') return [];
-  const key = [profile.family, profile.subfamily, (profile.vibes || []).join(','),
-    ...TIERS.map(field => (profile[field] || []).join(','))].join('\n');
+  // The fingerprint reads the same guarded shapes computeBars does: a
+  // profile carrying a bare string where a list belongs (a hand-edited
+  // backup, a partial import) must not crash the bars it feeds.
+  const list = value => (Array.isArray(value) ? value : []);
+  const key = [profile.family, profile.subfamily, list(profile.vibes).join(','),
+    ...TIERS.map(field => list(profile[field]).join(','))].join('\n');
   let hit = barsCache.get(profile);
   if (!hit || hit.key !== key) {
     hit = { key, rows: computeBars(profile) };
     barsCache.set(profile, hit);
   }
-  return hit.rows.slice(0, limit).map(row => ({ ...row, notes: [...row.notes] }));
+  const count = Number.isFinite(limit) ? Math.max(0, Math.trunc(limit)) : 6;
+  return hit.rows.slice(0, count).map(row => ({ ...row, notes: [...row.notes] }));
 }
 
 // A main accord must be backed by at least one listed note. Family and

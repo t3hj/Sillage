@@ -165,3 +165,12 @@ test('a main accord is always backed by a listed note', () => {
     .filter(note => !accordForNote(note));
   assert.deepEqual(unmapped, []);
 });
+
+test('malformed profile shapes do not crash the bars', () => {
+  assert.deepEqual(accordBars(profile({ vibes: 'Sweet' })), []);
+  assert.deepEqual(accordBars(profile({ topNotes: 'Bergamot' })), []);
+  assert.equal(accordBars(profile({ subfamily: 7, baseNotes: ['Vanilla'] }))[0].accord, 'sweet');
+  const two = profile({ baseNotes: ['Vanilla', 'Cedarwood'] });
+  assert.deepEqual(accordBars(two, { limit: -1 }), []);
+  assert.equal(accordBars(two, { limit: NaN }).length, 2);
+});
