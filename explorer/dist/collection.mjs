@@ -26,7 +26,8 @@ export function createRecordId(runtimeCrypto=globalThis.crypto) {
 }
 
 export function validRecord(record) {
-  return !!record && typeof record.id==='string' && record.id.length<120
+  return !!record && typeof record.id==='string' && record.id.length>0 && record.id.length<120
+    && !['__proto__','constructor','prototype'].includes(record.id)
     && typeof record.name==='string' && record.name.trim().length>0 && record.name.length<=120
     && typeof record.brand==='string' && record.brand.trim().length>0 && record.brand.length<=120
     && types.has(record.productType)
@@ -34,8 +35,22 @@ export function validRecord(record) {
     && typeof record.concentration==='string' && record.concentration.length<=80
     && ['note','reviewNote','sourceLabel','confirmedFrom','barcode'].every(field=>record[field]===undefined||(typeof record[field]==='string'&&record[field].length<=3000))
     && ['catalogueId','photoId'].every(field=>record[field]===undefined||record[field]===null||(typeof record[field]==='string'&&record[field].length<=120))
-    && ['wearGroups','variantCandidates'].every(field=>record[field]===undefined||(Array.isArray(record[field])&&record[field].every(x=>typeof x==='string'&&x.length<=120)))
-    && (record.sourceRows===undefined||(Array.isArray(record.sourceRows)&&record.sourceRows.every(Number.isInteger)));
+    && ['wearGroups','variantCandidates'].every(field=>record[field]===undefined||(Array.isArray(record[field])&&record[field].length<=50&&record[field].every(x=>typeof x==='string'&&x.length<=120)))
+    && (record.sourceRows===undefined||(Array.isArray(record.sourceRows)&&record.sourceRows.length<=1000&&record.sourceRows.every(Number.isInteger)));
+}
+// The fields a bottle record may carry into a backup or the account
+// copy. Anything else an imported file or an older build attached —
+// coordinates, stray objects, a field from a future version — stays
+// behind instead of travelling to every device, the same whitelist
+// the day preferences already get. Demo records never reach here:
+// they are stripped before backup and sync.
+const recordFields=['id','name','brand','concentration','productType','variantStatus',
+  'catalogueId','photoId','note','reviewNote','sourceLabel','confirmedFrom','barcode',
+  'wearGroups','variantCandidates','sourceRows'];
+export function cleanRecord(record) {
+  const clean={};
+  for(const field of recordFields)if(record[field]!==undefined)clean[field]=record[field];
+  return clean;
 }
 export function mergeCollection(seed, changes={}) {
   if(!changes||typeof changes!=='object')changes={};

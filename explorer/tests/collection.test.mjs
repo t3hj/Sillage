@@ -70,6 +70,10 @@ test('record validation rejects missing identities and oversized user input',()=
   assert(validRecord(seed[0]));
   assert(!validRecord({...seed[0],name:''}));assert(!validRecord({...seed[0],note:'x'.repeat(3001)}));
   assert(!validRecord({...seed[0],wearGroups:{bad:true}}));
+  assert(!validRecord({...seed[0],id:''}),'an empty id is not an identity');
+  assert(!validRecord({...seed[0],id:'__proto__'}));
+  assert(!validRecord({...seed[0],wearGroups:Array(51).fill('daily')}));
+  assert(!validRecord({...seed[0],sourceRows:Array(1001).fill(1)}));
 });
 test('collection helpers survive junk instead of taking the shelf down',()=>{
   assert.deepEqual(mergeCollection(null,null),[]);

@@ -120,3 +120,18 @@ test('a backup never carries device coordinates, and always parses back',()=>{
     assert.throws(()=>parseBackup(JSON.stringify(edited)),/day preferences/);
   }
 });
+
+test('stray record fields never reach a backup or the account copy',async()=>{
+  const record={...seed[0],id:'stray-1',secretLocation:{lat:51.5,lon:-0.1},futureField:'x'};
+  const backup=makeBackup({edits:{},bases:{},removed:[],added:[record]},[],prefs);
+  assert.equal(backup.collection.added[0].secretLocation,undefined);
+  assert.equal(backup.collection.added[0].futureField,undefined);
+  assert.equal(backup.collection.added[0].name,record.name);
+  const restored=parseBackup(JSON.stringify(backup));
+  assert.equal(restored.collection.added[0].secretLocation,undefined);
+  const {makeSyncPayload}=await import('../dist/storage.mjs');
+  const {emptyJournal}=await import('../dist/journal.mjs');
+  const payload=makeSyncPayload([record],[],emptyJournal(),[]);
+  assert.equal(payload.records[0].secretLocation,undefined);
+  assert.equal(payload.records[0].futureField,undefined);
+});
