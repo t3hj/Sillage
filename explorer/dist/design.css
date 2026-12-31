@@ -843,7 +843,8 @@ input[type="range"]{min-height:44px}
 .art-wrap:has(.no-photo,.image-failed),.detail-art:has(.no-photo,.image-failed),.similar-art:has(.no-photo,.image-failed),.scent-of-day-art:has(.no-photo,.image-failed){background:#0d130f;border-color:var(--line)}
 .card-open:has(.no-photo,.image-failed){padding:0}
 .bottle-visual.no-photo,.bottle-visual.image-failed{width:100%;height:100%}
-.bottle-mono .bottle-mono-prompt{color:color-mix(in srgb,var(--mono-ink) 72%,transparent);font-size:10px;letter-spacing:.08em}
+.bottle-mono .bottle-mono-prompt{color:color-mix(in srgb,var(--mono-ink) 72%,transparent);font-size:10px;letter-spacing:.04em}
+.scent-of-day-art .bottle-mono small:last-child,.poll-art .bottle-mono small:last-child{display:none}
 
 .detail-art-wrap { min-width: 0; }
 .photo-credit { font-size: 11px; line-height: 1.65; color: var(--muted); margin: 10px 2px 0; }
