@@ -569,21 +569,25 @@ export function seasonFor(dayKey='') {
   return month>=3&&month<=5?'Spring':month>=6&&month<=8?'Summer':month>=9&&month<=11?'Autumn':'Winter';
 }
 export function timeOfDayFor(date=new Date()) {
-  const h=date.getHours();
+  const h=date?.getHours?.();
+  if(!Number.isInteger(h))return '';
   return h>=5&&h<12?'Morning':h>=12&&h<17?'Day':h>=17&&h<22?'Evening':'Night';
 }
 export function rankFragrances(data, {weather='Cool', occasion='Work', note='', weatherTags=[], temperature=null, dayKey='', timeOfDay='', personal={}}={}) {
+  if(!Array.isArray(data))return [];
+  if(!Array.isArray(weatherTags))weatherTags=[];
+  if(!personal||typeof personal!=='object')personal={};
   const quiet = ['Work','University','Gym'].includes(occasion);
   const hot = weather==='Hot' || (Number.isFinite(temperature)&&temperature>=25);
   const dailyOrder=id=>{let hash=0;for(const c of dayKey+id)hash=(hash*31+c.charCodeAt(0))>>>0;return hash;};
   const season=seasonFor(dayKey);
-  return data.map(f => {
+  return data.filter(f=>f&&typeof f==='object').map(f => {
     let score = 0;
     const reasons = [];
-    const weatherMatch = (f.weather || []).includes(weather);
+    const weatherMatch = (Array.isArray(f.weather)?f.weather:[]).includes(weather);
     const occasionMatch = occasionsOf(f).includes(occasion);
     const noteMatch = note && hasNote(f,note);
-    const conditionMatch=weatherTags.find(tag=>tag!==weather&&(f.weather || []).includes(tag));
+    const conditionMatch=weatherTags.find(tag=>tag!==weather&&(Array.isArray(f.weather)?f.weather:[]).includes(tag));
     if(weatherMatch) { score += 4; reasons.push(`Suited to ${weather.toLowerCase()} weather`); }
     if(occasionMatch) { score += 6; reasons.push(`Suited to ${occasion.toLowerCase()}`); }
     else score-=3;
@@ -646,5 +650,5 @@ export function rankFragrances(data, {weather='Cool', occasion='Work', note='', 
     || (b.weatherMatch-a.weatherMatch)
     || b.score - a.score
     || (dayKey?dailyOrder(a.f.id)-dailyOrder(b.f.id):0)
-    || a.f.name.localeCompare(b.f.name));
+    || String(a.f.name||'').localeCompare(String(b.f.name||'')));
 }

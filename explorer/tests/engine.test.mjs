@@ -231,3 +231,8 @@ test('unexpanded bitmask guidance and string notes read as empty, never crash',(
   const raw={id:'x',name:'X',brand:'Y',occasions:151,topNotes:'Oud',middleNotes:null};
   assert.deepEqual(notesOf(raw),[]);assert.deepEqual(occasionsOf(raw),[]);
 });
+test('ranking and time of day survive junk input without inventing a slot',()=>{
+  assert.deepEqual(rankFragrances(null),[]);
+  assert.equal(rankFragrances([null,{},data[0]],{personal:null,weatherTags:'Rainy'}).length,2);
+  assert.equal(timeOfDayFor(new Date('not a date')),'');
+});
