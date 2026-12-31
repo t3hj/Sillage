@@ -32,6 +32,7 @@ function rotationRows(records,journal,{now=new Date(),occasion=''}={}) {
     byRecord.get(e.recordId).push(e);
   }
   const rows=new Map();
+  const rowByRecord=new Map();
   for(const record of owned){
     const key=record.catalogueId||record.id;
     if(!key)continue;
@@ -46,23 +47,32 @@ function rotationRows(records,journal,{now=new Date(),occasion=''}={}) {
     }
     // Rows merge bottles of one scent; headlines still count bottles.
     row.records+=1;
+    rowByRecord.set(record.id,row);
     if((byRecord.get(record.id)||[]).some(e=>nowMs-Date.parse(e.when)<30*DAY))row.wornRecords30+=1;
     row.rating=Math.max(row.rating,ratingValue(ratings[record.id]),ratingValue(ratings[record.catalogueId]));
-    for(const e of byRecord.get(record.id)||[]){
-      const t=Date.parse(e.when),age=nowMs-t;
-      row.wears+=1;
-      if(age<7*DAY)row.wearsLast7+=1;
-      if(age<30*DAY)row.wearsLast30+=1;
-      if(row.lastWornAt===null||t>row.lastWornAt)row.lastWornAt=t;
-      if(localDay(e.when)===localDay(now))row.wornToday=true;
-      if(countField(e.compliments)){
-        row.compliments+=e.compliments;
-        row.wearsWithComplimentData+=1;
-      }
-      if(occasion&&text(e.occasion)===occasion){
-        row.occasionWears+=1;
-        if(countField(e.compliments))row.occasionCompliments+=e.compliments;
-      }
+  }
+  // A wear belongs to the scent, not only to the bottle record it was
+  // logged against: delete a bottle and re-add the same scent and the
+  // journal still holds its wears, so rotation must not call it
+  // "never worn yet" while insights and the profile count them.
+  // Wears of a scent no longer owned stay out, as before.
+  for(const e of entries){
+    const row=rowByRecord.get(e.recordId)
+      ||(e.catalogueId?rows.get(e.catalogueId):undefined);
+    if(!row)continue;
+    const t=Date.parse(e.when),age=nowMs-t;
+    row.wears+=1;
+    if(age<7*DAY)row.wearsLast7+=1;
+    if(age<30*DAY)row.wearsLast30+=1;
+    if(row.lastWornAt===null||t>row.lastWornAt)row.lastWornAt=t;
+    if(localDay(e.when)===localDay(now))row.wornToday=true;
+    if(countField(e.compliments)){
+      row.compliments+=e.compliments;
+      row.wearsWithComplimentData+=1;
+    }
+    if(occasion&&text(e.occasion)===occasion){
+      row.occasionWears+=1;
+      if(countField(e.compliments))row.occasionCompliments+=e.compliments;
     }
   }
   // The share is of wears of bottles still owned: wears logged

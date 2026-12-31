@@ -251,3 +251,21 @@ test('rotation share counts owned wears only, and compliments are capped',()=>{
   assert.equal(r.overplayed[0].shareLast30,1);
   assert.equal(r.complimentLeaders.length,0,'impossible compliment counts do not lead');
 });
+
+test('wears survive deleting and re-adding the same scent',()=>{
+  // The journal entry names the deleted bottle record; the re-added
+  // bottle is a new record for the same catalogue scent. Rotation
+  // once read only recordId, so the scent came back "never worn yet"
+  // while insights counted the wear.
+  const records=[record({id:'readded'})];
+  const journal={ratings:{},entries:[
+    entry({recordId:'deleted',when:'2026-12-12T09:00:00',compliments:1}),
+    entry({recordId:'gone',catalogueId:'cat-gone',name:'Gone',when:'2026-12-12T09:00:00'}),
+  ]};
+  const p=rotationProfiles(records,journal,{now})['cat-a'];
+  assert.equal(p.wears,1);
+  assert.equal(p.daysSince,1);
+  assert.equal(p.compliments,1);
+  const r=wardrobeRotation(records,journal,{now});
+  assert.deepEqual(r.dueNext,[],'worn yesterday is not due next');
+});
