@@ -231,3 +231,29 @@ test('a cheaper second retailer is not a price drop', () => {
   assert.equal(summary.changeFromFirstPct, null);
   assert.equal(summary.changeFromPreviousPct, null);
 });
+
+test('a sighting applied at the history cap counts as applied', () => {
+  const history = Array.from({ length: 120 }, (_, i) => obs({
+    price: 50 + i,
+    observedAt: `2026-${String(1 + Math.floor(i / 28)).padStart(2, '0')}-${String(1 + i % 28).padStart(2, '0')}`,
+  }));
+  const result = applyFeedObservations(
+    [{ id: 'w1', catalogueId: 'x', priceHistory: history }],
+    { x: [obs({ price: 999, observedAt: '2026-12-30' })] });
+  assert.equal(result.applied, 1);
+  assert.equal(result.ignored, 0);
+  assert.equal(result.items[0].priceHistory.length, 120);
+  assert.equal(result.items[0].priceHistory.at(-1).price, 999);
+});
+
+test('retailer spellings, junk targets and a broken clock stay honest', () => {
+  const now = new Date('2026-12-31T12:00:00');
+  const summary = priceHistorySummary([
+    obs({ retailer: 'Boots', price: 50, observedAt: '2026-12-01' }),
+    obs({ retailer: 'boots', price: 49, observedAt: '2026-12-02' }),
+  ], now);
+  assert.deepEqual(summary.retailers, ['boots']);
+  assert.equal(evaluatePriceAlert(
+    { targetPrice: Infinity, priceHistory: [obs({ price: 50, observedAt: '2026-12-01' })] }, now).state, 'watching');
+  assert.equal(priceHistorySummary([obs({ observedAt: '2999-01-01' })], new Date('junk')), null);
+});

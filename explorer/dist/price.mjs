@@ -56,6 +56,8 @@ const sameRetailerSeries = entries => {
 // A future-dated sighting is not evidence yet: kept, but it cannot
 // become the latest price or fire an alert until its day arrives.
 const sightingsToDate = (history, now = new Date()) => {
+  // A broken clock must not let future sightings in as today's price.
+  if (!Number.isFinite(now?.getTime?.())) now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   return normalisePriceHistory(history).filter(o => o.observedAt <= today);
 };
@@ -79,7 +81,7 @@ export function priceHistorySummary(history, now = new Date()) {
     isLowest: latest.price <= low.price,
     changeFromFirstPct: movement.length > 1 ? changePct(first.price, latest.price) : null,
     changeFromPreviousPct: previous ? changePct(previous.price, latest.price) : null,
-    retailers: [...new Set(series.map(o => o.retailer))],
+    retailers: [...new Map(series.map(o => [o.retailer.toLowerCase(), o.retailer])).values()],
   };
 }
 
@@ -106,7 +108,7 @@ export function evaluatePriceAlert(item, now = new Date()) {
   const latest = entries[entries.length - 1];
   const series = sameRetailerSeries(entries);
   const previous = series.length > 1 ? series[series.length - 2] : null;
-  const target = typeof item.targetPrice === 'number' ? item.targetPrice : null;
+  const target = Number.isFinite(item.targetPrice) && item.targetPrice > 0 ? item.targetPrice : null;
   // A target set for the 100ml bottle is not met by a cheap 30ml
   // sighting, and a later wrong-size sighting must not bury an
   // earlier right-size hit: judge the latest sighting of the size
@@ -153,9 +155,14 @@ export function applyFeedObservations(items, observationsByCatalogueId) {
     if (!Array.isArray(rows)) return item;
     let history = normalisePriceHistory(item.priceHistory);
     for (const row of rows) {
-      const before = history.length;
       history = appendPriceObservation(history, row);
-      if (history.length > before) applied += 1; else ignored += 1;
+      // At the history cap an applied sighting pushes the oldest out,
+      // so length alone calls it ignored. Presence is the test: the
+      // sighting is in the history it was applied to.
+      const clean = normalisePriceObservation(row);
+      const present = clean && history.some(o => o.retailer.toLowerCase() === clean.retailer.toLowerCase()
+        && o.sizeMl === clean.sizeMl && o.price === clean.price && o.observedAt === clean.observedAt);
+      if (present) applied += 1; else ignored += 1;
     }
     return { ...item, priceHistory: history };
   });
