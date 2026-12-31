@@ -227,11 +227,11 @@ test('accord strength sort and match explanations', () => {
 
 test('accord search over the real catalogue matches the guides', () => {
   const woody = searchCatalogue(catalogue, { accords: ['woody'] });
-  assert.equal(woody.length, 958);
+  assert.equal(woody.length, 949); // Oriental subfamilies weigh as amber
   assert.ok(woody.every(f => mainAccords(f).some(row => row.accord === 'woody')));
   const noSmoky = searchCatalogue(catalogue, { excludeAccords: ['smoky'] });
   assert.ok(noSmoky.every(f => !mainAccords(f).some(row => row.accord === 'smoky')));
-  assert.equal(facetOptions(catalogue).accords.find(row => row.value === 'Woody').count, 958);
+  assert.equal(facetOptions(catalogue).accords.find(row => row.value === 'Woody').count, 949);
   const ranked = searchCatalogue(catalogue, { accords: ['citrus'], sort: 'accord' });
   const share = f => mainAccords(f).find(row => row.accord === 'citrus').share;
   assert.ok(ranked.length > 100 && share(ranked[0]) >= share(ranked[ranked.length - 1]));
