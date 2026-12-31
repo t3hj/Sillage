@@ -142,3 +142,13 @@ test('catalogue: the three hand-written profiles exist in the curated catalogue'
     assert(profile.topNotes.length + profile.middleNotes.length + profile.baseNotes.length > 0, `${id}: notes`);
   }
 });
+
+test('validWishlistItem rejects prototype keys, impossible dates and bare https', () => {
+  assert.equal(validWishlistItem(item({ gap: '__proto__' })), false);
+  assert.equal(validWishlistItem(item({ priority: 'constructor' })), false);
+  assert.equal(validWishlistItem(item({ priceObserved: '2026-02-31' })), false);
+  assert.equal(validWishlistItem(item({ priceObserved: '2024-02-29' })), true);
+  assert.equal(validWishlistItem(item({ retailerUrl: 'https://' })), false);
+  assert.equal(validWishlistItem(item({ retailerUrl: 'https://user:pass@shop.example/x' })), false);
+  assert.equal(validWishlistItem(item({ retailerUrl: 'https://shop.example/x' })), true);
+});

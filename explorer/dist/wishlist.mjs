@@ -20,7 +20,24 @@ const plain = value => !!value && typeof value === 'object' && !Array.isArray(va
 const text = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
 const optionalText = (value, max) => value === '' || (typeof value === 'string' && value.length <= max);
 const money = value => value === null || (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100000);
-const webUrl = value => value === '' || (typeof value === 'string' && value.length <= 500 && /^https:\/\//.test(value));
+const webUrl = value => {
+  if (value === '') return true;
+  if (typeof value !== 'string' || value.length > 500) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !!url.hostname && !url.username && !url.password;
+  } catch { return false; }
+};
+// A real calendar date or nothing: 31 February must not survive import.
+const observedDate = value => {
+  if (value === '') return true;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const [year, month, day] = match.slice(1).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1
+    && date.getUTCDate() === day;
+};
 
 export function validWishlistItem(item) {
   if (!plain(item)) return false;
@@ -31,10 +48,10 @@ export function validWishlistItem(item) {
   if (!optionalText(item.retailer, 120) || !webUrl(item.retailerUrl)) return false;
   if (!optionalText(item.size, 80)) return false;
   if (!money(item.price) || !money(item.targetPrice)) return false;
-  if (typeof item.priceObserved !== 'string' || item.priceObserved.length > 10) return false;
+  if (typeof item.priceObserved !== 'string' || !observedDate(item.priceObserved)) return false;
   if (!optionalText(item.priceNote, 300)) return false;
-  if (item.gap !== '' && !gapLabels[item.gap]) return false;
-  if (!priorityLabels[item.priority]) return false;
+  if (item.gap !== '' && !Object.hasOwn(gapLabels, item.gap)) return false;
+  if (!Object.hasOwn(priorityLabels, item.priority)) return false;
   if (!optionalText(item.note, 2000)) return false;
   // Feed price history (Sprint 5): optional so older items and backups stay
   // valid; when present it must be an array — entries are cleaned on
@@ -74,7 +91,7 @@ export function wishlistItemFromProfile(profile, makeId) {
     catalogueId: profile.id,
     brand: profile.brand,
     name: profile.name,
-    // Profiles with no concentration recorded (245 Scento entries lack one)
+    // Profiles with no concentration recorded (800 catalogue entries lack one)
     // must still build a valid item — an undefined concentration fails
     // validWishlistItem and the add is silently dropped.
     concentration: profile.concentration || '',
@@ -94,7 +111,7 @@ export function wishlistItemFromProfile(profile, makeId) {
 
 // Is this wishlist entry the profile itself, or a different edition of it?
 // Names compare accent-insensitively, so "Wulong Cha" matches "Wūlóng Chá".
-// A profile with no concentration recorded (245 Scento entries lack one)
+// A profile with no concentration recorded (800 catalogue entries lack one)
 // cannot be told apart by edition, so it counts as the same scent.
 export function wishlistMatchesProfile(item, profile) {
   if (!profile) return false;
