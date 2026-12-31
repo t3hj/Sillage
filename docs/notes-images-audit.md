@@ -263,3 +263,73 @@ confidence at all.
 First-paint budget moved 264k → 265k gzipped for this round's logic
 (measured 264,894), recorded in the performance test rather than
 trimmed out of comments.
+
+## Round 26 — logic, labels and payload, 31 December 2026 (late)
+
+Photos unchanged and nothing invented: 134 of 2,097 verified bottle
+photos (6.4%), 55 with a recorded licence, 79 legacy photos with no
+licence recorded, 1,963 monogram tiles. Credits remain UNKNOWN, not
+maxed; no live check this round.
+
+### What was wrong
+
+- **Similarity scoring rescanned every candidate.** Scoring all 1,515
+  merged detail views took 3.3–4.5s alone and failed its 10s gate
+  under full-suite load (11.8s). Shared weight now accumulates along
+  the inverted note index and vibe/season bonuses are bitmasks;
+  reasons rebuild only for shown results. Output is byte-identical
+  (same hash over every view's top six, scores and reasons) at
+  roughly a third of the time.
+- **Flat layering links were tier-bound in the maths.** Round 21 fixed
+  the wording, but a flat Vanilla still only linked to a heart
+  Vanilla: 85,323 cross-tier pairs were rejected while 63,080 were
+  found. A shared note with a flat profile now links wherever it sits
+  in the other pyramid (158,245 pairs found; the rest fail the
+  bring-something-new or flanker rules), scored as a link, never an
+  anchor, and weaker when it runs through the opening alone. Aqva
+  Pour Homme and Earl Grey & Cucumber get real flat links instead of
+  the same-family top-note fallback.
+- **Accord-word search opened on vibe-only matches.** "Spicy" returned
+  631 scents with 8 of the top 20 main-spicy; "aquatic" had none of
+  its 10 main-aquatic scents in the top 20. Main-accord label matches
+  now outrank note-only and guidance matches (name/brand still first):
+  spicy, musky, citrus, fruity and smoky top-20s are now all
+  main-accord; amber stays name-led, which is correct.
+- **Sort labels hid their inputs.** Longevity and trail are estimated
+  for 2,031/2,046 of 2,097 profiles and a launch year is known for
+  122, yet the sorts read as plain facts. Labels now say computed /
+  mostly estimated / year known for few at the point of choice.
+- **Accord percentages were false precision.** Exact-looking shares
+  (37%) are weights over listed notes, family and mostly-estimated
+  vibes. Detail bars, compare, summaries and match explanations now
+  label to the nearest five with a tilde (~35%).
+- **The sweet motif was a water droplet** — it read as aquatic at
+  chip size, and aromatic/green were both leaves. Sweet is now a
+  wrapped sweet and aromatic a herb sprig; guide heroes regenerated.
+- **The daily pick hid estimated seasons.** 599 of 2,097 season tags
+  are estimated and about a third of picks rest on one; the reason
+  now says so for that pick. Headline notes dedupe by canonical note.
+- **First paint carried dormant price tools.** Price history/alerts
+  are wishlist-only and the feed is dormant, yet price.mjs was a
+  static import. It loads with the wishlist view now; initial payload
+  264,894 → 262,863 gz and the budget tightened back to 264k.
+
+### Still true, not fixed here
+
+- **134/2,097 photos, 79 unlicensed** — the weakest surface and only
+  legal exposure, unchanged. Guides still carry no bottle imagery;
+  there is no aquatic accord guide (10 main-aquatic scents, below
+  threshold) while "aquatic" search returns 37.
+- Accord maths still weighs flat notes as heart notes, family 3,
+  subfamily 2, estimated vibes 1.5; the top bar has no supporting
+  listed note on 24 profiles and 59 have no main accord. Labels are
+  honest now; the weights remain a judgement call.
+- Search counts still diverge from accord-filter counts by design
+  (musky 893 by note/vibe vs 174 main-musky) — relevance is fixed,
+  the count itself is not explained in the UI.
+- Tile hue and chip accord colour remain two taxonomies (neroli,
+  vetiver, tobacco, lavender pull different ways); sweet/amber/
+  citrus/gold are four close yellows.
+- Owned layering bonus (+10) can starve the catalogue shelf when the
+  owned list is large (9 of 200 targets at 60 owned); at demo-shelf
+  size it does not bite.
