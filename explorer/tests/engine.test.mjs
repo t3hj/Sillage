@@ -183,3 +183,13 @@ test('guidance bitmasks expand to vocabulary-ordered arrays, arrays pass through
   // Every vocabulary fits a 31-bit mask with room to append.
   for(const vocab of Object.values(GUIDANCE_VOCAB)) assert.ok(vocab.length<31);
 });
+test('a good match missing the chosen note never outranks a strong match',()=>{
+  const shelf=[
+    {id:'with-note',name:'With Note',brand:'A',weather:['Cool'],occasions:['Work'],seasons:[],timeOfDay:[],sillage:'Moderate',topNotes:['Bergamot'],middleNotes:[],baseNotes:[]},
+    {id:'no-note',name:'No Note',brand:'B',weather:['Cool'],occasions:['Work'],seasons:['Winter'],timeOfDay:['Day'],sillage:'Light',topNotes:['Lemon'],middleNotes:[],baseNotes:[]},
+  ];
+  const ranked=rankFragrances(shelf,{weather:'Cool',occasion:'Work',note:'Bergamot',dayKey:'2026-12-31',timeOfDay:'Day'});
+  assert.equal(ranked[0].f.id,'with-note');
+  assert.equal(ranked[0].label,'Strong match');
+  assert.equal(ranked[1].label,'Good match');
+});
