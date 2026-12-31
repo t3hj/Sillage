@@ -271,6 +271,12 @@ test('internal links resolve and every guide is reachable from its hub', () => {
     pages.get('guides/comparisons/woody-vs-gourmand.html').includes('href="floral-vs-woody.html"'),
     'comparison cross-links share a side',
   );
+  // No comparison is a dead end: disjoint sides (family, concentration,
+  // performance) sample each side, overlapping sides list the overlap.
+  for (const subject of guides.comparisons) {
+    const page = pages.get(`guides/comparisons/${subject.slug}.html`);
+    assert.ok(page.includes('#scent='), `${subject.slug} links to no scent profile`);
+  }
   assert.ok(pages.get('guides/families/woody.html').includes('href="../family-occasions/woody-for-work.html"'));
   assert.ok(pages.get('guides/occasions/work.html').includes('href="../family-occasions/woody-for-work.html"'));
   assert.ok(pages.get('guides/family-occasions/woody-for-work.html').includes('href="../occasions/work.html"'));

@@ -1986,6 +1986,29 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
         )
         .join("")}</ul></section>`;
     }
+    // Disjoint comparisons (family, concentration, performance and the
+    // like) have no overlap to list, which used to leave 22 pages with
+    // statistics and not one scent to open. Sample each side instead.
+    const sideSamples = disjoint
+      ? stats.map((stat) => sampleEntries(stat.side.entries, 12))
+      : [];
+    if (disjoint) {
+      sections += stats
+        .map((stat, index) => {
+          const sample = sideSamples[index];
+          return `<section><h2>${esc(stat.side.label)}: a sample</h2><p class="note">${
+            sample.length < stat.count
+              ? `An evenly spaced A–Z sample of ${sample.length} from the ${fmt(stat.count)} ${esc(stat.side.label)} fragrances listed.`
+              : `All ${fmt(stat.count)} ${esc(stat.side.label)} fragrances listed, A–Z by brand.`
+          } Select a scent to open its profile.</p><ul class="scents">${sample
+            .map(
+              (entry) =>
+                `<li><a href="${href(path, "index.html")}#scent=${esc(entry.id)}"><b>${esc(entry.name)}</b></a><span>${esc([entry.brand, entry.family, entry.concentration].filter(Boolean).join(" · "))}</span></li>`,
+            )
+            .join("")}</ul></section>`;
+        })
+        .join("");
+    }
     const related = [
       chip(sideA.kind, sideA.name),
       chip(sideB.kind, sideB.name),
@@ -2045,7 +2068,9 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
                               : "",
           },
         )}`,
-        itemList: overlapSample.map((entry) => `${entry.brand} ${entry.name}`),
+        itemList: [...overlapSample, ...sideSamples.flat()].map(
+          (entry) => `${entry.brand} ${entry.name}`,
+        ),
       }),
     );
   };
