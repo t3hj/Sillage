@@ -108,21 +108,23 @@ test('entries with empty or partial note pyramids do not crash or dominate',()=>
   assert.deepEqual(layeringProfiles(null,merged),[]);
 });
 
-test('entries whose base and heart notes are unique still get suggestions via the same-family top-note fallback',()=>{
-  // Bvlgari Aqva Pour Homme (Clary Sage / Santolina) and Jo Malone Earl
-  // Grey & Cucumber (Cucumber / Beeswax) share no anchor note with any
-  // other entry, so the anchor search finds nothing for them.
-  for(const id of ['bvlgari-aqva-pour-homme','jo-malone-earl-grey-and-cucumber']){
-    const f=byId(id);
-    const results=layeringProfiles(f,merged);
-    assert(results.length>0,`${id} has no layering suggestions`);
-    for(const r of results){
-      assert(r.reason.includes(' up top · brings '),`${id}: ${r.reason} does not say it is a fallback match`);
-      assert.equal(r.profile.family,f.family,'fallback matches stay in the same family');
-      const sharedTop=tierOf(f,'top').filter(n=>tierOf(r.profile,'top').some(x=>norm(x)===norm(n)));
-      assert(sharedTop.length>0,`${r.profile.id} shares no top note with ${id}`);
-    }
-  }
+test('entries with unique positioned notes link flat or fall back up top',()=>{
+  // Aqva Pour Homme's dry-down Clary Sage sits in a flat profile's key
+  // notes, so it now gets a real flat link instead of the fallback.
+  const aqva=byId('bvlgari-aqva-pour-homme');
+  const aqvaResults=layeringProfiles(aqva,merged);
+  assert(aqvaResults.length>0&&aqvaResults.every(r=>r.anchorKind==='flat'));
+  // A pyramid sharing nothing positioned or flat still falls back to a
+  // shared opening note in the same family, and says so.
+  const lonely={id:'lonely',name:'Lonely',brand:'Test',family:'Aromatic',
+    topNotes:['Bergamot'],middleNotes:['Unobtainium'],baseNotes:['Unobtainium Base']};
+  const kin={id:'kin',name:'Kin',brand:'Other',family:'Aromatic',
+    topNotes:['Bergamot','Lemon'],middleNotes:['Iris'],baseNotes:['Musk']};
+  const stranger={id:'stranger',name:'Stranger',brand:'Third',family:'Woody',
+    topNotes:['Bergamot','Lemon'],middleNotes:['Iris'],baseNotes:['Musk']};
+  const results=layeringProfiles(lonely,[lonely,kin,stranger]);
+  assert.deepEqual(results.map(r=>r.profile.id),['kin']);
+  assert.match(results[0].reason,/ up top · brings /);
 });
 
 test('every entry with a note pyramid gets layering suggestions, fast',()=>{
@@ -210,4 +212,21 @@ test('flat profiles link without claiming a heart or dry-down anchor', () => {
   assert.equal(results.length, 1);
   assert.equal(results[0].anchorKind, 'flat');
   assert.match(results[0].reason, /^Linked by Lavender \(position not given in one profile\)/);
+});
+
+test('flat links count wherever the shared note sits in the other pyramid', () => {
+  const flat = { id: 'flat-two', name: 'Flat Two', brand: 'Test', family: 'Woody',
+    topNotes: [], middleNotes: ['Vanilla', 'Lavender'], baseNotes: [], notesAreFlat: true };
+  const dryDown = { id: 'dry-partner', name: 'Dry Partner', brand: 'Other', family: 'Citrus',
+    topNotes: ['Bergamot'], middleNotes: ['Iris'], baseNotes: ['Vanilla'] };
+  const opening = { id: 'top-partner', name: 'Top Partner', brand: 'Third', family: 'Citrus',
+    topNotes: ['Lavender', 'Lemon'], middleNotes: ['Iris'], baseNotes: ['Musk'] };
+  const results = layeringProfiles(flat, [flat, dryDown, opening], { limit: 6 });
+  assert.deepEqual(results.map(r => r.profile.id).sort(), ['dry-partner', 'top-partner']);
+  assert(results.every(r => r.anchorKind === 'flat' && /position not given/.test(r.reason)));
+  // And from the positioned side: a dry-down note links to the flat list.
+  const back = layeringProfiles(dryDown, [flat, dryDown], { limit: 6 });
+  assert.equal(back.length, 1);
+  assert.equal(back[0].anchorKind, 'flat');
+  assert.match(back[0].reason, /^Linked by Vanilla \(position not given in one profile\)/);
 });

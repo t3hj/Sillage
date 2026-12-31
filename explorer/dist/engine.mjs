@@ -382,10 +382,10 @@ function layeringIndex(catalogue){
   const prepared=catalogue.map(f=>{
     const tiers=tierMapsOf(f);
     const notes=noteWeights(f);
-    return {f,tiers,notes,sumW:totalWeight(notes),familyKey:normalise(f.family),brandKey:normalise(f.brand),nameKey:normalise(f.name),vibeSet:new Set(f.vibes||[]),flat:!!f.notesAreFlat,bringSrc:tiers.top.size?tiers.top:tiers.middle};
+    return {f,tiers,notes,anchorKeys:new Set([...tiers.base.keys(),...tiers.middle.keys()]),sumW:totalWeight(notes),familyKey:normalise(f.family),brandKey:normalise(f.brand),nameKey:normalise(f.name),vibeSet:new Set(f.vibes||[]),flat:!!f.notesAreFlat,bringSrc:tiers.top.size?tiers.top:tiers.middle};
   });
   const byAnchor=new Map();
-  prepared.forEach((p,i)=>{for(const k of new Set([...p.tiers.base.keys(),...p.tiers.middle.keys()])){let s=byAnchor.get(k);if(!s){s=new Set();byAnchor.set(k,s);}s.add(i);}});
+  prepared.forEach((p,i)=>{for(const k of p.notes.keys()){let s=byAnchor.get(k);if(!s){s=new Set();byAnchor.set(k,s);}s.add(i);}});
   const byTop=new Map();
   prepared.forEach((p,i)=>{for(const k of p.tiers.top.keys()){let s=byTop.get(k);if(!s){s=new Set();byTop.set(k,s);}s.add(i);}});
   // Stamp array dedupes candidate indices without allocating a Set of
@@ -404,6 +404,7 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
   const tSum=totalWeight(tNotes);
   if(!tSum) return [];
   const tAll=new Set([...tTiers.top.keys(),...tTiers.middle.keys(),...tTiers.base.keys()]);
+  const tAnchorKeys=new Set([...tTiers.base.keys(),...tTiers.middle.keys()]);
   const index=layeringIndex(catalogue);
   const {prepared,byAnchor,byTop}=index;
   const targetFamilyKey=normalise(f.family);
@@ -438,18 +439,28 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
     return out;
   };
   const results=[];
-  for(const i of candidateIds(new Set([...tTiers.base.keys(),...tTiers.middle.keys()]),byAnchor)){
+  for(const i of candidateIds(tAll,byAnchor)){
     const c=prepared[i];
     if(c.f.id===f.id||flankerOfTarget(c)) continue;
     const sharedBase=sharedCount(tTiers.base,c.tiers.base);
     const sharedMiddle=sharedCount(tTiers.middle,c.tiers.middle);
-    if(!sharedBase&&!sharedMiddle) continue;
     // A flat profile gives no position, so a shared note with one is
-    // a link, never a heart or dry-down anchor, wherever it is stored.
+    // a link, never a heart or dry-down anchor, wherever it is stored
+    // in either pyramid: a flat Vanilla links to a dry-down Vanilla
+    // exactly as to a heart Vanilla. Tier-bound matching missed most
+    // of those pairs while the reason wording claimed otherwise.
     const flatLink=!!f.notesAreFlat||c.flat;
+    const sharedFlat=flatLink?sharedCount(tAll,c.notes):0;
+    // A flat link through the positioned profile's opening alone is
+    // weaker evidence than one through its heart or dry-down.
+    const flatStrong=flatLink&&(f.notesAreFlat
+      ?sharedCount(tAll,c.anchorKeys):sharedCount(tAnchorKeys,c.notes));
+    if(!sharedBase&&!sharedMiddle&&!sharedFlat) continue;
     const bring=bringCount(c);
     if(!bring) continue;
-    let score=LAYER_ANCHOR_BASE*Math.min(sharedBase,3)+LAYER_ANCHOR_MIDDLE*Math.min(sharedMiddle,2)+LAYER_BRING*Math.min(bring,3);
+    let score=(flatLink?LAYER_ANCHOR_MIDDLE*Math.min(sharedFlat,2)-(flatStrong?0:2)
+      :LAYER_ANCHOR_BASE*Math.min(sharedBase,3)+LAYER_ANCHOR_MIDDLE*Math.min(sharedMiddle,2))
+      +LAYER_BRING*Math.min(bring,3);
     if(f.family&&c.f.family&&targetFamilyKey!==c.familyKey) score+=LAYER_FAMILY;
     score+=vibeBonus(c)-dupPenalty(c)+(owned.has(c.f.id)?LAYER_OWNED:0);
     // Reason text is built only for the results actually shown (below);
@@ -491,7 +502,8 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
     // Name the link that actually exists: only a shared dry-down note
     // is an anchor; a heart-only link says so instead of borrowing
     // the anchor wording.
-    const anchorKeys=sharedKeys(tTiers[r.anchorTier],r.c.tiers[r.anchorTier]);
+    const anchorKeys=r.anchorKind==='flat'?sharedKeys(tAll,r.c.notes)
+      :sharedKeys(tTiers[r.anchorTier],r.c.tiers[r.anchorTier]);
     const anchorLabels=anchorKeys.map(k=>(tTiers.base.get(k)||tTiers.middle.get(k)||tTiers.top.get(k)));
     const reason=r.anchorKind==='base'
       ?`Anchored on ${joinList(anchorLabels.slice(0,2))} in the dry-down · brings ${brings}`
