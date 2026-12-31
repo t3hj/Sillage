@@ -449,16 +449,17 @@ function replaceDemoWardrobe() {
   editOwned();
   toast('Add your bottles one by one for now — each demo twin leaves as its real bottle arrives.');
 }
-let bulkRows=[],bulkTools=null;
+let bulkRows=[],bulkTools=null,bulkReport=null;
 const loadBulk=()=>bulkTools?Promise.resolve(bulkTools):import('./bulk-import.mjs').then(m=>(bulkTools=m));
 const bulkStatusLabel={strong:'Strong match',check:'Check this match',weak:'No confident match',unmatched:'No match found',duplicate:'Already in your collection'};
 function openBulkImport() {
   bulkRows=[];loadBulk().catch(()=>{});
   $('#dialog-content').innerHTML=`<div class="dialog-head"><span>YOUR SCENT WARDROBE</span><button class="close-dialog" data-close aria-label="Close bulk import">×</button></div><div class="owned-form-wrap"><p class="eyebrow">REBUILD YOUR WARDROBE</p><h2 id="dialog-title">Paste your list.</h2><p class="form-guidance">One fragrance per line — for example, names copied from your own Fragrantica or Parfumo shelf. Nothing is fetched from those sites; matching happens on this device against the Sillage catalogue, and nothing is added until you review and confirm.</p><form id="bulk-form"><label class="form-field">Your fragrances<textarea id="bulk-text" rows="9" maxlength="30000" placeholder="Dior Sauvage EDT&#10;Bleu de Chanel&#10;Creed Aventus" aria-label="Paste fragrance names, one per line"></textarea><small>Brand and name work best. Concentration (EDT, EDP, Parfum) helps tell variants apart.</small></label><button class="button">Match my list</button><p id="bulk-error" role="status"></p></form><div id="bulk-preview"></div></div>`;
   $('#bulk-form').addEventListener('submit',async event=>{event.preventDefault();
-    const {matchPastedList}=await loadBulk();
+    const {matchPastedList,pastedListReport}=await loadBulk();
+    bulkReport=pastedListReport($('#bulk-text').value);
     bulkRows=matchPastedList($('#bulk-text').value,catalogue,ownedRecords());
-    if(!bulkRows.length){$('#bulk-error').textContent='Paste at least one fragrance name, one per line.';return;}
+    if(!bulkRows.length){$('#bulk-error').textContent=bulkReport.tooLong?'That line is too long to match — one fragrance per line, brand and name only.':'Paste at least one fragrance name, one per line.';return;}
     $('#bulk-error').textContent='';renderBulkPreview();
   });
   if(!$('#detail').open)$('#detail').showModal();$('#detail').scrollTop=0;$('#bulk-text').focus();
@@ -467,13 +468,14 @@ function renderBulkPreview() {
   const counts={strong:0,check:0,weak:0,unmatched:0,duplicate:0};
   for(const row of bulkRows)counts[row.status]++;
   const summary=[counts.strong?`${counts.strong} strong`:null,counts.check?`${counts.check} to check`:null,(counts.weak+counts.unmatched)?`${counts.weak+counts.unmatched} without a confident match`:null,counts.duplicate?`${counts.duplicate} already yours`:null].filter(Boolean).join(' · ');
+  const dropped=bulkReport&&(bulkReport.overLimit||bulkReport.tooLong)?` ${[bulkReport.overLimit?`${bulkReport.overLimit} lines past the 300-line limit were not matched`:null,bulkReport.tooLong?`${bulkReport.tooLong} over-long line${bulkReport.tooLong===1?' was':'s were'} skipped`:null].filter(Boolean).join('; ')} — paste the rest in a second round.` :'';
   const rowHtml=row=>{
     const options=[...row.alternatives.map(a=>`<option value="${esc(a.profileId)}" ${row.profileId===a.profileId?'selected':''}>${esc(a.label)} · ${a.confidence}%</option>`),
       `<option value="personal" ${!row.profileId?'selected':''}>Add as a personal entry · no catalogue match</option>`,
       `<option value="skip">Skip this line</option>`].join('');
     return `<div class="bulk-row"><label class="bulk-check"><input type="checkbox" data-bulk-check="${row.index}" ${row.selectedByDefault?'checked':''} aria-label="Add ${esc(row.line)}"><span><b>${esc(row.line)}</b><small class="bulk-status bulk-status-${row.status}">${bulkStatusLabel[row.status]}${row.confidence?` · ${row.confidence}%`:''}</small></span></label><select data-bulk-choice="${row.index}" aria-label="Match for ${esc(row.line)}">${options}</select></div>`;
   };
-  $('#bulk-preview').innerHTML=`<div class="bulk-preview-head"><h3>Review before anything is added</h3><p role="status">${esc(summary)}. Only ticked rows are added; untick or change any match.</p></div><div class="bulk-rows">${bulkRows.map(rowHtml).join('')}</div><div class="form-actions"><button class="button" id="bulk-confirm">Add ticked fragrances</button><button class="text-button" data-close>Cancel</button></div><p id="bulk-result" role="status"></p>`;
+  $('#bulk-preview').innerHTML=`<div class="bulk-preview-head"><h3>Review before anything is added</h3><p role="status">${esc(summary)}.${esc(dropped)} Only ticked rows are added; untick or change any match.</p></div><div class="bulk-rows">${bulkRows.map(rowHtml).join('')}</div><div class="form-actions"><button class="button" id="bulk-confirm">Add ticked fragrances</button><button class="text-button" data-close>Cancel</button></div><p id="bulk-result" role="status"></p>`;
   const updateConfirm=()=>{const n=document.querySelectorAll('[data-bulk-check]:checked').length;$('#bulk-confirm').textContent=n?`Add ${n} fragrance${n===1?'':'s'}`:'Add ticked fragrances';$('#bulk-confirm').disabled=!n;};
   document.querySelectorAll('[data-bulk-check]').forEach(box=>box.addEventListener('change',updateConfirm));
   document.querySelectorAll('[data-bulk-choice]').forEach(select=>select.addEventListener('change',()=>{

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {matchPastedList, parsePastedList, personalEntryParts, recordsFromSelection} from '../dist/bulk-import.mjs';
+import {matchPastedList, parsePastedList, pastedListReport, personalEntryParts, recordsFromSelection} from '../dist/bulk-import.mjs';
 import {validRecord} from '../dist/collection.mjs';
 
 // Synthetic catalogue only — no real shelf, no scraped list.
@@ -124,4 +124,13 @@ test('records from selection survive junk selections', () => {
   assert.deepEqual(recordsFromSelection(null, null, null), { records: [], skipped: [] });
   assert.deepEqual(recordsFromSelection([null, {}, { row: null, choice: 'personal' }], catalogue),
     { records: [], skipped: [] });
+});
+
+test('the paste caps report what they dropped', () => {
+  const many = Array.from({ length: 305 }, (_, i) => 'Scent ' + i).join('\n');
+  assert.deepEqual(pastedListReport(many), { kept: 300, overLimit: 5, tooLong: 0 });
+  assert.deepEqual(pastedListReport('x'.repeat(161)), { kept: 0, overLimit: 0, tooLong: 1 });
+  assert.deepEqual(pastedListReport('Dior Sauvage\n\nBleu de Chanel'),
+    { kept: 2, overLimit: 0, tooLong: 0 });
+  assert.deepEqual(pastedListReport(null), { kept: 0, overLimit: 0, tooLong: 0 });
 });

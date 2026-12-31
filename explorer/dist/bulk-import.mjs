@@ -49,19 +49,37 @@ function concentrationOf(value) {
 
 // One fragrance per line (semicolons also split, for lists pasted as a
 // single row). Bullets, numbering and trailing years are shelf-copy noise.
-export function parsePastedList(text) {
-  if (typeof text !== 'string') return [];
+function cleanedLines(text) {
+  if (typeof text !== 'string') return { lines: [], tooLong: 0 };
   const lines = [];
+  let tooLong = 0;
   for (const part of text.split(/[\r\n;]+/)) {
     const cleaned = part
       .replace(/^\s*(?:[-*•·▪◦]|\d+\s*[.)])\s*/, '')
       .replace(/\s*\(\s*(?:19|20)\d{2}\s*\)\s*$/, '')
       .replace(/\s+/g, ' ')
       .trim();
-    if (cleaned && cleaned.length <= 160) lines.push(cleaned);
-    if (lines.length >= MAX_PASTED_LINES) break;
+    if (!cleaned) continue;
+    if (cleaned.length > 160) tooLong += 1;
+    else lines.push(cleaned);
   }
-  return lines;
+  return { lines, tooLong };
+}
+
+export function parsePastedList(text) {
+  return cleanedLines(text).lines.slice(0, MAX_PASTED_LINES);
+}
+
+// What the paste lost to the caps, so the preview can say so instead
+// of silently matching only the first 300 lines (or dropping a long
+// line and claiming nothing was pasted).
+export function pastedListReport(text) {
+  const { lines, tooLong } = cleanedLines(text);
+  return {
+    kept: Math.min(lines.length, MAX_PASTED_LINES),
+    overLimit: Math.max(0, lines.length - MAX_PASTED_LINES),
+    tooLong,
+  };
 }
 
 function editDistance(a, b) {
