@@ -1,7 +1,7 @@
 # Design overhaul notes
 
 Why the interface looks the way it does after the design layer
-(`explorer/dist/design.css`, loaded after `style.css` and `midnight.css`).
+(`explorer/dist/design.css`, loaded after `style.css` and `theme.css`).
 
 ## What the neighbours get right and wrong
 
