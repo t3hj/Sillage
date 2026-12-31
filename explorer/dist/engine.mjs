@@ -239,12 +239,25 @@ let similarityCache=null;
 function similarityIndex(catalogue){
   if(similarityCache&&similarityCache.catalogue===catalogue) return similarityCache;
   const prepared=catalogue.map(f=>({f,notes:noteWeights(f),familyKey:normalise(f.family),subfamilyKey:normalise(f.subfamily),vibes:new Set(f.vibes||[]),seasonKeys:new Set((f.seasons||[]).map(normalise).filter(Boolean))}));
+  // Vibe and season bonuses as bitmasks: counting shared vibes and
+  // seasons per candidate allocated two arrays for every one of the
+  // hundreds of entries sharing a common note.
+  const vibeBits=new Map(),seasonBits=new Map();
+  const bitFor=(map,key)=>{if(!map.has(key))map.set(key,map.size);return 1<<map.get(key);};
+  for(const p of prepared){
+    p.vibeMask=0;for(const v of p.vibes)p.vibeMask|=bitFor(vibeBits,v);
+    p.seasonMask=0;for(const k of p.seasonKeys)p.seasonMask|=bitFor(seasonBits,k);
+  }
   for(const p of prepared) p.sumW=totalWeight(p.notes);
   const byNote=new Map();
-  prepared.forEach((p,i)=>{for(const k of p.notes.keys()){let s=byNote.get(k);if(!s){s=new Set();byNote.set(k,s);}s.add(i);}});
+  prepared.forEach((p,i)=>{for(const [k,v] of p.notes){let s=byNote.get(k);if(!s){s=[];byNote.set(k,s);}s.push(i,v.weight);}});
   const seasonFreq=new Map();
   for(const f of catalogue) for(const season of new Set((f.seasons||[]).map(normalise).filter(Boolean))) seasonFreq.set(season,(seasonFreq.get(season)||0)+1);
-  similarityCache={catalogue,prepared,byNote,seasonFreq};
+  // Stamp + accumulator arrays: a detail view adds shared weight along
+  // the inverted index instead of rescanning every candidate's pyramid
+  // (musk alone touches 800+ entries) and allocating per candidate.
+  similarityCache={catalogue,prepared,byNote,seasonFreq,vibeBits,seasonBits,
+    stamp:new Int32Array(prepared.length),shared:new Float64Array(prepared.length),generation:0};
   return similarityCache;
 }
 function joinList(items){
@@ -254,47 +267,64 @@ function joinList(items){
 }
 export function similarProfiles(f,catalogue=[],limit=6){
   if(!f||!Array.isArray(catalogue)||!catalogue.length) return [];
-  const {prepared,byNote,seasonFreq}=similarityIndex(catalogue);
+  const index=similarityIndex(catalogue);
+  const {prepared,byNote,seasonFreq,vibeBits,seasonBits}=index;
   const targetNotes=noteWeights(f);
   const targetSum=totalWeight(targetNotes);
   if(!targetSum) return [];
   const targetFamily=normalise(f.family),targetSubfamily=normalise(f.subfamily);
   const targetVibes=[...new Set(f.vibes||[])];
   const targetSeasons=new Map((f.seasons||[]).map(season=>[normalise(season),String(season)]).filter(([k])=>k));
-  const candidateIds=new Set();
-  for(const k of targetNotes.keys()) for(const i of byNote.get(k)||[]) candidateIds.add(i);
+  let targetVibeMask=0;
+  for(const v of targetVibes) if(vibeBits.has(v)) targetVibeMask|=1<<vibeBits.get(v);
+  let targetSeasonMask=0;
+  const seasonValues=[];
+  for(const k of targetSeasons.keys()) if(seasonBits.has(k)){
+    const at=seasonBits.get(k);targetSeasonMask|=1<<at;
+    seasonValues[at]=2*(1-(seasonFreq.get(k)||0)/catalogue.length);
+  }
+  index.generation+=1;
+  const touched=[];
+  for(const [k,tv] of targetNotes){
+    const hits=byNote.get(k)||[];
+    for(let h=0;h<hits.length;h+=2){
+      const i=hits[h];
+      if(index.stamp[i]!==index.generation){index.stamp[i]=index.generation;index.shared[i]=0;touched.push(i);}
+      index.shared[i]+=tv.weight+hits[h+1];
+    }
+  }
   const results=[];
-  for(const i of candidateIds){
+  for(const i of touched){
     const c=prepared[i];
     if(c.f.id===f.id) continue;
-    let shared=0;
-    const sharedNotes=[];
-    for(const [k,tv] of targetNotes){
-      const cv=c.notes.get(k);
-      if(cv){shared+=tv.weight+cv.weight;sharedNotes.push({label:tv.label,weight:tv.weight+cv.weight});}
-    }
+    const shared=index.shared[i];
     if(!shared) continue;
     let score=100*shared/(targetSum+c.sumW);
     const familyMatch=!!targetFamily&&targetFamily===c.familyKey;
     const subfamilyMatch=familyMatch&&!!targetSubfamily&&targetSubfamily===c.subfamilyKey;
     if(familyMatch) score+=6;
     if(subfamilyMatch) score+=8;
-    const sharedVibes=targetVibes.filter(v=>c.vibes.has(v)).sort();
-    score+=Math.min(6,2*sharedVibes.length);
-    const sharedSeasonKeys=[...targetSeasons.keys()].filter(k=>c.seasonKeys.has(k));
-    score+=Math.min(3,sharedSeasonKeys.reduce((sum,k)=>sum+2*(1-(seasonFreq.get(k)||0)/catalogue.length),0));
-    results.push({profile:c.f,score,sharedNotes,sharedSeasonKeys,sharedVibes,familyMatch,subfamilyMatch});
+    let vibeHits=targetVibeMask&c.vibeMask,vibeCount=0;
+    while(vibeHits){vibeHits&=vibeHits-1;vibeCount+=1;}
+    score+=Math.min(6,2*vibeCount);
+    let seasonHits=targetSeasonMask&c.seasonMask,seasonBonus=0;
+    while(seasonHits){const bit=seasonHits&-seasonHits;seasonBonus+=seasonValues[31-Math.clz32(bit)];seasonHits^=bit;}
+    score+=Math.min(3,seasonBonus);
+    results.push({profile:c.f,notes:c.notes,vibes:c.vibes,seasonKeys:c.seasonKeys,score,familyMatch,subfamilyMatch});
   }
   results.sort((a,b)=>b.score-a.score||(a.profile.id<b.profile.id?-1:a.profile.id>b.profile.id?1:0));
   // Reasons are built only for the results actually shown.
   return results.slice(0,limit).map(r=>{
-    r.sharedNotes.sort((a,b)=>b.weight-a.weight||(a.label<b.label?-1:a.label>b.label?1:0));
-    const sharedSeasons=r.sharedSeasonKeys.map(k=>targetSeasons.get(k))
+    const sharedNotes=[];
+    for(const [k,tv] of targetNotes){const cv=r.notes.get(k);if(cv)sharedNotes.push({label:tv.label,weight:tv.weight+cv.weight});}
+    sharedNotes.sort((a,b)=>b.weight-a.weight||(a.label<b.label?-1:a.label>b.label?1:0));
+    const sharedVibes=targetVibes.filter(v=>r.vibes.has(v)).sort();
+    const sharedSeasons=[...targetSeasons.keys()].filter(k=>r.seasonKeys.has(k)).map(k=>targetSeasons.get(k))
       .sort((a,b)=>(seasonFreq.get(normalise(a))||0)-(seasonFreq.get(normalise(b))||0)||(a<b?-1:a>b?1:0));
     const kinship=r.subfamilyMatch?`both ${String(f.subfamily).toLowerCase()}`:r.familyMatch?`both ${String(f.family).toLowerCase()}`:'';
     const seasonPhrase=sharedSeasons.length>=4?'both suit every season':sharedSeasons.length?`both suit ${joinList(sharedSeasons.slice(0,2).map(season=>season.toLowerCase()))}`:'';
-    const reasons=[`Shares ${joinList(r.sharedNotes.slice(0,3).map(s=>s.label))}`,kinship,seasonPhrase,r.sharedVibes.length?`both ${joinList(r.sharedVibes.slice(0,2).map(v=>String(v).toLowerCase()))}`:''].filter(Boolean);
-    return {profile:r.profile,score:r.score,reason:reasons.slice(0,3).join(' · '),reasons,sharedNotes:r.sharedNotes.map(s=>s.label),sharedSeasons,sharedVibes:r.sharedVibes,familyMatch:r.familyMatch,subfamilyMatch:r.subfamilyMatch};
+    const reasons=[`Shares ${joinList(sharedNotes.slice(0,3).map(s=>s.label))}`,kinship,seasonPhrase,sharedVibes.length?`both ${joinList(sharedVibes.slice(0,2).map(v=>String(v).toLowerCase()))}`:''].filter(Boolean);
+    return {profile:r.profile,score:r.score,reason:reasons.slice(0,3).join(' · '),reasons,sharedNotes:sharedNotes.map(s=>s.label),sharedSeasons,sharedVibes,familyMatch:r.familyMatch,subfamilyMatch:r.subfamilyMatch};
   });
 }
 // Computed layering: which scents to wear *with* this one, not instead of
