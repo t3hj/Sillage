@@ -113,7 +113,7 @@ A guide is only published where the catalogue can support real
 breakdowns: notes in at least 18 fragrances, brands with at least 5
 listed scents (every listed scent named, the same line the family
 taxonomy uses), families with at least 5, subfamilies recorded for at
-least 20, and the four seasons. At the 2,098-fragrance catalogue that
+least 20, and the four seasons. At the 2,097-fragrance catalogue that
 is 129 note guides, 97 brand guides (catalogue spelling variants —
 Dolce & Gabbana/Dolce&Gabbana, Hermes/Hermès and the like — are counted
 as one house, so houses such as Chanel are covered), all 14 family

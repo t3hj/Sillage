@@ -5,9 +5,9 @@ the compression GitHub Pages serves). No trackers, analytics or paid
 services are involved; budgets are pinned by
 `explorer/tests/performance-seo-pwa.test.mjs`.
 
-## Critical path (measured 31 December 2026, 2,098 fragrances)
+## Critical path (measured 31 December 2026, 2,097 fragrances)
 
-| | Before the split (1,515 entries) | Now (2,098 entries) |
+| | Before the split (1,515 entries) | Now (2,097 entries) |
 | --- | ---: | ---: |
 | Catalogue on first render | 177.6 KB gz (`catalogue-all.json`) | 117.2 KB gz (`catalogue-index.json`, 1.21 MB raw) |
 | Initial payload (HTML, CSS, JS modules, catalogue index, seeds, photo index) | ~291 KB gz | 261.8 KB gz over 28 files |

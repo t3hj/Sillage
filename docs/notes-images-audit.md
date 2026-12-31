@@ -5,6 +5,13 @@ logic and the static guides. Everything below was measured from the
 shipped files, not estimated. Fixes landed as local commits on
 `bottle-max-20261229`; nothing was pushed and nothing was bought.
 
+> Correction, later on 31 December: merging a split house name removed
+> one duplicate entry, so the shipped catalogue is 2,097 entries with
+> 1,963 monogram tiles, 2,059 profiles carrying estimated guidance and
+> 2,031 estimated longevity ratings. The table below is the audit as
+> measured before that merge; photo counts (134, 55 licensed, 79
+> legacy) are unchanged.
+
 ## The uncomfortable numbers
 
 | Measure | Count |

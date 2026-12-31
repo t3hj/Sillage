@@ -37,7 +37,7 @@ done, what is blocked on a decision, and what is still outstanding.
   recovery copy kept before an account copy replaces device data.
 - [x] **Offline support** — service worker precaches the app and
   catalogue; account APIs and sign-in pages are never cached.
-- [x] **Catalogue contract** — one unified catalogue file (2,098
+- [x] **Catalogue contract** — one unified catalogue file (2,097
   fragrances as of 31 December 2026), validated on load, with a weekly
   refresh workflow and
   contract tests that fail if it drifts from its sources.
@@ -81,7 +81,7 @@ done, what is blocked on a decision, and what is still outstanding.
   appealed. Notino via CJ is waiting on tax/bank setup steps. Until a
   feed connects, wishlist prices are the wearer's own observations and
   alerts cannot fire.
-- [ ] **Photo coverage** — 134 of 2,098 catalogue entries (6.4%) have a
+- [ ] **Photo coverage** — 134 of 2,097 catalogue entries (6.4%) have a
   verified bottle photo as of 31 December 2026; the rest show monogram
   tiles. The photo-feed matcher runs weekly, but coverage is the weakest
   part of a public

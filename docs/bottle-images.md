@@ -1,7 +1,7 @@
 # Bottle images: sources, rights and pipeline
 
 Coverage is generated in [photo-coverage.md](photo-coverage.md). At
-31 December 2026: **134 of 2,098 entries (6.4%)** have a verified bottle
+31 December 2026: **134 of 2,097 entries (6.4%)** have a verified bottle
 photo; the rest show the designed monogram tile (brand initial on a
 family/note-derived colour, WCAG AA ink, generated per entry so new
 catalogue entries need no manual step). Of the 134, 55 carry a recorded
