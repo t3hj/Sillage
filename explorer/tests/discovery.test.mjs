@@ -284,3 +284,19 @@ test('taste profile ignores wears dated after today', () => {
   });
   assert.equal(taste.counts.wears, 1);
 });
+
+test('taste basis counts only contributing wears and finds ratings on any bottle', () => {
+  const catalogue = [profile({ id: 'woody', family: 'Woody', seasons: ['Winter'], baseNotes: ['Cedar'] })];
+  const taste = tasteProfile({
+    catalogue,
+    collection: [record('woody'), record('woody', { id: 'rec-woody-2' })],
+    journal: {
+      ratings: { 'rec-woody-2': 5 },
+      entries: [wear('rec-woody', 'woody'), wear('rec-gone', 'gone-scent')],
+    },
+    wishlist: [],
+  });
+  assert.equal(taste.counts.wears, 1);
+  assert.equal(taste.counts.rated, 1);
+  assert.equal(taste.topFamilies[0].score, 6); // 3 owned + 2 five stars + 1 wear
+});

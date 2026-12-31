@@ -160,14 +160,21 @@ export function tasteProfile({ catalogue = [], collection = [], journal = null, 
 
   const ownedProfileIds = new Set();
   const recordProfile = new Map();
+  const recordsByProfile = new Map();
   let unlinked = 0, rated = 0;
   for (const record of ownedRecords) {
     const profile = record.catalogueId ? findProfile(profiles, record.catalogueId) : null;
     if (!profile) { unlinked += 1; continue; }
     recordProfile.set(record.id, profile);
-    if (ownedProfileIds.has(profile.id)) continue;
+    if (!recordsByProfile.has(profile.id)) recordsByProfile.set(profile.id, { profile, records: [] });
+    recordsByProfile.get(profile.id).records.push(record);
+  }
+  for (const { profile, records } of recordsByProfile.values()) {
     ownedProfileIds.add(profile.id);
-    const rating = [ratings[record.id], ratings[profile.id], ratings[record.catalogueId]]
+    // A rating may sit on any bottle of the scent, not just the first
+    // record the shelf happens to list.
+    const rating = [...records.map(record => ratings[record.id]),
+      ratings[profile.id], ...records.map(record => ratings[record.catalogueId])]
       .find(value => Number.isInteger(value) && value >= 1 && value <= 5) || 0;
     if (rating) rated += 1;
     const adjustment = { 5: 2, 4: 1, 3: 0, 2: -1, 1: -1.5 }[rating] || 0;
@@ -271,7 +278,9 @@ export function tasteProfile({ catalogue = [], collection = [], journal = null, 
     counts: {
       owned: ownedProfileIds.size,
       wishlist: wishlistCount,
-      wears: entries.length,
+      // Only wears that mapped to a profile shaped the taste; wears of
+      // deleted or unlinked bottles must not pad the stated basis.
+      wears: [...wearsByProfile.values()].reduce((sum, count) => sum + count, 0),
       rated,
       profiles: weights.size,
       unlinked,
