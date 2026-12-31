@@ -186,12 +186,24 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
 test('guide copy gets its articles, plurals and ties right', () => {
   for (const [path, html] of pages) {
     assert.doesNotMatch(html, /\bcarry a [aeiou]/, path);
+    assert.doesNotMatch(html, /\bboth a [aeiou]/, path);
     assert.doesNotMatch(html, /\(1 scents\)/, path);
   }
   // Five families, one scent each: no family is "most often" anything.
   assert.match(pages.get('guides/brands/atelier-des-ors.html'),
     /no family ahead of the others \(1 scent each\)/);
   assert.match(pages.get('guides/occasions/outdoor.html'), /carry an outdoor occasion tag/);
+  assert.match(pages.get('guides/occasion-seasons/outdoor-in-winter.html'),
+    /carry both an outdoor occasion tag and a winter season tag/);
+  // Tied rows are named jointly, never crowned by alphabetical order:
+  // Honey ties on tier and family, and one family guide ties five ways
+  // on brands at a single scent each.
+  assert.match(pages.get('guides/notes/honey.html'),
+    /in the base and heart — 19 of those scents list it in each/);
+  assert.match(pages.get('guides/notes/honey.html'),
+    /Floral and Gourmand are joint largest families \(14 scents each\)/);
+  assert.match(pages.get('guides/notes/incense.html'),
+    /Citrus and Woody are joint largest families \(27 scents each\)/);
 });
 
 test('retired position guides redirect to the note guide', () => {

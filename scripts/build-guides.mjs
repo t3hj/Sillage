@@ -269,6 +269,34 @@ const familyLead = (families) => {
     : names.join(" and ");
   return `with ${list} joint most common (${scents(top.count)} each)`;
 };
+// The same tie rule for every other crowned row in a lead: 99 guide
+// sets tie on their most common note, 44 on their top brand and 29 on
+// their largest family, and alphabetical order is not a winner.
+const tiedTop = (rows) => rows.filter((row) => row.count === rows[0].count);
+const nameList = (rows) => {
+  const names = rows.map((row) => row.name);
+  return names.length > 2
+    ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
+    : names.join(" and ");
+};
+const largestFamilyClause = (families) => {
+  const tied = tiedTop(families);
+  return tied.length === 1
+    ? `${tied[0].name} is the largest family (${scents(tied[0].count)})`
+    : `${nameList(tied)} are joint largest families (${scents(tied[0].count)} each)`;
+};
+const mostCommonNoteClause = (notes, count = (n) => fmt(n)) => {
+  const tied = tiedTop(notes);
+  return tied.length === 1
+    ? `${tied[0].name} is the most common note (${count(tied[0].count)})`
+    : `${nameList(tied)} are joint most common notes (${count(tied[0].count)} each)`;
+};
+const topBrandClause = (brands) => {
+  const tied = tiedTop(brands);
+  return tied.length === 1
+    ? `${tied[0].name} contributes the most listed scents (${fmt(tied[0].count)})`
+    : `${nameList(tied)} jointly contribute the most listed scents (${fmt(tied[0].count)} each)`;
+};
 const ordinal = (n) => {
   const suffix = n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th";
   return `${fmt(n)}${suffix}`;
@@ -1129,8 +1157,6 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
     const familyCount = distinct(entries, (entry) => [entry.family]);
     const noteCount = distinct(entries, notesOf);
     const share = pctText(subject.count, total);
-    const topFamily = families[0];
-    const topNote = notes[0];
 
     let lead;
     let cards;
@@ -1150,13 +1176,17 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
           entries.filter((entry) => tierHasNote(entry, "baseNotes", subject.name)).length,
         ],
       ].map(([name, count]) => ({ name, count }));
-      const mainTier = [...tiers].sort(byCountThenName)[0];
-      const tierWord = mainTier.name.replace(" notes", "").toLowerCase();
+      const mainTiers = tiedTop([...tiers].sort(byCountThenName));
+      const tierWords = mainTiers.map((tier) => tier.name.replace(" notes", "").toLowerCase());
+      const tierPhrase =
+        tierWords.length === 1
+          ? `in the ${tierWords[0]} — ${fmt(mainTiers[0].count)} of those scents list it there`
+          : `in the ${tierWords.join(" and ")} — ${fmt(mainTiers[0].count)} of those scents list it in each`;
       const flatCount = entries.filter((entry) => entry.notesAreFlat).length;
       const flatLine = flatCount
         ? ` ${fmt(flatCount)} of those scents list it with no position given, so they sit in none of the pyramid counts.`
         : "";
-      lead = `${subject.name} appears in ${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}) in the Sillage catalogue, making it the ${ordinal(subject.rank)} most common note recorded. It sits most often in the ${tierWord} — ${fmt(mainTier.count)} of those scents list it there — and the family it turns up in most is ${topFamily.name} (${scents(topFamily.count)}).${flatLine}`;
+      lead = `${subject.name} appears in ${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}) in the Sillage catalogue, making it the ${ordinal(subject.rank)} most common note recorded. It sits most often ${tierPhrase} — and ${largestFamilyClause(families)} among them.${flatLine}`;
       cards = [
         [fmt(subject.count), "fragrances list this note"],
         [share, "of the catalogue"],
@@ -1189,7 +1219,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       const aliasLine = subject.aliases?.length
         ? ` The catalogue sources spell the house ${[subject.name, ...subject.aliases].map((spelling) => `“${spelling}”`).join(" and ")}; both spellings are counted together here.`
         : "";
-      lead = `Sillage lists ${fmt(subject.count)} ${subject.name} fragrances — ${share} of the catalogue.${aliasLine} That count reflects what the catalogue sources cover, not the size of the house's range. The listed scents span ${fmt(familyCount)} ${familyCount === 1 ? "family" : "families"}, ${familyLead(families)}, and between them they use ${fmt(noteCount)} different notes; ${topNote.name} is the most common, in ${fmt(topNote.count)} of them.`;
+      lead = `Sillage lists ${fmt(subject.count)} ${subject.name} fragrances — ${share} of the catalogue.${aliasLine} That count reflects what the catalogue sources cover, not the size of the house's range. The listed scents span ${fmt(familyCount)} ${familyCount === 1 ? "family" : "families"}, ${familyLead(families)}, and between them they use ${fmt(noteCount)} different notes; ${mostCommonNoteClause(notes)}.`;
       cards = [
         [fmt(subject.count), "fragrances listed"],
         [share, "of the catalogue"],
@@ -1217,7 +1247,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
         linkFor: (name) => linkTo(path, "notes", name),
       });
     } else if (kind === "families") {
-      lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) are classified as ${subject.name}, the ${ordinal(subject.rank)} largest family Sillage records. They come from ${fmt(brandCount)} brands — ${brands[0].name} contributes the most listed scents (${fmt(brands[0].count)}) — and between them they use ${fmt(noteCount)} different notes, led by ${topNote.name} in ${fmt(topNote.count)} of them.`;
+      lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) are classified as ${subject.name}, the ${ordinal(subject.rank)} largest family Sillage records. They come from ${fmt(brandCount)} brands — ${topBrandClause(brands)} — and between them they use ${fmt(noteCount)} different notes; ${mostCommonNoteClause(notes)}.`;
       cards = [
         [fmt(subject.count), "fragrances in this family"],
         [share, "of the catalogue"],
@@ -1245,7 +1275,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
         linkFor: (name) => linkTo(path, "concentrations", name),
       })}</div>`;
     } else if (kind === "accords") {
-      lead = `In ${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}), ${subject.name.toLowerCase()} makes up at least a fifth of the computed accord profile — the summary Sillage works out from the listed notes, family and vibes, with dry-down notes weighing most. It is a computed reading of the profile, not an official accord breakdown from the house. The family these scents fall into most is ${topFamily.name} (${scents(topFamily.count)}), and ${topNote.name} is their most common note (${fmt(topNote.count)}).`;
+      lead = `In ${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}), ${subject.name.toLowerCase()} makes up at least a fifth of the computed accord profile — the summary Sillage works out from the listed notes, family and vibes, with dry-down notes weighing most. It is a computed reading of the profile, not an official accord breakdown from the house. ${largestFamilyClause(families)}, and ${mostCommonNoteClause(notes)}.`;
       cards = [
         [fmt(subject.count), "fragrances with this accord prominent"],
         [share, "of the catalogue"],
@@ -1281,7 +1311,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       const alsoTagged = countBy(entries, occasionsOfEntry).filter(
         (row) => row.name !== subject.name,
       );
-      lead = `${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}) carry ${articleFor(subject.name.toLowerCase())} ${subject.name.toLowerCase()} occasion tag. Occasion tags are wearing guidance, estimated for ${fmt(estimated)} of these ${fmt(subject.count)} profiles where the source did not carry them, and they overlap — most scents carry several — so treat this as a starting point for ${subject.name.toLowerCase()} wearing, not a shortlist. Within it, ${topFamily.name} is the largest family (${scents(topFamily.count)}) and ${topNote.name} the most common note (${fmt(topNote.count)}).`;
+      lead = `${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}) carry ${articleFor(subject.name.toLowerCase())} ${subject.name.toLowerCase()} occasion tag. Occasion tags are wearing guidance, estimated for ${fmt(estimated)} of these ${fmt(subject.count)} profiles where the source did not carry them, and they overlap — most scents carry several — so treat this as a starting point for ${subject.name.toLowerCase()} wearing, not a shortlist. Within it, ${largestFamilyClause(families)} and ${mostCommonNoteClause(notes)}.`;
       cards = [
         [fmt(subject.count), `fragrances tagged ${subject.name.toLowerCase()}`],
         [share, "of the catalogue"],
@@ -1314,7 +1344,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       });
     } else if (kind === "concentrations") {
       const listedTotal = fragrances.filter((entry) => entry.concentration).length;
-      lead = `${fmt(subject.count)} fragrances in the catalogue are listed as ${subject.name} — ${share} of the whole catalogue and ${pctText(subject.count, listedTotal)} of the ${fmt(listedTotal)} whose concentration is listed at all. The rest leave the field unspecified rather than guessed, so this page describes the listed set, not every ${subject.name} scent Sillage holds. They span ${fmt(familyCount)} ${familyCount === 1 ? "family" : "families"}, ${familyLead(families)}, and ${topNote.name} is their most common note (${fmt(topNote.count)}).`;
+      lead = `${fmt(subject.count)} fragrances in the catalogue are listed as ${subject.name} — ${share} of the whole catalogue and ${pctText(subject.count, listedTotal)} of the ${fmt(listedTotal)} whose concentration is listed at all. The rest leave the field unspecified rather than guessed, so this page describes the listed set, not every ${subject.name} scent Sillage holds. They span ${fmt(familyCount)} ${familyCount === 1 ? "family" : "families"}, ${familyLead(families)}, and ${mostCommonNoteClause(notes)}.`;
       cards = [
         [fmt(subject.count), `fragrances listed as ${subject.name}`],
         [share, "of the catalogue"],
@@ -1347,7 +1377,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       const [noteA, noteB] = subject.pair;
       const countA = fragrances.filter((entry) => notesOf(entry).includes(canonicalNote(noteA))).length;
       const countB = fragrances.filter((entry) => notesOf(entry).includes(canonicalNote(noteB))).length;
-      lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) list both ${noteA.toLowerCase()} and ${noteB.toLowerCase()}. That is ${pctText(subject.count, countA)} of the ${fmt(countA)} scents that list ${noteA.toLowerCase()}, and ${pctText(subject.count, countB)} of the ${fmt(countB)} that list ${noteB.toLowerCase()} — so the pairing is ${subject.count / Math.min(countA, countB) >= 0.4 ? "a recurring combination in the catalogue, not a coincidence of two common notes" : "worth reading against how common each note is on its own"}. The family they fall into most is ${topFamily.name} (${scents(topFamily.count)}), and the note most often listed alongside both is ${topNote.name} (${fmt(topNote.count)}).`;
+      lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) list both ${noteA.toLowerCase()} and ${noteB.toLowerCase()}. That is ${pctText(subject.count, countA)} of the ${fmt(countA)} scents that list ${noteA.toLowerCase()}, and ${pctText(subject.count, countB)} of the ${fmt(countB)} that list ${noteB.toLowerCase()} — so the pairing is ${subject.count / Math.min(countA, countB) >= 0.4 ? "a recurring combination in the catalogue, not a coincidence of two common notes" : "worth reading against how common each note is on its own"}. ${largestFamilyClause(families)}, and ${mostCommonNoteClause(notes)} alongside both.`;
       cards = [
         [fmt(subject.count), "fragrances list both notes"],
         [share, "of the catalogue"],
@@ -1382,7 +1412,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       const alsoTagged = countBy(entries, (entry) => entry.vibes || []).filter(
         (row) => row.name !== subject.name,
       );
-      lead = `${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}) carry ${articleFor(subject.name.toLowerCase())} ${subject.name.toLowerCase()} vibe tag, the ${ordinal(subject.rank)} most listed vibe guide. Vibe tags overlap — most scents carry several — and for ${fmt(estimated)} of these ${fmt(subject.count)} profiles the tags were estimated where the source did not carry them, so treat this as a way into the catalogue rather than a measured character. Within it, ${topFamily.name} is the largest family (${scents(topFamily.count)}) and ${topNote.name} the most common note (${fmt(topNote.count)}).`;
+      lead = `${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}) carry ${articleFor(subject.name.toLowerCase())} ${subject.name.toLowerCase()} vibe tag, the ${ordinal(subject.rank)} most listed vibe guide. Vibe tags overlap — most scents carry several — and for ${fmt(estimated)} of these ${fmt(subject.count)} profiles the tags were estimated where the source did not carry them, so treat this as a way into the catalogue rather than a measured character. Within it, ${largestFamilyClause(families)} and ${mostCommonNoteClause(notes)}.`;
       cards = [
         [fmt(subject.count), `fragrances tagged ${subject.name.toLowerCase()}`],
         [share, "of the catalogue"],
@@ -1415,7 +1445,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       });
     } else if (kind === "subfamilies") {
       const listedTotal = fragrances.filter((entry) => entry.subfamily).length;
-      lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) carry ${subject.name} as their subfamily — the secondary character recorded alongside the primary family, which it cross-cuts rather than repeats. It is the ${ordinal(subject.rank)} most listed subfamily among the ${fmt(listedTotal)} profiles that record one; the other ${fmt(total - listedTotal)} leave the field unspecified rather than guessed. These scents fall into ${fmt(familyCount)} ${familyCount === 1 ? "family" : "families"}, ${familyLead(families)}, and ${topNote.name} is their most common note (${fmt(topNote.count)}).`;
+      lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) carry ${subject.name} as their subfamily — the secondary character recorded alongside the primary family, which it cross-cuts rather than repeats. It is the ${ordinal(subject.rank)} most listed subfamily among the ${fmt(listedTotal)} profiles that record one; the other ${fmt(total - listedTotal)} leave the field unspecified rather than guessed. These scents fall into ${fmt(familyCount)} ${familyCount === 1 ? "family" : "families"}, ${familyLead(families)}, and ${mostCommonNoteClause(notes)}.`;
       cards = [
         [fmt(subject.count), "fragrances with this subfamily"],
         [share, "of the catalogue"],
@@ -1450,7 +1480,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
         (entry.estimated || []).includes(subject.field),
       ).length;
       const otherFields = PERFORMANCE_FIELDS.filter((field) => field !== subject.field);
-      lead = `${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}) are rated ${subject.level.toLowerCase()} for ${subject.field} in the Sillage catalogue. That rating is estimated for ${fmt(estimated)} of these ${fmt(subject.count)} profiles where the source did not carry one, so this page groups scents by their recorded rating — it is not a measured wear test and makes no claim about how any scent performs on skin. Within the group, ${topFamily.name} is the largest family (${scents(topFamily.count)}) and ${topNote.name} the most common note (${fmt(topNote.count)}).`;
+      lead = `${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}) are rated ${subject.level.toLowerCase()} for ${subject.field} in the Sillage catalogue. That rating is estimated for ${fmt(estimated)} of these ${fmt(subject.count)} profiles where the source did not carry one, so this page groups scents by their recorded rating — it is not a measured wear test and makes no claim about how any scent performs on skin. Within the group, ${largestFamilyClause(families)} and ${mostCommonNoteClause(notes)}.`;
       cards = [
         [
           fmt(subject.count),
@@ -1502,7 +1532,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
         ...(entry.timeOfDay || []),
       ]).filter((row) => row.name !== subject.name);
       const guidance = subject.field === "weather" ? "weather" : "time-of-day";
-      lead = `${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}) carry ${articleFor(subject.name.toLowerCase())} ${subject.name.toLowerCase()} tag. ${guidance[0].toUpperCase() + guidance.slice(1)} tags are wearing guidance, estimated for ${fmt(estimated)} of these ${fmt(subject.count)} profiles where the source did not carry them, and they overlap — most scents carry several — so treat this as a starting point rather than a shortlist. Within it, ${topFamily.name} is the largest family (${scents(topFamily.count)}) and ${topNote.name} the most common note (${fmt(topNote.count)}).`;
+      lead = `${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}) carry ${articleFor(subject.name.toLowerCase())} ${subject.name.toLowerCase()} tag. ${guidance[0].toUpperCase() + guidance.slice(1)} tags are wearing guidance, estimated for ${fmt(estimated)} of these ${fmt(subject.count)} profiles where the source did not carry them, and they overlap — most scents carry several — so treat this as a starting point rather than a shortlist. Within it, ${largestFamilyClause(families)} and ${mostCommonNoteClause(notes)}.`;
       cards = [
         [fmt(subject.count), `fragrances tagged ${subject.name.toLowerCase()}`],
         [share, "of the catalogue"],
@@ -1540,7 +1570,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       const alsoTagged = countBy(entries, occasionsOfEntry).filter(
         (row) => row.name !== subject.occasion,
       );
-      lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) are classified as ${subject.family} and carry ${articleFor(subject.occasion.toLowerCase())} ${subject.occasion.toLowerCase()} occasion tag — ${pctText(subject.count, subject.familyCount)} of the ${fmt(subject.familyCount)} ${subject.family} fragrances Sillage lists, and ${pctText(subject.count, subject.occasionCount)} of the ${fmt(subject.occasionCount)} tagged for ${subject.occasion.toLowerCase()}. Occasion tags are wearing guidance, estimated for ${fmt(estimated)} of these ${fmt(subject.count)} profiles, and they overlap, so this is the ${subject.occasion.toLowerCase()}-tagged reading of the family rather than a shortlist. ${topNote.name} is the most common note (${scents(topNote.count)}) and ${brands[0].name} contributes the most listed scents (${fmt(brands[0].count)}).`;
+      lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) are classified as ${subject.family} and carry ${articleFor(subject.occasion.toLowerCase())} ${subject.occasion.toLowerCase()} occasion tag — ${pctText(subject.count, subject.familyCount)} of the ${fmt(subject.familyCount)} ${subject.family} fragrances Sillage lists, and ${pctText(subject.count, subject.occasionCount)} of the ${fmt(subject.occasionCount)} tagged for ${subject.occasion.toLowerCase()}. Occasion tags are wearing guidance, estimated for ${fmt(estimated)} of these ${fmt(subject.count)} profiles, and they overlap, so this is the ${subject.occasion.toLowerCase()}-tagged reading of the family rather than a shortlist. ${mostCommonNoteClause(notes, scents)} and ${topBrandClause(brands)}.`;
       cards = [
         [
           fmt(subject.count),
@@ -1577,7 +1607,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       const alsoTagged = countBy(entries, (entry) => entry.vibes || []).filter(
         (row) => row.name !== subject.vibe,
       );
-      lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) are classified as ${subject.family} and carry ${articleFor(subject.vibe.toLowerCase())} ${subject.vibe.toLowerCase()} vibe tag \u2014 ${pctText(subject.count, subject.familyCount)} of the ${fmt(subject.familyCount)} ${subject.family} fragrances Sillage lists, and ${pctText(subject.count, subject.vibeCount)} of the ${fmt(subject.vibeCount)} tagged ${subject.vibe.toLowerCase()}. Vibe tags overlap and were estimated for ${fmt(estimated)} of these ${fmt(subject.count)} profiles, so this is the ${subject.vibe.toLowerCase()}-tagged reading of the family rather than a measured character. ${topNote.name} is the most common note (${scents(topNote.count)}) and ${brands[0].name} contributes the most listed scents (${fmt(brands[0].count)}).`;
+      lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) are classified as ${subject.family} and carry ${articleFor(subject.vibe.toLowerCase())} ${subject.vibe.toLowerCase()} vibe tag \u2014 ${pctText(subject.count, subject.familyCount)} of the ${fmt(subject.familyCount)} ${subject.family} fragrances Sillage lists, and ${pctText(subject.count, subject.vibeCount)} of the ${fmt(subject.vibeCount)} tagged ${subject.vibe.toLowerCase()}. Vibe tags overlap and were estimated for ${fmt(estimated)} of these ${fmt(subject.count)} profiles, so this is the ${subject.vibe.toLowerCase()}-tagged reading of the family rather than a measured character. ${mostCommonNoteClause(notes, scents)} and ${topBrandClause(brands)}.`;
       cards = [
         [fmt(subject.count), `${subject.family} fragrances tagged ${subject.vibe.toLowerCase()}`],
         [share, "of the catalogue"],
@@ -1613,7 +1643,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       const alsoTagged = countBy(entries, occasionsOfEntry).filter(
         (row) => row.name !== subject.occasion,
       );
-      lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) carry both a ${subject.occasion.toLowerCase()} occasion tag and a ${subject.season.toLowerCase()} season tag \u2014 ${pctText(subject.count, subject.occasionCount)} of the ${fmt(subject.occasionCount)} tagged for ${subject.occasion.toLowerCase()}, and ${pctText(subject.count, subject.seasonCount)} of the ${fmt(subject.seasonCount)} tagged for ${subject.season.toLowerCase()}. Both tags are wearing guidance and overlap; the occasion tag was estimated for ${fmt(estimated)} of these ${fmt(subject.count)} profiles, so this is a starting point for ${subject.occasion.toLowerCase()} wearing in ${subject.season.toLowerCase()} rather than a shortlist. ${topFamily.name} is the largest family (${scents(topFamily.count)}) and ${topNote.name} the most common note (${fmt(topNote.count)}).`;
+      lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) carry both ${articleFor(subject.occasion.toLowerCase())} ${subject.occasion.toLowerCase()} occasion tag and ${articleFor(subject.season.toLowerCase())} ${subject.season.toLowerCase()} season tag \u2014 ${pctText(subject.count, subject.occasionCount)} of the ${fmt(subject.occasionCount)} tagged for ${subject.occasion.toLowerCase()}, and ${pctText(subject.count, subject.seasonCount)} of the ${fmt(subject.seasonCount)} tagged for ${subject.season.toLowerCase()}. Both tags are wearing guidance and overlap; the occasion tag was estimated for ${fmt(estimated)} of these ${fmt(subject.count)} profiles, so this is a starting point for ${subject.occasion.toLowerCase()} wearing in ${subject.season.toLowerCase()} rather than a shortlist. ${largestFamilyClause(families)} and ${mostCommonNoteClause(notes)}.`;
       cards = [
         [
           fmt(subject.count),
@@ -1660,7 +1690,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
         name: `Also listed in the ${tier}`,
         count: entries.filter((entry) => tierHasNote(entry, field, subject.note)).length,
       }));
-      lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) list ${subject.note.toLowerCase()} in the ${subject.tier} of the pyramid — ${pctText(subject.count, subject.noteCount)} of the ${fmt(subject.noteCount)} scents that list ${subject.note.toLowerCase()} anywhere. The position is read from the listed pyramid, so this page is the ${subject.tier}-note reading of the note rather than every scent that contains it. The family these scents fall into most is ${topFamily.name} (${scents(topFamily.count)}), and the note most often listed alongside ${subject.note.toLowerCase()} here is ${topNote.name} (${fmt(topNote.count)}).`;
+      lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) list ${subject.note.toLowerCase()} in the ${subject.tier} of the pyramid — ${pctText(subject.count, subject.noteCount)} of the ${fmt(subject.noteCount)} scents that list ${subject.note.toLowerCase()} anywhere. The position is read from the listed pyramid, so this page is the ${subject.tier}-note reading of the note rather than every scent that contains it. ${largestFamilyClause(families)}, and ${mostCommonNoteClause(notes)} alongside ${subject.note.toLowerCase()} here.`;
       cards = [
         [
           fmt(subject.count),
@@ -1701,7 +1731,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       const estimated = entries.filter((entry) =>
         (entry.estimated || []).includes("seasons"),
       ).length;
-      lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) are classified as ${subject.family} and carry ${articleFor(subject.season.toLowerCase())} ${subject.season.toLowerCase()} tag — ${pctText(subject.count, subject.familyCount)} of the ${fmt(subject.familyCount)} ${subject.family} fragrances Sillage lists, and ${pctText(subject.count, subject.seasonCount)} of the ${fmt(subject.seasonCount)} tagged for ${subject.season.toLowerCase()}. Season tags are wearing guidance, estimated for ${fmt(estimated)} of these ${fmt(subject.count)} profiles, and they overlap, so this is the ${subject.season.toLowerCase()}-tagged reading of the family rather than a shortlist. ${topNote.name} is the most common note (${scents(topNote.count)}) and ${brands[0].name} contributes the most listed scents (${fmt(brands[0].count)}).`;
+      lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) are classified as ${subject.family} and carry ${articleFor(subject.season.toLowerCase())} ${subject.season.toLowerCase()} tag — ${pctText(subject.count, subject.familyCount)} of the ${fmt(subject.familyCount)} ${subject.family} fragrances Sillage lists, and ${pctText(subject.count, subject.seasonCount)} of the ${fmt(subject.seasonCount)} tagged for ${subject.season.toLowerCase()}. Season tags are wearing guidance, estimated for ${fmt(estimated)} of these ${fmt(subject.count)} profiles, and they overlap, so this is the ${subject.season.toLowerCase()}-tagged reading of the family rather than a shortlist. ${mostCommonNoteClause(notes, scents)} and ${topBrandClause(brands)}.`;
       cards = [
         [fmt(subject.count), `${subject.family} fragrances tagged ${subject.season.toLowerCase()}`],
         [share, "of the catalogue"],
@@ -1742,7 +1772,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
         onlyThis === 0
           ? `no scent here is tagged for ${subject.name.toLowerCase()} alone, and ${fmt(allFour)} of these are tagged for all four seasons`
           : `only ${fmt(onlyThis)} are tagged for ${subject.name.toLowerCase()} alone, while ${fmt(allFour)} are tagged for all four seasons`;
-      lead = `${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}) carry ${article} ${subject.name.toLowerCase()} tag. Season tags overlap by design: ${overlap}, so treat this page as a starting point for ${subject.name.toLowerCase()} wearing rather than a shortlist. Within it, ${topFamily.name} is the largest family (${scents(topFamily.count)}) and ${topNote.name} the most common note (${fmt(topNote.count)}).`;
+      lead = `${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}) carry ${article} ${subject.name.toLowerCase()} tag. Season tags overlap by design: ${overlap}, so treat this page as a starting point for ${subject.name.toLowerCase()} wearing rather than a shortlist. Within it, ${largestFamilyClause(families)} and ${mostCommonNoteClause(notes)}.`;
       cards = [
         [fmt(subject.count), `fragrances tagged ${subject.name.toLowerCase()}`],
         [share, "of the catalogue"],
