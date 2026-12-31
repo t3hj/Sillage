@@ -280,7 +280,8 @@ export function listExport({ catalogue = [], collection = [], wishlist = [], ver
 const exportRating=r=>Number.isInteger(r.rating)&&r.rating>0&&r.rating<6;
 export function listExportMarkdown(lists) {
   // A typed name is text in the export, never Markdown.
-  const md = value => String(value ?? '').replace(/([\\`*_[\]<>])/g, '\\$1');
+  const md = value => String(value ?? '').replace(/\s+/g, ' ').trim()
+    .replace(/([\\`*_[\]<>])/g, '\\$1');
   const line = row => `- **${md(row.brand)} ${md(row.name)}**${row.concentration ? ` (${md(row.concentration)})` : ''}`;
   const sections = ['# My scents — from Sillage'];
   if (lists.owned.length) {

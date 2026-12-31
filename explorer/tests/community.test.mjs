@@ -244,6 +244,10 @@ test('shared text strips bidi controls and exports escape Markdown', () => {
   const md = listExportMarkdown(lists);
   assert.match(md, /x\\\]\(https:/);
   assert.doesNotMatch(md, /[^\\]\]\(https:/);
+  // A newline in a name cannot forge a heading in the export.
+  const forged = listExportMarkdown({ owned: [{ brand: 'B', name: 'X\n## Injected',
+    concentration: '', family: '', rating: null }], wishlist: [], verdicts: [] });
+  assert.doesNotMatch(forged, /^## Injected/m);
 });
 
 test('verdict card dedupes canonical notes and honours unavailable notes', () => {
