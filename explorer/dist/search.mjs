@@ -99,9 +99,38 @@ export function facetOptions(catalogue = []) {
   const byOrder = (rows, order) => rows.sort((a, b) =>
     (order.indexOf(a.value) + 1 || 99) - (order.indexOf(b.value) + 1 || 99)
     || a.value.localeCompare(b.value));
+  // Brand and family counts must promise what the filter delivers. The
+  // filter matches brand spellings accent- and spacing-insensitively
+  // (Dolce & Gabbana / Dolce&Gabbana are one house split across two
+  // source spellings), and family matches subfamily too — so counting
+  // exact strings understated both, Floral by 323. Merge by the same
+  // normalise() the filter uses, label with the commonest spelling, and
+  // count a profile once however many of its fields land on the row.
+  const tallyMerged = valuesOf => {
+    const rows = new Map();
+    for (const profile of profiles) {
+      const seen = new Set();
+      for (const value of valuesOf(profile)) {
+        if (typeof value !== 'string' || !value.trim()) continue;
+        const label = value.trim(), key = normalise(label);
+        if (!key) continue;
+        let row = rows.get(key);
+        if (!row) { row = { count: 0, spellings: new Map() }; rows.set(key, row); }
+        row.spellings.set(label, (row.spellings.get(label) || 0) + 1);
+        if (!seen.has(key)) { seen.add(key); row.count += 1; }
+      }
+    }
+    return [...rows.values()].map(row => ({
+      value: [...row.spellings].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0],
+      count: row.count,
+    }));
+  };
+  const familyKeys = new Set(profiles.map(f => normalise(f.family)).filter(Boolean));
+  const familyRows = tallyMerged(f => [f.family, f.subfamily])
+    .filter(row => familyKeys.has(normalise(row.value)));
   return {
-    brands: tally(f => [f.brand]).sort((a, b) => a.value.localeCompare(b.value)),
-    families: byCount(tally(f => [f.family])),
+    brands: tallyMerged(f => [f.brand]).sort((a, b) => a.value.localeCompare(b.value)),
+    families: byCount(familyRows),
     concentrations: byCount(tally(f => [f.concentration])),
     seasons: byOrder(tally(f => f.seasons || []), SEASON_ORDER),
     occasions: byCount(tally(f => occasionsOf({ occasions: f.occasions || [] }))),

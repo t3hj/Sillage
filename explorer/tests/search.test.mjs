@@ -299,3 +299,24 @@ test('closest note matches respect the selected pyramid tier', () => {
   const anywhere = closestNoteMatches(pool, ['Iris', 'Vanilla']);
   assert.equal(anywhere.length, 3);
 });
+
+test('brand and family facet counts promise what the filter delivers', () => {
+  // Source spellings split houses (Dolce & Gabbana / Dolce&Gabbana) and
+  // the family filter matches subfamily too; exact-string counts once
+  // understated Floral by 323 against its own result list.
+  const facets = facetOptions(catalogue);
+  for (const row of facets.brands) {
+    assert.equal(searchCatalogue(catalogue, { brands: [row.value] }).length, row.count,
+      `brand ${row.value}`);
+  }
+  for (const row of facets.families) {
+    assert.equal(searchCatalogue(catalogue, { families: [row.value] }).length, row.count,
+      `family ${row.value}`);
+  }
+  const split = facetOptions([
+    profile({ id: 'x', brand: 'Dolce & Gabbana' }),
+    profile({ id: 'y', brand: 'Dolce&Gabbana' }),
+    profile({ id: 'z', brand: 'Dolce&Gabbana' }),
+  ]);
+  assert.deepEqual(split.brands, [{ value: 'Dolce&Gabbana', count: 3 }]);
+});
