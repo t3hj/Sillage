@@ -137,3 +137,12 @@ test('syntax and lint gates cover the scripts they claim to', () => {
   assert.ok(eslint.includes('"scripts/**/*.mjs"'));
   assert.ok(eslint.includes('"explorer/server/**/*.mjs"'));
 });
+
+test('the header privacy badge follows the sync state', () => {
+  // The badge read "Browser-local data" permanently, including for
+  // signed-in users whose collection syncs to their account.
+  const index = readFileSync(new URL('index.html', dist), 'utf8');
+  const app = readFileSync(new URL('app.js', dist), 'utf8');
+  assert.ok(index.includes('id="privacy-badge"'));
+  assert.match(app, /privacy-badge'\)[\s\S]{0,160}authSession\?'Sync on/);
+});
