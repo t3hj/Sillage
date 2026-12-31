@@ -393,3 +393,20 @@ test('accord-word searches rank main-accord scents above vibe-only matches', () 
   const results = searchCatalogue([vibeOnly, mainSpicy], { query: 'spicy' });
   assert.deepEqual(ids(results), ['main', 'vibe']);
 });
+
+test('raw slim profiles and junk shapes read as empty, never crash search', () => {
+  // The shipped slim index carries guidance as bitmask numbers; the app
+  // expands them, but facet tallying a raw profile used to throw.
+  const raw = profile({ seasons: 13, occasions: 151, weather: 39, timeOfDay: 7, vibes: 147 });
+  const facets = facetOptions([raw, alpha], {});
+  assert.deepEqual(facets.seasons, [{ value: 'Winter', count: 1 }]);
+  assert.equal(searchCatalogue([raw], { seasons: ['Winter'] }).length, 0);
+  const stringTier = profile({ id: 's', topNotes: 'Vanilla', middleNotes: null });
+  assert.equal(matchExplanation(stringTier, { notes: ['Vanilla'] }), '');
+  assert.deepEqual(closestNoteMatches([stringTier], ['Vanilla']), []);
+  assert.deepEqual(ids(sortProfiles(
+    [profile({ id: 'y1', year: 'unknown' }), profile({ id: 'y2', year: 2020 })], 'newest')),
+    ['y2', 'y1']);
+  assert.deepEqual(ids(sortProfiles(pool, 'curated', 'not-a-list')), ['a', 'b', 'c']);
+  assert.equal(searchCatalogue(pool, {}, null).length, 3);
+});

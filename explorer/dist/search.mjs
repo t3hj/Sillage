@@ -119,13 +119,20 @@ export function facetOptions(catalogue = [], input = {}, context = {}) {
   }
   const tally = (pool, valuesOf) => {
     const counts = new Map();
+    // Guidance ships as bitmasks in the slim index: a raw profile's
+    // seasons/weather/vibes are numbers, not lists, and tallying them
+    // crashed the whole facet panel instead of reading as empty.
+    const values = profile => {
+      const list = valuesOf(profile);
+      return Array.isArray(list) ? list.filter(v => typeof v === 'string' && v.trim()) : [];
+    };
     for (const profile of pool === profiles ? [] : profiles) {
-      for (const value of new Set(valuesOf(profile).filter(v => typeof v === 'string' && v.trim()))) {
+      for (const value of new Set(values(profile))) {
         if (!counts.has(value.trim())) counts.set(value.trim(), 0);
       }
     }
     for (const profile of pool) {
-      for (const value of new Set(valuesOf(profile).filter(v => typeof v === 'string' && v.trim()))) {
+      for (const value of new Set(values(profile))) {
         counts.set(value.trim(), (counts.get(value.trim()) || 0) + 1);
       }
     }
@@ -342,8 +349,9 @@ const popularityRank = profile => (Number.isFinite(profile.popularity) && profil
 const byPopularityRank = (a, b) => popularityRank(a) - popularityRank(b);
 
 const curatedOrder = curated => {
-  const rank = new Map(curated.map((id, index) => [id, index]));
-  return (a, b) => (rank.get(a.id) ?? curated.length) - (rank.get(b.id) ?? curated.length);
+  const order = Array.isArray(curated) ? curated : [];
+  const rank = new Map(order.map((id, index) => [id, index]));
+  return (a, b) => (rank.get(a.id) ?? order.length) - (rank.get(b.id) ?? order.length);
 };
 
 export function sortProfiles(profiles, sort = 'curated', curated = [], accords = []) {
@@ -363,8 +371,12 @@ export function sortProfiles(profiles, sort = 'curated', curated = [], accords =
     rows.sort({
       name: byName, popularity: byPopularity,
       brand: (a, b) => String(a.brand).localeCompare(String(b.brand)) || byName(a, b),
-      newest: (a, b) => (b.year || 0) - (a.year || 0) || byName(a, b),
-      oldest: (a, b) => (a.year || Infinity) - (b.year || Infinity) || byName(a, b),
+      // A non-numeric year is unknown, not NaN in the comparator
+      // (which leaves the order to the engine's sort internals).
+      newest: (a, b) => (Number.isFinite(b.year) ? b.year : 0)
+        - (Number.isFinite(a.year) ? a.year : 0) || byName(a, b),
+      oldest: (a, b) => (Number.isFinite(a.year) ? a.year : Infinity)
+        - (Number.isFinite(b.year) ? b.year : Infinity) || byName(a, b),
     }[sort] || curatedOrder(curated));
   }
   return rows;
@@ -411,6 +423,7 @@ function relevanceScore(profile, queryTokens, phrase) {
 }
 
 export function searchCatalogue(catalogue = [], input = {}, context = {}) {
+  if (!context || typeof context !== 'object') context = {};
   const filters = normaliseSearchFilters(input);
   const profiles = (Array.isArray(catalogue) ? catalogue : [])
     .filter(profile => matchesNormalised(profile, filters, context));
@@ -435,7 +448,8 @@ export function matchExplanation(profile, input) {
   for (const note of f.notes) {
     const key = noteKey(note);
     const tiers = noteTiers.map(([tier]) => tier)
-      .filter(tier => (profile[tierField[tier]] || []).some(n => noteKey(n) === key));
+      .filter(tier => (Array.isArray(profile[tierField[tier]]) ? profile[tierField[tier]] : [])
+        .some(n => noteKey(n) === key));
     if (!tiers.length) continue;
     if (profile.notesAreFlat) parts.push(`${note} listed (position not given)`);
     else {
@@ -459,7 +473,7 @@ export function closestNoteMatches(pool = [], notes = [], { limit = 6, excludeId
       // A tier-restricted search must not be "rescued" by matches in
       // another tier (or by flat profiles, whose position is unknown).
       if (noteTier && (tier !== noteTier || profile.notesAreFlat)) return;
-      for (const note of profile[tierField[tier]] || []) {
+      for (const note of Array.isArray(profile[tierField[tier]]) ? profile[tierField[tier]] : []) {
         const key = noteKey(note);
         if (key && index + 1 > (depth.get(key) || 0)) depth.set(key, index + 1);
       }
