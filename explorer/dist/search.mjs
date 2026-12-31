@@ -329,13 +329,16 @@ export function sortProfiles(profiles, sort = 'curated', curated = [], accords =
 // one-edit fuzzy match) above Parfums de Marly Herod, "green irish"
 // left Green Irish Tweed below note matches, and "n°5" opened with
 // Baccarat Rouge 540. Exact name and brand tokens outrank prefixes,
-// which outrank note tokens, which outrank fuzzy/guidance matches;
+// which outrank main-accord tokens, which outrank note tokens, which
+// outrank fuzzy/guidance matches ("spicy" once opened on vibe-only
+// matches while 146 main-spicy scents sat below them);
 // curated order only breaks ties. An explicitly chosen sort still wins.
 function relevanceScore(profile, queryTokens, phrase) {
   const tokensOf = value => normalise(value).split(' ').filter(Boolean);
   const nameTokens = tokensOf(profile.name);
   const brandTokens = tokensOf(profile.brand);
   let noteTokens = null;
+  let accordTokens = null;
   let score = 0;
   const name = nameTokens.join(' ');
   // Joined spellings count too: "9pm" is the exact name 9 PM, not a
@@ -351,8 +354,10 @@ function relevanceScore(profile, queryTokens, phrase) {
     else if (brandTokens.includes(token)) score += 60;
     else if (token.length >= 3 && brandTokens.some(t => t.startsWith(token))) score += 35;
     else {
+      accordTokens ??= new Set(mainAccords(profile).flatMap(row => tokensOf(row.label)));
       noteTokens ??= new Set(notesOf(profile).flatMap(tokensOf));
-      if (noteTokens.has(token)) score += 15;
+      if (accordTokens.has(token)) score += 40;
+      else if (noteTokens.has(token)) score += 15;
       else if (token.length >= 3 && [...noteTokens].some(t => t.startsWith(token))) score += 8;
       else score += 1;
     }

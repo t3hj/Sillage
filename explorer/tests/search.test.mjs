@@ -378,3 +378,12 @@ test('sort labels disclose computed, estimated and sparse inputs', async () => {
   assert.match(labels.newest, /year known for few/);
   assert.match(labels.oldest, /year known for few/);
 });
+
+test('accord-word searches rank main-accord scents above vibe-only matches', () => {
+  const vibeOnly = profile({ id: 'vibe', name: 'Alpha', vibes: ['Spicy'],
+    topNotes: ['Bergamot'], middleNotes: ['Iris'], baseNotes: ['Musk'] });
+  const mainSpicy = profile({ id: 'main', name: 'Beta', family: 'Amber',
+    topNotes: ['Cardamom'], middleNotes: ['Cinnamon'], baseNotes: ['Pepper'] });
+  const results = searchCatalogue([vibeOnly, mainSpicy], { query: 'spicy' });
+  assert.deepEqual(ids(results), ['main', 'vibe']);
+});
