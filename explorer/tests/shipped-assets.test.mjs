@@ -42,3 +42,28 @@ test('pipeline intermediates are not deployed', () => {
     'the Pages build no longer excludes the pipeline intermediate',
   );
 });
+
+test('every shipped module is reachable from a page or the service worker', () => {
+  // A module nothing imports still deploys, still gets syntax-checked,
+  // and still looks maintained. ugc-form.mjs shipped that way: an
+  // untested duplicate of the live UGC form in ugc-upload.mjs.
+  const names = readdirSync(dist).filter(name => /\.(html|js|mjs)$/.test(name));
+  const source = new Map(
+    names.map(name => [name, readFileSync(new URL(name, dist), 'utf8')]),
+  );
+  const reachable = new Set();
+  const queue = names.filter(name => name.endsWith('.html') || name === 'sw.js');
+  while (queue.length) {
+    const name = queue.pop();
+    if (reachable.has(name)) continue;
+    reachable.add(name);
+    for (const match of source.get(name).matchAll(
+      /(?:from|import\(|src=)\s*["'](?:\.\/)?([a-z-]+\.(?:js|mjs))["']/g,
+    )) {
+      if (source.has(match[1])) queue.push(match[1]);
+    }
+  }
+  for (const name of names.filter(name => name.endsWith('.mjs'))) {
+    assert.ok(reachable.has(name), `${name} is shipped but nothing imports it`);
+  }
+});
