@@ -115,3 +115,21 @@ test('the weekly refresh installs no browser it never uses', () => {
   );
   assert.ok(!/playwright|puppeteer/i.test(workflow));
 });
+
+test('syntax and lint gates cover the scripts they claim to', () => {
+  const deploy = readFileSync(
+    new URL('../../.github/workflows/deploy-pages.yml', import.meta.url),
+    'utf8',
+  );
+  // Photo-feed and server scripts were outside the syntax gate.
+  assert.ok(deploy.includes('scripts/photo-feed/*.mjs'));
+  assert.ok(deploy.includes('explorer/server/*.mjs'));
+  const eslint = readFileSync(
+    new URL('../../eslint.config.js', import.meta.url),
+    'utf8',
+  );
+  // A bare "dist" ignore can match explorer/dist at any depth and
+  // silently exempt the shipped explorer from lint:explorer.
+  assert.ok(!eslint.includes('ignores: ["dist"'));
+  assert.ok(eslint.includes('"dist/**"'));
+});
