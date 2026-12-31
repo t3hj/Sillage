@@ -216,30 +216,14 @@ export function findProfile(catalogue=[], id) {
   if(typeof id!=='string'||!id) return undefined;
   return catalogue.find(f=>f.id===id||(Array.isArray(f.aliases)&&f.aliases.includes(id)));
 }
-// Computed similarity: the only "Similar to this" mechanism. There are no
-// hand-written `similar` lists anywhere in the data — every entry, core or
-// Scento, is scored the same way from the fields it actually carries.
-//
-// Scoring (deterministic; same input, same output):
-//   - Note overlap first. Notes match case- and accent-insensitively and are
-//     weighted by pyramid position: top 1, heart 2, base 3 — a shared base
-//     note counts more than a shared top note. Flat profiles (order not
-//     supplied) keep their notes in the heart tier, weight 2.
-//   - The note score is 100 x the weighted Dice overlap of the two pyramids:
-//     shared weight over the mean of both pyramids' total weight. 100 means
-//     identical note pyramids before the secondary bonuses below, which
-//     can push the ordering score past 100; it is never displayed.
-//   - Secondary signals: same family +6, same subfamily +8 (case-insensitive),
-//     +2 per shared vibe (max +6), and shared seasons weighted by how rare
-//     that season is in the catalogue (max +3 — sharing winter says more
-//     than sharing spring, which most of the catalogue suits). They order
-//     note-equal matches; they never outweigh a real note overlap.
-//   - Candidates come from an inverted index (note -> entries) built once per
-//     catalogue, so a detail view scores only entries sharing at least one
-//     note instead of scanning all 2,097.
-// Results are the top `limit` entries by score (ties by id), each with the
-// profile, its score, a short reason naming the shared notes, family and
-// seasons, and the structured shared notes/seasons/vibes behind it.
+// Computed similarity: the only "Similar to this" mechanism — no
+// hand-written lists; every entry is scored from its own fields.
+// Notes match case/accent-insensitively, weighted top 1, heart 2,
+// base 3 (flat profiles sit in the heart). Note score is 100 x the
+// weighted Dice overlap; bonuses (family +6, subfamily +8, vibes
+// +2 each to +6, shared seasons by rarity to +3) order note-equal
+// matches and can pass 100 — never displayed. Candidates come from
+// an inverted note index, not a scan of all 2,097.
 const NOTE_WEIGHT={top:1,middle:2,base:3};
 function noteWeights(f){
   const out=new Map();
@@ -340,44 +324,16 @@ export function similarProfiles(f,catalogue=[],limit=6){
     return {profile:r.profile,score:r.score,reason:reasons.slice(0,3).join(' · '),reasons,sharedNotes:sharedNotes.map(s=>s.label),sharedSeasons,sharedVibes,familyMatch:r.familyMatch,subfamilyMatch:r.subfamilyMatch};
   });
 }
-// Computed layering: which scents to wear *with* this one, not instead of
-// it. Layering is deliberately not similarity — a good pair shares an anchor
-// and contrasts elsewhere, so the two blend instead of doubling each other:
-//
-//   - Anchor first. A shared base note scores most: the dry-down is
-//     what lingers and holds the two together. A shared heart note is
-//     a weaker link and the reason names it as one, never as a dry-down
-//     anchor. No shared base or heart note, no suggestion (outside the
-//     fallback below) — a pair with nothing in common falls apart.
-//   - Contrast up top. The second scent must bring top notes the first
-//     does not have at all (flat profiles, whose notes all sit in the
-//     heart tier, bring heart notes instead), so the layer adds
-//     something new. A candidate with nothing new to bring is excluded,
-//     however strong its anchor.
-//   - Fallback for rare pyramids. A few entries carry base and heart
-//     notes no other entry shares, so no dry-down anchor exists for
-//     them. Only when the anchor search finds nothing at all, a shared
-//     opening note within the same family is the next-best link —
-//     scored lower, and the reason says so plainly ("Shares Mandarin
-//     up top") instead of claiming an anchor that is not there.
-//   - Near-clones are demoted. The weighted note overlap (the same Dice
-//     measure similarity uses) is a penalty past 0.55: layering an
-//     almost identical scent adds nothing. An identical pyramid is
-//     excluded by the bring rule alone.
-//   - Small signals: a different family (+4) favours contrast of
-//     character; shared vibes order near-equal pairs (+2 each, max +4).
-//   - Owned bottles (+10) float up, ahead of unowned bottles up to ten
-//     points stronger on paper. Layering is about what can actually be
-//     worn, so a wearable pairing beats a theoretical one.
-//
-// Like similarity, there are no hand-written pairings anywhere — every
-// entry is scored the same way from the fields it actually carries, so
-// catalogue refreshes get layering suggestions automatically. Scores are
-// deterministic; same input, same output. Candidates come from an
-// inverted index on anchor notes, so a detail view scores only entries
-// sharing an anchor instead of scanning all 2,097. Results carry the
-// profile, its score, a reason naming the shared anchor and the new top
-// notes, and whether the match is an owned bottle.
+// Computed layering: scents to wear *with* this one — an anchor plus
+// contrast, not similarity. A shared base note scores most; a heart
+// link is named as one, never as a dry-down anchor. The partner must
+// bring top notes the first lacks (flat profiles bring heart notes).
+// Only when no anchor exists does a shared opening note in the same
+// family link a pair, and the reason says so. Near-clones are
+// penalised past 0.55 Dice overlap; different family +4, shared
+// vibes +2 each to +4, owned +10 — a wearable pairing beats a
+// theoretical one. No hand-written pairings; candidates come from
+// an inverted anchor index, not a scan of all 2,097.
 const LAYER_ANCHOR_BASE=12,LAYER_ANCHOR_MIDDLE=4,LAYER_BRING=6,LAYER_FAMILY=4,LAYER_VIBE=2,LAYER_OWNED=10,LAYER_DUPLICATE_AT=0.55;
 function tierMapsOf(f){
   const tiers={};
