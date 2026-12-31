@@ -104,8 +104,6 @@ input[type=file]::file-selector-button {
 .card-name:hover { color: var(--gold); }
 .compare-toggle { color: #d8e2c4; }
 .compare-toggle:hover, .compare-toggle[aria-pressed=true] { color: var(--gold); }
-.photo-unavailable { color: #3a5040; }
-.photo-unavailable small { color: #5a6d58; }
 .owned-groups span { background: #1a2a1e; color: #dfe6c8; }
 .owned-edit { color: var(--gold); }
 .review-tag { background: #121a15ee; color: #f8d291; }

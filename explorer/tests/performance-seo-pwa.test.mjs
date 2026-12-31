@@ -8,7 +8,7 @@ import { DETAIL_FIELDS, splitCatalogue } from '../../scripts/build-unified-catal
 // Performance / SEO / PWA budgets, measured locally from the shipped files
 // (gzip level 9, the same compression GitHub Pages serves). Before the
 // catalogue split the critical path was ~291 KB gzipped at 1,515 entries;
-// at 2,098 entries and 127 photos the slim index keeps it near ~267 KB despite 38% more scents.
+// at 2,098 entries and 134 photos the slim index keeps it inside budget despite 38% more scents.
 const dist = new URL('../dist/', import.meta.url);
 const read = name => readFileSync(new URL(name, dist), 'utf8');
 const gz = name => gzipSync(readFileSync(new URL(name, dist)), { level: 9 }).length;
@@ -29,6 +29,16 @@ test('catalogue split reconstructs the unified catalogue exactly', () => {
   assert.deepEqual(rebuilt, all.fragrances);
   // The generator and the committed files agree.
   assert.deepEqual(splitCatalogue(all.fragrances).index, index.fragrances);
+  // Fields the year filter, newest/popularity sorts and perfumer search
+  // read must ship in the index, not only in the lazily loaded details.
+  for (const field of ['year', 'perfumer']) {
+    assert.ok(index.fragrances.some(entry => entry[field]), `${field} missing from the index`);
+  }
+  assert.match(read('app.js'), /Launch year is known for/);
+  // Popularity lives in the details file, so its sort must load them.
+  assert.match(read('app.js'), /state\.sort==='popularity'\)loadCatalogueDetails/);
+  // Journal insights are not first-paint weight.
+  assert.doesNotMatch(read('app.js'), /from '\.\/insights\.mjs'/);
 });
 
 test('critical-path bytes stay inside budget', () => {

@@ -3,7 +3,6 @@ import {AccountSync} from './sync.mjs';
 import {createSupabaseSync} from './supabase-sync.mjs';
 import {emptyJournal,normaliseJournal,logWear,localDay,checkInFor,updateWearDetails} from './journal.mjs';
 import {rotationProfiles,shelfBalance,wardrobeRotation} from './wardrobe.mjs';
-import {wearInsights} from './insights.mjs';
 import {noteCatalogue,scentsWithNote,relatedNotes,tasteProfile} from './discovery.mjs';
 import {firstRunKey,firstRunState,firstRunDismissed} from './first-run.mjs';
 import {verdictOptions,verdictLabels,normaliseVerdicts,setVerdict,verdictFor,verdictCounts,verdictTotal} from './verdicts.mjs';
@@ -500,7 +499,7 @@ function advancedFilters() {
   ${plainSelect('verdict','My verdict',[['','Any verdict'],['any','Has a verdict'],['none','No verdict yet'],...verdictOptions],state.verdict,'')}
   <div class="filter-field"><label for="filter-excludeNotes">Exclude notes</label><input id="filter-excludeNotes" data-filter="excludeNotes" type="text" placeholder="e.g. Oud, Musk" value="${esc(state.excludeNotes)}"><p class="hint">Comma-separated; matching scents are hidden.</p></div>
   <div class="filter-years"><div class="filter-field"><label for="filter-yearFrom">Year from</label><input id="filter-yearFrom" data-filter="yearFrom" type="number" inputmode="numeric" min="1900" max="2100" placeholder="2010" value="${esc(state.yearFrom)}"></div><div class="filter-field"><label for="filter-yearTo">Year to</label><input id="filter-yearTo" data-filter="yearTo" type="number" inputmode="numeric" min="1900" max="2100" placeholder="2026" value="${esc(state.yearTo)}"></div></div>
-  <p class="hint">Every section must match. Main accord: a fifth or more of the computed profile.</p></details>`;
+  <p class="hint">Launch year is known for ${catalogue.filter(f=>f.year).length.toLocaleString('en-GB')} of ${catalogue.length.toLocaleString('en-GB')} scents and concentration is stated for ${catalogue.filter(f=>f.concentration).length.toLocaleString('en-GB')}; a year or concentration filter hides the rest rather than guessing. Every section must match. Main accord: a fifth or more of the computed profile.</p></details>`;
 }
 function renderExplorer() {
   const activeFilters=currentFilterCount();
@@ -510,7 +509,7 @@ function renderExplorer() {
   renderNotesResults();
   $('#weather-filter').addEventListener('change',e=>{state.weather=e.target.value;state.limit=12;renderResults();});
   $('#occasion-filter').addEventListener('change',e=>{state.occasion=e.target.value;state.limit=12;renderResults();});
-  $('#sort').addEventListener('change',e=>{state.sort=e.target.value;renderResults();});
+  $('#sort').addEventListener('change',e=>{state.sort=e.target.value;renderResults();if(state.sort==='popularity')loadCatalogueDetails().then(()=>{if(state.view==='explore'&&state.sort==='popularity')renderResults();});});
   document.querySelectorAll('[data-filter]').forEach(control=>control.addEventListener(control.tagName==='SELECT'?'change':'input',e=>{state[e.target.dataset.filter]=e.target.value;state.limit=12;renderResults();}));
   $('#filter-toggle').addEventListener('click',()=>{const open=$('#filters').classList.toggle('open');$('#filter-toggle').setAttribute('aria-expanded',open);});
   positionFilters();
@@ -775,7 +774,13 @@ function insightsBars(rows,total){
   const max=Math.max(...rows.map(r=>r.count),1);
   return `<ul class="insights-bars">${rows.map((r,i)=>`<li><span class="insights-bar-label">${esc(r.label)}</span><span class="insights-bar" aria-hidden="true"><span class="${i===0?'insights-bar-fill top':'insights-bar-fill'}" style="width:${Math.round(r.count/max*100)}%"></span></span><span class="insights-bar-count">${r.count} ${r.count===1?'wear':'wears'}${total?` · ${Math.round(r.count/total*100)}%`:''}</span></li>`).join('')}</ul>`;
 }
-function renderInsights(records){
+let insightsTools=null;
+const loadInsights=()=>insightsTools?Promise.resolve(insightsTools):import('./insights.mjs').then(m=>(insightsTools=m));
+function paintInsights(records){
+  loadInsights().then(m=>{const host=$('#insights-slot');if(!host||state.view!=='journal')return;
+    host.innerHTML=renderInsights(records,m.wearInsights);}).catch(()=>{});
+}
+function renderInsights(records,wearInsights){
   const windowDays=insightsPeriod==='all'?null:Number(insightsPeriod);
   const ins=wearInsights(journal,records,{windowDays});
   const periodControl=`<div class="insights-period" role="group" aria-label="Insights period">${[['30','30 days'],['90','90 days'],['all','All time']].map(([value,label])=>`<button type="button" data-insights-period="${value}" aria-pressed="${insightsPeriod===value}" class="${insightsPeriod===value?'active':''}">${label}</button>`).join('')}</div>`;
@@ -940,11 +945,11 @@ function downloadListExport(format){
 }
 function renderJournal() {
   const records=ownedRecords().filter(r=>r.productType==='fragrance'),wornIds=new Set(journal.entries.map(e=>e.recordId));
-  $('#main').innerHTML=`<div class="view-enter">${intro('A wardrobe with a story.','Remember what you wore, discover your favourites, and keep your rotation moving.','YOUR JOURNAL')}<div class="journal-stats"><span><b>${journal.entries.length}</b> wears logged</span><span><b>${records.filter(r=>wornIds.has(r.id)).length}</b> bottles worn</span><span><b>${records.filter(r=>!wornIds.has(r.id)).length}</b> not worn yet</span><span><b>${records.filter(r=>journal.ratings[r.id]>=4).length}</b> rated 4–5 stars</span>${verdictTotal(verdicts)?`<span><b>${verdictTotal(verdicts)}</b> verdicts · ${verdictOptions.filter(([id])=>verdictCounts(verdicts)[id]).map(([id,label])=>`${verdictCounts(verdicts)[id]} ${label.toLowerCase()}`).join(' · ')}</span>`:''}</div>${checkInCard()}${journal.entries.length?'<div id="scent-calendar"></div>':''}${renderInsights(records)}${renderTasteProfile()}${renderShelfBalance(records)}${renderThisOrThat()}<div class="journal-filters"><label>Find a wear<input id="journal-search" type="search" placeholder="Bottle, brand or note" value="${esc(journalQuery)}"></label><label>Occasion<select id="journal-occasion">${selectOptions(occasions,journalOccasion,'Any occasion')}</select></label><label>Date<input id="journal-date" type="date" value="${esc(journalDate)}"></label><button class="button outline small" data-reset-journal>Reset filters</button></div><div id="journal-results"></div><p class="data-note">Log a wear from My Collection or an owned fragrance profile. Ratings and recent wears gently influence daily picks after weather and occasion fit. Your journal and ratings are included in backups.</p></div>`;
+  $('#main').innerHTML=`<div class="view-enter">${intro('A wardrobe with a story.','Remember what you wore, discover your favourites, and keep your rotation moving.','YOUR JOURNAL')}<div class="journal-stats"><span><b>${journal.entries.length}</b> wears logged</span><span><b>${records.filter(r=>wornIds.has(r.id)).length}</b> bottles worn</span><span><b>${records.filter(r=>!wornIds.has(r.id)).length}</b> not worn yet</span><span><b>${records.filter(r=>journal.ratings[r.id]>=4).length}</b> rated 4–5 stars</span>${verdictTotal(verdicts)?`<span><b>${verdictTotal(verdicts)}</b> verdicts · ${verdictOptions.filter(([id])=>verdictCounts(verdicts)[id]).map(([id,label])=>`${verdictCounts(verdicts)[id]} ${label.toLowerCase()}`).join(' · ')}</span>`:''}</div>${checkInCard()}${journal.entries.length?'<div id="scent-calendar"></div>':''}<div id="insights-slot"></div>${renderTasteProfile()}${renderShelfBalance(records)}${renderThisOrThat()}<div class="journal-filters"><label>Find a wear<input id="journal-search" type="search" placeholder="Bottle, brand or note" value="${esc(journalQuery)}"></label><label>Occasion<select id="journal-occasion">${selectOptions(occasions,journalOccasion,'Any occasion')}</select></label><label>Date<input id="journal-date" type="date" value="${esc(journalDate)}"></label><button class="button outline small" data-reset-journal>Reset filters</button></div><div id="journal-results"></div><p class="data-note">Log a wear from My Collection or an owned fragrance profile. Ratings and recent wears gently influence daily picks after weather and occasion fit. Your journal and ratings are included in backups.</p></div>`;
   $('#journal-search').addEventListener('input',e=>{journalQuery=e.target.value;renderJournalResults();});
   $('#journal-occasion').addEventListener('change',e=>{journalOccasion=e.target.value;renderJournalResults();});
   $('#journal-date').addEventListener('change',e=>{journalDate=e.target.value;renderJournalResults();});
-  renderJournalResults();wireCheckIn();paintCal();
+  renderJournalResults();wireCheckIn();paintCal();paintInsights(records);
 }
 function paintCal(focus) {
   loadCal().then(m=>{const host=$('#scent-calendar');if(!host||state.view!=='journal')return;

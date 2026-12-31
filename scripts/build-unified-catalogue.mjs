@@ -22,9 +22,13 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Fields no list, search, filter or ranking path reads. Keep this list in
-// step with explorer/dist/app.js: anything the detail dialog renders from a
-// profile (description, year, sourceUrl, profileOrigin, estimated) belongs
-// here, plus catalogue fields the explorer does not display at all.
+// step with explorer/dist/app.js and search.mjs: year (year filter and
+// newest/oldest sort) and perfumer (search text) must stay in the index
+// or those controls silently see an empty field until the details file
+// happens to load. Popularity stays here only because choosing the
+// popularity sort explicitly loads the details first (app.js). What belongs here is
+// detail-dialog-only data (description, sourceUrl, profileOrigin,
+// estimated) plus catalogue fields the explorer does not display at all.
 export const DETAIL_FIELDS = [
   "description",
   "source",
@@ -32,13 +36,11 @@ export const DETAIL_FIELDS = [
   "profileOrigin",
   "identitySourceUrl",
   "estimated",
-  "year",
   "yearSourceUrl",
   "perfumerSourceUrl",
-  "perfumer",
-  "popularity",
   "performance",
   "gender",
+  "popularity",
 ];
 
 export function buildUnifiedCatalogue(sources) {

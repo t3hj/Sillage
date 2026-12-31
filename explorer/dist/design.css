@@ -115,7 +115,6 @@ main { padding-top: var(--space-10); padding-bottom: 88px; }
 }
 .search-wrap svg { left: 18px; top: 18px; width: 18px; height: 18px; }
 .search-wrap input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px #d9b45c26; outline: none; }
-.search-clear { width: 44px; height: 44px; right: 4px; top: 5px; border-radius: 50%; }
 select, .form-field input, .form-field select, .form-field textarea,
 .filter-section select, .context-field select, .collection-sort select,
 .sort-wrap select, .wear-group-controls select, .city-form input,
@@ -231,7 +230,7 @@ footer { padding-top: var(--space-8); padding-bottom: var(--space-10); border-to
       color var(--dur-feedback) var(--ease-standard),
       box-shadow 220ms var(--ease-standard);
   }
-  .bottle-photo, .bottle-art { transition: transform 420ms var(--ease-out); }
+  .bottle-photo { transition: transform 420ms var(--ease-out); }
   .button:active, .chip:active, .nav:active, .save-button:active,
   .scope-button:active, .note-tags button:active { transform: scale(.965); }
   .chip.selected { animation: sillage-pop 240ms var(--ease-spring); }
@@ -291,7 +290,6 @@ footer { padding-top: var(--space-8); padding-bottom: var(--space-10); border-to
     border-color: color-mix(in srgb, var(--forest) 55%, var(--line));
   }
   .card-open:hover .bottle-photo { transform: translateY(-4px) scale(1.035); }
-  .card-open:hover .bottle-art { transform: translateY(-5px) rotate(-1.6deg); }
   .button:hover { transform: translateY(-1px); }
   .button:active { transform: scale(.965); }
 }
@@ -304,8 +302,7 @@ footer { padding-top: var(--space-8); padding-bottom: var(--space-10); border-to
   .blind-buy-strip, .blind-buy-pill, .blind-buy-meter span.on {
     animation: none !important;
   }
-  .fragrance-card, .recommend-card, .similar-card, .button, .chip,
-  .nav, .save-button, .bottle-photo, .bottle-art, .toast {
+  .fragrance-card, .recommend-card, .similar-card, .button, .chip, .nav, .save-button, .bottle-photo, .toast {
     transition: none !important;
   }
   html { scroll-behavior: auto !important; }
@@ -620,9 +617,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; flex: n
   .note-tier p { font-size: 1.05rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .card-open:hover .bottle-art, .card-open:hover .bottle-photo,
-  .fragrance-card:hover, .recommend-card:hover, .similar-card:hover,
-  .poll-option:hover { transform: none !important; }
+  .card-open:hover .bottle-photo, .fragrance-card:hover, .recommend-card:hover, .similar-card:hover, .poll-option:hover { transform: none !important; }
 }
 @media (forced-colors: active) {
   .search-wrap input:focus { outline: 2px solid Highlight; outline-offset: 2px; }
