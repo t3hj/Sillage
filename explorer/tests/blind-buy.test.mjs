@@ -213,3 +213,40 @@ test('the profile section escapes everything it interpolates', () => {
   assert.match(html, /1 bottle you own, 0 verdicts and 2 logged wears/);
   assert.equal((html.match(/class="on"/g) || []).length, 3, 'higher risk fills the meter');
 });
+
+test('no listed base notes is unknown, not a familiar dry-down', () => {
+  const ownedA = scent('owned-a');
+  const ownedB = scent('owned-b');
+  const target = scent('target', { baseNotes: [] });
+  const check = blindBuyCheck(target, {
+    catalogue: [ownedA, ownedB, target],
+    collection: [record('owned-a'), record('owned-b')],
+    journal: journal(),
+  });
+  assert.ok(!check.signals.some(s => /dry-down you know/.test(s.label)));
+  assert.ok(check.signals.some(s => s.kind === 'unknown' && /No dry-down listed/.test(s.label)));
+});
+
+test('a non-fragrance record does not make the scent already yours', () => {
+  const target = scent('target');
+  const check = blindBuyCheck(target, {
+    catalogue: [target],
+    collection: [record('target', { productType: 'shower-gel' })],
+    journal: journal(),
+  });
+  assert.notEqual(check.level, 'owned');
+});
+
+test('a recorded price of zero is not at target', () => {
+  const ownedA = scent('owned-a');
+  const ownedB = scent('owned-b');
+  const target = scent('target');
+  const check = blindBuyCheck(target, {
+    catalogue: [ownedA, ownedB, target],
+    collection: [record('owned-a'), record('owned-b')],
+    journal: journal(),
+    wishlistItem: { price: 0, targetPrice: 50 },
+  });
+  assert.ok(!check.signals.some(s => /target price|Low stakes/.test(s.label)));
+  assert.ok(!JSON.stringify(check.signals).includes('£0.00'));
+});

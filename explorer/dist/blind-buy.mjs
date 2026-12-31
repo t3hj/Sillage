@@ -136,6 +136,7 @@ export function blindBuyCheck(profile, {
   const ownVerdict = verdictFor(verdicts, profile.id);
   const alreadyOwned = list(collection).some(record =>
     record && record.demo !== true && !String(record.id || '').startsWith('demo-')
+    && (!record.productType || record.productType === 'fragrance')
     && (record.catalogueId === profile.id
       || (list(profile.aliases).includes(record.catalogueId))));
   if (alreadyOwned) {
@@ -199,6 +200,11 @@ export function blindBuyCheck(profile, {
       score -= 1;
       add('unknown', 2, `One new base note: ${newBase[0]}`,
         'Nothing you own or love dries down to it, so that part of the wear is untested.');
+    } else if (![...targetNotes.values()].some(n => n.base)) {
+      // 200 catalogue profiles list no base notes at all; "every base
+      // note is familiar" would be vacuously true and misleading.
+      add('unknown', 2, 'No dry-down listed',
+        'The source lists no base notes for this one, so how it settles hours in is untested by this check.');
     } else if (targetNotes.size) {
       score += 1;
       add('for', 2, 'A dry-down you know',
@@ -289,8 +295,10 @@ export function blindBuyCheck(profile, {
       'If it is not for you, a powerful scent is harder to wear quietly while you decide.');
   }
 
-  const price = Number.isFinite(wishlistItem?.price) ? wishlistItem.price : null;
-  const target = Number.isFinite(wishlistItem?.targetPrice) ? wishlistItem.targetPrice : null;
+  // A recorded £0 is a placeholder, not a price; it must not read as
+  // "at your target" or "low stakes".
+  const price = Number.isFinite(wishlistItem?.price) && wishlistItem.price > 0 ? wishlistItem.price : null;
+  const target = Number.isFinite(wishlistItem?.targetPrice) && wishlistItem.targetPrice > 0 ? wishlistItem.targetPrice : null;
   if (price !== null && target !== null && price > target * 1.15) {
     score -= 1;
     add('against', 2, 'Above your target price',
