@@ -28,12 +28,16 @@ function noteIndex(catalogue) {
         seenInTier.add(key);
         let entry = notes.get(key);
         if (!entry) {
-          entry = { key, spellings: new Map(), profiles: new Map(), tiers: { top: 0, middle: 0, base: 0 }, families: new Map() };
+          entry = { key, spellings: new Map(), profiles: new Map(), tiers: { top: 0, middle: 0, base: 0, flat: 0 }, families: new Map() };
           notes.set(key, entry);
         }
         const spelling = raw.trim();
         entry.spellings.set(spelling, (entry.spellings.get(spelling) || 0) + 1);
-        entry.tiers[tier] += 1;
+        // Flat profiles store key notes in one tier field with no
+        // position given; that slot is not a heart listing.
+        if (profile.notesAreFlat) {
+          if (!seenInProfile.has(key)) entry.tiers.flat += 1;
+        } else entry.tiers[tier] += 1;
         if (!seenInProfile.has(key)) {
           seenInProfile.add(key);
           entry.profiles.set(profile.id, profile);
@@ -72,18 +76,21 @@ export function noteCatalogue(catalogue = [], { query = '', limit = Infinity } =
 }
 
 // The scents containing one note. `tier` is where the note sits most deeply
-// in that scent's pyramid (base over heart over opening; flat profiles keep
-// their notes in the heart). Deepest first, then brand and name, so the
+// in that scent's pyramid (base over heart over opening). Flat profiles
+// give no position, so their tier is 'flat' and they sort last rather
+// than borrowing the heart. Deepest first, then brand and name, so the
 // order is stable whatever order the catalogue arrives in.
 export function scentsWithNote(catalogue = [], note = '', { limit = Infinity } = {}) {
   const entry = noteIndex(catalogue).get(noteKey(note));
   if (!entry) return [];
-  const weight = { top: 1, middle: 2, base: 3 };
+  const weight = { flat: 0, top: 1, middle: 2, base: 3 };
   return [...entry.profiles.values()]
     .map(profile => {
-      const tiers = TIERS
-        .filter(([, key]) => list(profile[key]).some(raw => noteKey(raw) === entry.key))
-        .map(([tier]) => tier);
+      const tiers = profile.notesAreFlat
+        ? ['flat']
+        : TIERS
+            .filter(([, key]) => list(profile[key]).some(raw => noteKey(raw) === entry.key))
+            .map(([tier]) => tier);
       const tier = tiers.reduce((deepest, t) => (weight[t] > weight[deepest] ? t : deepest), tiers[0]);
       return { profile, tier, tiers };
     })

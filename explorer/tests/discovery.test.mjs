@@ -49,7 +49,7 @@ test('spelling variants of one note are a single entry with the common spelling'
   assert.equal(notes.length, 1);
   assert.equal(notes[0].count, 3);
   assert.equal(notes[0].note, 'Woody Notes');
-  assert.deepEqual(notes[0].tiers, { top: 0, middle: 0, base: 3 });
+  assert.deepEqual(notes[0].tiers, { top: 0, middle: 0, base: 3, flat: 0 });
 });
 
 test('scents with a note are deepest-tier first and genuinely contain it', () => {
@@ -73,6 +73,23 @@ test('scents with a note are deepest-tier first and genuinely contain it', () =>
   assert(real.every(r => notesOf(r.profile).some(n => normalise(n) === 'bergamot')));
   assert.equal(new Set(real.map(r => r.profile.id)).size, real.length);
   assert.deepEqual(scentsWithNote(merged, 'bergamot').map(r => r.profile.id), real.map(r => r.profile.id));
+});
+
+test('flat profiles give no note position, in counts or scent lists', () => {
+  const catalogue = [
+    profile({ id: 'flat', name: 'Flat', middleNotes: ['Bergamot', 'Musk'], notesAreFlat: true }),
+    profile({ id: 'heart', name: 'Heart', middleNotes: ['Bergamot'] }),
+    profile({ id: 'top', name: 'Top', topNotes: ['Bergamot'] }),
+  ];
+  const bergamot = noteCatalogue(catalogue).find(n => n.key === 'bergamot');
+  assert.equal(bergamot.count, 3);
+  assert.deepEqual(bergamot.tiers, { top: 1, middle: 1, base: 0, flat: 1 });
+  const found = scentsWithNote(catalogue, 'Bergamot');
+  assert.deepEqual(found.map(r => [r.profile.id, r.tier]), [
+    ['heart', 'middle'],
+    ['top', 'top'],
+    ['flat', 'flat'],
+  ]);
 });
 
 test('related notes come from co-occurrence, never the note itself', () => {
@@ -259,7 +276,7 @@ test('note taxonomy merges true synonyms and case variants, keeps near neighbour
   assert.equal(scentsWithNote(catalogue, 'litchi').length, 2);
 });
 
-test('alias spellings resolve to one note with a real tier, never undefined', () => {
+test('alias spellings resolve to one note with a real tier or flat, never undefined', () => {
   // Cedar/Cedarwood, Ambrox/Ambroxan and Litchi/Lychee are one note in the
   // taxonomy. The tier lookup once compared the raw spelling against the
   // canonical key, so 157 cedar scents rendered with no tier at all, and
@@ -268,7 +285,7 @@ test('alias spellings resolve to one note with a real tier, never undefined', ()
   for (const alias of ['Cedar', 'Cedarwood', 'Ambrox', 'Litchi', 'Tiare']) {
     const scents = scentsWithNote(all, alias);
     assert(scents.length > 0, alias);
-    assert(scents.every(row => ['top', 'middle', 'base'].includes(row.tier)), alias);
+    assert(scents.every(row => ['top', 'middle', 'base', 'flat'].includes(row.tier)), alias);
     assert(scents.every(row => row.tiers.length > 0), alias);
   }
   assert.equal(scentsWithNote(all, 'Cedar').length, scentsWithNote(all, 'Cedarwood').length);

@@ -317,7 +317,13 @@ const notesOf = (entry) => {
   }
   return [...seen.values()];
 };
+// Flat profiles list key notes with no position given and store them
+// in one tier field. That storage slot is not a pyramid position, so
+// no tier claim, position guide or sample label may count them there:
+// 191 such profiles once made Bergamot a "heart note" 31 times over
+// on the strength of 9 positioned listings.
 const tierHasNote = (entry, field, name) =>
+  !entry.notesAreFlat &&
   (entry[field] || []).some((raw) => noteKey(raw) === noteKey(name));
 // Prominent accord labels per entry, computed once: every guide page
 // asks for them, and recomputing the profile per page dominated the
@@ -995,6 +1001,7 @@ function scentList({ path, subject, kind }) {
         .filter(([, field]) => tierHasNote(entry, field, subject.name))
         .map(([tier]) => tier);
       if (tiers.length) parts.push(`${subject.name} in the ${tiers.join(" and ").toLowerCase()}`);
+      else if (entry.notesAreFlat) parts.push(`${subject.name} listed, position not given`);
     }
     if (kind === "pairings") {
       const tiersOf = (note) =>
@@ -1006,7 +1013,11 @@ function scentList({ path, subject, kind }) {
           .filter(([, field]) => tierHasNote(entry, field, note))
           .map(([tier]) => tier)
           .join("/");
-      parts.push(subject.pair.map((note) => `${note} (${tiersOf(note)})`).join(" + "));
+      parts.push(
+        subject.pair
+          .map((note) => `${note} (${tiersOf(note) || "position not given"})`)
+          .join(" + "),
+      );
     }
     if (
       kind !== "families" &&
@@ -1141,7 +1152,11 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       ].map(([name, count]) => ({ name, count }));
       const mainTier = [...tiers].sort(byCountThenName)[0];
       const tierWord = mainTier.name.replace(" notes", "").toLowerCase();
-      lead = `${subject.name} appears in ${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}) in the Sillage catalogue, making it the ${ordinal(subject.rank)} most common note recorded. It sits most often in the ${tierWord} — ${fmt(mainTier.count)} of those scents list it there — and the family it turns up in most is ${topFamily.name} (${scents(topFamily.count)}).`;
+      const flatCount = entries.filter((entry) => entry.notesAreFlat).length;
+      const flatLine = flatCount
+        ? ` ${fmt(flatCount)} of those scents list it with no position given, so they sit in none of the pyramid counts.`
+        : "";
+      lead = `${subject.name} appears in ${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}) in the Sillage catalogue, making it the ${ordinal(subject.rank)} most common note recorded. It sits most often in the ${tierWord} — ${fmt(mainTier.count)} of those scents list it there — and the family it turns up in most is ${topFamily.name} (${scents(topFamily.count)}).${flatLine}`;
       cards = [
         [fmt(subject.count), "fragrances list this note"],
         [share, "of the catalogue"],
@@ -1153,7 +1168,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
         title: "Where it sits in the pyramid",
         rows: tiers,
         total: subject.count,
-        note: "A scent can list the same note in more than one tier, so the shares can add up to more than 100%.",
+        note: "A scent can list the same note in more than one tier, so the shares can add up to more than 100%. Scents that list the note with no position given are in none of these counts.",
       })}${breakdown({
         title: "Families it appears in",
         rows: families,
@@ -1643,7 +1658,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
     } else if (kind === "positions") {
       const alsoIn = NOTE_TIERS.filter(([tier]) => tier !== subject.tier).map(([tier, field]) => ({
         name: `Also listed in the ${tier}`,
-        count: entries.filter((entry) => (entry[field] || []).includes(subject.note)).length,
+        count: entries.filter((entry) => tierHasNote(entry, field, subject.note)).length,
       }));
       lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) list ${subject.note.toLowerCase()} in the ${subject.tier} of the pyramid — ${pctText(subject.count, subject.noteCount)} of the ${fmt(subject.noteCount)} scents that list ${subject.note.toLowerCase()} anywhere. The position is read from the listed pyramid, so this page is the ${subject.tier}-note reading of the note rather than every scent that contains it. The family these scents fall into most is ${topFamily.name} (${scents(topFamily.count)}), and the note most often listed alongside ${subject.note.toLowerCase()} here is ${topNote.name} (${fmt(topNote.count)}).`;
       cards = [
@@ -2036,7 +2051,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
                   : kind === "family-occasions"
                     ? " Family-for-occasion guides are only published where the occasion tag covers between a fifth and three-quarters of the family, so the page narrows the family guide rather than duplicating it, and the tags are estimated wearing guidance for most profiles."
                     : kind === "positions"
-                      ? " Note positions are read from the listed pyramid and only published where the tier holds at most four-fifths of the note's scents, so the page narrows the note guide rather than duplicating it."
+                      ? " Note positions are read from the listed pyramid and only published where the tier holds at most four-fifths of the note's scents, so the page narrows the note guide rather than duplicating it. Scents that list the note with no position given count in the note guide, never here."
                       : kind === "seasonal"
                         ? " Seasonal guides are only published where the season tag covers between a fifth and three-quarters of the family, so the page narrows the family guide rather than duplicating it."
                         : kind === "accords"
@@ -2296,6 +2311,39 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
 `,
       );
     }
+  }
+
+  // Position guides retired when flat profiles stopped counting as
+  // heart notes (Bergamot heart fell 40 to 9 positioned listings)
+  // keep a redirect stub to the note guide instead of a 404.
+  for (const [note, tier] of [
+    ["Bergamot", "heart"],
+    ["Labdanum", "heart"],
+    ["Peach", "heart"],
+    ["Pink Pepper", "heart"],
+    ["Tonka Bean", "heart"],
+  ]) {
+    const subject = lookup.notes.get(note);
+    const path = guidePath("positions", `${slugify(note)}-${tier}-note`);
+    if (!subject || pages.has(path)) continue;
+    const target = href(path, guidePath("notes", subject.slug));
+    addPage(
+      path,
+      `<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="${canonicalOf(guidePath("notes", subject.slug))}">
+<meta http-equiv="refresh" content="0; url=${target}">
+<title>${esc(note)} ${tier} note guide | Sillage</title>
+</head>
+<body>
+<p>Too few scents list ${esc(note.toLowerCase())} in the ${tier} with a position given for its own guide, so it is counted in the ${esc(note)} note guide. <a href="${target}">Open the ${esc(note)} note guide</a>.</p>
+</body>
+</html>
+`,
+    );
   }
 
   // Hub pages: every guide in a kind, counted, so the whole set is

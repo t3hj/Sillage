@@ -129,14 +129,15 @@ guides (a longevity, sillage or intensity rating listed for at least
 15 fragrances and at most two-thirds of the catalogue, so Light
 sillage at 17 and Light intensity at 22 are covered), 5 condition
 guides, 63 note-pairing guides, 58 comparison pages, 9 seasonal
-family guides, 57 note-position guides (at least 40 fragrances in the
+family guides, 58 note-position guides (at least 40 fragrances in the
 tier and at most four-fifths of the note's scents), 30
 family-for-occasion guides, 28 family-vibe guides and 9
 occasion-season guides (each at least 50 in the overlap, the tag
-covering a fifth to three-quarters of the set it narrows) — 560 guides
-plus 19 hubs, 579 pages in all, plus one alias redirect stub (Cedar → Cedarwood). The
-sitemap lists those 579 pages alongside the app, privacy and data
-pages (583 URLs), each page canonicalising to its sitemap URL with
+covering a fifth to three-quarters of the set it narrows) — 561 guides
+plus 19 hubs, 580 pages in all, plus seven redirect stubs (two note
+aliases and five retired note-position guides). The
+sitemap lists those 580 pages alongside the app, privacy and data
+pages (584 URLs), each page canonicalising to its sitemap URL with
 matching Open Graph tags.
 Thinner subjects stay in Explore rather than becoming stub pages.
 

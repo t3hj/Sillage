@@ -35,7 +35,7 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   const names = kind => guides[kind].map(subject => subject.name);
   assert.equal(catalogue.count, 2098);
   const totalGuides = Object.values(guides).reduce((sum, subjects) => sum + subjects.length, 0);
-  assert.equal(totalGuides, 560);
+  assert.equal(totalGuides, 561);
   assert.ok(totalGuides > 465, 'guide count stays past the 465-guide wave-7 set');
   assert.equal(guides.notes.length, 129); // Cedar merged into Cedarwood
   assert.equal(guides.brands.length, 97); // spelling variants merged, e.g. Hermes/Hermès
@@ -86,7 +86,7 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   }
   assert.ok(!names('conditions').includes('Cool weather')); // near-universal
   assert.ok(!names('conditions').includes('Evening')); // near-universal
-  assert.equal(guides.positions.length, 57);
+  assert.equal(guides.positions.length, 58);
   for (const subject of guides.positions) {
     assert.ok(subject.count >= THRESHOLDS.positions, subject.name);
     assert.ok(subject.count / subject.noteCount <= 0.8, subject.name);
@@ -95,6 +95,14 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   assert.ok(names('positions').includes('Vanilla heart note'));
   // A tier holding nearly every scent with the note duplicates the note guide.
   assert.ok(!names('positions').includes('Bergamot top note'));
+  // Flat profiles give no position: Bergamot heart was 31 flat listings
+  // over 9 positioned ones, so that guide is retired to a stub, and no
+  // position guide contains a flat profile.
+  assert.ok(!names('positions').includes('Bergamot heart note'));
+  for (const subject of guides.positions) {
+    assert.ok(subject.entries.every(entry => !entry.notesAreFlat), subject.name);
+  }
+  assert.equal(guides.positions.find(s => s.name === 'Vanilla heart note').count, 84);
   assert.equal(guides['family-occasions'].length, 30);
   for (const subject of guides['family-occasions']) {
     assert.ok(subject.count >= THRESHOLDS.familyOccasions, subject.name);
@@ -186,20 +194,27 @@ test('guide copy gets its articles, plurals and ties right', () => {
   assert.match(pages.get('guides/occasions/outdoor.html'), /carry an outdoor occasion tag/);
 });
 
+test('retired position guides redirect to the note guide', () => {
+  const stub = pages.get('guides/positions/bergamot-heart-note.html');
+  assert.match(stub, /noindex,follow/);
+  assert.match(stub, /url=\.\.\/notes\/bergamot\.html/);
+  assert.match(pages.get('guides/notes/bergamot.html'), /32 of those scents list it with no position given/);
+});
+
 test('committed guide pages match the generator exactly', () => {
   const onDisk = walk('guides/', 'guides/').sort();
   assert.deepEqual(onDisk, [...pages.keys()].sort());
   for (const [path, html] of pages) {
     assert.equal(read(path), html, `${path} drifted; run npm run guides`);
   }
-  assert.equal(pages.size, 581); // 560 guides + 19 hubs + 2 alias redirect stubs (Cedar, Muguet)
+  assert.equal(pages.size, 587); // 561 guides + 19 hubs + 7 redirect stubs (2 alias, 5 retired positions)
 });
 
 test('sitemap lists the app pages and every guide once', () => {
   const sitemap = read('sitemap.xml');
   assert.equal(sitemap, buildSitemap(pages));
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-  assert.equal(locs.length, 583); // 579 guides/hubs + app, privacy, data notice, for-brands; redirect stub excluded
+  assert.equal(locs.length, 584); // 580 guides/hubs + app, privacy, data notice, for-brands; redirect stubs excluded
   assert.equal(new Set(locs).size, locs.length);
   for (const [path, html] of pages) {
     if (html.includes('http-equiv="refresh"')) {

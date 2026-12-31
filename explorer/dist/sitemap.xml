@@ -491,7 +491,6 @@
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/amber-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/apple-top-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/benzoin-base-note.html</loc><priority>0.6</priority></url>
-  <url><loc>https://t3hj.github.io/Sillage/guides/positions/bergamot-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/blackcurrant-top-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/cardamom-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/cardamom-top-note.html</loc><priority>0.6</priority></url>
@@ -499,6 +498,7 @@
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/cedarwood-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/cinnamon-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/cinnamon-top-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/gardenia-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/ginger-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/ginger-top-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/guaiac-wood-base-note.html</loc><priority>0.6</priority></url>
@@ -509,11 +509,11 @@
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/jasmine-top-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/juniper-top-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/labdanum-base-note.html</loc><priority>0.6</priority></url>
-  <url><loc>https://t3hj.github.io/Sillage/guides/positions/labdanum-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/lavender-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/lavender-top-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/leather-base-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/leather-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/magnolia-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/mint-top-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/musk-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/neroli-heart-note.html</loc><priority>0.6</priority></url>
@@ -522,30 +522,31 @@
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/nutmeg-top-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/orange-blossom-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/orange-blossom-top-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/osmanthus-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/oud-base-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/oud-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/patchouli-base-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/patchouli-heart-note.html</loc><priority>0.6</priority></url>
-  <url><loc>https://t3hj.github.io/Sillage/guides/positions/peach-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/peach-top-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/peony-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/pepper-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/pepper-top-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/pineapple-top-note.html</loc><priority>0.6</priority></url>
-  <url><loc>https://t3hj.github.io/Sillage/guides/positions/pink-pepper-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/plum-top-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/raspberry-top-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/rose-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/rose-top-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/saffron-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/saffron-top-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/sage-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/sandalwood-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/tobacco-base-note.html</loc><priority>0.6</priority></url>
-  <url><loc>https://t3hj.github.io/Sillage/guides/positions/tonka-bean-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/vanilla-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/vetiver-base-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/vetiver-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/violet-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/woody-notes-base-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/positions/ylang-ylang-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/seasonal/aromatic-for-winter.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/seasonal/citrus-for-winter.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/seasonal/floral-for-summer.html</loc><priority>0.6</priority></url>
