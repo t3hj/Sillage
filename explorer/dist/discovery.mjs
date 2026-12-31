@@ -66,8 +66,7 @@ const noteSummary = entry => ({
 
 // Every note in the catalogue with how many scents carry it, most common
 // first. `query` narrows by the same fuzzy matching as catalogue search.
-const limitCount = (limit, fallback) => (limit === Infinity ? Infinity
-  : Number.isFinite(limit) ? Math.max(0, Math.trunc(limit)) : fallback);
+const limitCount=(limit,fallback)=>limit===Infinity?Infinity:Number.isFinite(limit)?Math.max(0,Math.trunc(limit)):fallback;
 
 export function noteCatalogue(catalogue = [], { query = '', limit = Infinity } = {}) {
   const wanted = text(query);

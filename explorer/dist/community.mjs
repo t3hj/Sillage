@@ -7,9 +7,7 @@ import { estimatedFields, familyLabel, noteKey } from './engine.mjs';
 
 const text = value => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '');
 const clean = (value, limit = 72) => {
-  // Bidi and control characters in a typed name must not reorder or
-  // disguise the text on a shared card or exported list, and cutting
-  // by code point never splits an emoji into a replacement glyph.
+  // No bidi/control disguise in shared text; cut by code point.
   const valueText = text(value)
     .replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '');
   const points = [...valueText];
@@ -279,8 +277,7 @@ export function listExport({ catalogue = [], collection = [], wishlist = [], ver
 }
 
 export function listExportMarkdown(lists) {
-  // A typed name is text in the export, never Markdown: brackets in
-  // it must not turn the line into a link or raw HTML when pasted.
+  // A typed name is text in the export, never Markdown.
   const md = value => String(value ?? '').replace(/([\\`*_[\]<>])/g, '\\$1');
   const line = row => `- **${md(row.brand)} ${md(row.name)}**${row.concentration ? ` (${md(row.concentration)})` : ''}`;
   const sections = ['# My scents — from Sillage'];

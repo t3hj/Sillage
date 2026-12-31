@@ -196,28 +196,22 @@ const idMatches = (profile, ids) => {
 };
 
 
-// Per-profile search data, cached under a fingerprint of its inputs:
-// a keystroke re-ran normalise() over every profile's full text,
-// rebuilt its note set and main accords, and re-normalised the
-// selected facet values for every one of 2,097 profiles. Search plus
-// facets measured ~110-175ms a keystroke on desktop before this.
+// Per-profile search data cached under a fingerprint of its inputs:
+// rebuilding it per keystroke cost ~110-175ms with facets.
 const profileCache = new WeakMap();
 function profileData(profile) {
   const list = value => (Array.isArray(value) ? value : []);
-  const key = JSON.stringify([profile.name, profile.brand, profile.id,
-    profile.concentration, profile.family, profile.subfamily, profile.perfumer,
-    profile.year, list(profile.vibes), list(profile.seasons),
-    list(profile.occasions), list(profile.weather), list(profile.timeOfDay),
-    list(profile.topNotes), list(profile.middleNotes), list(profile.baseNotes),
-    profile.notesAreFlat ? 1 : 0]);
+  const key = [profile.name, profile.brand, profile.id, profile.concentration,
+    profile.family, profile.subfamily, profile.perfumer, profile.year,
+    ...['vibes','seasons','occasions','weather','timeOfDay','topNotes',
+      'middleNotes','baseNotes'].map(field => list(profile[field]).join(',')),
+    profile.notesAreFlat ? 1 : 0].join('\n');
   let hit = profileCache.get(profile);
   if (hit?.key === key) return hit;
   const main = mainAccords(profile);
   const abbrev = { 'Eau de Toilette': 'edt', 'Eau de Parfum': 'edp',
     'Eau de Cologne': 'edc', 'Extrait de Parfum': 'extrait' }[profile.concentration] || '';
-  // Seasons, occasions, weather, time of day and launch year are in
-  // the text too: searching "winter", "date night" or "2015" must not
-  // dead-end just because those live in facet fields.
+  // Facet fields are searchable text too ("winter", "2015").
   const text = [profile.name, profile.brand, profile.id, profile.concentration, abbrev, profile.family,
     profile.subfamily, profile.perfumer, profile.year, ...list(profile.vibes),
     ...list(profile.seasons), ...occasionsOf(profile), ...list(profile.weather),
@@ -225,6 +219,7 @@ function profileData(profile) {
     ...main.map(row => row.label)].join(' ');
   const tokens = normalise(text).split(/\s+/).filter(Boolean);
   const normSet = values => new Set(list(values).map(normalise));
+  const tokensOf = value => normalise(value).split(' ').filter(Boolean);
   hit = {
     key, main, tokens, compact: tokens.join(''),
     noteKeys: new Set(notesOf(profile).map(noteKey)),
@@ -239,12 +234,9 @@ function profileData(profile) {
     weather: normSet(profile.weather),
     timeOfDay: normSet(profile.timeOfDay),
     vibes: normSet(profile.vibes),
-    nameTokens: normalise(profile.name).split(' ').filter(Boolean),
-    brandTokens: normalise(profile.brand).split(' ').filter(Boolean),
-    noteTokens: new Set(notesOf(profile).flatMap(note =>
-      normalise(note).split(' ').filter(Boolean))),
-    accordTokens: new Set(main.flatMap(row =>
-      normalise(row.label).split(' ').filter(Boolean))),
+    nameTokens: tokensOf(profile.name), brandTokens: tokensOf(profile.brand),
+    noteTokens: new Set(notesOf(profile).flatMap(tokensOf)),
+    accordTokens: new Set(main.flatMap(row => tokensOf(row.label))),
   };
   profileCache.set(profile, hit);
   return hit;
@@ -253,17 +245,13 @@ const preparedCache = new WeakMap();
 function preparedFilters(f) {
   let hit = preparedCache.get(f);
   if (hit) return hit;
-  const normSet = values => new Set(values.map(normalise));
-  hit = {
-    queryWords: normalise(f.query).split(/\s+/).filter(Boolean),
-    notes: f.notes.map(noteKey),
-    excludeNotes: f.excludeNotes.map(noteKey),
-    accords: new Set(f.accords), excludeAccords: new Set(f.excludeAccords),
-    brands: normSet(f.brands), families: normSet(f.families),
-    concentrations: normSet(f.concentrations), seasons: normSet(f.seasons),
-    occasions: normSet(f.occasions), weather: normSet(f.weather),
-    timeOfDay: normSet(f.timeOfDay), vibes: normSet(f.vibes),
-  };
+  hit = { queryWords: normalise(f.query).split(/\s+/).filter(Boolean),
+    notes: f.notes.map(noteKey), excludeNotes: f.excludeNotes.map(noteKey),
+    accords: new Set(f.accords), excludeAccords: new Set(f.excludeAccords) };
+  for (const field of ['brands','families','concentrations','seasons',
+    'occasions','weather','timeOfDay','vibes']) {
+    hit[field] = new Set(f[field].map(normalise));
+  }
   preparedCache.set(f, hit);
   return hit;
 }

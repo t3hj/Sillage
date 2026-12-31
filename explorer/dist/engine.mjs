@@ -91,8 +91,7 @@ export const occasionsOf = f => [...new Set((f?.occasions || []).map(o => o === 
 // entries carry no concentration and 470 carry no subfamily.
 const editionText = value => {
   const text = typeof value === 'string' ? value.trim() : '';
-  // A placeholder in the source is missing data, not an edition:
-  // one profile carries subfamily "Not supplied" and rendered it.
+  // A source placeholder is missing data, not an edition.
   return /^(not supplied|unknown|n\/?a|none|-)$/i.test(text) ? '' : text;
 };
 export const concentrationText = f => editionText(f?.concentration);
@@ -172,10 +171,8 @@ export function tileFor(f) {
     for (const note of notes) {
       if (!headlineNote && typeof note === 'string' && note.trim()) headlineNote = note.trim();
       const name = noteKey(note);
-      // Longest stem wins, as in the accord taxonomy: Teak Wood is
-      // wood, not tea; Rosemary is a herb, not a rose; Peppermint is
-      // mint, not pepper. Counting every substring let one note pull
-      // two hues at once (Fig Leaf toward fruit and green together).
+      // Longest stem wins: Teak Wood is wood, not tea; one note
+      // pulls one hue, not two at once.
       let bestIndex = -1, bestLength = 0;
       TILE_NOTE_GROUPS.forEach((group, index) => {
         for (const stem of group.stems) {
@@ -397,11 +394,8 @@ function layeringIndex(catalogue){
     const bringSrc=tiers.top.size?tiers.top:tiers.middle;
     return {f,tiers,notes,anchorKeys:new Set([...tiers.base.keys(),...tiers.middle.keys()]),sumW:totalWeight(notes),familyKey:normalise(familyLabel(f.family)),brandKey:normalise(f.brand),nameKey:normalise(f.name),vibeSet:new Set(f.vibes||[]),vibeMask:0,flat:!!f.notesAreFlat,bringSrc,bringSize:bringSrc.size};
   });
-  // Shared counts accumulate along the note index, as similarity does:
-  // rescanning every candidate's tiers, bring notes and Dice overlap
-  // made a full-catalogue pass take seconds and the timing gate flaky
-  // under suite load. Each hit carries the candidate's deepest weight,
-  // tier mask (top 1, heart 2, dry-down 4), bring and anchor flags.
+  // Counts accumulate along the note index, as similarity does; each
+  // hit carries weight, tier mask (top 1, heart 2, base 4) and flags.
   const byNote=new Map(),vibeBits=new Map();
   prepared.forEach((p,i)=>{
     for(const v of p.vibeSet){
