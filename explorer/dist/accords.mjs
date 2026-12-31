@@ -165,8 +165,10 @@ function barsFor(profile) {
   if (!profile || typeof profile !== 'object') return [];
   // Guarded shapes only: a bare string must not crash the bars.
   const list = value => (Array.isArray(value) ? value : []);
-  const key = [profile.family, profile.subfamily, list(profile.vibes).join(','),
-    ...TIERS.map(field => list(profile[field]).join(','))].join('\n');
+  // JSON fingerprint: a comma join made ["Vanilla,Musk"] collide with
+  // ["Vanilla", "Musk"], serving stale bars after an in-place edit.
+  const key = JSON.stringify([profile.family, profile.subfamily,
+    list(profile.vibes), ...TIERS.map(field => list(profile[field]))]);
   let hit = barsCache.get(profile);
   if (!hit || hit.key !== key) {
     hit = { key, rows: computeBars(profile) };

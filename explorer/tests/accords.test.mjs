@@ -188,3 +188,12 @@ test('tiny accord shares read as under five, compound notes file true', async ()
   assert.equal(accordForNote('Orange Flower'), 'floral');
   assert.equal(accordForNote('Rain Notes'), 'aquatic');
 });
+
+test('accord bars refresh after an in-place note edit', () => {
+  const edited = { family: 'Woody', subfamily: '', vibes: [],
+    topNotes: ['Vanilla,Musk'], middleNotes: [], baseNotes: [] };
+  assert.deepEqual(accordBars(edited).find(row => row.accord === 'sweet').notes,
+    ['Vanilla,Musk']);
+  edited.topNotes = ['Vanilla', 'Musk'];
+  assert.deepEqual(accordBars(edited).find(row => row.accord === 'musky').notes, ['Musk']);
+});

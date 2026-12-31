@@ -410,3 +410,10 @@ test('raw slim profiles and junk shapes read as empty, never crash search', () =
   assert.deepEqual(ids(sortProfiles(pool, 'curated', 'not-a-list')), ['a', 'b', 'c']);
   assert.equal(searchCatalogue(pool, {}, null).length, 3);
 });
+
+test('an in-place note edit cannot hide behind a cache fingerprint', () => {
+  const edited = profile({ id: 'edit', topNotes: ['Vanilla,Musk'] });
+  assert.equal(searchCatalogue([edited], { notes: ['Vanilla'] }).length, 0);
+  edited.topNotes = ['Vanilla', 'Musk'];
+  assert.equal(searchCatalogue([edited], { notes: ['Vanilla'] }).length, 1);
+});

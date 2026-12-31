@@ -208,11 +208,15 @@ const idMatches = (profile, ids) => {
 const profileCache = new WeakMap();
 function profileData(profile) {
   const list = value => (Array.isArray(value) ? value : []);
-  const key = [profile.name, profile.brand, profile.id, profile.concentration,
-    profile.family, profile.subfamily, profile.perfumer, profile.year,
+  // JSON, not a comma/newline join: ["Vanilla,Musk"] and
+  // ["Vanilla", "Musk"] joined to the same fingerprint, so a profile
+  // edited in place kept serving the old notes from cache.
+  const key = JSON.stringify([profile.name, profile.brand, profile.id,
+    profile.concentration, profile.family, profile.subfamily,
+    profile.perfumer, profile.year,
     ...['vibes','seasons','occasions','weather','timeOfDay','topNotes',
-      'middleNotes','baseNotes'].map(field => list(profile[field]).join(',')),
-    profile.notesAreFlat ? 1 : 0].join('\n');
+      'middleNotes','baseNotes'].map(field => list(profile[field])),
+    profile.notesAreFlat ? 1 : 0]);
   let hit = profileCache.get(profile);
   if (hit?.key === key) return hit;
   const main = mainAccords(profile);
