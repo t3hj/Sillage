@@ -333,3 +333,62 @@ maxed; no live check this round.
 - Owned layering bonus (+10) can starve the catalogue shelf when the
   owned list is large (9 of 200 targets at 60 owned); at demo-shelf
   size it does not bite.
+
+## Round 27 — family merge, keystroke cost and shared text, 31 Dec 2026 (night)
+
+Photos unchanged: 134/2,097 (55 licensed, 79 licence not recorded,
+135 photo keys with 1 unavailable). Credits UNKNOWN, not maxed.
+620/620 tests, pages build passes, first paint 263,964 gz of 264,000.
+
+- **Oriental and Amber were two families in similarity and layering**
+  while the app, search, taste profile and blind-buy merge them:
+  154 Oriental profiles got no family bonus against 80 Amber ones
+  (subfamilies 181 vs 91), reasons said "both oriental", layering
+  paid a contrast bonus between them, and the edition line printed
+  an Oriental subfamily raw. One family everywhere now; a source
+  placeholder subfamily ("Not supplied", 1 profile) renders as
+  missing instead of as text.
+- **Layering rescanned every candidate** and its timing gate failed
+  under suite load (14.6s). Counts accumulate along the note index;
+  output hash identical over all 1,515 merged and 2,097 catalogue
+  views, roughly 2.2x faster.
+- **Search rebuilt every profile per keystroke.** Normalising full
+  text, note sets, main accords and selected facet values for 2,097
+  profiles put search plus facets at ~110-175ms a keystroke on
+  desktop. Per-profile data is cached under an input fingerprint;
+  "musk" search is ~16ms and facets ~30ms, hashes identical.
+- **Tile colour counted every substring stem.** Teak Wood pulled
+  green (tea), Rosemary pulled floral (rose), Fig Leaf pulled fruit
+  and green together. Longest stem wins, as in the accord taxonomy;
+  131 catalogue tiles change hue and guides were regenerated.
+- **Accord bars were scaled to the top bar** while labels are
+  absolute shares, and a 1% bar read "~5%". Bars now scale to the
+  share and tiny shares read "<5%" (4 profiles). Peppermint filed
+  as spicy and Orange Flower as citrus; compound overrides added.
+- **Shared text could be disguised.** Bidi controls in a typed name
+  survived onto share/verdict cards and exports, truncation could
+  split an emoji, a Markdown export turned a bracketed name into a
+  link, and the verdict card repeated Cedar/Cedarwood and ignored
+  unavailable notes. All closed; exports and verdicts read Amber.
+- **Compare picker matched substrings** ("oud" offered Cloud, "rose"
+  offered 79 tuberose-only scents), alias compare links dropped
+  their scent, and empty notes counted as a shared note.
+- **"Sovage" suggested lovage and sage before Sauvage** because note
+  counts swamped name words. Name/brand words rank first now and
+  the vocabulary is cached per catalogue.
+- **Location asked for a precise fix** then rounded it. It asks
+  coarse now, and coordinates are rounded at every external send.
+- **Negative limits sliced from the end** in note, closest-match,
+  similarity and layering lists (limit -1 returned 722-1,302 rows).
+
+### Still true, not fixed here
+
+- Photo coverage and the 79 unlicensed photos are unchanged, and
+  guides still carry no bottle imagery. Guide family pages still
+  split Oriental (154) from Amber (80) while the app merges them —
+  canonicalisation is a decision, not a silent rename, because the
+  Oriental guide URL is published.
+- First-paint headroom is 36 gz bytes. The next initial-import
+  feature must lazy-load or free real bytes; comment trims are spent.
+- Accord weights, search-vs-filter counts, owned layering bonus and
+  the two colour taxonomies stand as recorded in round 26.
