@@ -215,7 +215,7 @@ test('accord strength sort and match explanations', () => {
   assert.deepEqual(ids(sortProfiles(pool, 'accord')), ['a', 'c', 'b']); // no accord picked: dominant accord share
 
   const why = matchExplanation(alpha, { accords: ['woody'], notes: ['Vetiver'] });
-  assert.match(why, /Woody 55% of accord profile \(Vetiver\)/);
+  assert.match(why, /Woody ~55% of computed accord profile \(Vetiver\)/);
   assert.match(why, /Vetiver in the dry-down/);
   assert.equal(matchExplanation(alpha, {}), '');
   const both = profile({ topNotes: ['Bergamot'], baseNotes: ['Bergamot'] });

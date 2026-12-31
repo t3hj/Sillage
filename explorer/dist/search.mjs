@@ -1,7 +1,7 @@
 // Explore search engine: OR within a facet, AND across facets. Accords
 // match on main accords (a fifth or more of the computed profile).
 import { normalise, noteKey, matchesSearch, notesOf, occasionsOf, categories, familyLabel } from './engine.mjs';
-import { accordIds, accordLabels, mainAccords } from './accords.mjs';
+import { accordIds, accordLabels, accordShareLabel, mainAccords } from './accords.mjs';
 import { verdictLabels } from './verdicts.mjs';
 
 export const strengthLevels = ['Light', 'Moderate', 'Strong', 'Very Strong'];
@@ -385,7 +385,7 @@ export function matchExplanation(profile, input) {
   const f = normaliseSearchFilters(input);
   if (!profile || (!f.notes.length && !f.accords.length)) return '';
   const parts = mainAccords(profile).filter(row => f.accords.includes(row.accord))
-    .map(row => `${row.label} ${Math.round(row.share * 100)}% of accord profile`
+    .map(row => `${row.label} ${accordShareLabel(row.share)} of computed accord profile`
       + (row.notes.length ? ` (${row.notes.slice(0, 3).join(', ')})` : ''));
   for (const note of f.notes) {
     const key = noteKey(note);

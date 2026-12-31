@@ -180,8 +180,12 @@ export function accordBars(profile, { limit = 6 } = {}) {
 // a match. The bars still show that family signal, labelled computed.
 export const mainAccords = profile => accordBars(profile, { limit: accordIds.length })
   .filter(row => row.share >= mainAccordShare && row.notes.length > 0);
+// Shares are weights over listed notes, family and (mostly estimated)
+// vibes, not a measured formula: label them to the nearest five, with
+// a tilde, so 37% never reads as laboratory precision.
+export const accordShareLabel = share => `~${Math.max(5, Math.round(share * 20) * 5)}%`;
 export const accordSummary = (profile, { limit = 3 } = {}) => accordBars(profile, { limit })
-  .map(row => `${row.label} ${Math.round(row.share * 100)}%`).join(' · ');
+  .map(row => `${row.label} ${accordShareLabel(row.share)}`).join(' · ');
 
 // Drawn motifs, one per accord family (citrus slice, leaf, flower,
 // wood rings): a line symbol for the computed family, never a picture

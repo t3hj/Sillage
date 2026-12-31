@@ -98,7 +98,7 @@ test('summary names the leading accords with shares', () => {
   const summary = accordSummary(profile({
     family: 'Gourmand', baseNotes: ['Vanilla', 'Tonka Bean'], topNotes: ['Bergamot'],
   }));
-  assert.match(summary, /^Sweet & gourmand \d+% · Citrus \d+%$/);
+  assert.match(summary, /^Sweet & gourmand ~\d*[05]% · Citrus ~\d*[05]%$/);
 });
 
 test('every catalogue profile gets deterministic accord bars', () => {
