@@ -5,7 +5,7 @@
 // and its credit are both supplied. Text and notes carry the card otherwise.
 import { tasteProfile } from './discovery.mjs';
 import { noteKey } from './engine.mjs';
-import { isRealDateTime } from './journal.mjs';
+import { isRealDateTime, firstRating } from './journal.mjs';
 import { wearInsights } from './insights.mjs';
 import { isDemoRecord, withoutDemoJournal, withoutDemoRecords } from './demo-wardrobe.mjs';
 
@@ -44,7 +44,9 @@ function profileNotes(profile, limit = 5) {
 }
 
 const profileFor = (catalogue, catalogueId) => (Array.isArray(catalogue) && catalogueId
-  ? catalogue.find(profile => profile?.id === catalogueId) || null
+  ? catalogue.find(profile => profile?.id === catalogueId)
+    || catalogue.find(profile => Array.isArray(profile?.aliases)
+      && profile.aliases.includes(catalogueId)) || null
   : null);
 
 export function buildShareCard({ catalogue = [], collection = [], journal = null, wishlist = [] } = {}) {
@@ -100,8 +102,11 @@ function gatedPhoto(photo, photoUrl, photoCredit, photoLicence) {
 
 const photoCreditLine = photo => `Photo: ${photo.credit} (${photo.licence})`;
 
-const validRating = value => (typeof value === 'number' && Number.isFinite(value) && value > 0
-  ? Math.min(5, value) : null);
+// Ratings are whole stars 1-5. A stored 9 once printed as five stars
+// on the card, and 4.5 as a rating nobody gave; junk reads unrated,
+// and never hides a real rating filed under another id.
+const validRating = value => (Number.isInteger(value) && value >= 1 && value <= 5
+  ? value : null);
 
 // Scent of the day, from one journal entry (today's or the latest wear) or
 // a collection record, with notes from its catalogue profile. The entry's
@@ -134,8 +139,9 @@ export function buildSotdCard({
       ? [...new Map(notes.map(note => clean(note, 40)).filter(Boolean)
           .map(label => [noteKey(label), label])).values()].slice(0, 5)
       : profileNotes(scentProfile),
-    rating: validRating(rating ?? ratings[entry?.recordId] ?? ratings[record?.id]
-      ?? ratings[entry?.catalogueId] ?? ratings[record?.catalogueId]),
+    rating: validRating(rating) ?? (firstRating(ratings,
+      [entry?.recordId, record?.id, scentProfile?.id,
+        entry?.catalogueId, record?.catalogueId]) || null),
     occasion: clean(entry?.occasion, 40),
     weather: weather === 'Not recorded' ? '' : weather,
     dateLabel: clean(dateLabel, 40) || null,
@@ -159,8 +165,11 @@ export function buildWrappedCard({ catalogue = [], collection = [], journal = nu
   const records = withoutDemoRecords(collection)
     .filter(record => record && (!record.productType || record.productType === 'fragrance'));
   const insights = wearInsights({ ...realJournal, entries }, records, { windowDays: null });
-  const catalogueIdOf = entry => entry.catalogueId
-    || records.find(record => record.id === entry.recordId)?.catalogueId || null;
+  // Canonical id, so wears filed under a profile's old id and its
+  // current one are one scent on the card, not two.
+  const catalogueIdOf = entry => profileFor(catalogue, entry.catalogueId
+    || records.find(record => record.id === entry.recordId)?.catalogueId)?.id
+    || entry.catalogueId || null;
 
   const byScent = new Map(), noteCounts = new Map();
   for (const entry of entries) {

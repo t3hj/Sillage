@@ -270,3 +270,21 @@ test('share cards count spelling variants of one note once', () => {
     { label: 'Tiaré', detail: '2 wears' },
   ]);
 });
+
+test('share cards print only real whole-star ratings', () => {
+  const base = { record: record('woody', { name: 'Woody One' }), catalogue };
+  assert.equal(buildSotdCard({ ...base, journal: { ratings: { 'rec-woody': 9 } } }).rating, null);
+  assert.equal(buildSotdCard({ ...base, journal: { ratings: { 'rec-woody': 4.5 } } }).rating, null);
+  assert.equal(buildSotdCard({ ...base, journal: { ratings: { 'rec-woody': 9, woody: 4 } } }).rating, 4);
+});
+
+test('wrapped counts wears under an old id as the same scent', () => {
+  const aliased = [profile({ id: 'new-id', name: 'Renamed One', aliases: ['old-id'], baseNotes: ['Cedar'] })];
+  const card = buildWrappedCard({
+    catalogue: aliased, collection: [],
+    journal: { ratings: {}, entries: [wear('r1', 'old-id', { name: 'Renamed One' }), wear('r2', 'new-id', { name: 'Renamed One', when: '2026-12-02T09:00:00.000Z' })] },
+    now: new Date('2026-12-31T12:00:00'),
+  });
+  assert.deepEqual(card.stats.map(stat => stat.value), ['2', '1', '2']);
+  assert.equal(card.mostWorn[0].detail, 'Brand · 2 wears');
+});
