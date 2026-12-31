@@ -16,13 +16,21 @@ export const compareHash = ids =>
 export function parseCompareHash(hash, catalogue = []) {
   const match = /^#compare(?:=([a-z0-9][a-z0-9,-]*))?$/i.exec(String(hash || ''));
   if (!match) return null;
-  const known = catalogue.length ? new Set(catalogue.map(f => f.id)) : null;
-  const ids = [...new Set((match[1] || '').toLowerCase().split(',').filter(Boolean))]
-    .filter(id => !known || known.has(id)).slice(0, compareLimit);
+  // An old alias resolves to the current id, as scent links do.
+  const canonical = new Map();
+  for (const f of catalogue) {
+    if (!f?.id) continue;
+    canonical.set(f.id, f.id);
+    for (const alias of f.aliases || []) canonical.set(String(alias).toLowerCase(), f.id);
+  }
+  const ids = [...new Set((match[1] || '').toLowerCase().split(',').filter(Boolean)
+    .map(id => canonical.get(id) || (catalogue.length ? null : id)).filter(Boolean))]
+    .slice(0, compareLimit);
   return { view: 'compare', ids };
 }
 
-const noteSet = f => new Map(notesOf(f).map(note => [noteKey(note), note]));
+const noteSet = f => new Map(notesOf(f)
+  .map(note => [noteKey(note), note]).filter(([key]) => key));
 
 // Shared notes (in at least two scents, with the ones in all of them
 // marked), each scent's notes nobody else has, and pairwise overlap as
@@ -114,21 +122,26 @@ export function comparePickerResults(catalogue = [], query = '', selectedIds = [
   if (needle.length < 2) return [];
   // Word order must not matter ("sauvage dior" finds Dior Sauvage),
   // matching the main search; every word has to land somewhere.
+  // Word-prefix, not substring: "oud" must not offer Cloud and "rose"
+  // must not offer every tuberose, as the main search already knows.
   const words = needle.split(/\s+/).filter(Boolean);
+  const tokensOf = value => normalise(value).split(' ').filter(Boolean);
   const selected = new Set(selectedIds);
   const scored = [];
   for (const f of catalogue) {
     if (selected.has(f.id)) continue;
     const name = normalise(f.name), brand = normalise(f.brand);
-    const named = `${brand} ${name}`;
+    const namedTokens = [...tokensOf(f.brand), ...tokensOf(f.name)];
+    const noteTokens = notesOf(f).flatMap(tokensOf);
+    const lands = (tokens, word) => tokens.some(token => token.startsWith(word));
     let score = 0;
     if (name.startsWith(needle) || brand.startsWith(needle)) score = 4;
-    else if (words.every(word => named.includes(word))) score = 3;
-    else if (words.every(word => named.includes(word)
-      || notesOf(f).some(note => normalise(note).includes(word)))) score = 1;
+    else if (words.every(word => lands(namedTokens, word))) score = 3;
+    else if (words.every(word => lands(namedTokens, word) || lands(noteTokens, word))) score = 1;
     if (score) scored.push({ f, score });
   }
+  const count = Number.isFinite(limit) ? Math.max(0, Math.trunc(limit)) : 6;
   return scored.sort((a, b) => b.score - a.score
     || a.f.brand.localeCompare(b.f.brand) || a.f.name.localeCompare(b.f.name))
-    .slice(0, limit).map(row => row.f);
+    .slice(0, count).map(row => row.f);
 }

@@ -122,3 +122,22 @@ test('a leader crowned on estimated ratings says so', () => {
   ]);
   assert.match(leaders.find(row => row.label === 'Longest-lasting').detail, /\(estimated\)$/);
 });
+
+test('picker matches word prefixes, not substrings, and aliases resolve', () => {
+  const catalogue = [
+    { id: 'cloud', name: 'Cloud', brand: 'Ariana Grande', topNotes: ['Lavender'], middleNotes: [], baseNotes: [] },
+    { id: 'oud-wood', name: 'Oud Wood', brand: 'Tom Ford', topNotes: [], middleNotes: [], baseNotes: ['Oud'] },
+    { id: 'mfk-baccarat-rouge-540', name: 'Baccarat Rouge 540', brand: 'MFK',
+      aliases: ['mfk-bacarat-rouge-540'], topNotes: [], middleNotes: [], baseNotes: [] },
+  ];
+  assert.deepEqual(comparePickerResults(catalogue, 'oud').map(f => f.id), ['oud-wood']);
+  assert.deepEqual(parseCompareHash('#compare=mfk-bacarat-rouge-540,oud-wood', catalogue).ids,
+    ['mfk-baccarat-rouge-540', 'oud-wood']);
+  assert.deepEqual(comparePickerResults(catalogue, 'oud', [], -1), []);
+  const empty = noteOverlap([
+    { id: 'a', topNotes: [''], middleNotes: [], baseNotes: [] },
+    { id: 'b', topNotes: ['!!!'], middleNotes: [], baseNotes: [] },
+  ]);
+  assert.deepEqual(empty.shared, []);
+  assert.equal(empty.distinct, 0);
+});
