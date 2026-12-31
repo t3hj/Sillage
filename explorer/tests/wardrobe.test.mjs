@@ -216,6 +216,15 @@ test('headline bottle counts count bottles, not distinct scents',()=>{
   assert.equal(balance.unlinked,1);
 });
 
+test('worn-in-30 headline survives delete and re-add of the bottle',()=>{
+  // The wear sits on the deleted record; the re-added bottle is the
+  // same scent, so rotation counts the wear and the headline must too.
+  const journal={ratings:{},entries:[entry({recordId:'gone'})]};
+  const r=wardrobeRotation([record({id:'readded'})],journal,{now});
+  assert.equal(r.bottles,1);
+  assert.equal(r.wornLast30,1);
+});
+
 test('shelf balance family lean counts bottles and never crowns a tie',()=>{
   const fam=(id,family)=>profile({id,name:id,family,occasions:['Work'],seasons:['Spring'],
     topNotes:['Bergamot'],middleNotes:[],baseNotes:[]});

@@ -80,6 +80,11 @@ function rotationRows(records,journal,{now=new Date(),occasion=''}={}) {
   // worn for every owned wear last month reads as a minority.
   const wearsLast30Total=[...rows.values()].reduce((sum,row)=>sum+row.wearsLast30,0);
   for(const row of rows.values()){
+    // A re-added bottle inherits the scent's recent wears (above), so
+    // the headline cannot say none of the shelf was worn lately while
+    // the scent row counts wears this month. One bottle, not every
+    // size of the scent: the wear was one bottle's.
+    if(row.wearsLast30)row.wornRecords30=Math.min(row.records,Math.max(row.wornRecords30,1));
     row.daysSince=row.lastWornAt===null?null:Math.max(0,Math.floor((nowMs-row.lastWornAt)/DAY));
     row.complimentPerWear=row.wearsWithComplimentData
       ?Math.round(row.compliments/row.wearsWithComplimentData*100)/100:null;
