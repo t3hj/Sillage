@@ -89,7 +89,7 @@ test('focus ring, off-screen rendering skip and print layout stay pinned', () =>
 });
 
 test('text-height controls from the older sheets keep 44px targets', () => {
-  for (const selector of ['footer button, footer a', '.toast button', '.comparison .remove', '.note-link']) {
+  for (const selector of ['footer button, footer a', '.toast button', '.comparison .remove']) {
     const rule = css.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`));
     assert.ok(rule, `${selector} is styled by the design layer`);
     assert.match(rule[1], /min-height:\s*44px/, `${selector} keeps a 44px target`);

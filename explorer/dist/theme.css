@@ -272,10 +272,6 @@ footer .footer-logo { color: var(--ink); }
 .note-detail-head .text-button{min-height:44px;padding:10px 4px}
 .note-related-label{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin:18px 0 10px}
 .note-scents{margin-top:20px}
-.note-link{font:inherit;color:inherit;padding:0;text-decoration:underline;text-decoration-color:#7d8f6a;text-underline-offset:4px}
-.note-link:hover{color:var(--gold)}
-.note-tags button{background:#1c2b20;border-radius:3px;padding:8px 11px;font-size:11px;color:#e8dfc2;min-height:36px}
-.note-tags button:hover{color:var(--gold)}
 @media(max-width:600px){.notes-explorer{padding:18px}.notes-head h2{font-size:27px}.notes-search{flex-basis:100%}}
 .taste-basis{color:var(--muted);font-size:12px;line-height:1.7;margin:0 0 18px}
 .taste-note-hint{margin:14px 0 0}

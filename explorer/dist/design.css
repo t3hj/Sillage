@@ -48,7 +48,7 @@ h2 { font-size: clamp(1.65rem, 1.35rem + 1.4vw, 2.15rem); letter-spacing: -.012e
 .detail-summary h2 { font-size: clamp(2rem, 1.6rem + 1.8vw, 2.6rem); }
 .detail-summary > p, .about p, .about li { font-size: 14.5px; line-height: 1.85; }
 .note-tier p { font-size: clamp(1.15rem, 1rem + .7vw, 1.4rem); line-height: 1.35; }
-.tags span, .note-tags button { font-size: 12px; }
+.tags span { font-size: 12px; }
 footer p, footer button, footer a, .sync-footer { font-size: 12px; }
 ::selection { text-shadow: none; }
 
@@ -130,7 +130,6 @@ select, .form-field input, .form-field select, .form-field textarea,
   border-radius: var(--radius-pill); padding: 4px; border-color: var(--hairline);
 }
 .tags span, .owned-groups span { border-radius: var(--radius-pill); padding: 7px 12px; }
-.note-tags button { border-radius: var(--radius-pill); min-height: 44px; padding: 9px 14px; }
 
 .grid { gap: var(--space-5); }
 .collection-grid { gap: var(--space-5); }
@@ -222,7 +221,7 @@ footer { padding-top: var(--space-8); padding-bottom: var(--space-10); border-to
   .fragrance-card, .recommend-card, .similar-card, .journal-entry,
   .insights-card, .button, .chip, .nav, .category, .save-button,
   .scope-button, .weather-mode button, .insights-period button,
-  .note-tags button, .close-dialog, .brand {
+  .close-dialog, .brand {
     transition:
       transform var(--dur-feedback) var(--ease-standard),
       background-color var(--dur-feedback) var(--ease-standard),
@@ -232,7 +231,7 @@ footer { padding-top: var(--space-8); padding-bottom: var(--space-10); border-to
   }
   .bottle-photo { transition: transform 420ms var(--ease-out); }
   .button:active, .chip:active, .nav:active, .save-button:active,
-  .scope-button:active, .note-tags button:active { transform: scale(.965); }
+  .scope-button:active { transform: scale(.965); }
   .chip.selected { animation: sillage-pop 240ms var(--ease-spring); }
   .save-button.saved svg { animation: sillage-pop 320ms var(--ease-spring); }
   @keyframes sillage-pop {
@@ -583,16 +582,6 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; flex: n
 .note-tier > span {
   font-size: 11px; letter-spacing: .16em; text-transform: uppercase; font-weight: 700;
 }
-.note-link {
-  display: inline-flex; align-items: center; min-height: 44px;
-  padding: 8px 14px; margin: 3px 2px;
-  border: 1px solid var(--hairline); border-radius: var(--radius-pill);
-  background: var(--surface-1);
-  font-size: .82em; line-height: 1.25; text-decoration: none;
-}
-@media (hover: hover) {
-  .note-link:hover { border-color: var(--gold); color: var(--gold); }
-}
 .performance {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-3); margin-top: var(--space-6);
@@ -620,7 +609,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; flex: n
 }
 @media (forced-colors: active) {
   .search-wrap input:focus { outline: 2px solid Highlight; outline-offset: 2px; }
-  .note-link, .detail-meta span, .performance > span { border: 1px solid ButtonText; }
+  .detail-meta span, .performance > span { border: 1px solid ButtonText; }
 }
 
 html { scroll-padding-top: 92px; }
