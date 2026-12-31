@@ -26,6 +26,7 @@ test('a note belongs to one accord, longest stem wins', () => {
   assert.equal(accordForNote('Bluebell'), 'floral');
   assert.equal(accordForNote('Kulfi'), 'sweet');
   assert.equal(accordForNote('White Linen'), 'musky');
+  assert.equal(accordForNote('Solar Notes'), 'musky'); // warm skin, like solar salicylate
   assert.equal(accordForNote('Unobtainium'), null);
   assert.equal(accordForNote(''), null);
 });
@@ -120,10 +121,12 @@ test('a main accord is always backed by a listed note', () => {
     ['Kalamansi', 'citrus'], ['Dill', 'aromatic'], ['Calypsone', 'aquatic']]) {
     assert.equal(accordForNote(note), accord, note);
   }
-  // An unmapped note is silently dropped from the accord bars, so the
-  // tail stays filed: only the genuinely ambiguous Solar Notes is out.
+  // An unmapped note is silently dropped from the accord bars, the
+  // accord filter and the note motif, so the tail stays filed: every
+  // shipped note maps, Solar Notes included (warm skin, with the
+  // solar salicylate it already sat beside in the musky stems).
   const unmapped = [...new Set(all.flatMap(f =>
     [...f.topNotes, ...f.middleNotes, ...f.baseNotes]))]
     .filter(note => !accordForNote(note));
-  assert.deepEqual(unmapped, ['Solar Notes']);
+  assert.deepEqual(unmapped, []);
 });

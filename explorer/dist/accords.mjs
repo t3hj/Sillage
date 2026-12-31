@@ -49,7 +49,7 @@ const ACCORDS = [
     'aldehyde', 'aldehydic', 'cashmeran', 'skin', 'ambergris', 'iso e', 'ambrofix',
     'cetalox', 'lactones', 'ambrettolide', 'muscone', 'sylkolide', 'linen',
     'ambrocenide', 'orcanox', 'lorenox', 'transluzone', 'muscenone',
-    'thibetone', 'infinium', 'solar salicylate', 'soap', 'white fur', 'costus']],
+    'thibetone', 'infinium', 'solar salicylate', 'solar notes', 'soap', 'white fur', 'costus']],
   ['smoky', 'Leather & smoky', ['birch tar', 'leather', 'oud', 'smoke', 'incense',
     'suede', 'styrax', 'smoky', 'tobacco', 'ash', 'cade', 'castoreum', 'animalic', 'civet',
     'frankincense', 'burnt', 'charcoal', 'coal', 'black ink', 'embers']],
