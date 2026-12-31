@@ -7,7 +7,7 @@ import { verdictLabels } from './verdicts.mjs';
 export const strengthLevels = ['Light', 'Moderate', 'Strong', 'Very Strong'];
 export const strengthRank = value => strengthLevels.indexOf(value) + 1;
 
-export const sortOptions = [['curated', 'The Sillage edit'], ['popularity', 'Most popular'],
+export const sortOptions = [['curated', 'The Sillage edit'], ['popularity', 'Most popular (source-ranked first)'],
   ['accord', 'Accord strength'], ['name', 'Name A–Z'], ['brand', 'Brand A–Z'],
   ['newest', 'Newest first'], ['oldest', 'Oldest first'], ['longevity', 'Longevity'],
   ['sillage', 'Trail / sillage']];
