@@ -23,6 +23,13 @@ jobs:
         with:
           node-version: 24
       - run: node --test explorer/tests/*.test.mjs
+      # No node_modules in this job, so eslint cannot run here; a syntax
+      # check over every shipped script is the dependency-free floor.
+      - name: Syntax-check shipped scripts
+        run: |
+          for file in explorer/dist/*.js explorer/dist/*.mjs scripts/*.mjs; do
+            node --check "$file"
+          done
       - name: Restore verified bottle photos
         run: python3 explorer/scripts/fetch-photos.py
         continue-on-error: true

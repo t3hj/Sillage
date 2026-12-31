@@ -1,11 +1,13 @@
 # Sillage public-launch checklist
 
-Status as of 13 December 2026. Sillage is **public** at
+Status as of 13 December 2026, counts and account state
+updated 31 December 2026. Sillage is **public** at
 https://t3hj.github.io/Sillage/ — going public was approved on
 13 December 2026 and every page is indexable (`index,follow`, canonical
-URLs, `robots.txt` and `sitemap.xml`). There is still no brand account,
-no monetisation and no alert channel; those remain separate decisions,
-each waiting on its own explicit go-ahead. This list records what is
+URLs, `robots.txt` and `sitemap.xml`). A faceless brand account
+(@sillage.wardrobe) now exists; there is still no monetisation and no
+alert channel, and those remain separate decisions, each waiting on
+its own explicit go-ahead. This list records what is
 done, what is blocked on a decision, and what is still outstanding.
 
 ## Done
@@ -35,8 +37,9 @@ done, what is blocked on a decision, and what is still outstanding.
   recovery copy kept before an account copy replaces device data.
 - [x] **Offline support** — service worker precaches the app and
   catalogue; account APIs and sign-in pages are never cached.
-- [x] **Catalogue contract** — one unified catalogue file (1,515
-  fragrances), validated on load, with a monthly refresh workflow and
+- [x] **Catalogue contract** — one unified catalogue file (2,098
+  fragrances as of 31 December 2026), validated on load, with a weekly
+  refresh workflow and
   contract tests that fail if it drifts from its sources.
 - [x] **Attribution** — Scento data credited under CC BY 4.0 in the data
   notice; bottle photos credited per profile with checksum-verified
@@ -60,9 +63,8 @@ done, what is blocked on a decision, and what is still outstanding.
 
 ## Blocked on a decision
 
-- [ ] **Brand account** (e.g. an Instagram for Sillage) — not created;
-  the personal account stays personal. Blocked on approval, handle and
-  who posts what, how often.
+- [x] **Brand account** — @sillage.wardrobe exists and posts faceless;
+  the personal account stays personal.
 - [ ] **Monetisation** — no affiliate links, ads or paid tier in the
   app. Awin is approved as a network, but nothing is wired into the
   product. Blocked on approval and on which surfaces, if any, may carry
@@ -79,9 +81,10 @@ done, what is blocked on a decision, and what is still outstanding.
   appealed. Notino via CJ is waiting on tax/bank setup steps. Until a
   feed connects, wishlist prices are the wearer's own observations and
   alerts cannot fire.
-- [ ] **Photo coverage** — 79 of 1,515 catalogue entries have a verified
-  bottle photo; the rest show generated monogram tiles. The photo-feed
-  matcher runs monthly, but coverage is the weakest part of a public
+- [ ] **Photo coverage** — 134 of 2,098 catalogue entries (6.4%) have a
+  verified bottle photo as of 31 December 2026; the rest show monogram
+  tiles. The photo-feed matcher runs weekly, but coverage is the weakest
+  part of a public
   first impression and needs a feed or licensed source to improve at
   scale. Nothing is added by hand.
 - [ ] **Mobile visual check** — layouts are responsive and tested for
