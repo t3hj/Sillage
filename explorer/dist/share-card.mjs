@@ -95,9 +95,14 @@ function gatedPhoto(photo, photoUrl, photoCredit, photoLicence) {
   const url = typeof candidate === 'string' ? candidate.trim() : '';
   const credit = clean(fromObject ? photo.credit : photoCredit, 80);
   const licence = clean(fromObject ? photo.licence : photoLicence, 80);
-  const usable = /^https:\/\/\S+$/.test(url)
+  const usable = (/^https:\/\/\S+$/.test(url) && !/^https:\/\/[^/]*@/.test(url))
     || (/^(?!\/\/)[a-z0-9._~/-]+$/i.test(url) && !url.split('/').includes('..'));
-  return usable && credit && licence ? { url, credit, licence } : null;
+  // A licence is a licence, not any string in the field: a card is
+  // redistributed, so only a recognisable open licence or a recorded
+  // permission lets the photo travel.
+  const licensed = /^(cc0|cc by(-sa|-nd|-nc|-nc-sa|-nc-nd)?( \d(\.\d)?)?|public domain|used with permission)\b/i
+    .test(licence);
+  return usable && credit && licensed ? { url, credit, licence } : null;
 }
 
 const photoCreditLine = photo => `Photo: ${photo.credit} (${photo.licence})`;
@@ -179,7 +184,7 @@ export function buildWrappedCard({ catalogue = [], collection = [], journal = nu
     scent.count += 1;
     if (!scent.brand) scent.brand = clean(entry.brand);
     byScent.set(key, scent);
-    for (const note of profileNotes(profileFor(catalogue, catalogueId), 12)) {
+    for (const note of profileNotes(profileFor(catalogue, catalogueId), Infinity)) {
       const key = noteKey(note);
       const row = noteCounts.get(key) || { label: note, count: 0 };
       row.count += 1;

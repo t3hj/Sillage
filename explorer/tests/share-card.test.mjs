@@ -288,3 +288,31 @@ test('wrapped counts wears under an old id as the same scent', () => {
   assert.deepEqual(card.stats.map(stat => stat.value), ['2', '1', '2']);
   assert.equal(card.mostWorn[0].detail, 'Brand · 2 wears');
 });
+
+test('a photo licence must be a licence, and its URL must carry no credentials', () => {
+  const base = { profile: profile({ id: 'woody', name: 'Woody One' }) };
+  assert.equal(buildSotdCard({ ...base,
+    photo: { path: 'assets/bottles/woody.jpg', credit: 'X', licence: 'banana' } }).photo, null);
+  assert.equal(buildSotdCard({ ...base,
+    photo: { url: 'https://user:pass@example.com/a.jpg', credit: 'X', licence: 'CC BY 4.0' } }).photo, null);
+  assert.ok(buildSotdCard({ ...base,
+    photo: { path: 'assets/bottles/woody.jpg', credit: 'X',
+      licence: 'CC BY-SA 3.0 (Open Beauty Facts contributors)' } }).photo);
+});
+
+test('wrapped notes are not capped at the opening of a long pyramid', () => {
+  const long = profile({
+    id: 'long', name: 'Long',
+    topNotes: Array.from({ length: 12 }, (_, i) => `Top${i}`),
+    middleNotes: ['HeartNote'], baseNotes: ['BaseNote'],
+  });
+  const card = buildWrappedCard({
+    catalogue: [long],
+    journal: { ratings: {}, entries: [wear('rec-long', 'long')] },
+    now: new Date('2026-12-31T12:00:00'),
+  });
+  // Every note ties at one wear, so the top five are alphabetical; the
+  // heart and base notes must be in the count, not cut before it.
+  assert.ok(card.topNotes.some(row => row.label === 'BaseNote'));
+  assert.ok(card.topNotes.some(row => row.label === 'HeartNote'));
+});
