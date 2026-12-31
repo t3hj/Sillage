@@ -351,36 +351,6 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
     return {profile:r.profile,score:r.score,reason,owned:r.owned};
   });
 }
-// How to actually wear a suggested pair. Layering advice elsewhere is
-// generic ("spray the deeper scent first"); this names the order, a
-// starting spray count and the caution for this specific pair, from the
-// strength tags and base-note depth each profile already carries. It is
-// a starting point for a skin test, not a promise the pair will work:
-// one spray each, different areas first, is the safe first wear.
-const LAYER_STRENGTH={Light:1,Moderate:2,Strong:3,'Very Strong':4};
-const layerDepth=f=>(LAYER_STRENGTH[f?.intensity]||0)*2
-  +(LAYER_STRENGTH[f?.sillage]||0)+(LAYER_STRENGTH[f?.longevity]||0)
-  +Math.min(3,(f?.baseNotes||[]).length);
-export function layeringPlan(a,b){
-  if(!a||!b||a.id===b.id)return null;
-  const first=layerDepth(a)>=layerDepth(b)?a:b;
-  const second=first===a?b:a;
-  const bothStrong=(LAYER_STRENGTH[a.intensity]||LAYER_STRENGTH[a.sillage]||0)>=3
-    &&(LAYER_STRENGTH[b.intensity]||LAYER_STRENGTH[b.sillage]||0)>=3;
-  const secondLight=(LAYER_STRENGTH[second.intensity]||LAYER_STRENGTH[second.sillage]||0)<=2;
-  const firstSprays=1;
-  // A light top layer over a deep base can take a second spray; two
-  // strong scents start at one each so neither drowns the other.
-  const secondSprays=!bothStrong&&secondLight&&layerDepth(first)-layerDepth(second)>=4?2:1;
-  const sharedBase=(a.baseNotes||[]).filter(note=>
-    (b.baseNotes||[]).some(other=>noteKey(other)===noteKey(note)));
-  const caution=bothStrong
-    ?'Both wear strong — start on different areas (chest and neck) so they meet in the air, not at full strength.'
-    :'Test on one wrist first and give it an hour before a full wear.';
-  return {firstId:first.id,secondId:second.id,firstSprays,secondSprays,
-    anchorNotes:sharedBase.slice(0,2),caution,
-    text:`Try ${firstSprays} spray of ${first.name} first, let it settle, then ${secondSprays} spray${secondSprays===1?'':'s'} of ${second.name} over it.`};
-}
 export function applyWearingGuidance(data, guidance={}) {
   return data.map(f=>guidance[f.id]?{...f,...guidance[f.id],estimated:[...new Set([...(f.estimated||[]),'weather','occasions','sillage','intensity','seasons'])]}:f);
 }

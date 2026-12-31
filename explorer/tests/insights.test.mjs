@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {wearInsights,personalWearSummary} from '../dist/insights.mjs';
+import {wearInsights} from '../dist/insights.mjs';
+import {personalWearSummary} from '../dist/detail-extras.mjs';
 
 const now=new Date('2026-12-13T12:00:00');
 const entry=(over={})=>({id:Math.random().toString(36).slice(2),recordId:'a',catalogueId:'cat-a',name:'Alpha',brand:'Brand',when:'2026-12-13T09:00:00',occasion:'Work',weather:'Cold',note:'',...over});

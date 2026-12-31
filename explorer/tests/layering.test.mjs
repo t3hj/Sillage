@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {layeringProfiles,layeringPlan,notesOf} from '../dist/engine.mjs';
+import {layeringProfiles,notesOf} from '../dist/engine.mjs';
+import {layeringPlan} from '../dist/detail-extras.mjs';
 const load=(p)=>JSON.parse(readFileSync(new URL(`../dist/${p}`,import.meta.url)));
 const core=load('catalogue.json');
 const merged=[...core,...load('catalogue-extra.json'),...load('catalogue-scento.json')];

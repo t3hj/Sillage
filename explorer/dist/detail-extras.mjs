@@ -1,0 +1,63 @@
+// Profile-detail helpers, loaded on first profile view so they stay
+// off the critical path (see the performance budget test).
+import { noteKey } from './engine.mjs';
+const text=x=>typeof x==='string'?x.trim():'';
+// How to actually wear a suggested pair. Layering advice elsewhere is
+// generic ("spray the deeper scent first"); this names the order, a
+// starting spray count and the caution for this specific pair, from the
+// strength tags and base-note depth each profile already carries. It is
+// a starting point for a skin test, not a promise the pair will work:
+// one spray each, different areas first, is the safe first wear.
+const LAYER_STRENGTH={Light:1,Moderate:2,Strong:3,'Very Strong':4};
+const layerDepth=f=>(LAYER_STRENGTH[f?.intensity]||0)*2
+  +(LAYER_STRENGTH[f?.sillage]||0)+(LAYER_STRENGTH[f?.longevity]||0)
+  +Math.min(3,(f?.baseNotes||[]).length);
+export function layeringPlan(a,b){
+  if(!a||!b||a.id===b.id)return null;
+  const first=layerDepth(a)>=layerDepth(b)?a:b;
+  const second=first===a?b:a;
+  const bothStrong=(LAYER_STRENGTH[a.intensity]||LAYER_STRENGTH[a.sillage]||0)>=3
+    &&(LAYER_STRENGTH[b.intensity]||LAYER_STRENGTH[b.sillage]||0)>=3;
+  const secondLight=(LAYER_STRENGTH[second.intensity]||LAYER_STRENGTH[second.sillage]||0)<=2;
+  const firstSprays=1;
+  // A light top layer over a deep base can take a second spray; two
+  // strong scents start at one each so neither drowns the other.
+  const secondSprays=!bothStrong&&secondLight&&layerDepth(first)-layerDepth(second)>=4?2:1;
+  const sharedBase=(a.baseNotes||[]).filter(note=>
+    (b.baseNotes||[]).some(other=>noteKey(other)===noteKey(note)));
+  const caution=bothStrong
+    ?'Both wear strong — start on different areas (chest and neck) so they meet in the air, not at full strength.'
+    :'Test on one wrist first and give it an hour before a full wear.';
+  return {firstId:first.id,secondId:second.id,firstSprays,secondSprays,
+    anchorNotes:sharedBase.slice(0,2),caution,
+    text:`Try ${firstSprays} spray of ${first.name} first, let it settle, then ${secondSprays} spray${secondSprays===1?'':'s'} of ${second.name} over it.`};
+}
+
+// Your own evidence for one scent, from your journal alone. Community
+// longevity votes average strangers on other skin; this is what the
+// scent did on you, with the sample size always attached so one wear
+// never reads as a settled verdict. Null when you have not worn it.
+export function personalWearSummary(journal,{catalogueId='',aliases=[],recordId=''}={}) {
+  const ids=new Set([catalogueId,...(Array.isArray(aliases)?aliases:[])].filter(Boolean));
+  if(!ids.size&&!recordId)return null;
+  const entries=(Array.isArray(journal?.entries)?journal.entries:[])
+    .filter(e=>e&&typeof e==='object'&&Number.isFinite(Date.parse(e.when))
+      &&((recordId&&e.recordId===recordId)||ids.has(e.catalogueId)));
+  if(!entries.length)return null;
+  const mean=field=>{
+    const values=entries.map(e=>e[field]).filter(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0);
+    return values.length?{average:Math.round(values.reduce((a,b)=>a+b,0)/values.length*10)/10,
+      wearsWithData:values.length}:null;
+  };
+  const occasions=new Map();
+  for(const e of entries){const label=text(e.occasion);if(label)occasions.set(label,(occasions.get(label)||0)+1);}
+  return {
+    wears:entries.length,
+    lastWornAt:Math.max(...entries.map(e=>Date.parse(e.when))),
+    longevityHours:mean('longevityHours'),
+    complimentsPerWear:mean('compliments'),
+    sprays:mean('sprays'),
+    topOccasion:[...occasions].map(([label,count])=>({label,count}))
+      .sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label))[0]||null,
+  };
+}
