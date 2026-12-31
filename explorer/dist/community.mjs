@@ -46,9 +46,7 @@ const hasNotes = profile =>
     .some(notes => Array.isArray(notes) && notes.length > 0);
 const named = profile => profile && text(profile.id) && text(profile.name) && text(profile.brand);
 
-// Old ids still resolve: a bottle, wishlist entry or verdict filed
-// under a profile's former id is that scent, not a stranger. The
-// canonical id wins if an alias ever collides with a real one.
+// Old ids resolve to their profile; canonical id wins a collision.
 const profileIndex = catalogue => {
   const byId = new Map();
   const profiles = (Array.isArray(catalogue) ? catalogue : []).filter(named);
@@ -285,8 +283,7 @@ export function listExport({ catalogue = [], collection = [], wishlist = [], ver
   for (const [id, entry] of Object.entries(normaliseVerdicts(verdicts))) {
     const profile = byId.get(id);
     if (!profile) continue;
-    // One scent, one line: a verdict under both the old and current
-    // id exports once, under the current id's verdict.
+    // One scent, one line, under the current id's verdict.
     const kept = callByProfile.get(profile.id);
     if (kept && kept.canonical) continue;
     callByProfile.set(profile.id, {

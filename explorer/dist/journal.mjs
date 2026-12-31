@@ -62,10 +62,8 @@ export function updateWearDetails(journal,entryId,details={}) {
   return {...journal,entries:journal.entries.map(e=>e.id===entryId?updated:e)};
 }
 
-// The first real 1-5 rating among the ids a scent may be filed under
-// (bottle record, catalogue profile, old alias). A junk value stored
-// under one id must not hide a real rating under another, and a 9 is
-// never a rating, however it got in. 0 means not rated.
+// First real 1-5 rating among a scent's ids; junk under one id must
+// not hide a real rating under another. 0 means not rated.
 export function firstRating(ratings,ids){
   for(const id of ids||[]){
     const rating=id?ratings?.[id]:undefined;

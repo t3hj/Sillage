@@ -38,12 +38,9 @@ export function validRecord(record) {
     && ['wearGroups','variantCandidates'].every(field=>record[field]===undefined||(Array.isArray(record[field])&&record[field].length<=50&&record[field].every(x=>typeof x==='string'&&x.length<=120)))
     && (record.sourceRows===undefined||(Array.isArray(record.sourceRows)&&record.sourceRows.length<=1000&&record.sourceRows.every(Number.isInteger)));
 }
-// The fields a bottle record may carry into a backup or the account
-// copy. Anything else an imported file or an older build attached —
-// coordinates, stray objects, a field from a future version — stays
-// behind instead of travelling to every device, the same whitelist
-// the day preferences already get. Demo records never reach here:
-// they are stripped before backup and sync.
+// Fields a record may carry into a backup or the account copy;
+// anything else an imported file attached stays behind, as with the
+// day preferences. Demo records are stripped before either.
 const recordFields=['id','name','brand','concentration','productType','variantStatus',
   'catalogueId','photoId','note','reviewNote','sourceLabel','confirmedFrom','barcode',
   'wearGroups','variantCandidates','sourceRows'];

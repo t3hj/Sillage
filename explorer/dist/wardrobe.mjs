@@ -81,10 +81,8 @@ function rotationRows(records,journal,{now=new Date(),occasion=''}={}) {
   // worn for every owned wear last month reads as a minority.
   const wearsLast30Total=[...rows.values()].reduce((sum,row)=>sum+row.wearsLast30,0);
   for(const row of rows.values()){
-    // A re-added bottle inherits the scent's recent wears (above), so
-    // the headline cannot say none of the shelf was worn lately while
-    // the scent row counts wears this month. One bottle, not every
-    // size of the scent: the wear was one bottle's.
+    // A re-added bottle inherits the scent's wears (above); the
+    // headline counts one such bottle, not every size.
     if(row.wearsLast30)row.wornRecords30=Math.min(row.records,Math.max(row.wornRecords30,1));
     if(row.wears)row.wornRecords=Math.min(row.records,Math.max(row.wornRecords,1));
     row.daysSince=row.lastWornAt===null?null:Math.max(0,Math.floor((nowMs-row.lastWornAt)/DAY));
@@ -265,10 +263,8 @@ export function shelfBalance(records,journal,{now=new Date(),profiles=[]}={}) {
     closeNeighbours:closeNeighbours.slice(0,3),topFamily};
 }
 
-// Journal headline figures, counted the way rotation and insights
-// count: real wears only (no demo, future or impossible dates), a
-// re-added bottle inherits its scent's wears and rating, and a rating
-// filed on the catalogue profile counts for its bottle.
+// Journal headline, counted as rotation/insights count: real wears
+// only, re-added bottles inherit wears and rating.
 export function journalHeadline(records,journal,{now=new Date()}={}) {
   const rows=rotationRows(records,journal,{now});
   const bottles=rows.reduce((sum,row)=>sum+row.records,0);
