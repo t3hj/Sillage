@@ -45,13 +45,14 @@ async function fetchJSON(url,fetcher=fetch) {
 }
 export async function fetchWeather(location,fetcher=fetch) {
   if(!validLocation(location))throw Error('Choose a city first');
-  const params=new URLSearchParams({latitude:String(location.latitude),longitude:String(location.longitude),current:'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code',daily:'temperature_2m_max,temperature_2m_min',timezone:'auto',forecast_days:'1'});
+  const round=value=>Math.round(value*1000)/1000;
+  const params=new URLSearchParams({latitude:String(round(location.latitude)),longitude:String(round(location.longitude)),current:'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code',daily:'temperature_2m_max,temperature_2m_min',timezone:'auto',forecast_days:'1'});
   const data=await fetchJSON('https://api.open-meteo.com/v1/forecast?'+params,fetcher);
   if(!data.current||!Number.isFinite(data.current.temperature_2m)||typeof data.current.time!=='string')throw Error('Current weather unavailable');
   return {current:data.current,daily:data.daily||{},timezone:data.timezone||location.timezone||'UTC',fetchedAt:Date.now()};
 }
 export async function searchLocations(query,fetcher=fetch) {
-  const name=String(query).trim();if(name.length<2)return [];
+  const name=String(query).trim().slice(0,100);if(name.length<2)return [];
   const data=await fetchJSON('https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name,count:'5',language:'en',format:'json'}),fetcher);
   return (data.results||[]).filter(validLocation).map(({name,country='',admin1='',latitude,longitude,timezone='UTC'})=>({name,country,admin1,latitude,longitude,timezone}));
 }

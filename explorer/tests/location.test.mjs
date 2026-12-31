@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {devicePosition,locationPermissionGranted,nameDevicePosition,locationError} from '../dist/location.mjs';
 test('device position is requested explicitly, bounded and rounded for weather',async()=>{
-  const place=await devicePosition({getCurrentPosition(success,error,options){assert.equal(options.maximumAge,0);assert(options.enableHighAccuracy);success({coords:{latitude:51.512345,longitude:-0.123456,accuracy:18.6}});}});
+  const place=await devicePosition({getCurrentPosition(success,error,options){assert.equal(options.maximumAge,0);assert.equal(options.enableHighAccuracy,false,'weather needs a town, not a precise fix');success({coords:{latitude:51.512345,longitude:-0.123456,accuracy:18.6}});}});
   assert.deepEqual(place,{name:'Current location',latitude:51.512,longitude:-0.123,accuracyM:19});
   await assert.rejects(devicePosition({getCurrentPosition(success){success({coords:{latitude:91,longitude:0}});}}));
 });
