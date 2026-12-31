@@ -47,11 +47,18 @@ export function scentCalendar(journal,{year,month,now=new Date(),selected=null}=
   const elapsedDays=key<today.slice(0,7)?daysInMonth
     :key===today.slice(0,7)?now.getDate():0;
   const wornDays=[...byDay.keys()].filter(d=>d<=today).sort();
-  let longestRun=0,run=0,previous=null;
-  for(const day of wornDays){
+  // A run that crosses the month boundary is still one run: judge it
+  // on every logged day, and report the longest run touching this
+  // month rather than chopping it at the 1st.
+  const allWornDays=[...new Set(entries.map(e=>e.day))].sort();
+  let longestRun=0,run=0,previous=null,runTouchesMonth=false;
+  for(const day of allWornDays){
     const serial=Date.parse(`${day}T12:00:00Z`)/86400000;
-    run=previous!==null&&serial-previous===1?run+1:1;
-    longestRun=Math.max(longestRun,run);previous=serial;
+    if(previous===null||serial-previous!==1){run=0;runTouchesMonth=false;}
+    run+=1;
+    if(day.startsWith(key))runTouchesMonth=true;
+    if(runTouchesMonth)longestRun=Math.max(longestRun,run);
+    previous=serial;
   }
   const counts=new Map();
   for(const e of inMonth){
@@ -109,13 +116,18 @@ export function scentCalendarHtml(journal,options={}){
   };
   const most=summary.mostWorn.length
     ?` · most worn: ${summary.mostWorn.slice(0,2).map(m=>esc(m.name)).join(' & ')}${summary.mostWorn.length>2?` +${summary.mostWorn.length-2} tied`:''} (${summary.mostWorn[0].count}×)`:'';
-  const detail=cal.selectedWears.length
+  const detail=cal.selected>localDay(options.now||new Date())
+    ?`<p class="insights-sub">${esc(dayLabel(cal.selected))} is still to come.</p>`
+    :cal.selectedWears.length
     ?`<ul class="insights-gems">${cal.selectedWears.map(e=>`<li><span><b>${esc(e.name)}</b>${e.brand?` <span class="insights-muted">${esc(e.brand)}</span>`:''}<br><span class="insights-muted">${esc([e.occasion,e.weather&&e.weather!=='Not recorded'?e.weather:'',wearMeta(e)].filter(Boolean).join(' · '))}</span></span></li>`).join('')}</ul><button type="button" class="text-button" data-cal-filter="${cal.selected}">Show in journal list ↓</button>`
     :`<p class="insights-sub">No wear logged on ${esc(dayLabel(cal.selected))}.</p>`;
+  const summaryLine=cal.elapsedDays===0
+    ?'This month is still to come.'
+    :`${summary.daysWithScent} of ${cal.elapsedDays} ${cal.elapsedDays===1?'day':'days'} with a scent logged · ${summary.wears} ${summary.wears===1?'wear':'wears'} · ${summary.bottles} ${summary.bottles===1?'bottle':'bottles'}${summary.longestRun>1?` · longest run ${summary.longestRun} days`:''}${most}`;
   return `<section class="insights scent-calendar" aria-labelledby="scent-calendar-title">
     <div class="insights-head"><div><p class="eyebrow">SCENT CALENDAR</p><h2 id="scent-calendar-title">Your month in scent.</h2></div>
     <div class="cal-nav"><button type="button" class="button outline small" data-cal-nav="-1" aria-label="Previous month"${cal.canPrev?'':' disabled'}>←</button><span class="cal-month" role="status" tabindex="-1">${esc(cal.label)}</span><button type="button" class="button outline small" data-cal-nav="1" aria-label="Next month"${cal.canNext?'':' disabled'}>→</button>${cal.isCurrentMonth?'':'<button type="button" class="button outline small cal-today" data-cal-nav="0">This month</button>'}</div></div>
-    <p class="taste-basis" role="status">${summary.daysWithScent} of ${cal.elapsedDays} ${cal.elapsedDays===1?'day':'days'} with a scent logged · ${summary.wears} ${summary.wears===1?'wear':'wears'} · ${summary.bottles} ${summary.bottles===1?'bottle':'bottles'}${summary.longestRun>1?` · longest run ${summary.longestRun} days`:''}${most}</p>
+    <p class="taste-basis" role="status">${summaryLine}</p>
     <div class="cal-weekdays" aria-hidden="true">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<span>${d}</span>`).join('')}</div>
     <div class="cal-grid" role="group" aria-label="${esc(cal.label)} wears">${cal.weeks.flat().map(cell).join('')}</div>
     <div class="cal-detail"><h3>${esc(dayLabel(cal.selected))}</h3>${detail}</div>

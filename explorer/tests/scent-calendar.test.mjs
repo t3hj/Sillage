@@ -105,3 +105,22 @@ test('a malformed selected date falls back instead of rendering Invalid Date', (
   assert.match(cal.selected, /^2026-12-\d{2}$/);
   assert.doesNotMatch(scentCalendarHtml(journal, { year: 2026, month: 11, now, selected: '2026-12- 5' }), /Invalid Date/);
 });
+
+test('a run crossing the month boundary is not chopped at the 1st', () => {
+  const crossing = { version: 1, ratings: {}, entries: [
+    { ...wear('a', 'Alpha', 30), when: '2026-01-30T09:00:00' },
+    { ...wear('a', 'Alpha', 31), when: '2026-01-31T09:00:00' },
+    { ...wear('a', 'Alpha', 1), when: '2026-02-01T09:00:00' },
+    { ...wear('a', 'Alpha', 2), when: '2026-02-02T09:00:00' },
+  ] };
+  const febNow = new Date('2026-02-28T12:00:00');
+  assert.equal(scentCalendar(crossing, { year: 2026, month: 1, now: febNow }).summary.longestRun, 4);
+  assert.equal(scentCalendar(crossing, { year: 2026, month: 0, now: febNow }).summary.longestRun, 4);
+});
+
+test('a future month says so instead of reporting 0 of 0 days', () => {
+  const html = scentCalendarHtml(journal, { year: 2027, month: 5, now });
+  assert.match(html, /This month is still to come/);
+  assert.doesNotMatch(html, /0 of 0 days/);
+  assert.doesNotMatch(html, /No wear logged on/);
+});
