@@ -327,7 +327,7 @@ export function similarProfiles(f,catalogue=[],limit=6){
   }
   results.sort((a,b)=>b.score-a.score||(a.profile.id<b.profile.id?-1:a.profile.id>b.profile.id?1:0));
   // Reasons are built only for the results actually shown.
-  return results.slice(0,limit).map(r=>{
+  return results.slice(0,Number.isFinite(limit)?Math.max(0,Math.trunc(limit)):6).map(r=>{
     const sharedNotes=[];
     for(const [k,tv] of targetNotes){const cv=r.notes.get(k);if(cv)sharedNotes.push({label:tv.label,weight:tv.weight+cv.weight});}
     sharedNotes.sort((a,b)=>b.weight-a.weight||(a.label<b.label?-1:a.label>b.label?1:0));
@@ -528,7 +528,7 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
   results.sort((a,b)=>b.score-a.score||(a.c.f.id<b.c.f.id?-1:a.c.f.id>b.c.f.id?1:0));
   const picked=[];
   for(const r of results){
-    if(picked.length>=limit) break;
+    if(picked.length>=(Number.isFinite(limit)?Math.max(0,Math.trunc(limit)):6)) break;
     if(picked.some(p=>p.c.brandKey===r.c.brandKey&&!!p.c.nameKey&&!!r.c.nameKey
       &&(p.c.nameKey===r.c.nameKey||p.c.nameKey.startsWith(r.c.nameKey+' ')
         ||r.c.nameKey.startsWith(p.c.nameKey+' ')))) continue;

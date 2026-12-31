@@ -66,12 +66,15 @@ const noteSummary = entry => ({
 
 // Every note in the catalogue with how many scents carry it, most common
 // first. `query` narrows by the same fuzzy matching as catalogue search.
+const limitCount = (limit, fallback) => (limit === Infinity ? Infinity
+  : Number.isFinite(limit) ? Math.max(0, Math.trunc(limit)) : fallback);
+
 export function noteCatalogue(catalogue = [], { query = '', limit = Infinity } = {}) {
   const wanted = text(query);
   return [...noteIndex(catalogue).values()]
     .filter(entry => !wanted || matchesSearch(entry.label, wanted))
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
-    .slice(0, limit)
+    .slice(0, limitCount(limit, Infinity))
     .map(noteSummary);
 }
 
@@ -98,7 +101,7 @@ export function scentsWithNote(catalogue = [], note = '', { limit = Infinity } =
       || text(a.profile.brand).localeCompare(text(b.profile.brand))
       || text(a.profile.name).localeCompare(text(b.profile.name))
       || a.profile.id.localeCompare(b.profile.id))
-    .slice(0, limit);
+    .slice(0, limitCount(limit, Infinity));
 }
 
 // Notes that most often appear alongside this one — the next step of a
@@ -122,7 +125,7 @@ export function relatedNotes(catalogue = [], note = '', { limit = 8 } = {}) {
   return [...counts]
     .map(([key, count]) => ({ note: index.get(key).label, key, count }))
     .sort((a, b) => b.count - a.count || a.note.localeCompare(b.note))
-    .slice(0, limit);
+    .slice(0, limitCount(limit, 8));
 }
 
 // Taste profile: what your shelf, journal and wishlist say you reach for.

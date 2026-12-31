@@ -220,7 +220,7 @@ export function thisOrThatStandings(state, pool = [], limit = 5) {
     .filter(([id]) => byId.has(id))
     .map(([id, count]) => ({ profile: byId.get(id), wins: count }))
     .sort((a, b) => b.wins - a.wins || a.profile.name.localeCompare(b.profile.name))
-    .slice(0, Math.max(0, limit));
+    .slice(0, Number.isFinite(limit) ? Math.max(0, Math.trunc(limit)) : 5);
   return { played, rows };
 }
 

@@ -498,6 +498,6 @@ export function closestNoteMatches(pool = [], notes = [], { limit = 6, excludeId
     || b.score - a.score
     || byPopularityRank(a.profile, b.profile)
     || byName(a.profile, b.profile));
-  return results.slice(0, limit);
+  return results.slice(0, Number.isFinite(limit) ? Math.max(0, Math.trunc(limit)) : 6);
 }
 

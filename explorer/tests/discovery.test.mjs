@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { noteCatalogue, scentsWithNote, relatedNotes, tasteProfile } from '../dist/discovery.mjs';
-import { notesOf, normalise, noteKey, similarProfiles } from '../dist/engine.mjs';
+import { notesOf, normalise, noteKey, similarProfiles, familyLabel } from '../dist/engine.mjs';
 
 const load = p => JSON.parse(readFileSync(new URL(`../dist/${p}`, import.meta.url)));
 const merged = [...load('catalogue.json'), ...load('catalogue-extra.json'), ...load('catalogue-scento.json')]
@@ -134,7 +134,7 @@ test('similar reasons on the real catalogue name only genuinely shared facts', (
       assert(r.sharedNotes.length > 0);
       assert(r.sharedNotes.every(n => notesOf(r.profile).some(m => noteKey(m) === noteKey(n))));
       assert(r.sharedSeasons.every(s => (r.profile.seasons || []).includes(s) && (target.seasons || []).includes(s)));
-      if (r.familyMatch) assert.equal(normalise(r.profile.family), normalise(target.family));
+      if (r.familyMatch) assert.equal(normalise(familyLabel(r.profile.family)), normalise(familyLabel(target.family)));
       assert.equal(r.reason, r.reasons.slice(0, 3).join(' · '));
     }
   }
@@ -324,4 +324,14 @@ test('taste basis counts only contributing wears and finds ratings on any bottle
   assert.equal(taste.counts.wears, 1);
   assert.equal(taste.counts.rated, 1);
   assert.equal(taste.topFamilies[0].score, 6); // 3 owned + 2 five stars + 1 wear
+});
+
+test('negative and non-finite limits never slice from the end', async () => {
+  const { closestNoteMatches } = await import('../dist/search.mjs');
+  const all = load('catalogue-all.json').fragrances;
+  assert.deepEqual(noteCatalogue(all, { limit: -1 }), []);
+  assert.deepEqual(scentsWithNote(all, 'Bergamot', { limit: -1 }), []);
+  assert.deepEqual(relatedNotes(all, 'Bergamot', { limit: -1 }), []);
+  assert.deepEqual(closestNoteMatches(all, ['Bergamot'], { limit: -1 }), []);
+  assert.equal(closestNoteMatches(all, ['Bergamot'], { limit: NaN }).length, 6);
 });
