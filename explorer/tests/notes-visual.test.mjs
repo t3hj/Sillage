@@ -73,3 +73,12 @@ test('every accord family has a drawn note motif, and bands use the dominant one
   assert.match(css, /\.note-band-art \{[^}]*color: var\(--accord/);
   assert.match(css, /\[data-accord="citrus"\] \{ --accord: #e8c95a; \}/);
 });
+
+test('juniper berries and water lily file under their real accords', async () => {
+  const { accordForNote } = await import('../dist/accords.mjs');
+  assert.equal(accordForNote('Juniper Berries'), 'aromatic');
+  assert.equal(accordForNote('Water Lily'), 'floral');
+  assert.equal(accordForNote('Blackcurrant Leaf'), 'green');
+  assert.equal(accordForNote('Guava'), 'fruity');
+  assert.equal(accordForNote('Crème Brûlée'), 'sweet');
+});
