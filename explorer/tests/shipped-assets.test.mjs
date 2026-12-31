@@ -105,3 +105,13 @@ test('estimated profile fields are named exactly, not hedged', () => {
     'longevity estimate share fell; revisit the exact-labelling copy',
   );
 });
+
+test('the weekly refresh installs no browser it never uses', () => {
+  // The workflow used to npx-install Playwright Chromium weekly for
+  // "guide images" that no script renders; guides are static HTML.
+  const workflow = readFileSync(
+    new URL('../../.github/workflows/refresh-catalogue.yml', import.meta.url),
+    'utf8',
+  );
+  assert.ok(!/playwright|puppeteer/i.test(workflow));
+});

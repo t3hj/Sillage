@@ -13,9 +13,8 @@ name: Refresh catalogue
 # catalogue:refresh also regenerates the static guides and sitemap
 # (npm run guides); both are in the diff/add lists below so the guides
 # never drift from the catalogue they count.
-# The guides step renders guide images with Playwright Chromium, so
-# Chromium is installed below (after npm ci) before the refresh runs.
-# That is also why the job timeout is 45 minutes, not 20.  
+# No browser is installed: nothing in the refresh chain renders pages
+# or images (the guides are static HTML), so the job needs no Chromium.
 # Awin feed URLs live in Actions secrets (one AWIN_FEED_* per retailer in
 # scripts/photo-feed/feeds.example.json) and are only added once that
 # advertiser has accepted Sillage; a missing secret simply skips that
@@ -49,8 +48,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
       # Scento import, explorer rebuild, Fragrance Hunter import (deduped
       # against core + curated + Scento), then the unified catalogue the
       # app loads. The log lines name the new fragrances each source
