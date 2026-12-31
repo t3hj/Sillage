@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs';
 import {
   emptySearchFilters, normaliseSearchFilters, activeFilterCount, facetOptions,
   matchesFilters, searchCatalogue, sortProfiles, closestNoteMatches, strengthRank,
-  matchExplanation, searchSuggestions,
+  matchExplanation,
 } from '../dist/search.mjs';
+import { searchSuggestions } from '../dist/search-suggest.mjs';
 import { mainAccords } from '../dist/accords.mjs';
 
 const catalogue = JSON.parse(
