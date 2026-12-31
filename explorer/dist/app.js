@@ -180,14 +180,11 @@ function bottle(f,eager=false,prompt=false) {
   if(!photo?.path) return `<span class="bottle-visual no-photo">${mono}</span>`;
   return `<span class="bottle-visual"><img class="bottle-photo" src="${esc(photo.path)}" width="${photo.width}" height="${photo.height}" alt="${esc(f.brand)} ${esc(f.name)}${conc?` — ${esc(conc)}`:''} bottle" loading="${eager?'eager':'lazy'}"${eager?' fetchpriority="high"':''} decoding="async">${mono}</span>`;
 }
-// Estimated fields are named exactly, per profile: longevity alone is
-// estimated on 97% of the catalogue, so a hedge would understate it.
+// Estimated fields named exactly (longevity: 97% of profiles).
 function estimatedNote(f) {
   const labels={description:'the description',occasions:'occasion tags',weather:'weather tags',seasons:'season tags',timeOfDay:'time-of-day tags',vibes:'vibe tags',longevity:'the longevity rating',sillage:'the trail rating',intensity:'the intensity rating'};
   const named=[...new Set((f.estimated||[]).map(field=>labels[field]).filter(Boolean))];
-  if(!named.length)return '';
-  const list=named.length>1?named.slice(0,-1).join(', ')+' and '+named.at(-1):named[0];
-  return `; estimated for this profile: ${list}`;
+  return named.length?`; estimated for this profile: ${named.join(', ')}`:'';
 }
 function photoCredit(f) {
   const photo=photos[f.id];
