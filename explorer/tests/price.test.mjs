@@ -7,6 +7,7 @@ import {
   pricePerMl,
   priceHistorySummary,
   evaluatePriceAlert,
+  targetSizeMl,
   wishlistPriceAlerts,
   applyFeedObservations,
   PRICE_HISTORY_CAP,
@@ -111,6 +112,34 @@ test('evaluatePriceAlert fires on target hit and on a sharp drop, else watches',
   assert.equal(drop.dropPct, 11);
   const watching = evaluatePriceAlert({ targetPrice: 80, priceHistory: [obs({ price: 95 })] }, now);
   assert.equal(watching.state, 'watching');
+});
+
+test('a target price is judged on the bottle size it was set for', () => {
+  assert.equal(targetSizeMl({ size: '100ml' }), 100);
+  assert.equal(targetSizeMl({ size: '10 cl' }), 100);
+  assert.equal(targetSizeMl({ size: '3.4 fl oz' }), null);
+  assert.equal(targetSizeMl({ size: '' }), null);
+  // A cheap 30ml sighting does not meet a 100ml target.
+  const wrongSize = evaluatePriceAlert({
+    size: '100ml', targetPrice: 90,
+    priceHistory: [obs({ price: 40, sizeMl: 30 })],
+  }, now);
+  assert.equal(wrongSize.state, 'watching');
+  // A later wrong-size sighting does not bury a right-size hit.
+  const buried = evaluatePriceAlert({
+    size: '100ml', targetPrice: 90,
+    priceHistory: [
+      obs({ observedAt: '2027-02-08', price: 88, sizeMl: 100 }),
+      obs({ observedAt: '2027-02-09', price: 120, sizeMl: 30 }),
+    ],
+  }, now);
+  assert.equal(buried.state, 'triggered');
+  assert.equal(buried.kind, 'target');
+  assert.equal(buried.latest.sizeMl, 100);
+  // No stated size keeps the old any-size reading.
+  assert.equal(evaluatePriceAlert({
+    size: '', targetPrice: 90, priceHistory: [obs({ price: 40, sizeMl: 30 })],
+  }, now).state, 'triggered');
 });
 
 test('wishlistPriceAlerts is dormant until any item has feed history', () => {

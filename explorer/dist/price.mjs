@@ -124,6 +124,18 @@ export function priceHistorySummary(history, now = new Date()) {
 // shows it on the wishlist. Nothing is sent anywhere.
 // Fires when the latest feed price is at/under the user's target, or has
 // fallen DROP_ALERT_PCT or more from the previous sighting.
+// The size the target was set for, read from the wishlist item's own
+// size text ("100ml", "10cl"). Metric only: a fluid-ounce conversion
+// would not match a retailer's stated millilitres exactly, so an
+// ounce size stays unstated rather than guessed.
+export function targetSizeMl(item) {
+  const match = typeof item?.size === 'string'
+    && /^\s*(\d+(?:\.\d+)?)\s*(ml|cl|l)\b/i.exec(item.size);
+  if (!match) return null;
+  const ml = Number(match[1]) * { ml: 1, cl: 10, l: 1000 }[match[2].toLowerCase()];
+  return ml > 0 && ml <= 2000 ? ml : null;
+}
+
 export function evaluatePriceAlert(item, now = new Date()) {
   const entries = sightingsToDate(item?.priceHistory, now);
   if (!entries.length) return { state: 'dormant', reason: 'no-feed-data' };
@@ -131,8 +143,15 @@ export function evaluatePriceAlert(item, now = new Date()) {
   const series = sameSizeSeries(entries);
   const previous = series.length > 1 ? series[series.length - 2] : null;
   const target = typeof item.targetPrice === 'number' ? item.targetPrice : null;
-  if (target !== null && latest.price <= target) {
-    return { state: 'triggered', kind: 'target', latest, target };
+  // A target set for the 100ml bottle is not met by a cheap 30ml
+  // sighting, and a later wrong-size sighting must not bury an
+  // earlier right-size hit: judge the latest sighting of the size
+  // the target names. No stated size, no size test.
+  const sizeMl = targetSizeMl(item);
+  const targetSeries = sizeMl === null ? entries : entries.filter(o => o.sizeMl === sizeMl);
+  const latestForTarget = targetSeries[targetSeries.length - 1];
+  if (target !== null && latestForTarget && latestForTarget.price <= target) {
+    return { state: 'triggered', kind: 'target', latest: latestForTarget, target, sizeMl };
   }
   if (previous && latest.price <= previous.price * (1 - DROP_ALERT_PCT / 100)) {
     return {
@@ -143,7 +162,7 @@ export function evaluatePriceAlert(item, now = new Date()) {
       dropPct: Math.round(((previous.price - latest.price) / previous.price) * 1000) / 10,
     };
   }
-  return { state: 'watching', latest, target };
+  return { state: 'watching', latest, target, sizeMl };
 }
 
 // Whole-wishlist alert picture for the panel above the grid. Dormant until

@@ -268,7 +268,7 @@ function renderCollectionResults() {
 function priceAlertsPanel(items) {
   const alerts=wishlistPriceAlerts(items);
   if(alerts.dormant) return `<section class="price-alerts" aria-label="Price alerts"><p class="eyebrow">PRICE ALERTS</p><p>Ready, but dormant: no retailer feed is connected yet, so there are no live prices to watch. Set a target price on any scent and, once a feed lands, drops to your target will show here. Nothing is sent anywhere.</p></section>`;
-  const lines=alerts.triggered.map(({item,alert})=>`<li><b>${esc(item.brand)} ${esc(item.name)}</b> — £${alert.latest.price.toFixed(2)} at ${esc(alert.latest.retailer)}${alert.kind==='target'?`, at or under your £${alert.target.toFixed(2)} target`:` , down ${alert.dropPct}% from £${alert.previous.price.toFixed(2)}`}</li>`).join('');
+  const lines=alerts.triggered.map(({item,alert})=>`<li><b>${esc(item.brand)} ${esc(item.name)}</b> — £${alert.latest.price.toFixed(2)}${alert.latest.sizeMl?` (${alert.latest.sizeMl}ml)`:''} at ${esc(alert.latest.retailer)}${alert.kind==='target'?`, at or under your £${alert.target.toFixed(2)} target`:` , down ${alert.dropPct}% from £${alert.previous.price.toFixed(2)}`}</li>`).join('');
   return `<section class="price-alerts" aria-label="Price alerts"><p class="eyebrow">PRICE ALERTS</p>${alerts.triggered.length?`<ul>${lines}</ul>`:`<p>Watching ${alerts.watching} ${alerts.watching===1?'scent':'scents'} against your targets. No drops yet.</p>`}</section>`;
 }
 function renderWishlist() {
