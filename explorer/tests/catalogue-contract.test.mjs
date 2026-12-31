@@ -311,3 +311,43 @@ test('unified builder keeps the first source on a duplicate id and rejects id-le
   assert.deepEqual(built.skipped, [{ id: 'a', source: 'extra' }]);
   assert.throws(() => buildUnifiedCatalogue([['core', [{ name: 'No id' }]]]), /without an id/);
 });
+
+test('note lists are normalised: no same-tier duplicates, one casing, flat lists flagged', () => {
+  const built = buildUnifiedCatalogue([['core', [
+    { id: 'a', topNotes: ['Mandarin', 'Mandarin', 'Bergamot'], middleNotes: ['Lavender'], baseNotes: ['Musk', 'Lavender'] },
+    { id: 'b', topNotes: [], middleNotes: ['Woody Notes', 'Spice'], baseNotes: [] },
+    { id: 'c', topNotes: ['Woody notes'], middleNotes: ['Rose'], baseNotes: ['Woody notes'] },
+    { id: 'd', topNotes: ['Woody notes'], middleNotes: ['Iris'], baseNotes: ['Cedarwood'], notesAreFlat: false },
+  ]]]);
+  const [a, b, c, d] = built.fragrances;
+  // Same-tier duplicate dropped; a note repeated across tiers stays.
+  assert.deepEqual(a.topNotes, ['Mandarin', 'Bergamot']);
+  assert.deepEqual(a.baseNotes, ['Musk', 'Lavender']);
+  // Majority casing wins catalogue-wide.
+  assert.deepEqual(b.middleNotes, ['Woody notes', 'Spice']);
+  assert.deepEqual(c.topNotes, ['Woody notes']);
+  // A single filled tier is a flat list, presented without invented order.
+  assert.equal(b.notesAreFlat, true);
+  assert.ok(!('notesAreFlat' in a));
+  assert.ok(!('notesAreFlat' in d));
+  // The shipped catalogue carries the same guarantees.
+  const unified = load('../dist/catalogue-all.json');
+  for (const entry of unified.fragrances) {
+    for (const tier of ['topNotes', 'middleNotes', 'baseNotes']) {
+      const notes = (entry[tier] || []).map(note => note.toLowerCase());
+      assert.equal(new Set(notes).size, notes.length, `${entry.id} ${tier} repeats a note`);
+    }
+    const filled = ['topNotes', 'middleNotes', 'baseNotes'].filter(tier => entry[tier]?.length).length;
+    if (filled === 1) assert.equal(entry.notesAreFlat, true, `${entry.id} single-tier list not flagged flat`);
+  }
+  const casings = new Map();
+  for (const entry of unified.fragrances) {
+    for (const tier of ['topNotes', 'middleNotes', 'baseNotes']) {
+      for (const note of entry[tier] || []) {
+        const key = note.toLowerCase();
+        if (casings.has(key)) assert.equal(casings.get(key), note, `note casing split: ${note}`);
+        else casings.set(key, note);
+      }
+    }
+  }
+});

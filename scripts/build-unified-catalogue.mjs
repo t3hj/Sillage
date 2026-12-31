@@ -43,9 +43,63 @@ export const DETAIL_FIELDS = [
   "popularity",
 ];
 
+const NOTE_TIERS = ["topNotes", "middleNotes", "baseNotes"];
+
+// Source note lists arrive with three presentation defects the profile
+// then shows verbatim: the same note twice in one tier ("Mandarin,
+// Mandarin"), one note split across casings ("Woody notes" / "Woody
+// Notes", which also splits guide and facet counts), and flat note
+// lists dumped into the middle tier with no flat flag, which render as
+// a pyramid with two "Not supplied" tiers. Normalise here, in the one
+// delivery path, so every refresh keeps the fix: dedupe within a tier
+// (a note repeated across tiers is legitimate and stays), rewrite each
+// note to its majority casing across the catalogue, and flag a
+// single-tier list as flat so it is presented as key notes with no
+// invented order. Source files keep their original provenance.
+export function normaliseNotes(fragrances) {
+  const casing = new Map();
+  for (const entry of fragrances) {
+    for (const tier of NOTE_TIERS) {
+      for (const note of entry[tier] || []) {
+        const key = note.toLowerCase();
+        if (!casing.has(key)) casing.set(key, new Map());
+        const forms = casing.get(key);
+        forms.set(note, (forms.get(note) || 0) + 1);
+      }
+    }
+  }
+  const canonical = new Map(
+    [...casing].map(([key, forms]) => [
+      key,
+      [...forms].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0],
+    ]),
+  );
+  return fragrances.map((entry) => {
+    if (!NOTE_TIERS.some((tier) => Array.isArray(entry[tier]))) return entry;
+    const next = { ...entry };
+    let filled = 0;
+    for (const tier of NOTE_TIERS) {
+      if (!Array.isArray(entry[tier])) continue;
+      const seen = new Set();
+      next[tier] = entry[tier]
+        .map((note) => canonical.get(note.toLowerCase()) || note)
+        .filter((note) => {
+          const key = note.toLowerCase();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+      if (next[tier].length) filled += 1;
+    }
+    if (filled === 1) next.notesAreFlat = true;
+    else if (next.notesAreFlat === false) delete next.notesAreFlat;
+    return next;
+  });
+}
+
 export function buildUnifiedCatalogue(sources) {
   const seen = new Set();
-  const fragrances = [];
+  const kept = [];
   const skipped = [];
   for (const [source, entries] of sources) {
     if (!Array.isArray(entries)) throw new Error(`${source} catalogue is not a list`);
@@ -58,9 +112,10 @@ export function buildUnifiedCatalogue(sources) {
         continue;
       }
       seen.add(entry.id);
-      fragrances.push(entry);
+      kept.push(entry);
     }
   }
+  const fragrances = normaliseNotes(kept);
   const version = createHash("sha1").update(JSON.stringify(fragrances)).digest("hex").slice(0, 12);
   return { version, count: fragrances.length, fragrances, skipped };
 }
