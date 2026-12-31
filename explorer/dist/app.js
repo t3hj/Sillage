@@ -4,11 +4,10 @@ import {createSupabaseSync} from './supabase-sync.mjs';
 import {emptyJournal,normaliseJournal,logWear,localDay,checkInFor,updateWearDetails} from './journal.mjs';
 import {rotationProfiles,shelfBalance,wardrobeRotation} from './wardrobe.mjs';
 import {noteCatalogue,scentsWithNote,relatedNotes,tasteProfile} from './discovery.mjs';
-import {firstRunKey,firstRunState,firstRunDismissed} from './first-run.mjs';
 import {verdictOptions,verdictLabels,normaliseVerdicts,setVerdict,verdictFor,verdictCounts,verdictTotal} from './verdicts.mjs';
 import {searchCatalogue,facetOptions,activeFilterCount,closestNoteMatches,sortOptions,strengthLevels,matchExplanation,noteTiers} from './search.mjs';
 import {accordBars,accordSummary,accordForNote,accordMotifSvg,accordShareLabel} from './accords.mjs';
-import {rankFragrances, notesOf, occasionsOf, applyWearingGuidance,matchesSearch,similarProfiles,layeringProfiles,findProfile,noteKey,timeOfDayFor,normalise,concentrationText,subfamilyText,editionLine,monogramFor,photoCreditModel,estimatedFields,isEstimated,expandGuidance,tileFor} from './engine.mjs';
+import {rankFragrances, notesOf, occasionsOf, applyWearingGuidance,matchesSearch,similarProfiles,layeringProfiles,findProfile,noteKey,timeOfDayFor,concentrationText,subfamilyText,editionLine,monogramFor,photoCreditModel,estimatedFields,isEstimated,expandGuidance,tileFor} from './engine.mjs';
 import {mergeCollection,eligibleOwnedProfiles,duplicateRecord,searchCollection,needsReview,createRecordId,wearGroupOptions,groupsForRecord,filterWearGroup,validRecord} from './collection.mjs';
 import {gapOptions,gapLabels,priorityOptions,priorityLabels,validWishlistItem,normaliseWishlist,sortWishlist,wishlistTotal,wishlistForProfile,createWishlistId,wishlistItemFromProfile,wishlistMatchesProfile} from './wishlist.mjs';
 import {scentOfTheDay,scentOfTheDayText,thisOrThatPool,thisOrThatPair,thisOrThatKey,normaliseThisOrThat,recordThisOrThatVote,thisOrThatStandings,listExport,listExportMarkdown,listExportCsv,scentHash,parseScentHash,buildVerdictCard,verdictCardText,drawVerdictCard,verdictCardSize,verdictCardFileName} from './community.mjs';
@@ -246,9 +245,14 @@ function render() {
 }
 const views=['collection','wishlist','explore','compare','recommend','journal'];
 function go(view) {if(!views.includes(view))return;state.view=view;const hash=view==='compare'?compareHashOf(state.compare):`#${view}`;if(location.hash!==hash)history.pushState(null,'',hash);render();window.scrollTo({top:0,behavior:'instant'});$('#main').focus({preventScroll:true});}
+// The checklist only ever shows on the collection view, so it loads
+// with that view instead of riding the first paint.
+let firstRunTools=null;
+const loadFirstRun=()=>firstRunTools?Promise.resolve(firstRunTools):import('./first-run.mjs').then(m=>(firstRunTools=m));
 function renderFirstRun() {
-  let dismissed=false;try{dismissed=firstRunDismissed(localStorage.getItem(firstRunKey));}catch{}
-  const checklist=firstRunState({collection:ownedRecords().length,journal:journal.entries.length,wishlist:wishlist.length,saved:state.saved.length},dismissed);
+  if(!firstRunTools){loadFirstRun().then(()=>{if(state.view==='collection')render();}).catch(()=>{});return '';}
+  let dismissed=false;try{dismissed=firstRunTools.firstRunDismissed(localStorage.getItem(firstRunTools.firstRunKey));}catch{}
+  const checklist=firstRunTools.firstRunState({collection:ownedRecords().length,journal:journal.entries.length,wishlist:wishlist.length,saved:state.saved.length},dismissed);
   if(!checklist.visible)return '';
   return `<section class="first-run" aria-labelledby="first-run-title"><div class="first-run-head"><div><p class="eyebrow">GETTING STARTED</p><h2 id="first-run-title">Three steps to your first pick.</h2><p>${checklist.doneCount} of ${checklist.total} done. Everything stays on this device unless you sign in to sync.</p></div><button class="text-button" data-dismiss-first-run>Dismiss</button></div><ol class="first-run-steps">${checklist.steps.map(step=>`<li class="${step.done?'done':''}"><span class="first-run-mark" aria-hidden="true">${step.done?'✓':'○'}</span><span class="first-run-copy"><b>${esc(step.label)}${step.done?' <span class="sr-only">(done)</span>':''}</b><small>${esc(step.detail)}</small></span>${step.done?'':`<button class="button outline small" data-go="${step.view}">Start <span aria-hidden="true">↗</span></button>`}</li>`).join('')}</ol></section>`;
 }
@@ -1226,7 +1230,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.removeWear) {const next={...journal,entries:journal.entries.filter(e=>e.id!==b.dataset.removeWear)};const before=journal;if(storeJournal(next)){journalUndo=before;renderJournal();toast('Wear removed.');const undo=document.createElement('button');undo.textContent='Undo';undo.dataset.undoWear='';$('#toast').append(undo);}}
   else if(b.hasAttribute('data-undo-wear')&&journalUndo){if(storeJournal(journalUndo)){journalUndo=null;render();toast('Wear restored.');}}
   else if(b.hasAttribute('data-reset-journal')){journalQuery='';journalOccasion='';journalDate='';renderJournal();}
-  else if(b.hasAttribute('data-dismiss-first-run')) {try{localStorage.setItem(firstRunKey,'dismissed');}catch{}render();}
+  else if(b.hasAttribute('data-dismiss-first-run')) {try{localStorage.setItem(firstRunTools?.firstRunKey||'sillage-first-run-v1','dismissed');}catch{}render();}
   else if(b.dataset.view) go(b.dataset.view);
   else if(b.dataset.go) {$('#detail').close();go(b.dataset.go);}
   else if(b.dataset.open) openDetail(b.dataset.open);

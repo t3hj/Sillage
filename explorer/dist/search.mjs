@@ -119,9 +119,7 @@ export function facetOptions(catalogue = [], input = {}, context = {}) {
   }
   const tally = (pool, valuesOf) => {
     const counts = new Map();
-    // Guidance ships as bitmasks in the slim index: a raw profile's
-    // seasons/weather/vibes are numbers, not lists, and tallying them
-    // crashed the whole facet panel instead of reading as empty.
+    // Slim-index guidance is a bitmask number, not a list: read as empty.
     const values = profile => {
       const list = valuesOf(profile);
       return Array.isArray(list) ? list.filter(v => typeof v === 'string' && v.trim()) : [];
@@ -208,9 +206,7 @@ const idMatches = (profile, ids) => {
 const profileCache = new WeakMap();
 function profileData(profile) {
   const list = value => (Array.isArray(value) ? value : []);
-  // JSON, not a comma/newline join: ["Vanilla,Musk"] and
-  // ["Vanilla", "Musk"] joined to the same fingerprint, so a profile
-  // edited in place kept serving the old notes from cache.
+  // JSON fingerprint: a comma join collided ["Vanilla,Musk"] with two notes.
   const key = JSON.stringify([profile.name, profile.brand, profile.id,
     profile.concentration, profile.family, profile.subfamily,
     profile.perfumer, profile.year,
@@ -375,8 +371,7 @@ export function sortProfiles(profiles, sort = 'curated', curated = [], accords =
     rows.sort({
       name: byName, popularity: byPopularity,
       brand: (a, b) => String(a.brand).localeCompare(String(b.brand)) || byName(a, b),
-      // A non-numeric year is unknown, not NaN in the comparator
-      // (which leaves the order to the engine's sort internals).
+      // Non-numeric year is unknown, never NaN in the comparator.
       newest: (a, b) => (Number.isFinite(b.year) ? b.year : 0)
         - (Number.isFinite(a.year) ? a.year : 0) || byName(a, b),
       oldest: (a, b) => (Number.isFinite(a.year) ? a.year : Infinity)

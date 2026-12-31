@@ -58,8 +58,7 @@ export function mergeCollection(seed, changes={}) {
   return records.filter(record=>!removed.has(record.id));
 }
 export function needsReview(record) {
-  return !record||record.variantStatus!=='confirmed'
-    || typeof record.concentration!=='string'||!record.concentration.trim();
+  return record?.variantStatus!=='confirmed'||!record.concentration?.trim?.();
 }
 export function eligibleOwnedProfiles(records, catalogue) {
   const ids=new Set();

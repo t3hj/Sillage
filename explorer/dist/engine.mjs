@@ -584,10 +584,11 @@ export function rankFragrances(data, {weather='Cool', occasion='Work', note='', 
   return data.filter(f=>f&&typeof f==='object').map(f => {
     let score = 0;
     const reasons = [];
-    const weatherMatch = (Array.isArray(f.weather)?f.weather:[]).includes(weather);
+    const weatherList=Array.isArray(f.weather)?f.weather:[];
+    const weatherMatch = weatherList.includes(weather);
     const occasionMatch = occasionsOf(f).includes(occasion);
     const noteMatch = note && hasNote(f,note);
-    const conditionMatch=weatherTags.find(tag=>tag!==weather&&(Array.isArray(f.weather)?f.weather:[]).includes(tag));
+    const conditionMatch=weatherTags.find(tag=>tag!==weather&&weatherList.includes(tag));
     if(weatherMatch) { score += 4; reasons.push(`Suited to ${weather.toLowerCase()} weather`); }
     if(occasionMatch) { score += 6; reasons.push(`Suited to ${occasion.toLowerCase()}`); }
     else score-=3;

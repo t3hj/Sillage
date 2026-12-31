@@ -4,7 +4,7 @@
   
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
   --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
-  --radius-s: 6px; --radius-m: 8px; --radius-l: 12px; --radius-pill: 999px;
+  --radius-m: 8px; --radius-l: 12px; --radius-pill: 999px;
 
   
   --surface-1: color-mix(in srgb, var(--paper) 88%, var(--forest) 12%);

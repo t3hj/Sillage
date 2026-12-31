@@ -32,7 +32,7 @@ export const localDateKey = (date = new Date()) =>
 // tags are written that way, and the app is en-GB throughout.
 export function seasonForDate(date = new Date()) {
   const month = date?.getMonth?.();
-  // An invalid date has no season; NaN used to fall through to Autumn.
+  // An invalid date has no season (NaN once fell through to Autumn).
   if (!Number.isInteger(month)) return '';
   if (month === 11 || month <= 1) return 'Winter';
   if (month <= 4) return 'Spring';
@@ -294,11 +294,11 @@ export function listExportMarkdown(lists) {
   }
   if (lists.wishlist.length) {
     sections.push(`## Wishlist (${lists.wishlist.length})`,
-      ...lists.wishlist.map(row => `${line(row)} — ${md(String(row.priority ?? '').toLowerCase())}`));
+      ...lists.wishlist.map(row => `${line(row)} — ${md(row.priority).toLowerCase()}`));
   }
   if (lists.verdicts.length) {
     sections.push(`## My verdicts (${lists.verdicts.length})`,
-      ...lists.verdicts.map(row => `${line(row)} — ${md(String(row.verdict ?? '').toLowerCase())}`));
+      ...lists.verdicts.map(row => `${line(row)} — ${md(row.verdict).toLowerCase()}`));
   }
   if (sections.length === 1) sections.push('Nothing here yet — add a bottle and this list writes itself.');
   return sections.join('\n');

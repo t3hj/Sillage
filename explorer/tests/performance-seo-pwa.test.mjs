@@ -73,6 +73,9 @@ test('catalogue split reconstructs the unified catalogue exactly', async () => {
   // price.mjs loads with that view, not on first paint.
   assert.doesNotMatch(read('app.js'), /from '\.\/price\.mjs'/);
   assert.match(read('app.js'), /import\('\.\/price\.mjs'\)/);
+  // The first-run checklist only shows on the collection view.
+  assert.doesNotMatch(read('app.js'), /from '\.\/first-run\.mjs'/);
+  assert.match(read('app.js'), /import\('\.\/first-run\.mjs'\)/);
 });
 
 test('critical-path bytes stay inside budget', () => {

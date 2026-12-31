@@ -125,8 +125,7 @@ export function mergeMyVotes(state, scentId, mine, owner = '') {
 }
 
 export function pendingVotes(state, limit = 20) {
-  // A zero/negative limit means send nothing, not one vote: the cap
-  // check used to run after the push, and NaN never capped at all.
+  // Zero/negative limit sends nothing; NaN falls back to the default.
   const cap = Number.isFinite(limit) ? Math.max(0, Math.trunc(limit)) : 20;
   const pending = [];
   if (!cap) return pending;

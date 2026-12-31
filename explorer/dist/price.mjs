@@ -2,7 +2,6 @@
 // price-per-ml and alerts. No feed is connected yet and no price is ever
 // added by hand, so histories stay empty rather than inventing prices.
 
-export const PRICE_CURRENCY = 'GBP';
 export const DROP_ALERT_PCT = 10; // alert on a >=10% fall from the prior sighting
 
 const plain = value => !!value && typeof value === 'object' && !Array.isArray(value)

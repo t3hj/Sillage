@@ -155,8 +155,7 @@ function computeBars(profile) {
   const total = [...scores.values()].reduce((sum, row) => sum + row.score, 0);
   if (!total) return [];
   return [...scores.values()]
-    // Exact share: rounding to 3dp made 410 profiles' bars sum past
-    // 100% and could promote a 19.96% accord over the main threshold.
+    // Exact share: 3dp rounding summed 410 profiles past 100%.
     .map(row => ({ ...row, score: round(row.score), share: row.score / total }))
     .sort((a, b) => b.score - a.score || a.label.localeCompare(b.label));
 }
@@ -167,8 +166,7 @@ function barsFor(profile) {
   if (!profile || typeof profile !== 'object') return [];
   // Guarded shapes only: a bare string must not crash the bars.
   const list = value => (Array.isArray(value) ? value : []);
-  // JSON fingerprint: a comma join made ["Vanilla,Musk"] collide with
-  // ["Vanilla", "Musk"], serving stale bars after an in-place edit.
+  // JSON fingerprint: a comma join collided ["Vanilla,Musk"] with two notes.
   const key = JSON.stringify([profile.family, profile.subfamily,
     list(profile.vibes), ...TIERS.map(field => list(profile[field]))]);
   let hit = barsCache.get(profile);
