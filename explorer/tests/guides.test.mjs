@@ -200,7 +200,9 @@ test('every guide page is indexable, described and light', () => {
     assert.ok(html.includes(`<meta property="og:url" content="${canonical}">`), path);
     assert.match(html, /<meta property="og:title" content="[^"]+">/, path);
     assert.match(html, /<meta property="og:image:alt" content="[^"]+">/, path);
-    assert.match(html, /<meta name="twitter:card" content="summary">/, path);
+    assert.match(html, /<meta name="twitter:card" content="summary_large_image">/, path);
+    assert.ok(html.includes('<meta property="og:image" content="https://t3hj.github.io/Sillage/og-card.png">'), path);
+    assert.match(html, /<meta property="og:image:width" content="1200">/, path);
     assert.equal((html.match(/<h1>/g) || []).length, 1, path);
     assert.match(html, /How this page was made/, path);
     // No JavaScript beyond structured data, no trackers, no invented

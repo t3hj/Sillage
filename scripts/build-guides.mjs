@@ -753,16 +753,16 @@ function pageShell({ path, title, description, heading, eyebrow, crumbs, body, i
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${canonical}">
-<meta property="og:image" content="${SITE}app-icon-512.png">
+<meta property="og:image" content="${SITE}og-card.png">
 <meta property="og:image:type" content="image/png">
-<meta property="og:image:width" content="512">
-<meta property="og:image:height" content="512">
-<meta property="og:image:alt" content="Sillage app icon: a gold scent-drop outline on near-black green">
-<meta name="twitter:card" content="summary">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Sillage: your fragrance wardrobe, not a forum — gold scent-drop on near-black green">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
-<meta name="twitter:image" content="${SITE}app-icon-512.png">
-<meta name="twitter:image:alt" content="Sillage app icon: a gold scent-drop outline on near-black green">
+<meta name="twitter:image" content="${SITE}og-card.png">
+<meta name="twitter:image:alt" content="Sillage: your fragrance wardrobe, not a forum — gold scent-drop on near-black green">
 <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
 <meta name="theme-color" content="#0a0f0c">
 <title>${esc(title)}</title>

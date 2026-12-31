@@ -101,6 +101,10 @@ test('structured data is valid and makes no invented claims', () => {
   for (const page of ['privacy.html', 'data-notice.html', 'for-brands.html']) {
     assert.match(read(page), /property="og:title"/, page);
     assert.match(read(page), /name="theme-color"/, page);
+    assert.match(read(page), /property="og:image:width" content="1200"/, page);
+    assert.match(read(page), /property="og:image:alt"/, page);
+    assert.match(read(page), /name="twitter:image" content="https:\/\/t3hj\.github\.io\/Sillage\/og-card\.png"/, page);
+    assert.match(read(page), /name="twitter:image:alt"/, page);
   }
   const notFound = read('404.html');
   assert.match(notFound, /name="robots" content="noindex,follow"/);
