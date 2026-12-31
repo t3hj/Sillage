@@ -277,6 +277,10 @@ test('zero-result search suggests catalogue words that actually find scents', ()
   const lovage = profile({ id: 'l', name: 'Alpha', brand: 'House',
     topNotes: ['Lovage'], middleNotes: ['Sage'], baseNotes: ['Musk'] });
   assert.equal(searchSuggestions([sauvage, lovage], 'sovage')[0].query, 'sauvage');
+  // And the app must offer it beside the handful of wrong hits a typo
+  // returns, not only on an empty page.
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.match(app, /values\.length<=3&&state\.query/);
 });
 
 test('search is word-prefix, not substring, and covers facet fields', () => {
