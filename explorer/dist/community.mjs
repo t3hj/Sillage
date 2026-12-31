@@ -190,7 +190,10 @@ const byBrandName = (a, b) =>
   text(a.brand).localeCompare(text(b.brand)) || text(a.name).localeCompare(text(b.name));
 const csvCell = value => {
   const cell = text(value);
-  return /[",\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell;
+  // A name typed or pasted as "=HYPERLINK(...)" must stay text when
+  // the export opens in a spreadsheet, never become a formula.
+  const safe = /^[=+\-@\t\r]/.test(cell) ? `'${cell}` : cell;
+  return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 };
 
 export function listExport({ catalogue = [], collection = [], wishlist = [], verdicts = {}, journal = null } = {}) {

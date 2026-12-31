@@ -165,3 +165,15 @@ test('scent of the day headline notes cover flat and incomplete pyramids', () =>
   assert.deepEqual(scentOfTheDay(repeated, new Date(2026, 11, 13)).headlineNotes,
     ['Lavender', 'Jasmine', 'Vanilla']);
 });
+
+test('csv export keeps formula-looking names as text', () => {
+  const csv = listExportCsv({
+    owned: [{ brand: '=HYPERLINK("https://example.invalid")', name: '+SUM(1+1)', concentration: '', family: 'Woody', rating: null }],
+    wishlist: [{ brand: '@Brand', name: '-Name', concentration: '', priority: 'Watching' }],
+    verdicts: [],
+  });
+  assert.match(csv, /'=HYPERLINK/);
+  assert.match(csv, /'\+SUM/);
+  assert.match(csv, /'@Brand,'-Name/);
+  assert.doesNotMatch(csv, /(^|,)=HYPERLINK/m);
+});
