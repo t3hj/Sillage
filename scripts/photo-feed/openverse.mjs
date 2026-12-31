@@ -43,7 +43,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadCatalogue } from "./coverage.mjs";
 import { commonsCandidateFor } from "./commons.mjs";
-import { concentrationFromText, isExcludedRow, normaliseText } from "./match-photos.mjs";
+import { concentrationFromText, isExcludedRow } from "./match-photos.mjs";
 
 const OPENVERSE_API = "https://api.openverse.org/v1/images/";
 const OPENVERSE_TOKEN_API = "https://api.openverse.org/v1/auth_tokens/token/";
