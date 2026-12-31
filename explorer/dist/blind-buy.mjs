@@ -10,8 +10,8 @@
 // pyramid position (top 1, heart 2, base 3), matching similarProfiles.
 
 import { familyLabel, findProfile, noteKey, normalise, occasionsOf } from './engine.mjs';
-import { verdictFor, verdictLabels } from './verdicts.mjs';
-import { isRealDateTime } from './journal.mjs';
+import { verdictFor, verdictLabels, validVerdictEntry } from './verdicts.mjs';
+import { isRealDateTime, firstRating } from './journal.mjs';
 
 export const blindBuyLevels = {
   lower: 'Lower risk',
@@ -64,10 +64,16 @@ function tasteSets({ catalogue, collection, journal, verdicts, excludeId, now = 
   const wears = new Map();
   const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
   const pastEntries = list(journal?.entries)
-    .filter(entry => isRealDateTime(entry?.when) && Date.parse(entry.when) < endOfToday);
+    .filter(entry => isRealDateTime(entry?.when) && Date.parse(entry.when) < endOfToday
+      && !String(entry?.recordId || '').startsWith('demo-'));
   for (const entry of pastEntries) {
-    const key = entry?.catalogueId || entry?.recordId;
+    // A wear filed under a profile's old id is a wear of that scent.
+    const key = (entry?.catalogueId && findProfile(catalogue, entry.catalogueId)?.id)
+      || entry?.catalogueId || entry?.recordId;
     if (key) wears.set(key, (wears.get(key) || 0) + 1);
+    if (entry?.recordId && entry.recordId !== key) {
+      wears.set(entry.recordId, (wears.get(entry.recordId) || 0) + 1);
+    }
   }
 
   let owned = 0;
@@ -80,8 +86,7 @@ function tasteSets({ catalogue, collection, journal, verdicts, excludeId, now = 
     // A rating may sit on the bottle record or the catalogue profile
     // (tasteProfile and insights read both); reading only the record
     // put a 1-star scent on the positive side as "on your shelf".
-    const stored = ratings[record.id] ?? ratings[profile.id] ?? ratings[record.catalogueId];
-    const rating = Number.isInteger(stored) && stored >= 1 && stored <= 5 ? stored : 0;
+    const rating = firstRating(ratings, [record.id, profile.id, record.catalogueId]);
     const worn = wears.get(profile.id) || wears.get(record.id) || 0;
     if (rating >= 4) put(positive, profile, rating - 1, `Rated ${rating}★ by you`);
     else if (rating > 0 && rating <= 2) put(negative, profile, 2, `Rated ${rating}★ by you`);
@@ -94,7 +99,7 @@ function tasteSets({ catalogue, collection, journal, verdicts, excludeId, now = 
   let verdictCount = 0;
   for (const [id, entry] of Object.entries(verdicts || {})) {
     const profile = findProfile(catalogue, id);
-    if (!profile || !entry) continue;
+    if (!profile || !validVerdictEntry(entry)) continue;
     verdictCount += 1;
     if (entry.verdict === 'love') put(positive, profile, 3, 'You loved it');
     else if (entry.verdict === 'like') put(positive, profile, 2, 'You liked it');
@@ -138,7 +143,8 @@ export function blindBuyCheck(profile, {
   const add = (kind, weight, label, detail) => signals.push({ kind, weight, label, detail });
   let score = 0;
 
-  const ownVerdict = verdictFor(verdicts, profile.id);
+  const ownVerdict = verdictFor(verdicts, profile.id)
+    || list(profile.aliases).map(alias => verdictFor(verdicts, alias)).find(Boolean) || null;
   const alreadyOwned = list(collection).some(record =>
     record && record.demo !== true && !String(record.id || '').startsWith('demo-')
     && (!record.productType || record.productType === 'fragrance')
@@ -285,7 +291,10 @@ export function blindBuyCheck(profile, {
   }
 
   const occasions = occasionsOf(profile).length;
-  const seasons = list(profile.seasons).length;
+  const seasonNames = [...new Set(list(profile.seasons)
+    .map(season => text(season).toLowerCase())
+    .filter(season => ['spring', 'summer', 'autumn', 'winter'].includes(season)))];
+  const seasons = seasonNames.length;
   if (occasions >= 5 && seasons >= 3) {
     score += 1;
     add('for', 1, 'Easy to reach for',
@@ -294,7 +303,7 @@ export function blindBuyCheck(profile, {
     score -= 1;
     add('against', 1, 'A narrow window',
       seasons === 1
-        ? `Rated for ${text(profile.seasons[0]).toLowerCase()} only — a blind buy gets fewer chances to prove itself.`
+        ? `Rated for ${seasonNames[0]} only — a blind buy gets fewer chances to prove itself.`
         : 'Rated for very few kinds of day, so it would need to be exactly right to get worn.');
   }
 

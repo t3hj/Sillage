@@ -285,3 +285,52 @@ test('a rating stored on the catalogue profile still counts', () => {
   assert.equal(junk.basis.positive, 1);
   assert.equal(junk.basis.negative, 0);
 });
+
+test('a junk rating cannot hide a real low rating, and demo wears are not evidence', () => {
+  const target = scent('target');
+  const catalogue = [target, scent('owned-a'), scent('owned-b')];
+  const check = blindBuyCheck(target, {
+    catalogue,
+    collection: [record('owned-a'), record('owned-b')],
+    journal: journal({ 'rec-owned-a': 9, 'owned-a': 1 }, [
+      { recordId: 'demo-x', catalogueId: 'owned-a', when: '2026-12-01T10:00:00' },
+      { recordId: 'demo-x', catalogueId: 'owned-b', when: '2026-12-02T10:00:00' },
+    ]),
+    verdicts: { 'owned-a': { verdict: 'banana' } },
+    now: new Date('2026-12-31T12:00:00'),
+  });
+  assert.equal(check.basis.negative, 1);
+  assert.equal(check.basis.wears, 0);
+  assert.equal(check.basis.verdicts, 0);
+  assert.ok(!check.closest.some(row => row.id === 'owned-a'));
+});
+
+test('a verdict or wear filed under an old id still counts for the scent', () => {
+  const target = scent('target', { aliases: ['old-target'] });
+  const catalogue = [target, scent('owned-a', { aliases: ['old-owned-a'] }), scent('owned-b')];
+  const check = blindBuyCheck(target, {
+    catalogue,
+    collection: [record('owned-a'), record('owned-b')],
+    journal: journal({}, Array.from({ length: 5 }, (_, i) => ({
+      recordId: 'gone', catalogueId: 'old-owned-a', when: `2026-12-0${i + 1}T10:00:00`,
+    }))),
+    verdicts: { 'old-target': { verdict: 'dislike' } },
+    now: new Date('2026-12-31T12:00:00'),
+  });
+  assert.equal(check.headline, 'You already know: not for you.');
+  assert.equal(check.basis.wears, 5);
+  assert.ok(check.closest.some(row => row.id === 'owned-a' && row.relation === 'Worn 5 times'));
+});
+
+test('repeated season tags do not widen the wearing window', () => {
+  const target = scent('target', { seasons: ['Summer', 'summer', 'Summer'] });
+  const check = blindBuyCheck(target, {
+    catalogue: [target, scent('owned-a'), scent('owned-b')],
+    collection: [record('owned-a'), record('owned-b')],
+    journal: journal(),
+  });
+  const narrow = check.signals.find(s => s.label === 'A narrow window');
+  assert.ok(narrow);
+  assert.match(narrow.detail, /summer only/);
+  assert.ok(!check.signals.some(s => s.label === 'Easy to reach for'));
+});
