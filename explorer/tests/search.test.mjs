@@ -212,7 +212,7 @@ test('note tier filter reads one pyramid position only', () => {
 test('accord strength sort and match explanations', () => {
   assert.deepEqual(ids(sortProfiles(pool, 'accord', [], ['musky'])), ['b', 'c', 'a']);
   assert.deepEqual(ids(searchCatalogue(pool, { accords: ['musky'], sort: 'accord' })), ['b', 'c']);
-  assert.deepEqual(ids(sortProfiles(pool, 'accord')), ['a', 'b', 'c']); // popularity-rank fallback
+  assert.deepEqual(ids(sortProfiles(pool, 'accord')), ['a', 'c', 'b']); // no accord picked: dominant accord share
 
   const why = matchExplanation(alpha, { accords: ['woody'], notes: ['Vetiver'] });
   assert.match(why, /Woody 55% of accord profile \(Vetiver\)/);

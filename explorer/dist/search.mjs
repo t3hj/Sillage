@@ -242,9 +242,12 @@ export function sortProfiles(profiles, sort = 'curated', curated = [], accords =
   const rows = [...profiles];
   const byPopularity = (a, b) => byPopularityRank(a, b) || byName(a, b);
   if (sort === 'accord') {
-    const share = new Map(rows.map(profile => [profile.id,
-      mainAccords(profile).filter(row => accords.includes(row.accord))
-        .reduce((sum, row) => sum + row.share, 0)]));
+    // With no accord selected the label must still mean accord strength:
+    // rank by the dominant accord's share, not silently by popularity.
+    const share = new Map(rows.map(profile => [profile.id, accords.length
+      ? mainAccords(profile).filter(row => accords.includes(row.accord))
+        .reduce((sum, row) => sum + row.share, 0)
+      : Math.max(0, ...mainAccords(profile).map(row => row.share))]));
     rows.sort((a, b) => share.get(b.id) - share.get(a.id) || byPopularity(a, b));
   } else if (sort === 'longevity' || sort === 'sillage') {
     rows.sort((a, b) => strengthRank(b[sort]) - strengthRank(a[sort]) || byPopularity(a, b));
