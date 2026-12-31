@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   emptySearchFilters, normaliseSearchFilters, activeFilterCount, facetOptions,
   matchesFilters, searchCatalogue, sortProfiles, closestNoteMatches, strengthRank,
-  matchExplanation,
+  matchExplanation, searchSuggestions,
 } from '../dist/search.mjs';
 import { mainAccords } from '../dist/accords.mjs';
 
@@ -238,4 +238,20 @@ test('Explore wires accord, note-position and explanation controls', () => {
   assert.match(app, /matchExplanation\(f,searchFiltersFromState\(\)\)/);
   assert.match(app, /noteTier:'',accord:'',excludeAccord:''/); // reset clears them
   assert.match(app, /Main accord: a fifth or more of the computed profile/);
+});
+
+test('zero-result search suggests catalogue words that actually find scents', () => {
+  const sauvage = profile({ id: 's', name: 'Sauvage', brand: 'Dior' });
+  const rows = searchSuggestions([sauvage, ...pool], 'sovage');
+  assert.equal(rows[0].query, 'sauvage');
+  assert.equal(rows[0].from, 'sovage');
+  assert(searchCatalogue([sauvage, ...pool], { query: rows[0].query }).length > 0);
+  // A correctly spelled word and a hopeless query suggest nothing.
+  assert.deepEqual(searchSuggestions(pool, 'alpha'), []);
+  assert.deepEqual(searchSuggestions(pool, 'zzzzqq'), []);
+  assert.deepEqual(searchSuggestions([], 'sovage'), []);
+  assert.deepEqual(searchSuggestions(pool, ''), []);
+  // Multi-word queries keep the words that were right.
+  const multi = searchSuggestions([sauvage, ...pool], 'dior sovage');
+  assert.equal(multi[0].query, 'dior sauvage');
 });
