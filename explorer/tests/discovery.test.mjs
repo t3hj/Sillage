@@ -250,3 +250,21 @@ test('note taxonomy merges true synonyms and case variants, keeps near neighbour
   assert.equal(notes[0].count, 2);
   assert.equal(scentsWithNote(catalogue, 'litchi').length, 2);
 });
+
+test('alias spellings resolve to one note with a real tier, never undefined', () => {
+  // Cedar/Cedarwood, Ambrox/Ambroxan and Litchi/Lychee are one note in the
+  // taxonomy. The tier lookup once compared the raw spelling against the
+  // canonical key, so 157 cedar scents rendered with no tier at all, and
+  // the summary lookup in app.js found nothing for the alias spelling.
+  const all = load('catalogue-all.json').fragrances;
+  for (const alias of ['Cedar', 'Cedarwood', 'Ambrox', 'Litchi', 'Tiare']) {
+    const scents = scentsWithNote(all, alias);
+    assert(scents.length > 0, alias);
+    assert(scents.every(row => ['top', 'middle', 'base'].includes(row.tier)), alias);
+    assert(scents.every(row => row.tiers.length > 0), alias);
+  }
+  assert.equal(scentsWithNote(all, 'Cedar').length, scentsWithNote(all, 'Cedarwood').length);
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.match(app, /n\.key===noteKey\(selectedNote\)/);
+  assert.doesNotMatch(app, /normalise\(selectedNote\)===n\.key/);
+});

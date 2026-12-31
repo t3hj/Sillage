@@ -448,10 +448,10 @@ function renderNotesResults() {
   const container=$('#notes-results');if(!container)return;
   const notes=noteCatalogue(catalogue,{query:noteQuery,limit:36});
   const total=noteCatalogue(catalogue).length;
-  const chips=notes.length?`<div class="note-explorer-chips">${notes.map(n=>`<button class="chip ${normalise(selectedNote)===n.key?'selected':''}" aria-pressed="${normalise(selectedNote)===n.key}" data-note-open="${esc(n.note)}">${esc(n.note)} <span class="note-count">${n.count}</span></button>`).join('')}</div>`:`<div class="empty"><h2>No note matches “${esc(noteQuery)}”.</h2><p>Try a shorter spelling, or clear the search to browse all ${total} notes.</p><button class="button outline small" data-note-clear-search>Clear note search</button></div>`;
+  const chips=notes.length?`<div class="note-explorer-chips">${notes.map(n=>`<button class="chip ${noteKey(selectedNote)===n.key?'selected':''}" aria-pressed="${noteKey(selectedNote)===n.key}" data-note-open="${esc(n.note)}">${esc(n.note)} <span class="note-count">${n.count}</span></button>`).join('')}</div>`:`<div class="empty"><h2>No note matches “${esc(noteQuery)}”.</h2><p>Try a shorter spelling, or clear the search to browse all ${total} notes.</p><button class="button outline small" data-note-clear-search>Clear note search</button></div>`;
   let detail='';
   if(selectedNote){
-    const summary=noteCatalogue(catalogue).find(n=>n.key===normalise(selectedNote));
+    const summary=noteCatalogue(catalogue).find(n=>n.key===noteKey(selectedNote));
     const scents=scentsWithNote(catalogue,selectedNote);
     if(summary&&scents.length){
       const related=relatedNotes(catalogue,selectedNote);

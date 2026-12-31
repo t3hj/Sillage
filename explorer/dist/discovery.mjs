@@ -81,7 +81,7 @@ export function scentsWithNote(catalogue = [], note = '', { limit = Infinity } =
   return [...entry.profiles.values()]
     .map(profile => {
       const tiers = TIERS
-        .filter(([, key]) => list(profile[key]).some(raw => normalise(raw) === entry.key))
+        .filter(([, key]) => list(profile[key]).some(raw => noteKey(raw) === entry.key))
         .map(([tier]) => tier);
       const tier = tiers.reduce((deepest, t) => (weight[t] > weight[deepest] ? t : deepest), tiers[0]);
       return { profile, tier, tiers };
