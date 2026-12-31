@@ -320,23 +320,39 @@ export function verdictCardText(card) {
 export const verdictCardSize = { width: 1080, height: 1350 };
 export const verdictCardFileName = 'sillage-verdict-card.png';
 
-// Same canvas contract as the taste card: pure drawing over a 2D
-// context, so tests can drive it with a recording fake.
+// Same canvas contract and palette as the taste card: near-black
+// green, gold and cream, with long names and note lists wrapped to
+// the card instead of running off its edge. Tests drive it with a
+// recording fake; the app passes a real canvas.
 export function drawVerdictCard(ctx, card) {
   const { width, height } = verdictCardSize;
-  const ink = '#f4f1e8', muted = '#a9b2c3', accent = '#c8f169', cobalt = '#3556e8';
-  ctx.fillStyle = '#070a12';
+  const ink = '#f4f1e8', muted = '#b3bda6', accent = '#d9b45c', forest = '#1d5c3d';
+  const left = 84, right = width - 84;
+  const wrapped = (value, y, lineHeight) => {
+    const words = String(value).split(' ');
+    let line = '';
+    for (const word of words) {
+      const trial = line ? `${line} ${word}` : word;
+      if (line && ctx.measureText(trial).width > right - left) {
+        ctx.fillText(line, left, y);
+        line = word;
+        y += lineHeight;
+      } else line = trial;
+    }
+    if (line) ctx.fillText(line, left, y);
+    return y + lineHeight;
+  };
+  ctx.fillStyle = '#0a0f0c';
   ctx.fillRect(0, 0, width, height);
-  ctx.fillStyle = cobalt;
+  ctx.fillStyle = forest;
   ctx.beginPath();
   ctx.arc(width - 120, height - 160, 300, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#070a12';
+  ctx.fillStyle = '#0a0f0c';
   ctx.beginPath();
   ctx.arc(width - 120, height - 160, 210, 0, Math.PI * 2);
   ctx.fill();
 
-  const left = 84;
   let y = 140;
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = accent;
@@ -349,8 +365,8 @@ export function drawVerdictCard(ctx, card) {
   y += 150;
   ctx.fillStyle = ink;
   ctx.font = '700 96px Georgia, serif';
-  ctx.fillText(card.verdict, left, y);
-  y += 56;
+  y = wrapped(card.verdict, y, 108);
+  y += 8;
   ctx.strokeStyle = accent;
   ctx.lineWidth = 4;
   ctx.beginPath();
@@ -360,27 +376,27 @@ export function drawVerdictCard(ctx, card) {
   y += 110;
   ctx.fillStyle = muted;
   ctx.font = '600 32px system-ui, sans-serif';
-  ctx.fillText(card.maker.toUpperCase(), left, y);
-  y += 84;
+  y = wrapped(card.maker.toUpperCase(), y, 42);
+  y += 42;
   ctx.fillStyle = ink;
   ctx.font = '700 72px Georgia, serif';
-  ctx.fillText(card.name, left, y);
+  y = wrapped(card.name, y, 84);
   const detail = [card.concentration, card.family].filter(Boolean).join(' · ');
   if (detail) {
-    y += 58;
+    y += 16;
     ctx.fillStyle = muted;
     ctx.font = '400 32px system-ui, sans-serif';
-    ctx.fillText(detail, left, y);
+    y = wrapped(detail, y, 42);
   }
   if (card.notes.length) {
-    y += 110;
+    y += 68;
     ctx.fillStyle = muted;
     ctx.font = '700 28px system-ui, sans-serif';
     ctx.fillText('NOTES', left, y);
     y += 56;
     ctx.fillStyle = ink;
     ctx.font = '400 36px system-ui, sans-serif';
-    ctx.fillText(card.notes.join(' · '), left, y);
+    wrapped(card.notes.join(' · '), y, 48);
   }
   ctx.fillStyle = muted;
   ctx.font = '400 30px system-ui, sans-serif';

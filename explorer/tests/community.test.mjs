@@ -125,6 +125,24 @@ test('verdict card shares the call, never the private note', () => {
   };
   assert.deepEqual(drawVerdictCard(ctx, card), verdictCardSize);
   assert(texts.includes('Love it') && texts.includes('Woody One'));
+  // The card wears the app palette, not a leftover cobalt and lime.
+  const fills = [];
+  const themed = { ...ctx, set fillStyle(value) { fills.push(value); }, get fillStyle() { return fills.at(-1); } };
+  drawVerdictCard(themed, card);
+  for (const offTheme of ['#3556e8', '#c8f169', '#070a12', '#a9b2c3']) {
+    assert(!fills.includes(offTheme), `verdict card still paints ${offTheme}`);
+  }
+  assert(fills.includes('#d9b45c') && fills.includes('#0a0f0c'));
+  // A long name wraps inside the card instead of running off it.
+  const longTexts = [];
+  const longCtx = { ...ctx, fillText: text => longTexts.push(text) };
+  drawVerdictCard(longCtx, {
+    ...card,
+    name: 'An Extremely Long Fragrance Name That Cannot Possibly Fit On A Single Line Of The Card At All',
+    notes: ['Bergamot', 'Sandalwood', 'Madagascar Vanilla', 'Tonka Bean', 'Ambroxan'],
+  });
+  assert(longTexts.includes('All'), 'long card text is wrapped, not clipped');
+  assert(longTexts.every(text => text.length * 10 <= 912), 'no painted line exceeds the card');
 });
 
 test('a scent link round-trips, resolves aliases and forgives stale ids', () => {
