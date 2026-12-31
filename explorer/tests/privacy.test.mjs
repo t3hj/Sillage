@@ -78,11 +78,29 @@ test('external hosts in code are exactly the reviewed allowlist', () => {
   ]);
   const found = new Set();
   for (const file of codeFiles) {
-    for (const [, host] of read(file).matchAll(/https:\/\/([a-zA-Z0-9.-]+)/g)) {
+    // The generated bottle-photo credits on the data notice link each
+    // photo's source and licence page; those hosts come from the photo
+    // manifest and open only when tapped, like the profile credit
+    // links. They are checked against the manifest below instead of
+    // joining the code allowlist.
+    const code = read(file).replace(
+      /<!-- photo-credits:start -->[\s\S]*?<!-- photo-credits:end -->/, '');
+    for (const [, host] of code.matchAll(/https:\/\/([a-zA-Z0-9.-]+)/g)) {
       found.add(host.endsWith('.supabase.co') ? '*.supabase.co' : host);
     }
   }
   assert.deepEqual([...found].sort(), [...allowed, '*.supabase.co'].sort());
+  const photos = JSON.parse(read('photos.json'));
+  const manifestHosts = new Set(Object.values(photos).flatMap(photo =>
+    [photo.source, photo.licenceUrl].filter(Boolean)
+      .map(url => new URL(url).host)));
+  const notice = read('data-notice.html');
+  const credits = notice.slice(notice.indexOf('<!-- photo-credits:start -->'),
+    notice.indexOf('<!-- photo-credits:end -->'));
+  assert.ok(credits.length > 0, 'photo credits section present');
+  for (const [, host] of credits.matchAll(/https:\/\/([a-zA-Z0-9.-]+)/g)) {
+    assert.ok(manifestHosts.has(host), `credits host ${host} is not in the photo manifest`);
+  }
 });
 
 test('pages load no external scripts, styles or fonts', () => {
