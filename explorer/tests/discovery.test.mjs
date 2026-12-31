@@ -268,3 +268,19 @@ test('alias spellings resolve to one note with a real tier, never undefined', ()
   assert.match(app, /n\.key===noteKey\(selectedNote\)/);
   assert.doesNotMatch(app, /normalise\(selectedNote\)===n\.key/);
 });
+
+test('taste profile ignores wears dated after today', () => {
+  const catalogue = [profile({ id: 'woody', family: 'Woody', seasons: ['Winter'], baseNotes: ['Cedar'] })];
+  const taste = tasteProfile({
+    catalogue,
+    collection: [record('woody')],
+    journal: { ratings: {}, entries: [
+      wear('rec-woody', 'woody'),
+      wear('rec-woody', 'woody', { when: '2999-01-01T09:00:00' }),
+      wear('rec-woody', 'woody', { when: 'not-a-date' }),
+    ] },
+    wishlist: [],
+    now: new Date('2026-12-14T12:00:00'),
+  });
+  assert.equal(taste.counts.wears, 1);
+});

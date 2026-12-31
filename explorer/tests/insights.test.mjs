@@ -145,3 +145,16 @@ test('personal wear summary reports your evidence with its sample size',()=>{
   assert.equal(personalWearSummary(null,{catalogueId:'cat-a'}),null);
   assert.equal(personalWearSummary(journal,{}),null);
 });
+
+test('a wear dated after today counts nowhere yet',()=>{
+  const journal={ratings:{a:5},entries:[
+    entry({when:'2026-12-13T09:00:00',compliments:1}),
+    entry({when:'2027-01-15T09:00:00',compliments:9}),
+  ]};
+  const out=wearInsights(journal,[{id:'a',catalogueId:'cat-a',name:'Alpha',brand:'Brand',productType:'fragrance'}],{now,windowDays:30});
+  assert.equal(out.totalWears,1);
+  assert.equal(out.wearsInWindow,1);
+  assert.equal(out.mostWorn[0].count,1);
+  assert.equal(out.compliments.total,1);
+  assert.ok(out.lastWearAt<now.getTime()+86400000);
+});

@@ -88,3 +88,14 @@ test('journal loads the calendar lazily and offline precache covers it', () => {
   assert.ok(day && /min-height:\s*(?:4[4-9]|[5-9]\d)px/.test(day[1]),
     'calendar days keep a 44px touch target');
 });
+
+test('a future-dated wear does not inflate the month summary', () => {
+  const future = { version: 1, ratings: {}, entries: [
+    wear('a', 'Alpha', 10),
+    { ...wear('a', 'Alpha', 20), when: '2027-01-15T09:00:00' },
+  ] };
+  const dec = scentCalendar(future, { year: 2026, month: 11, now });
+  assert.equal(dec.summary.wears, 1);
+  const jan = scentCalendar(future, { year: 2027, month: 0, now });
+  assert.deepEqual(jan.summary, { wears: 0, daysWithScent: 0, bottles: 0, mostWorn: [], longestRun: 0 });
+});

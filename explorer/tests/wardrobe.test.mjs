@@ -191,3 +191,15 @@ test('shelf balance is deterministic and non-mutating',()=>{
     shelfBalance(records,journal,{now,profiles}));
   assert.equal(JSON.stringify({records,journal,profiles}),snapshot);
 });
+
+test('a wear dated after today is not rotation evidence yet',()=>{
+  const journal={ratings:{a:5},entries:[
+    entry({when:'2026-12-10T09:00:00',compliments:1}),
+    entry({when:'2027-01-15T09:00:00',compliments:9}),
+  ]};
+  const rows=rotationProfiles([record()],journal,{now});
+  assert.equal(rows['cat-a'].wears,1);
+  assert.equal(rows['cat-a'].wearsLast7,1);
+  assert.equal(rows['cat-a'].compliments,1);
+  assert.equal(rows['cat-a'].daysSince,3);
+});

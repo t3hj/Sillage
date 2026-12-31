@@ -137,13 +137,16 @@ export function relatedNotes(catalogue = [], note = '', { limit = 8 } = {}) {
 const WEAR_CAP = 8;
 const round = value => Math.round(value * 1000) / 1000;
 
-export function tasteProfile({ catalogue = [], collection = [], journal = null, wishlist = [] } = {}) {
+export function tasteProfile({ catalogue = [], collection = [], journal = null, wishlist = [], now = new Date() } = {}) {
   const profiles = Array.isArray(catalogue) ? catalogue : [];
   const ownedRecords = (Array.isArray(collection) ? collection : [])
     .filter(record => record && !isDemoRecord(record) && (!record.productType || record.productType === 'fragrance'));
   const ratings = journal?.ratings && typeof journal.ratings === 'object' && !Array.isArray(journal.ratings) ? journal.ratings : {};
+  // Future-dated wears are not taste evidence yet (see insights.mjs).
+  const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
   const entries = (Array.isArray(journal?.entries) ? journal.entries : [])
-    .filter(entry => entry && !isDemoId(entry.recordId));
+    .filter(entry => entry && !isDemoId(entry.recordId)
+      && Number.isFinite(Date.parse(entry.when)) && Date.parse(entry.when) < endOfToday);
 
   const weights = new Map(); // profile id -> {profile, weight, shelf}
   const addWeight = (profile, weight, shelf) => {

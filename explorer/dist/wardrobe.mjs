@@ -10,14 +10,20 @@ export const wardrobeSeasons=['Spring','Summer','Autumn','Winter'];
 
 const realRecords=records=>(Array.isArray(records)?records:[])
   .filter(r=>r&&typeof r==='object'&&!isDemoRecord(r)&&(!r.productType||r.productType==='fragrance'));
-const realEntries=journal=>(Array.isArray(journal?.entries)?journal.entries:[])
-  .filter(e=>e&&typeof e==='object'&&!isDemoId(e.recordId)&&Number.isFinite(Date.parse(e.when)));
+// Wears dated after today are not evidence yet (see insights.mjs);
+// later today still counts, for clock skew.
+const realEntries=(journal,now=new Date())=>{
+  const endOfToday=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getTime();
+  return (Array.isArray(journal?.entries)?journal.entries:[])
+    .filter(e=>e&&typeof e==='object'&&!isDemoId(e.recordId)
+      &&Number.isFinite(Date.parse(e.when))&&Date.parse(e.when)<endOfToday);
+};
 const ratingsOf=journal=>journal?.ratings&&typeof journal.ratings==='object'&&!Array.isArray(journal.ratings)?journal.ratings:{};
 const ratingValue=x=>Number.isInteger(x)&&x>=1&&x<=5?x:0;
 
 function rotationRows(records,journal,{now=new Date(),occasion=''}={}) {
   const owned=realRecords(records);
-  const entries=realEntries(journal);
+  const entries=realEntries(journal,now);
   const ratings=ratingsOf(journal);
   const nowMs=now.getTime();
   const byRecord=new Map();

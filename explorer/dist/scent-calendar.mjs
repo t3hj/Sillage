@@ -10,10 +10,10 @@ const text=x=>typeof x==='string'?x.trim():'';
 const pad=n=>String(n).padStart(2,'0');
 const monthKey=(year,month)=>`${year}-${pad(month+1)}`;
 
-function realEntries(journal){
+function realEntries(journal,today){
   return (Array.isArray(journal?.entries)?journal.entries:[])
     .filter(e=>e&&typeof e==='object'&&!isDemoId(e.recordId)
-      &&text(e.name)&&Number.isFinite(Date.parse(e.when)))
+      &&text(e.name)&&Number.isFinite(Date.parse(e.when))&&localDay(e.when)<=today)
     .map(e=>({...e,name:text(e.name),brand:text(e.brand),day:localDay(e.when)}))
     .sort((a,b)=>a.when.localeCompare(b.when));
 }
@@ -24,7 +24,7 @@ export function scentCalendar(journal,{year,month,now=new Date(),selected=null}=
   const viewMonth=Number.isInteger(month)&&month>=0&&month<=11?month:now.getMonth();
   const key=monthKey(viewYear,viewMonth);
   const daysInMonth=new Date(viewYear,viewMonth+1,0).getDate();
-  const entries=realEntries(journal);
+  const entries=realEntries(journal,today);
   const inMonth=entries.filter(e=>e.day.startsWith(key));
   const byDay=new Map();
   for(const e of inMonth){

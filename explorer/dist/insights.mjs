@@ -13,9 +13,13 @@ export function wearInsights(journal,records,{now=new Date(),windowDays=30}={}) 
   const entries=Array.isArray(journal?.entries)?journal.entries:[];
   const ratings=journal?.ratings&&typeof journal.ratings==='object'&&!Array.isArray(journal.ratings)?journal.ratings:{};
   const owned=(Array.isArray(records)?records:[]).filter(r=>r&&typeof r==='object'&&(!r.productType||r.productType==='fragrance'));
+  // A wear dated after today (clock change, imported backup) is not
+  // evidence yet: it must not inflate the window, the streak or the
+  // most-worn list. Later today still counts, for clock skew.
+  const endOfToday=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getTime();
   const valid=entries
     .map(e=>({e,t:Date.parse(e?.when)}))
-    .filter(x=>x.e&&typeof x.e==='object'&&Number.isFinite(x.t));
+    .filter(x=>x.e&&typeof x.e==='object'&&Number.isFinite(x.t)&&x.t<endOfToday);
   const cutoff=windowDays==null?null:now.getTime()-windowDays*DAY;
   const inWindow=cutoff==null?valid:valid.filter(({t})=>t>=cutoff);
 

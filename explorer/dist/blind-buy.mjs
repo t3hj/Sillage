@@ -50,7 +50,7 @@ function joinList(items) {
 // Your taste, split by how you actually responded to each scent. A profile
 // can only sit on one side: a loved verdict outranks a low star rating for
 // the same bottle, and the strongest signal sets the weight.
-function tasteSets({ catalogue, collection, journal, verdicts, excludeId }) {
+function tasteSets({ catalogue, collection, journal, verdicts, excludeId, now = new Date() }) {
   const positive = new Map(); // profile id -> {profile, weight, relation}
   const negative = new Map();
   const put = (map, profile, weight, relation) => {
@@ -61,7 +61,10 @@ function tasteSets({ catalogue, collection, journal, verdicts, excludeId }) {
 
   const ratings = journal?.ratings && typeof journal.ratings === 'object' ? journal.ratings : {};
   const wears = new Map();
-  for (const entry of list(journal?.entries)) {
+  const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  const pastEntries = list(journal?.entries)
+    .filter(entry => Number.isFinite(Date.parse(entry?.when)) && Date.parse(entry.when) < endOfToday);
+  for (const entry of pastEntries) {
     const key = entry?.catalogueId || entry?.recordId;
     if (key) wears.set(key, (wears.get(key) || 0) + 1);
   }
@@ -100,7 +103,7 @@ function tasteSets({ catalogue, collection, journal, verdicts, excludeId }) {
     if (rival && rival.weight >= row.weight) negative.delete(id);
     else if (rival) positive.delete(id);
   }
-  return { positive, negative, owned, verdictCount, wears: list(journal?.entries).length };
+  return { positive, negative, owned, verdictCount, wears: pastEntries.length };
 }
 
 // Note -> how many profiles on that side carry it, so a familiar note can
@@ -118,13 +121,13 @@ function noteEvidence(rows) {
 }
 
 export function blindBuyCheck(profile, {
-  catalogue = [], collection = [], journal = null, verdicts = {}, wishlistItem = null,
+  catalogue = [], collection = [], journal = null, verdicts = {}, wishlistItem = null, now = new Date(),
 } = {}) {
   if (!profile || !profile.id) return null;
   const targetNotes = noteWeights(profile);
   const targetTotal = totalWeight(targetNotes);
   const { positive, negative, owned, verdictCount, wears } =
-    tasteSets({ catalogue, collection, journal, verdicts, excludeId: profile.id });
+    tasteSets({ catalogue, collection, journal, verdicts, excludeId: profile.id, now });
   const basis = { owned, verdicts: verdictCount, wears, positive: positive.size, negative: negative.size };
   const signals = [];
   const add = (kind, weight, label, detail) => signals.push({ kind, weight, label, detail });
