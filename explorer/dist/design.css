@@ -573,13 +573,13 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; flex: n
 .similar-card { min-height: 96px; }
 .similar-reason { font-size: 12.5px; }
 
-.detail-meta { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-4); }
+.detail-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 0 0 var(--space-4); }
 .detail-meta span {
-  border: 1px solid var(--hairline); border-radius: var(--radius-pill);
-  background: var(--surface-1); padding: 6px 12px;
-  font-size: 12px; font-weight: 600; letter-spacing: .02em;
+  font-size: 11px; font-weight: 650; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--muted);
 }
-.detail-meta .detail-family { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 45%, transparent); }
+.detail-meta span + span:before { content: '·'; margin-right: 10px; color: var(--gold); }
+.detail-meta .detail-family { color: var(--gold); }
 .note-tier > span {
   font-size: 11px; letter-spacing: .16em; text-transform: uppercase; font-weight: 700;
 }
@@ -598,9 +598,8 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; flex: n
   gap: var(--space-3); margin-top: var(--space-6);
 }
 .performance > span {
-  border: 1px solid var(--hairline); border-radius: var(--radius-m);
-  background: var(--surface-1); padding: var(--space-3) var(--space-4);
-  font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+  border-top: 1px solid var(--line); padding-top: var(--space-3);
+  font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
 }
 .performance b {
   font-size: 15px; letter-spacing: 0; text-transform: none;
@@ -845,3 +844,9 @@ input[type="range"]{min-height:44px}
 .card-open:has(.no-photo,.image-failed){padding:0}
 .bottle-visual.no-photo,.bottle-visual.image-failed{width:100%;height:100%}
 .bottle-mono .bottle-mono-prompt{color:color-mix(in srgb,var(--mono-ink) 72%,transparent);font-size:10px;letter-spacing:.08em}
+
+.detail-art-wrap { min-width: 0; }
+.photo-credit { font-size: 11px; line-height: 1.65; color: var(--muted); margin: 10px 2px 0; }
+.photo-credit a { color: inherit; text-underline-offset: 3px; }
+.detail-actions .button.outline { border-color: var(--hairline); color: var(--muted); }
+.detail-actions .button.outline:hover { border-color: var(--gold); color: var(--ink); }

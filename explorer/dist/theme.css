@@ -107,7 +107,7 @@ input[type=file]::file-selector-button {
 .owned-groups span { background: #1a2a1e; color: #dfe6c8; }
 .owned-edit { color: var(--gold); }
 .review-tag { background: #121a15ee; color: #f8d291; }
-.tags span { background: #1c2b20; color: #e8dfc2; }
+.tags span { background: transparent; border: 1px solid var(--line); color: #e8dfc2; }
 .shared-note { color: var(--gold); }
 
 .collection-review, .form-guidance, .weather-error {

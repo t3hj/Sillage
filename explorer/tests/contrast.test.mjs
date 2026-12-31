@@ -51,7 +51,7 @@ test('theme text pairs meet WCAG AA', () => {
     ['scene banner text on forest', '#f3ecd9', '--forest'],
     ['gold eyebrow on forest banner', '#e6c87a', '--forest'],
     ['card brand on cards', '#c2c9ae', '--paper'],
-    ['tags', '#e8dfc2', '#1c2b20'],
+    ['tags', '#e8dfc2', '--bg'],
     ['owned group chips', '#dfe6c8', '#1a2a1e'],
     ['review guidance', '#d7c8a8', '#241f12'],
     ['remove actions on cards', '#ffac9a', '--paper'],
