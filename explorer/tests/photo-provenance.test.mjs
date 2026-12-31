@@ -67,3 +67,27 @@ test('licensed photos record a reusable licence and its terms', () => {
     }
   }
 });
+
+test('the detail view always credits the bottle photo', () => {
+  // The data notice promises photos are credited in each profile. The
+  // credit used to sit inside a sourceUrl/profileOrigin conditional that
+  // the 38 hand-written core profiles never satisfy, so 37 photographed
+  // core scents showed no credit at all.
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes('${photoCredit(f)}'), 'photo credit is rendered');
+  assert.doesNotMatch(
+    app,
+    /f\.sourceUrl\|\|f\.profileOrigin\?`/,
+    'the source and credit line must not be gated on sourceUrl/profileOrigin',
+  );
+  const details = JSON.parse(
+    readFileSync(new URL('../dist/catalogue-details.json', import.meta.url), 'utf8'),
+  ).details;
+  const corePhotographed = entries.filter(
+    ([id]) => !details[id]?.sourceUrl && !details[id]?.profileOrigin,
+  );
+  assert.ok(
+    corePhotographed.length > 0,
+    'fixture check: photographed core profiles exist and need the credit',
+  );
+});
