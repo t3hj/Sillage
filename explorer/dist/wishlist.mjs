@@ -101,16 +101,22 @@ export function normaliseWishlist(value) {
     .map(item => ({ ...item, priceHistory: normalisePriceHistory(item.priceHistory) }));
 }
 
+const list = value => (Array.isArray(value) ? value : []).filter(item => item && typeof item === 'object');
+
 export function sortWishlist(items) {
-  return [...items].sort((a, b) => (a.priority === 'top' ? 0 : 1) - (b.priority === 'top' ? 0 : 1) || a.name.localeCompare(b.name));
+  return list(items).sort((a, b) => (a.priority === 'top' ? 0 : 1) - (b.priority === 'top' ? 0 : 1)
+    || String(a.name || '').localeCompare(String(b.name || '')));
 }
 
 export function wishlistTotal(items) {
-  return items.reduce((sum, item) => sum + (typeof item.price === 'number' ? item.price : 0), 0);
+  // Only a real recorded price counts: a negative or NaN figure is not
+  // money off the total, it is no price at all.
+  return list(items).reduce((sum, item) => sum
+    + (Number.isFinite(item.price) && item.price >= 0 ? item.price : 0), 0);
 }
 
 export function wishlistForProfile(items, catalogueId) {
-  return items.find(item => item.catalogueId === catalogueId) || null;
+  return list(items).find(item => item.catalogueId === catalogueId) || null;
 }
 
 export function createWishlistId(catalogueId, makeId = () => `local-${crypto.randomUUID()}`) {
@@ -146,7 +152,7 @@ export function wishlistItemFromProfile(profile, makeId) {
 // A profile with no concentration recorded (800 catalogue entries lack one)
 // cannot be told apart by edition, so it counts as the same scent.
 export function wishlistMatchesProfile(item, profile) {
-  if (!profile) return false;
+  if (!item || !profile) return false;
   const concentrationMatches = !item.concentration || !profile.concentration || normalise(item.concentration) === normalise(profile.concentration);
   return normalise(item.name) === normalise(profile.name) && normalise(item.brand) === normalise(profile.brand) && concentrationMatches;
 }

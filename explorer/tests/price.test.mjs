@@ -213,3 +213,9 @@ test('a future-dated sighting fires nothing until its day arrives', () => {
   const march = new Date('2027-03-02T12:00:00');
   assert.equal(evaluatePriceAlert({ targetPrice: 90, priceHistory: history }, march).kind, 'target');
 });
+
+test('applyFeedObservations survives junk items in the list', () => {
+  const result = applyFeedObservations([null, 'x', { id: 'a', catalogueId: 'nope' }], {});
+  assert.equal(result.items.length, 3);
+  assert.equal(result.applied, 0);
+});

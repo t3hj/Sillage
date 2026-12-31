@@ -160,3 +160,14 @@ test('wishlist total label says how many items carry a price',()=>{
   assert.match(app,/across \$\{priced\} of \$\{items\.length\} priced/);
   assert.match(app,/No prices<\/b> recorded yet/);
 });
+
+test('wishlist helpers stand on junk records instead of throwing', () => {
+  assert.deepEqual(sortWishlist([null, 'x', { priority: 'top', name: 'B' }, { name: 'A' }])
+    .map(item => item.name), ['B', 'A']);
+  assert.deepEqual(sortWishlist(null), []);
+  // A negative or NaN price is no price, not money off the total.
+  assert.equal(wishlistTotal([{ price: 50 }, { price: -10 }, { price: NaN }, null, {}]), 50);
+  assert.equal(wishlistTotal(undefined), 0);
+  assert.equal(wishlistForProfile([null, { catalogueId: 'x' }], 'x').catalogueId, 'x');
+  assert.equal(wishlistMatchesProfile(null, { name: 'A', brand: 'B' }), false);
+});

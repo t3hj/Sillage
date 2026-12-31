@@ -137,6 +137,7 @@ export function applyFeedObservations(items, observationsByCatalogueId) {
   let applied = 0;
   let ignored = 0;
   const next = (Array.isArray(items) ? items : []).map(item => {
+    if (!item || typeof item !== 'object') return item;
     const rows = item.catalogueId ? source[item.catalogueId] : null;
     if (!Array.isArray(rows)) return item;
     let history = normalisePriceHistory(item.priceHistory);
