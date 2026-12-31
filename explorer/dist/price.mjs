@@ -43,6 +43,16 @@ const sameSizeSeries = entries => {
   return entries.filter(o => o.sizeMl === latest.sizeMl);
 };
 
+// Movement is only ever measured at one retailer, too: £80 at a second
+// shop after £100 at the first is a cheaper shop, not a 20% price
+// drop, and the alert must not announce it as one. The lowest sighting
+// still spans retailers — that is a fact about what was seen.
+const sameRetailerSeries = entries => {
+  const latest = entries[entries.length - 1];
+  return entries.filter(o => o.sizeMl === latest.sizeMl
+    && o.retailer.toLowerCase() === latest.retailer.toLowerCase());
+};
+
 // A future-dated sighting is not evidence yet: kept, but it cannot
 // become the latest price or fire an alert until its day arrives.
 const sightingsToDate = (history, now = new Date()) => {
@@ -55,8 +65,9 @@ export function priceHistorySummary(history, now = new Date()) {
   if (!entries.length) return null;
   const latest = entries[entries.length - 1];
   const series = sameSizeSeries(entries);
-  const first = series[0];
-  const previous = series.length > 1 ? series[series.length - 2] : null;
+  const movement = sameRetailerSeries(entries);
+  const first = movement[0];
+  const previous = movement.length > 1 ? movement[movement.length - 2] : null;
   const low = series.reduce((best, o) => (o.price < best.price ? o : best), series[0]);
   const changePct = (from, to) => (from ? Math.round(((to - from) / from) * 1000) / 10 : null);
   return {
@@ -66,7 +77,7 @@ export function priceHistorySummary(history, now = new Date()) {
     latestPerMl: pricePerMl(latest),
     low,
     isLowest: latest.price <= low.price,
-    changeFromFirstPct: series.length > 1 ? changePct(first.price, latest.price) : null,
+    changeFromFirstPct: movement.length > 1 ? changePct(first.price, latest.price) : null,
     changeFromPreviousPct: previous ? changePct(previous.price, latest.price) : null,
     retailers: [...new Set(series.map(o => o.retailer))],
   };
@@ -93,7 +104,7 @@ export function evaluatePriceAlert(item, now = new Date()) {
   const entries = sightingsToDate(item?.priceHistory, now);
   if (!entries.length) return { state: 'dormant', reason: 'no-feed-data' };
   const latest = entries[entries.length - 1];
-  const series = sameSizeSeries(entries);
+  const series = sameRetailerSeries(entries);
   const previous = series.length > 1 ? series[series.length - 2] : null;
   const target = typeof item.targetPrice === 'number' ? item.targetPrice : null;
   // A target set for the 100ml bottle is not met by a cheap 30ml

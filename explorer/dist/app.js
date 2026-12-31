@@ -293,7 +293,7 @@ function fillPriceSlots(items) {
       if(!el)continue;
       const history=tools.priceHistorySummary(item.priceHistory);
       const alert=tools.evaluatePriceAlert(item);
-      el.textContent=history?`Feed price £${history.latest.price.toFixed(2)}${history.latest.sizeMl?` · ${history.latest.sizeMl}ml`:''}${history.latestPerMl?` · £${history.latestPerMl.toFixed(2)}/ml`:''} at ${history.latest.retailer} · seen ${history.latest.observedAt}${history.count>1?` · lowest £${history.low.price.toFixed(2)}${history.isLowest?' (now)':''} · ${history.changeFromFirstPct>0?'+':''}${history.changeFromFirstPct}% since first sighting`:''}${alert.state==='triggered'?' · alert: at your target or a sharp drop':''}`:'No feed price yet — alerts stay dormant until a retailer feed connects.';
+      el.textContent=history?`Feed price £${history.latest.price.toFixed(2)}${history.latest.sizeMl?` · ${history.latest.sizeMl}ml`:''}${history.latestPerMl?` · £${history.latestPerMl.toFixed(2)}/ml`:''} at ${history.latest.retailer} · seen ${history.latest.observedAt}${history.count>1?` · lowest £${history.low.price.toFixed(2)}${history.isLowest?' (now)':''} · ${history.changeFromFirstPct>0?'+':''}${history.changeFromFirstPct}% since first seen at ${history.latest.retailer}`:''}${alert.state==='triggered'?' · alert: at your target or a sharp drop':''}`:'No feed price yet — alerts stay dormant until a retailer feed connects.';
     }
   }).catch(()=>{});
 }

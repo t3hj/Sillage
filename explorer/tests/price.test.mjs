@@ -94,7 +94,7 @@ test('priceHistorySummary reports latest, low and movement; null without feed da
   assert.equal(summary.low.price, 90);
   assert.equal(summary.isLowest, true);
   assert.equal(summary.changeFromFirstPct, -10);
-  assert.equal(summary.changeFromPreviousPct, -25);
+  assert.equal(summary.changeFromPreviousPct, -10, 'movement is within the latest retailer, not across shops');
   assert.deepEqual(summary.retailers.sort(), ['Other Retailer', 'Test Retailer']);
 });
 
@@ -218,4 +218,16 @@ test('applyFeedObservations survives junk items in the list', () => {
   const result = applyFeedObservations([null, 'x', { id: 'a', catalogueId: 'nope' }], {});
   assert.equal(result.items.length, 3);
   assert.equal(result.applied, 0);
+});
+
+test('a cheaper second retailer is not a price drop', () => {
+  const history = [
+    obs({ observedAt: '2027-02-08', price: 100 }),
+    obs({ observedAt: '2027-02-09', price: 80, retailer: 'Other Retailer' }),
+  ];
+  assert.equal(evaluatePriceAlert({ targetPrice: null, priceHistory: history }, now).state, 'watching');
+  const summary = priceHistorySummary(history, now);
+  assert.equal(summary.low.price, 80, 'the lowest sighting still spans retailers');
+  assert.equal(summary.changeFromFirstPct, null);
+  assert.equal(summary.changeFromPreviousPct, null);
 });
