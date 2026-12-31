@@ -1,6 +1,7 @@
 // Profile-detail helpers, loaded on first profile view so they stay
 // off the critical path (see the performance budget test).
 import { noteKey } from './engine.mjs';
+import { isRealDateTime } from './journal.mjs';
 const text=x=>typeof x==='string'?x.trim():'';
 // How to actually wear a suggested pair. Layering advice elsewhere is
 // generic ("spray the deeper scent first"); this names the order, a
@@ -37,11 +38,14 @@ export function layeringPlan(a,b){
 // longevity votes average strangers on other skin; this is what the
 // scent did on you, with the sample size always attached so one wear
 // never reads as a settled verdict. Null when you have not worn it.
-export function personalWearSummary(journal,{catalogueId='',aliases=[],recordId=''}={}) {
+export function personalWearSummary(journal,{catalogueId='',aliases=[],recordId='',now=new Date()}={}) {
   const ids=new Set([catalogueId,...(Array.isArray(aliases)?aliases:[])].filter(Boolean));
   if(!ids.size&&!recordId)return null;
+  // Future-dated and impossible-dated wears are not evidence yet
+  // (see journal.mjs); later today still counts, for clock skew.
+  const endOfToday=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getTime();
   const entries=(Array.isArray(journal?.entries)?journal.entries:[])
-    .filter(e=>e&&typeof e==='object'&&Number.isFinite(Date.parse(e.when))
+    .filter(e=>e&&typeof e==='object'&&isRealDateTime(e.when)&&Date.parse(e.when)<endOfToday
       &&((recordId&&e.recordId===recordId)||ids.has(e.catalogueId)));
   if(!entries.length)return null;
   const mean=field=>{

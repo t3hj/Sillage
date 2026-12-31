@@ -1,4 +1,4 @@
-import {localDay} from './journal.mjs';
+import {localDay,isRealDateTime} from './journal.mjs';
 import {isDemoId,isDemoRecord} from './demo-wardrobe.mjs';
 import {noteKey,notesOf,occasionsOf} from './engine.mjs';
 
@@ -16,7 +16,7 @@ const realEntries=(journal,now=new Date())=>{
   const endOfToday=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getTime();
   return (Array.isArray(journal?.entries)?journal.entries:[])
     .filter(e=>e&&typeof e==='object'&&!isDemoId(e.recordId)
-      &&Number.isFinite(Date.parse(e.when))&&Date.parse(e.when)<endOfToday);
+      &&isRealDateTime(e.when)&&Date.parse(e.when)<endOfToday);
 };
 const ratingsOf=journal=>journal?.ratings&&typeof journal.ratings==='object'&&!Array.isArray(journal.ratings)?journal.ratings:{};
 const ratingValue=x=>Number.isInteger(x)&&x>=1&&x<=5?x:0;

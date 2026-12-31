@@ -1,6 +1,7 @@
 // Discovery: notes explorer and taste profile, computed on device from
 // the catalogue and the wearer's records. No hand-maintained lists.
 import { normalise, noteKey, matchesSearch, findProfile } from './engine.mjs';
+import { isRealDateTime } from './journal.mjs';
 import { isDemoId, isDemoRecord } from './demo-wardrobe.mjs';
 
 const TIERS = [['top', 'topNotes', 1], ['middle', 'middleNotes', 2], ['base', 'baseNotes', 3]];
@@ -146,7 +147,7 @@ export function tasteProfile({ catalogue = [], collection = [], journal = null, 
   const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
   const entries = (Array.isArray(journal?.entries) ? journal.entries : [])
     .filter(entry => entry && !isDemoId(entry.recordId)
-      && Number.isFinite(Date.parse(entry.when)) && Date.parse(entry.when) < endOfToday);
+      && isRealDateTime(entry.when) && Date.parse(entry.when) < endOfToday);
 
   const weights = new Map(); // profile id -> {profile, weight, shelf}
   const addWeight = (profile, weight, shelf) => {

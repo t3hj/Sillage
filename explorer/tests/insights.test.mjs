@@ -158,3 +158,18 @@ test('a wear dated after today counts nowhere yet',()=>{
   assert.equal(out.compliments.total,1);
   assert.ok(out.lastWearAt<now.getTime()+86400000);
 });
+
+test('a wear dated on a day that does not exist counts nowhere',()=>{
+  // Date.parse rolls 31 February over to 3 March; the phantom wear must
+  // not move two days and inflate the statistics there.
+  const journal={ratings:{},entries:[
+    entry({when:'2026-02-31T09:00:00',compliments:9}),
+    entry({when:'2026-12-13T09:00:00',compliments:1}),
+  ]};
+  const r=wearInsights(journal,[{id:'a',name:'Alpha',productType:'fragrance'}],{now});
+  assert.equal(r.totalWears,1);
+  assert.equal(r.compliments.total,1);
+  assert.equal(personalWearSummary(journal,{catalogueId:'cat-a',now}).wears,1);
+  const future={ratings:{},entries:[entry({when:'2027-01-15T09:00:00'})]};
+  assert.equal(personalWearSummary(future,{catalogueId:'cat-a',now}),null);
+});

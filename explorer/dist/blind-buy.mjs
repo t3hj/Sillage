@@ -11,6 +11,7 @@
 
 import { findProfile, noteKey, normalise, occasionsOf } from './engine.mjs';
 import { verdictFor, verdictLabels } from './verdicts.mjs';
+import { isRealDateTime } from './journal.mjs';
 
 export const blindBuyLevels = {
   lower: 'Lower risk',
@@ -63,7 +64,7 @@ function tasteSets({ catalogue, collection, journal, verdicts, excludeId, now = 
   const wears = new Map();
   const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
   const pastEntries = list(journal?.entries)
-    .filter(entry => Number.isFinite(Date.parse(entry?.when)) && Date.parse(entry.when) < endOfToday);
+    .filter(entry => isRealDateTime(entry?.when) && Date.parse(entry.when) < endOfToday);
   for (const entry of pastEntries) {
     const key = entry?.catalogueId || entry?.recordId;
     if (key) wears.set(key, (wears.get(key) || 0) + 1);

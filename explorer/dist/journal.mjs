@@ -8,6 +8,18 @@ const countField=x=>x===undefined||(Number.isInteger(x)&&x>=0&&x<=999);
 // Optional like compliments/sprays: absent means "not recorded", never 0.
 const longevityField=x=>x===undefined||(typeof x==='number'&&Number.isFinite(x)&&x>0&&x<=48);
 export const localDay=(value=new Date())=>{const d=new Date(value);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+// Date.parse rolls impossible dates over instead of rejecting them:
+// "2026-02-31T10:00" parses as 3 March, so an imported wear dated
+// 31 February silently moved two days in every statistic. The stated
+// calendar date must exist; statistics exclude wears where it does
+// not (the entry itself is kept — tightening validWear would make
+// normaliseJournal discard the whole journal over one bad date).
+export const isRealDateTime=value=>{
+  const m=typeof value==='string'&&/^(\d{4})-(\d{2})-(\d{2})T/.exec(value);
+  if(!m||!Number.isFinite(Date.parse(value)))return false;
+  const year=+m[1],month=+m[2],day=+m[3];
+  return month>=1&&month<=12&&day>=1&&day<=new Date(Date.UTC(year,month,0)).getUTCDate();
+};
 export function validWear(x){return plain(x)&&safeKey(x.id)&&safeKey(x.recordId)&&(x.catalogueId===null||safeKey(x.catalogueId))&&text(x.name,120)&&x.name.trim()&&text(x.brand,120)&&text(x.when,40)&&/^\d{4}-\d\d-\d\dT/.test(x.when)&&Number.isFinite(Date.parse(x.when))&&text(x.occasion,80)&&text(x.weather,80)&&text(x.note,3000)&&countField(x.compliments)&&countField(x.sprays)&&longevityField(x.longevityHours);}
 export function validJournal(x){return plain(x)&&x.version===1&&plain(x.ratings)&&Object.keys(x.ratings).length<=5000&&Object.entries(x.ratings).every(([id,rating])=>safeKey(id)&&Number.isInteger(rating)&&rating>=1&&rating<=5)&&Array.isArray(x.entries)&&x.entries.length<=10000&&x.entries.every(validWear)&&new Set(x.entries.map(e=>e.id)).size===x.entries.length;}
 export function normaliseJournal(x){return validJournal(x)?structuredClone(x):emptyJournal();}
@@ -25,7 +37,7 @@ export function logWear(journal,record,context={},now=new Date()) {
 export function personalProfiles(records,journal,now=new Date()) {
   const result={};
   for(const record of records){if(!record.catalogueId)continue;
-    const wears=journal.entries.filter(e=>e.recordId===record.id).sort((a,b)=>b.when.localeCompare(a.when));
+    const wears=journal.entries.filter(e=>e.recordId===record.id&&isRealDateTime(e.when)&&localDay(e.when)<=localDay(now)).sort((a,b)=>b.when.localeCompare(a.when));
     const daysSince=wears.length?Math.max(0,Math.floor((now-new Date(wears[0].when))/86400000)):null;
     result[record.catalogueId]={rating:journal.ratings[record.id]||0,wornToday:wears.some(e=>localDay(e.when)===localDay(now)),daysSince};
   }
@@ -38,7 +50,7 @@ export function personalProfiles(records,journal,now=new Date()) {
 export function checkInFor(journal,now=new Date()) {
   const today=localDay(now);
   const missingOf=e=>['compliments','sprays','longevityHours'].filter(f=>e[f]===undefined);
-  const entry=(journal?.entries||[]).find(e=>localDay(e.when)===today&&missingOf(e).length);
+  const entry=(journal?.entries||[]).find(e=>isRealDateTime(e.when)&&localDay(e.when)===today&&missingOf(e).length);
   return entry?{entry,missing:missingOf(entry)}:null;
 }
 // Apply check-in details to one wear. Undefined clears a field back to

@@ -9,8 +9,14 @@ export const DROP_ALERT_PCT = 10; // alert on a >=10% fall from the prior sighti
 const plain = value => !!value && typeof value === 'object' && !Array.isArray(value)
   && Object.getPrototypeOf(value) === Object.prototype;
 const text = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
-const isoDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
-  && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+// Date.parse rolls 31 February over to 3 March; the stated day must exist.
+const isoDate = value => {
+  const m = typeof value === 'string' && /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return false;
+  const month = +m[2], day = +m[3];
+  return month >= 1 && month <= 12 && day >= 1
+    && day <= new Date(Date.UTC(+m[1], month, 0)).getUTCDate();
+};
 
 export function validPriceObservation(obs) {
   if (!plain(obs)) return false;

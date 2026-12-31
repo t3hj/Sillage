@@ -2,7 +2,7 @@
 // computed on device from logged wears only — a blank day means nothing
 // was recorded, never that nothing was worn. Loaded lazily by the
 // journal view so the first-render payload does not carry it.
-import {localDay} from './journal.mjs';
+import {localDay,isRealDateTime} from './journal.mjs';
 import {isDemoId} from './demo-wardrobe.mjs';
 
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -13,7 +13,7 @@ const monthKey=(year,month)=>`${year}-${pad(month+1)}`;
 function realEntries(journal,today){
   return (Array.isArray(journal?.entries)?journal.entries:[])
     .filter(e=>e&&typeof e==='object'&&!isDemoId(e.recordId)
-      &&text(e.name)&&Number.isFinite(Date.parse(e.when))&&localDay(e.when)<=today)
+      &&text(e.name)&&isRealDateTime(e.when)&&localDay(e.when)<=today)
     .map(e=>({...e,name:text(e.name),brand:text(e.brand),day:localDay(e.when)}))
     .sort((a,b)=>a.when.localeCompare(b.when));
 }

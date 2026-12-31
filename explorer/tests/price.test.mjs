@@ -161,3 +161,9 @@ test('movement and drop alerts compare one bottle size only', () => {
   assert.equal(drop.dropPct, 15);
   assert.equal(priceHistorySummary(real).changeFromFirstPct, -15);
 });
+
+test('a sighting dated on a day that does not exist is invalid', () => {
+  assert.equal(validPriceObservation(obs({ observedAt: '2027-02-31' })), false);
+  assert.equal(validPriceObservation(obs({ observedAt: '2027-02-29' })), false);
+  assert.equal(validPriceObservation(obs({ observedAt: '2028-02-29' })), true);
+});
