@@ -91,3 +91,15 @@ test('firstRating skips junk ids and never invents a rating',()=>{
   assert.equal(firstRating(null,[null,'a']),0);
   assert.equal(firstRating({a:5},['a']),5);
 });
+
+test('one damaged wear does not discard the whole journal', () => {
+  const good = { id: 'e1', recordId: 'r1', catalogueId: null, name: 'X', brand: 'B',
+    when: '2026-12-01T10:00:00', occasion: 'Casual', weather: 'Cool', note: '' };
+  const journal = normaliseJournal({ version: 1,
+    ratings: { r1: 5, junk: 9 },
+    entries: [good, { id: 'bad' }, { ...good, secret: 'x' }] });
+  assert.deepEqual(journal.ratings, { r1: 5 });
+  assert.equal(journal.entries.length, 1);
+  assert.equal(journal.entries[0].secret, undefined);
+  assert.equal(validJournal(journal), true);
+});

@@ -103,8 +103,8 @@ test('demo bottles never reach sync payloads or backup exports', () => {
     ...emptyJournal(),
     ratings: { 'local-real': 5, 'demo-a-citrus': 4 },
     entries: [
-      { id: 'wear-real', recordId: 'local-real', name: 'Mine', brand: 'Brand mine', when: '2026-12-13T09:00:00.000Z', occasion: 'Work', note: '' },
-      { id: 'wear-demo', recordId: 'demo-a-citrus', name: 'Scent a-citrus', brand: 'Brand a-citrus', when: '2026-12-13T09:00:00.000Z', occasion: 'Work', note: '' },
+      { id: 'wear-real', recordId: 'local-real', catalogueId: 'c-floral', name: 'Mine', brand: 'Brand mine', when: '2026-12-13T09:00:00.000Z', occasion: 'Work', weather: 'Cool', note: '' },
+      { id: 'wear-demo', recordId: 'demo-a-citrus', catalogueId: 'a-citrus', name: 'Scent a-citrus', brand: 'Brand a-citrus', when: '2026-12-13T09:00:00.000Z', occasion: 'Work', weather: 'Cool', note: '' },
     ],
   };
   const payload = makeSyncPayload([real, ...demo], [], journal, []);

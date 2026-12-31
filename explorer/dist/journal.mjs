@@ -24,9 +24,23 @@ export function validJournal(x){return plain(x)&&x.version===1&&plain(x.ratings)
 // imported file attached to a wear must not ride backups or sync.
 const wearFields=['id','recordId','catalogueId','name','brand','when','occasion','weather','note','compliments','sprays','longevityHours'];
 export function normaliseJournal(x){
-  if(!validJournal(x))return emptyJournal();
-  return {version:1,ratings:{...x.ratings},entries:x.entries.map(e=>
-    Object.fromEntries(wearFields.filter(f=>e[f]!==undefined).map(f=>[f,e[f]])))};
+  if(!plain(x)||x.version!==1)return emptyJournal();
+  // Salvage, do not wipe: one damaged wear or junk rating must not
+  // discard the whole journal on load. Strictness lives in
+  // validJournal, which backup and sync validation still use.
+  const ratings={};
+  if(plain(x.ratings))for(const [id,rating] of Object.entries(x.ratings)){
+    if(safeKey(id)&&Number.isInteger(rating)&&rating>=1&&rating<=5)ratings[id]=rating;
+    if(Object.keys(ratings).length>=5000)break;
+  }
+  const seen=new Set(),entries=[];
+  for(const e of Array.isArray(x.entries)?x.entries:[]){
+    if(!validWear(e)||seen.has(e.id))continue;
+    seen.add(e.id);
+    entries.push(Object.fromEntries(wearFields.filter(f=>e[f]!==undefined).map(f=>[f,e[f]])));
+    if(entries.length>=10000)break;
+  }
+  return {version:1,ratings,entries};
 }
 export function logWear(journal,record,context={},now=new Date()) {
   if(journal.entries.length>=10000)throw Error('Export a backup and remove older wears before adding more.');
