@@ -276,6 +276,8 @@ export function listExport({ catalogue = [], collection = [], wishlist = [], ver
   return { owned, wishlist: wanted, verdicts: calls };
 }
 
+// Out-of-range ratings render unrated, never crash or export "9/5".
+const exportRating=r=>Number.isInteger(r.rating)&&r.rating>0&&r.rating<6;
 export function listExportMarkdown(lists) {
   // A typed name is text in the export, never Markdown.
   const md = value => String(value ?? '').replace(/([\\`*_[\]<>])/g, '\\$1');
@@ -283,7 +285,7 @@ export function listExportMarkdown(lists) {
   const sections = ['# My scents — from Sillage'];
   if (lists.owned.length) {
     sections.push(`## On my shelf (${lists.owned.length})`,
-      ...lists.owned.map(row => `${line(row)}${row.family ? ` — ${md(row.family)}` : ''}${row.rating ? ` — ${'★'.repeat(row.rating)}${'☆'.repeat(5 - row.rating)}` : ''}`));
+      ...lists.owned.map(row => `${line(row)}${row.family ? ` — ${md(row.family)}` : ''}${exportRating(row) ? ` — ${'★'.repeat(row.rating)}${'☆'.repeat(5 - row.rating)}` : ''}`));
   }
   if (lists.wishlist.length) {
     sections.push(`## Wishlist (${lists.wishlist.length})`,
@@ -299,7 +301,7 @@ export function listExportMarkdown(lists) {
 
 export function listExportCsv(lists) {
   const rows = [['list', 'brand', 'name', 'concentration', 'detail']];
-  for (const row of lists.owned) rows.push(['owned', row.brand, row.name, row.concentration, row.rating ? `${row.rating}/5` : row.family]);
+  for (const row of lists.owned) rows.push(['owned', row.brand, row.name, row.concentration, exportRating(row) ? `${row.rating}/5` : row.family]);
   for (const row of lists.wishlist) rows.push(['wishlist', row.brand, row.name, row.concentration, row.priority]);
   for (const row of lists.verdicts) rows.push(['verdict', row.brand, row.name, '', row.verdict]);
   return rows.map(row => row.map(csvCell).join(',')).join('\n');

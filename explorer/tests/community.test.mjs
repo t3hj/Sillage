@@ -254,3 +254,14 @@ test('verdict card dedupes canonical notes and honours unavailable notes', () =>
   const bare = buildVerdictCard(profile({ notesUnavailable: true }), { verdict: 'like' });
   assert.deepEqual(bare.notes, []);
 });
+
+test('exports treat out-of-range ratings as unrated instead of crashing',()=>{
+  const lists={owned:[{brand:'A',name:'B',concentration:'',family:'Woody',rating:9},
+    {brand:'C',name:'D',concentration:'',family:'Floral',rating:2.5},
+    {brand:'E',name:'F',concentration:'',family:'Citrus',rating:4}],wishlist:[],verdicts:[]};
+  const md=listExportMarkdown(lists);
+  assert(!md.includes('★★★★★'));
+  assert(md.includes('★★★★☆'));
+  const csv=listExportCsv(lists);
+  assert(!csv.includes('9/5')&&!csv.includes('2.5/5')&&csv.includes('4/5'));
+});
