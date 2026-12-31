@@ -4,7 +4,7 @@
   
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
   --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
-  --radius-s: 10px; --radius-m: 14px; --radius-l: 20px; --radius-pill: 999px;
+  --radius-s: 6px; --radius-m: 8px; --radius-l: 12px; --radius-pill: 999px;
 
   
   --surface-1: color-mix(in srgb, var(--paper) 88%, var(--forest) 12%);
@@ -37,7 +37,7 @@ h1 {
 }
 h2 { font-size: clamp(1.65rem, 1.35rem + 1.4vw, 2.15rem); letter-spacing: -.012em; text-wrap: balance; }
 .intro p:not(.eyebrow), .shell-promise { font-size: 15px; line-height: 1.75; max-width: 62ch; }
-.eyebrow { font-size: 11px; letter-spacing: .22em; font-weight: 650; }
+.eyebrow { font-size: 10.5px; letter-spacing: .18em; font-weight: 650; }
 .catalogue-stamp, .data-note, .hint, .filter-note { font-size: 12px; line-height: 1.7; }
 .catalogue-stamp b, .collection-summary b, .journal-stats b,
 .results-heading b, .performance b { font-variant-numeric: tabular-nums; }
@@ -95,7 +95,7 @@ main { padding-top: var(--space-10); padding-bottom: 88px; }
 .button {
   min-height: 48px; padding: 13px 22px; gap: 18px;
   font-size: 13.5px; font-weight: 600; letter-spacing: .01em;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-m);
   box-shadow: 0 10px 24px -14px #1d5c3db3;
 }
 .button.small { min-height: 44px; padding: 10px 18px; font-size: 12.5px; }
@@ -110,7 +110,7 @@ main { padding-top: var(--space-10); padding-bottom: 88px; }
 .chip.selected { font-weight: 700; }
 .search-wrap input {
   height: 54px; font-size: 15px;
-  padding-left: 48px; border-radius: var(--radius-pill);
+  padding-left: 48px; border-radius: var(--radius-m);
   border-color: var(--hairline);
 }
 .search-wrap svg { left: 18px; top: 18px; width: 18px; height: 18px; }
@@ -140,7 +140,7 @@ select, .form-field input, .form-field select, .form-field textarea,
 .collection-review, .day-weather, .similar-card, .blind-buy, .blind-buy-strip {
   border-radius: var(--radius-l);
   border: 1px solid var(--hairline);
-  background: linear-gradient(165deg, var(--surface-1), var(--paper) 55%);
+  background: var(--paper);
   box-shadow: var(--shadow-card);
 }
 .fragrance-card { padding: var(--space-3); display: flex; flex-direction: column; }
@@ -185,7 +185,7 @@ select, .form-field input, .form-field select, .form-field textarea,
 .note-tier { border-top: 2px solid var(--surface-2); padding-top: var(--space-4); }
 .performance { font-size: 12.5px; gap: var(--space-8); }
 .comparison th, .comparison td { font-size: 13px; line-height: 1.75; }
-dialog { border-radius: 24px; border-color: var(--hairline); box-shadow: var(--shadow-pop); }
+dialog { border-radius: 16px; border-color: var(--hairline); box-shadow: var(--shadow-pop); }
 .dialog-head { padding: var(--space-4) var(--space-6); font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; }
 .close-dialog { width: 44px; height: 44px; border-radius: 50%; background: var(--surface-1); }
 .compare-tray, .toast { border-radius: var(--radius-pill); box-shadow: var(--shadow-pop); }
@@ -372,7 +372,7 @@ html { scroll-behavior: smooth; }
   .first-run, .notes-explorer, .context-panel, .checkin { padding: var(--space-5); }
   dialog {
     width: calc(100% - 16px); max-height: 92dvh;
-    border-radius: 24px; margin-bottom: calc(8px + env(safe-area-inset-bottom));
+    border-radius: 16px; margin-bottom: calc(8px + env(safe-area-inset-bottom));
   }
   .detail-top { padding: var(--space-5); gap: var(--space-5); }
   .detail-art { height: 260px; }
@@ -434,7 +434,7 @@ p, li { text-wrap: pretty; }
   padding: var(--space-6);
   border-radius: var(--radius-l);
   border: 1px solid var(--hairline);
-  background: linear-gradient(165deg, var(--surface-1), var(--paper) 55%);
+  background: var(--paper);
   box-shadow: var(--shadow-card);
 }
 .scent-of-day-art {
@@ -460,7 +460,7 @@ p, li { text-wrap: pretty; }
   text-align: left; cursor: pointer;
   border-radius: var(--radius-l);
   border: 1px solid var(--hairline);
-  background: linear-gradient(165deg, var(--surface-1), var(--paper) 55%);
+  background: var(--paper);
   box-shadow: var(--shadow-card);
   color: inherit; font: inherit;
 }
@@ -842,4 +842,6 @@ input[type="range"]{min-height:44px}
 .ugc-form .button { justify-self: start; min-height: 44px; }
 
 .art-wrap:has(.no-photo,.image-failed),.detail-art:has(.no-photo,.image-failed),.similar-art:has(.no-photo,.image-failed),.scent-of-day-art:has(.no-photo,.image-failed){background:#0d130f;border-color:var(--line)}
+.card-open:has(.no-photo,.image-failed){padding:0}
+.bottle-visual.no-photo,.bottle-visual.image-failed{width:100%;height:100%}
 .bottle-mono .bottle-mono-prompt{color:color-mix(in srgb,var(--mono-ink) 72%,transparent);font-size:10px;letter-spacing:.08em}
