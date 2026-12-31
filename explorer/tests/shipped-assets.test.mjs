@@ -87,3 +87,21 @@ test('the deploy photo guard follows photos.json, not a stale floor', () => {
   assert.match(workflow, /photos\.json/, 'guard no longer derives its floor');
   assert.doesNotMatch(workflow, /-lt 110/, 'hard-coded 110 floor is back');
 });
+
+test('estimated profile fields are named exactly, not hedged', () => {
+  // Longevity is estimated on 2,032 of 2,098 profiles and occasions on
+  // 2,060; "may be estimated" understated that on nearly every profile.
+  const app = readFileSync(new URL('app.js', dist), 'utf8');
+  assert.ok(!app.includes('may be estimated'));
+  assert.ok(app.includes('estimated for this profile:'));
+  const details = JSON.parse(
+    readFileSync(new URL('catalogue-details.json', dist), 'utf8'),
+  );
+  const estimatedLongevity = Object.values(details.details).filter(entry =>
+    (entry.estimated || []).includes('longevity'),
+  ).length;
+  assert.ok(
+    estimatedLongevity > 2000,
+    'longevity estimate share fell; revisit the exact-labelling copy',
+  );
+});
