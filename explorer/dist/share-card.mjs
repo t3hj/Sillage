@@ -16,8 +16,12 @@ export const wrappedCardFileName = 'sillage-wrapped.png';
 
 const footer = 'Made on my device with Sillage — my wardrobe, not a forum.';
 const clean = (value, limit = 60) => {
-  const text = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
-  return text.length > limit ? `${text.slice(0, limit - 1).trimEnd()}…` : text;
+  // As in community.mjs: no bidi/control disguise on a shared card,
+  // and truncation by code point so an emoji is never split.
+  const text = (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '')
+    .replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '');
+  const points = [...text];
+  return points.length > limit ? `${points.slice(0, limit - 1).join('').trimEnd()}…` : text;
 };
 const familyLabel = label => (label === 'Oriental' ? 'Amber' : label);
 const percent = share => `${Math.round((Number.isFinite(share) ? share : 0) * 100)}%`;

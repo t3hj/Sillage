@@ -234,3 +234,23 @@ test('scent of the day discloses an estimated season tag and dedupes note spelli
   const plain = scentOfTheDay([profile({ id: 'plain' })], new Date(2026, 11, 13));
   assert.doesNotMatch(plain.reason, /estimated/);
 });
+
+test('shared text strips bidi controls and exports escape Markdown', () => {
+  const lists = listExport({ catalogue: [profile({ family: 'Oriental' })],
+    collection: [{ id: 'r1', catalogueId: 'a', name: 'x](https://example.invalid) **y**',
+      brand: 'Good\u202eEvil', productType: 'fragrance' }] });
+  assert.equal(lists.owned[0].brand, 'GoodEvil');
+  assert.equal(lists.owned[0].family, 'Amber');
+  const md = listExportMarkdown(lists);
+  assert.match(md, /x\\\]\(https:/);
+  assert.doesNotMatch(md, /[^\\]\]\(https:/);
+});
+
+test('verdict card dedupes canonical notes and honours unavailable notes', () => {
+  const card = buildVerdictCard(profile({ family: 'Oriental',
+    topNotes: ['Cedar', 'Cedarwood', 'Tiaré', 'Tiare'] }), { verdict: 'love' });
+  assert.deepEqual(card.notes, ['Cedar', 'Tiaré']);
+  assert.equal(card.family, 'Amber');
+  const bare = buildVerdictCard(profile({ notesUnavailable: true }), { verdict: 'like' });
+  assert.deepEqual(bare.notes, []);
+});

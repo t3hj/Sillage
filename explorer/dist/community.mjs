@@ -3,12 +3,17 @@
 // nothing invents reviews, ratings or vote counts.
 import { verdictLabels, normaliseVerdicts } from './verdicts.mjs';
 import { withoutDemoRecords } from './demo-wardrobe.mjs';
-import { estimatedFields, noteKey } from './engine.mjs';
+import { estimatedFields, familyLabel, noteKey } from './engine.mjs';
 
 const text = value => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '');
 const clean = (value, limit = 72) => {
-  const valueText = text(value);
-  return valueText.length > limit ? `${valueText.slice(0, limit - 1).trimEnd()}…` : valueText;
+  // Bidi and control characters in a typed name must not reorder or
+  // disguise the text on a shared card or exported list, and cutting
+  // by code point never splits an emoji into a replacement glyph.
+  const valueText = text(value)
+    .replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '');
+  const points = [...valueText];
+  return points.length > limit ? `${points.slice(0, limit - 1).join('').trimEnd()}…` : valueText;
 };
 
 // FNV-1a: small, stable across devices and catalogue refreshes, so a
@@ -245,7 +250,7 @@ export function listExport({ catalogue = [], collection = [], wishlist = [], ver
         brand: clean(record.brand || profile?.brand, 60),
         name: clean(record.name, 72),
         concentration: clean(record.concentration || profile?.concentration, 48),
-        family: clean(profile?.family, 40),
+        family: clean(familyLabel(profile?.family), 40),
         rating: Number.isInteger(rating) && rating >= 1 && rating <= 5 ? rating : null,
       };
     })
@@ -274,11 +279,14 @@ export function listExport({ catalogue = [], collection = [], wishlist = [], ver
 }
 
 export function listExportMarkdown(lists) {
-  const line = row => `- **${row.brand} ${row.name}**${row.concentration ? ` (${row.concentration})` : ''}`;
+  // A typed name is text in the export, never Markdown: brackets in
+  // it must not turn the line into a link or raw HTML when pasted.
+  const md = value => String(value ?? '').replace(/([\\`*_[\]<>])/g, '\\$1');
+  const line = row => `- **${md(row.brand)} ${md(row.name)}**${row.concentration ? ` (${md(row.concentration)})` : ''}`;
   const sections = ['# My scents — from Sillage'];
   if (lists.owned.length) {
     sections.push(`## On my shelf (${lists.owned.length})`,
-      ...lists.owned.map(row => `${line(row)}${row.family ? ` — ${row.family}` : ''}${row.rating ? ` — ${'★'.repeat(row.rating)}${'☆'.repeat(5 - row.rating)}` : ''}`));
+      ...lists.owned.map(row => `${line(row)}${row.family ? ` — ${md(row.family)}` : ''}${row.rating ? ` — ${'★'.repeat(row.rating)}${'☆'.repeat(5 - row.rating)}` : ''}`));
   }
   if (lists.wishlist.length) {
     sections.push(`## Wishlist (${lists.wishlist.length})`,
@@ -305,8 +313,14 @@ export function listExportCsv(lists) {
 // notes are reminders to self ("too sweet on skin"), not audience copy.
 export function buildVerdictCard(profile, entry) {
   if (!named(profile) || !entry || !verdictLabels[entry.verdict]) return null;
-  const notes = [...(profile.topNotes || []), ...(profile.middleNotes || []), ...(profile.baseNotes || [])]
-    .map(note => clean(note, 40)).filter(Boolean);
+  const seen = new Set(), notes = [];
+  if (!profile.notesUnavailable) {
+    for (const raw of [...(profile.topNotes || []), ...(profile.middleNotes || []),
+      ...(profile.baseNotes || [])]) {
+      const note = clean(raw, 40), key = noteKey(note);
+      if (note && !seen.has(key)) { seen.add(key); notes.push(note); }
+    }
+  }
   return {
     brand: 'SILLAGE',
     eyebrow: 'MY VERDICT',
@@ -314,8 +328,8 @@ export function buildVerdictCard(profile, entry) {
     name: clean(profile.name, 56),
     maker: clean(profile.brand, 56),
     concentration: clean(profile.concentration, 48),
-    family: clean(profile.family, 40),
-    notes: [...new Set(notes)].slice(0, 5),
+    family: clean(familyLabel(profile.family), 40),
+    notes: notes.slice(0, 5),
     footer: 'My call, made on my device with Sillage.',
   };
 }
