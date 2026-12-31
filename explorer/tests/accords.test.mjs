@@ -174,3 +174,13 @@ test('malformed profile shapes do not crash the bars', () => {
   assert.deepEqual(accordBars(two, { limit: -1 }), []);
   assert.equal(accordBars(two, { limit: NaN }).length, 2);
 });
+
+test('tiny accord shares read as under five, compound notes file true', async () => {
+  const { accordShareLabel } = await import('../dist/accords.mjs');
+  assert.equal(accordShareLabel(0.01), '<5%');
+  assert.equal(accordShareLabel(0.024), '<5%');
+  assert.equal(accordShareLabel(0.37), '~35%');
+  assert.equal(accordForNote('Peppermint'), 'green');
+  assert.equal(accordForNote('Orange Flower'), 'floral');
+  assert.equal(accordForNote('Rain Notes'), 'aquatic');
+});

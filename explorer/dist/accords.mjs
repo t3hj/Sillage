@@ -91,6 +91,8 @@ const NOTE_ACCORD_OVERRIDES = {
   'olive wood': 'woody', pepperwood: 'woody', 'rhubarb wood': 'woody',
   'lemon wood': 'woody', 'sea fennel': 'aquatic', 'woody musk': 'musky',
   gingerbread: 'sweet', rosehip: 'fruity', 'lemon sorbet': 'sweet',
+  peppermint: 'green', 'orange flower': 'floral', 'bay rum': 'aromatic',
+  rain: 'aquatic', 'rain notes': 'aquatic', ozone: 'aquatic', snow: 'aquatic',
 };
 
 const noteAccordCache = new Map();
@@ -186,8 +188,10 @@ export const mainAccords = profile => barsFor(profile)
   .filter(row => row.share >= mainAccordShare && row.notes.length > 0).map(copyRow);
 // Shares are weights over listed notes, family and (mostly estimated)
 // vibes, not a measured formula: label them to the nearest five, with
-// a tilde, so 37% never reads as laboratory precision.
-export const accordShareLabel = share => `~${Math.max(5, Math.round(share * 20) * 5)}%`;
+// a tilde, so 37% never reads as laboratory precision. A bar under
+// half of five percent reads "<5%", not a rounded-up "~5%".
+export const accordShareLabel = share => (share < 0.025
+  ? '<5%' : `~${Math.round(share * 20) * 5}%`);
 export const accordSummary = (profile, { limit = 3 } = {}) => accordBars(profile, { limit })
   .map(row => `${row.label} ${accordShareLabel(row.share)}`).join(' · ');
 
