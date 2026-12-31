@@ -14,9 +14,13 @@ test('README catalogue, brand, guide and photo counts match shipped data', () =>
   const readme = read('../../README.md');
   const catalogue = json('../dist/catalogue-all.json');
   const photos = json('../dist/photos.json');
+  // Guides only: the 19 section hubs (index.html files) are not guides,
+  // and the guides index itself quotes the guide count without them.
   const guideCount = readdirSync(new URL('../dist/guides', import.meta.url), {
     recursive: true,
-  }).filter(name => String(name).endsWith('.html')).length;
+  }).filter(
+    name => String(name).endsWith('.html') && !String(name).endsWith('index.html'),
+  ).length;
 
   const entries = catalogue.fragrances.length;
   const brands = new Set(catalogue.fragrances.map(item => item.brand).filter(Boolean)).size;
