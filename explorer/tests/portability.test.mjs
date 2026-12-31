@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {emptyChanges,normaliseChanges,makeBackup,parseBackup,backupSummary,restoreBackup,storageKeys} from '../dist/storage.mjs';
 import {mergeCollection,searchCollection} from '../dist/collection.mjs';
-import {filterFragrances,rankFragrances} from '../dist/engine.mjs';
+import {rankFragrances} from '../dist/engine.mjs';
+import {searchCatalogue} from '../dist/search.mjs';
 import {seed,catalogue} from './fixtures.mjs';
 const prefs={weatherMode:'manual',weather:'Warm',occasion:'University',note:'Iris',location:{name:'London',latitude:51.5,longitude:-0.1},snapshot:{current:{temperature_2m:12}}};
 const memory=()=>{const data=new Map();return {data,getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};};
@@ -10,8 +11,8 @@ const memory=()=>{const data=new Map();return {data,getItem:key=>data.get(key)??
 test('collection and catalogue search tolerate accents, apostrophes, punctuation and a small typo',()=>{
   assert(searchCollection(seed,'terre dhermes','all',catalogue).some(r=>r.catalogueId==='hermes-terre-dhermes-parfum'));
   assert(searchCollection(seed,'vanila','all',catalogue).some(r=>r.catalogueId==='tom-ford-noir-extreme'));
-  assert(filterFragrances(catalogue,{query:'l’homme prada'}).some(f=>f.id==='prada-lhomme-edt'));
-  assert(filterFragrances(catalogue,{query:'noir extreme eau de parfum'}).some(f=>f.id==='tom-ford-noir-extreme'));
+  assert(searchCatalogue(catalogue,{query:'l’homme prada'}).some(f=>f.id==='prada-lhomme-edt'));
+  assert(searchCatalogue(catalogue,{query:'noir extreme eau de parfum'}).some(f=>f.id==='tom-ford-noir-extreme'));
   assert.equal(searchCollection(seed,'zyxwvu-no-such-fragrance','all',catalogue).length,0);
 });
 test('a personal note does not block a later source correction to the same bottle',()=>{
