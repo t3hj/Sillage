@@ -67,3 +67,14 @@ test('every shipped module is reachable from a page or the service worker', () =
     assert.ok(reachable.has(name), `${name} is shipped but nothing imports it`);
   }
 });
+
+test('no shipped copy repeats a sentence back to back', () => {
+  // The collection note read "Your collection starts empty. ... Your
+  // collection starts empty. Changes save..." — two drafts of the same
+  // note shipped together.
+  for (const name of readdirSync(dist).filter(name => /\.(html|js|mjs)$/.test(name))) {
+    const source = readFileSync(new URL(name, dist), 'utf8');
+    const repeated = source.match(/([A-Z][^.!?<]{15,80}[.!?])\s*(?:<br>)?\s*\1/);
+    assert.equal(repeated, null, `${name} repeats: ${repeated?.[1]}`);
+  }
+});
