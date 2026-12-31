@@ -88,11 +88,13 @@ test('critical-path bytes stay inside budget', () => {
   // source URLs, barcodes) moved out of the first-paint download into
   // the slim photos-index.json. The full photos.json manifest still
   // ships as the attribution/checksum record, just not up front.
-  assert.ok(total < 265_000, `initial payload ${total} gz over ${initial.length} files`);
+  assert.ok(total < 264_000, `initial payload ${total} gz over ${initial.length} files`);
   // Guidance bitmasks freed ~9.4k gz on 31 Dec (round 15). Round 25
   // spent 1k of it deliberately — subfamily head-word filing, photo
   // index failure honesty, flat tier segments — taking the budget to
-  // 265k rather than deleting documentation to fit 264k.
+  // 265k rather than deleting documentation to fit 264k. Round 26
+  // moved wishlist-only price tools behind a dynamic import and
+  // tightened the budget back to 264k (measured 262,863 gz).
   // The committed slim index is exactly the derivation of the manifest,
   // and the app never fetches the full manifest at first paint.
   assert.deepEqual(json('photos-index.json'), slimPhotos(json('photos.json')));

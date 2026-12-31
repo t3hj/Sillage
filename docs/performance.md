@@ -10,18 +10,21 @@ services are involved; budgets are pinned by
 | | Before the split (1,515 entries) | Now (2,097 entries) |
 | --- | ---: | ---: |
 | Catalogue on first render | 177.6 KB gz (`catalogue-all.json`) | 117.2 KB gz (`catalogue-index.json`, 1.21 MB raw) |
-| Initial payload (HTML, CSS, JS modules, catalogue index, seeds, photo index) | ~291 KB gz | 261.8 KB gz over 28 files |
+| Initial payload (HTML, CSS, JS modules, catalogue index, seeds, photo index) | ~291 KB gz | 262.9 KB gz over 27 files |
 | Sequential fetch round trips before first render | 3 (catalogue, then seeds, then photos) | 1 (all in parallel; catalogue preloaded from `<head>`) |
 | Service-worker precache | 31 files, fetched sequentially | 54 files, ~486 KB gz, fetched in parallel |
 
 The initial-payload budget in the tests is 264 KB gz, so headroom is
-about 2.2 KB: the next first-paint feature must lazy-load or trim rather
+about 1.1 KB: the next first-paint feature must lazy-load or trim rather
 than raise the cap. The cap's history is recorded in the test: 268 KB,
 raised to 274 KB on 31 December for the note-journey visuals and
 first-paint estimated-field flags, then tightened to 264 KB the same
 night when photo provenance left the critical path (below). Device
 location also moved behind a dynamic import on 31 December (it is only
 needed after an explicit tap, or for a remembered device location).
+Wishlist-only price history and alerts moved behind a dynamic import
+the same night (round 26); the feed is dormant, so first paint no
+longer carries price tools nobody can use yet.
 
 Descriptions are the largest detail-only field, and no list, search,
 filter or ranking path reads them — so detail-only fields (description,
