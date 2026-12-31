@@ -39,4 +39,10 @@ test('snow is not tagged rainy and unknown codes are not cloudy',()=>{
   assert.deepEqual(snow.weatherTags,['Cold']);
   assert.equal(conditionLabel(-1),'Current conditions');
   assert.equal(conditionLabel(1.5),'Current conditions');
+  // WMO codes are a set, not ranges: gaps and beyond-the-end codes are
+  // unknown, never drizzle, showers, thunderstorms or a Rainy tag.
+  for(const code of [52,54,62,64,72,76,83,84,87,94,97,98,100])
+    assert.equal(conditionLabel(code),'Current conditions',String(code));
+  assert.equal(conditionLabel(95),'Thunderstorms');
+  assert.deepEqual(contextFromWeather(snapshot(18,100)).weatherTags,['Mild']);
 });

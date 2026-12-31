@@ -8,16 +8,21 @@ export function temperatureBand(celsius) {
   if(!Number.isFinite(celsius)) throw Error('Temperature unavailable');
   return celsius<10?'Cold':celsius<15?'Cool':celsius<20?'Mild':celsius<25?'Warm':'Hot';
 }
+// WMO weather codes are a fixed set, not ranges: 52, 83 and 100 are not
+// drizzle, showers or thunderstorms, they are unknown. A code outside
+// the set reads as unknown rather than inventing conditions.
+const WMO={drizzle:[51,53,55,56,57],rain:[61,63,65,66,67],snow:[71,73,75,77],
+  showers:[80,81,82],snowShowers:[85,86],thunder:[95,96,99]};
 export function conditionLabel(code) {
   if(code===0)return 'Clear';
   if(code===1||code===2||code===3)return ['','Mostly clear','Partly cloudy','Overcast'][code];
   if([45,48].includes(code))return 'Foggy';
-  if(code>=51&&code<=57)return 'Drizzle';
-  if(code>=61&&code<=67)return 'Rain';
-  if(code>=71&&code<=77)return 'Snow';
-  if(code>=80&&code<=82)return 'Rain showers';
-  if(code===85||code===86)return 'Snow showers';
-  if(code>=95)return 'Thunderstorms';
+  if(WMO.drizzle.includes(code))return 'Drizzle';
+  if(WMO.rain.includes(code))return 'Rain';
+  if(WMO.snow.includes(code))return 'Snow';
+  if(WMO.showers.includes(code))return 'Rain showers';
+  if(WMO.snowShowers.includes(code))return 'Snow showers';
+  if(WMO.thunder.includes(code))return 'Thunderstorms';
   return 'Current conditions';
 }
 export function contextFromWeather(snapshot) {
@@ -25,8 +30,9 @@ export function contextFromWeather(snapshot) {
   const weather=temperatureBand(current.temperature_2m);
   const code=current.weather_code;
   const tags=[weather];
-  const snowing=(code>=71&&code<=77)||code===85||code===86;
-  if((code>=51&&code<=67)||(code>=80&&code<=82)||code>=95
+  const snowing=WMO.snow.includes(code)||WMO.snowShowers.includes(code);
+  if(WMO.drizzle.includes(code)||WMO.rain.includes(code)||WMO.showers.includes(code)
+    ||WMO.thunder.includes(code)
     ||(current.precipitation>0.05&&!snowing))tags.push('Rainy');
   // No Humid/Dry match tags: the catalogue carries them on 8 and 5 of
   // 2,097 profiles, so a humid or dry day matched almost nothing and
