@@ -38,7 +38,7 @@ test('summary counts logged wears only, demo and broken rows excluded', () => {
   const { summary, canPrev, canNext } = scentCalendar(journal, { now });
   assert.equal(summary.wears, 6);
   assert.equal(summary.daysWithScent, 4);
-  assert.equal(summary.bottles, 4);
+  assert.equal(summary.scents, 4);
   assert.equal(summary.longestRun, 3);
   assert.deepEqual(summary.mostWorn, [{ name: 'Alpha', brand: 'Example', count: 3 }]);
   assert.equal(canPrev, true, 'November has a wear to go back to');
@@ -97,7 +97,7 @@ test('a future-dated wear does not inflate the month summary', () => {
   const dec = scentCalendar(future, { year: 2026, month: 11, now });
   assert.equal(dec.summary.wears, 1);
   const jan = scentCalendar(future, { year: 2027, month: 0, now });
-  assert.deepEqual(jan.summary, { wears: 0, daysWithScent: 0, bottles: 0, mostWorn: [], longestRun: 0 });
+  assert.deepEqual(jan.summary, { wears: 0, daysWithScent: 0, scents: 0, mostWorn: [], longestRun: 0 });
 });
 
 test('a malformed selected date falls back instead of rendering Invalid Date', () => {
@@ -123,4 +123,14 @@ test('a future month says so instead of reporting 0 of 0 days', () => {
   assert.match(html, /This month is still to come/);
   assert.doesNotMatch(html, /0 of 0 days/);
   assert.doesNotMatch(html, /No wear logged on/);
+});
+
+test('wears on a deleted and re-added bottle are one scent', () => {
+  const j = { entries: [
+    { id: 'a', recordId: 'gone', catalogueId: 'cat-a', name: 'Alpha', brand: 'Example', when: '2026-12-01T09:00:00' },
+    { id: 'b', recordId: 'readded', catalogueId: 'cat-a', name: 'Alpha', brand: 'Example', when: '2026-12-02T09:00:00' },
+  ] };
+  const { summary } = scentCalendar(j, { now, year: 2026, month: 11 });
+  assert.equal(summary.scents, 1);
+  assert.deepEqual(summary.mostWorn, [{ name: 'Alpha', brand: 'Example', count: 2 }]);
 });

@@ -62,7 +62,9 @@ export function scentCalendar(journal,{year,month,now=new Date(),selected=null}=
   }
   const counts=new Map();
   for(const e of inMonth){
-    const id=e.recordId||`${e.brand}|${e.name}`;
+    // One scent, one row: wears on a deleted bottle and its re-added
+    // replacement are the same scent, as insights already count them.
+    const id=e.catalogueId||e.recordId||`${e.brand}|${e.name}`;
     const cur=counts.get(id)||{name:e.name,brand:e.brand,count:0};
     cur.count+=1;counts.set(id,cur);
   }
@@ -86,7 +88,7 @@ export function scentCalendar(journal,{year,month,now=new Date(),selected=null}=
     selected:selectedDate,
     selectedWears:byDay.get(selectedDate)||[],
     summary:{wears:inMonth.length,daysWithScent:wornDays.length,
-      bottles:counts.size,mostWorn,longestRun},
+      scents:counts.size,mostWorn,longestRun},
   };
 }
 
@@ -123,7 +125,7 @@ export function scentCalendarHtml(journal,options={}){
     :`<p class="insights-sub">No wear logged on ${esc(dayLabel(cal.selected))}.</p>`;
   const summaryLine=cal.elapsedDays===0
     ?'This month is still to come.'
-    :`${summary.daysWithScent} of ${cal.elapsedDays} ${cal.elapsedDays===1?'day':'days'} with a scent logged · ${summary.wears} ${summary.wears===1?'wear':'wears'} · ${summary.bottles} ${summary.bottles===1?'bottle':'bottles'}${summary.longestRun>1?` · longest run ${summary.longestRun} days`:''}${most}`;
+    :`${summary.daysWithScent} of ${cal.elapsedDays} ${cal.elapsedDays===1?'day':'days'} with a scent logged · ${summary.wears} ${summary.wears===1?'wear':'wears'} · ${summary.scents} ${summary.scents===1?'scent':'scents'}${summary.longestRun>1?` · longest run ${summary.longestRun} days`:''}${most}`;
   return `<section class="insights scent-calendar" aria-labelledby="scent-calendar-title">
     <div class="insights-head"><div><p class="eyebrow">SCENT CALENDAR</p><h2 id="scent-calendar-title">Your month in scent.</h2></div>
     <div class="cal-nav"><button type="button" class="button outline small" data-cal-nav="-1" aria-label="Previous month"${cal.canPrev?'':' disabled'}>←</button><span class="cal-month" role="status" tabindex="-1">${esc(cal.label)}</span><button type="button" class="button outline small" data-cal-nav="1" aria-label="Next month"${cal.canNext?'':' disabled'}>→</button>${cal.isCurrentMonth?'':'<button type="button" class="button outline small cal-today" data-cal-nav="0">This month</button>'}</div></div>
