@@ -7,10 +7,14 @@ import { verdictLabels } from './verdicts.mjs';
 export const strengthLevels = ['Light', 'Moderate', 'Strong', 'Very Strong'];
 export const strengthRank = value => strengthLevels.indexOf(value) + 1;
 
+// Labels say what the order rests on: accord shares are computed,
+// longevity/trail are estimated for ~97% of profiles, and a launch
+// year is known for 122 of 2,097, so newest/oldest rank that minority
+// and leave the rest after it rather than guessing their age.
 export const sortOptions = [['curated', 'The Sillage edit'], ['popularity', 'Most popular (source-ranked first)'],
-  ['accord', 'Accord strength'], ['name', 'Name A–Z'], ['brand', 'Brand A–Z'],
-  ['newest', 'Newest first'], ['oldest', 'Oldest first'], ['longevity', 'Longevity'],
-  ['sillage', 'Trail / sillage']];
+  ['accord', 'Accord strength (computed)'], ['name', 'Name A–Z'], ['brand', 'Brand A–Z'],
+  ['newest', 'Newest first (year known for few)'], ['oldest', 'Oldest first (year known for few)'],
+  ['longevity', 'Longevity (mostly estimated)'], ['sillage', 'Trail / sillage (mostly estimated)']];
 const sortIds = new Set(sortOptions.map(([id]) => id));
 const shelfIds = new Set(['all', 'owned', 'wishlist', 'saved', 'not-owned']);
 

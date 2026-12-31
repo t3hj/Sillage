@@ -368,3 +368,13 @@ test('facet counts reflect the other active filters, not catalogue totals', () =
   assert.match(app, /facetOptions\(catalogue,searchFiltersFromState\(\),searchContext\(\)\)/);
   assert.match(app, /refreshFacetCounts\(\)/);
 });
+
+test('sort labels disclose computed, estimated and sparse inputs', async () => {
+  const { sortOptions } = await import('../dist/search.mjs');
+  const labels = Object.fromEntries(sortOptions);
+  assert.match(labels.accord, /computed/);
+  assert.match(labels.longevity, /mostly estimated/);
+  assert.match(labels.sillage, /mostly estimated/);
+  assert.match(labels.newest, /year known for few/);
+  assert.match(labels.oldest, /year known for few/);
+});
