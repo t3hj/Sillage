@@ -607,3 +607,55 @@ Photos unchanged: 134/2,097 (55 licensed, 79 licence not recorded,
   headroom). The service-worker precache is 503,630 gz over 55
   files: that, not first paint, is the first-visit total once the
   offline copy installs.
+
+## Round 33 audit (31 Dec 2026, night)
+
+- **The same scent kept splitting by record and by old id.** Round 32
+  fixed rotation after delete/re-add, but the worn-this-month
+  headline, the journal headline figures, the scent calendar's
+  most-worn, the wrapped card, list exports and this-or-that still
+  counted by bottle record or canonical id only: a re-added bottle
+  read "not worn yet" in the headline while its scent row counted
+  the wears, a verdict under a profile's old id vanished from the
+  export, and wears under old and current ids were two scents on the
+  wrapped card. All now attribute to the scent; the calendar counts
+  distinct scents and says so.
+- **Junk ratings hid real ones, and printed as stars.** A stored 9
+  under the bottle id hid a real rating under the profile id in
+  insights and exports, and the scent-of-the-day card clamped 9 to
+  five stars (4.5 printed as a rating nobody gave). One first-valid
+  1–5 lookup now serves insights, exports, share cards and the
+  compare personal line.
+- **Stray record fields travelled.** A record imported from a backup
+  kept every field it arrived with — coordinates, stray objects —
+  through backups and account sync, and an empty or `__proto__` id
+  passed validation with unbounded list fields. Records are
+  whitelisted on the way into a backup or the account copy, ids must
+  be real, and list fields are capped.
+- **A cheaper shop announced a price drop.** Movement and drop
+  alerts compared across retailers: £80 at a second shop after £100
+  at the first fired "down 20%". Movement now stays within one
+  retailer and size; the lowest sighting still spans retailers.
+- **Silent caps and a blocked correction.** Paste-a-list dropped
+  lines past 300 and over-long lines without a word; the preview now
+  says what was not matched. A typo returning a few wrong hits
+  ("sovage" finds the one lovage note) never reached the
+  did-you-mean, which only showed at zero results; it now shows
+  beside near-empty results too. The privacy page and backup dialog
+  claimed location simply stayed on the device; they now say a
+  chosen town travels only in a downloaded backup, never synced,
+  and device coordinates never travel.
+- Verified clean: 587 guide pages (577 indexable, 10 redirect
+  stubs), sitemap lists every indexable guide once, no broken
+  internal links, no duplicate titles, the 558-guide claim is the
+  subject guides (hubs and index excluded); every one of the 506
+  distinct notes maps to an accord, no profile has an empty note
+  pyramid; design.css overrides hold 44px tap targets; bottle
+  photos are fetched in CI with a coverage floor, not committed.
+  Catalogue 2,097, photos 134/2,097 (55 licensed, 79 licence not
+  recorded), credits unknown, unchanged.
+- Payload, honestly: first paint 264,871 gz — the fixes above cost
+  ~1.2k of the 1,323 bytes of headroom and briefly bust the 265k
+  budget before comment trims. 129 bytes remain: the next
+  first-paint feature needs a lazy boundary or a budget decision,
+  not another squeeze.
