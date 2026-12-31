@@ -244,3 +244,12 @@ test('the migration keeps votes anonymous, one per account, and thresholded', ()
   for (const value of ['Light', 'Moderate', 'Strong', 'Very Strong',
     'Spring', 'Summer', 'Autumn', 'Winter']) assert.match(sql, new RegExp(`'${value}'`));
 });
+
+test('pending vote limits cap honestly and timestamps stay numeric', () => {
+  const state = setVote({ owner: '', votes: {} }, 'abc', 'longevity', 'Light', 'not-a-time');
+  assert.equal(state.votes.abc.longevity.at, 0);
+  assert.deepEqual(pendingVotes(state, 0), []);
+  assert.deepEqual(pendingVotes(state, -1), []);
+  assert.equal(pendingVotes(state, NaN).length, 1);
+  assert.equal(pendingVotes(state, 1).length, 1);
+});

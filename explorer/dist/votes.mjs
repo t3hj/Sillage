@@ -69,7 +69,8 @@ export function setVote(state, scentId, dimension, value, at = Date.now()) {
   const entry = next.votes[scentId]?.[dimension];
   if (value === null && !entry) return next;
   if (entry && entry.value === value && entry.pending) return next;
-  next.votes[scentId] = { ...next.votes[scentId], [dimension]: { value, pending: true, at } };
+  next.votes[scentId] = { ...next.votes[scentId],
+    [dimension]: { value, pending: true, at: finiteAt(at) } };
   return next;
 }
 
@@ -124,12 +125,16 @@ export function mergeMyVotes(state, scentId, mine, owner = '') {
 }
 
 export function pendingVotes(state, limit = 20) {
+  // A zero/negative limit means send nothing, not one vote: the cap
+  // check used to run after the push, and NaN never capped at all.
+  const cap = Number.isFinite(limit) ? Math.max(0, Math.trunc(limit)) : 20;
   const pending = [];
+  if (!cap) return pending;
   for (const [scentId, entry] of Object.entries(normaliseVotes(state).votes)) {
     for (const dimension of voteDimensions) {
       const vote = entry[dimension.id];
       if (vote?.pending) pending.push({ scentId, dimension: dimension.id, value: vote.value });
-      if (pending.length >= limit) return pending;
+      if (pending.length >= cap) return pending;
     }
   }
   return pending;
