@@ -132,6 +132,8 @@ test('privacy page describes the actual behaviour', () => {
     /download a backup of your collection, journal, wishlist/i,
     /community votes live on your account rather than in the file/i,
     /device coordinates are never written into it/i,
+    /weather and location settings are never synced/i,
+    /a town you choose is included only in a backup file you download/i,
     /delete the synced copy/i,
     /Open-Meteo/,
     /BigDataCloud/,
