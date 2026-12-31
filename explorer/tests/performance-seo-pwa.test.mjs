@@ -47,7 +47,7 @@ test('catalogue split reconstructs the unified catalogue exactly', async () => {
   // it directly and accord/longevity/trail use it as a tie-break, so all
   // four must load details or their order shifts when the idle load lands.
   assert.match(read('app.js'),
-    /rankSorts=\['popularity','accord','longevity','sillage'\][^;]*loadCatalogueDetails/);
+    /rankSorts=\['popularity','accord','longevity','sillage'\][\s\S]{0,120}loadCatalogueDetails/);
   // Journal insights are not first-paint weight.
   assert.doesNotMatch(read('app.js'), /from '\.\/insights\.mjs'/);
   // Device location is only needed after an explicit tap (or a remembered
