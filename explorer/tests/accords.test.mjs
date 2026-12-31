@@ -80,7 +80,7 @@ test('main accords are the bars at or over a fifth of the profile', () => {
   assert.deepEqual(mainAccords(profile()), []);
   // Real catalogue: counts match the accord guides' threshold reading.
   const woody = catalogue.filter(f => mainAccords(f).some(row => row.accord === 'woody'));
-  assert.equal(woody.length, 968);
+  assert.equal(woody.length, 966);
 });
 
 test('bars are cached per profile but recompute after an edit', () => {
@@ -94,4 +94,19 @@ test('bars are cached per profile but recompute after an edit', () => {
   assert.equal(accordBars(scent)[0].score, 1); // moving tier recomputes too
   scent.family = 'Citrus';
   assert.ok(accordBars(scent).some(row => row.accord === 'citrus'));
+});
+
+test('a main accord is always backed by a listed note', () => {
+  const all = JSON.parse(readFileSync(new URL('../dist/catalogue-all.json', import.meta.url))).fragrances;
+  for (const f of all) {
+    assert.ok(mainAccords(f).every(row => row.notes.length > 0), f.id);
+  }
+  // Family weight alone still shows in the bars, but is not a main accord.
+  const familyOnly = profile({ family: 'Citrus', topNotes: ['Cypriol'], middleNotes: [], baseNotes: [] });
+  assert.ok(accordBars(familyOnly).some(row => row.accord === 'citrus'));
+  assert.ok(!mainAccords(familyOnly).some(row => row.accord === 'citrus'));
+  for (const [note, accord] of [['Muguet', 'floral'], ['Orris', 'floral'], ['Lavandin', 'aromatic'],
+    ['Cypriol', 'woody'], ['Pomegranate', 'fruity'], ['Ambrofix', 'musky'], ['Coumarin', 'sweet']]) {
+    assert.equal(accordForNote(note), accord, note);
+  }
 });

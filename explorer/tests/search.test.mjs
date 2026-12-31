@@ -211,11 +211,11 @@ test('accord strength sort and match explanations', () => {
 
 test('accord search over the real catalogue matches the guides', () => {
   const woody = searchCatalogue(catalogue, { accords: ['woody'] });
-  assert.equal(woody.length, 968); // the woody accord guide's own count
+  assert.equal(woody.length, 966); // the woody accord guide's own count
   assert.ok(woody.every(f => mainAccords(f).some(row => row.accord === 'woody')));
   const noSmoky = searchCatalogue(catalogue, { excludeAccords: ['smoky'] });
   assert.ok(noSmoky.every(f => !mainAccords(f).some(row => row.accord === 'smoky')));
-  assert.equal(facetOptions(catalogue).accords.find(row => row.value === 'Woody').count, 968);
+  assert.equal(facetOptions(catalogue).accords.find(row => row.value === 'Woody').count, 966);
   const ranked = searchCatalogue(catalogue, { accords: ['citrus'], sort: 'accord' });
   const share = f => mainAccords(f).find(row => row.accord === 'citrus').share;
   assert.ok(ranked.length > 100 && share(ranked[0]) >= share(ranked[ranked.length - 1]));

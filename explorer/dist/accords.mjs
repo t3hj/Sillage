@@ -4,36 +4,38 @@ import { noteKey } from './engine.mjs';
 const ACCORDS = [
   ['citrus', 'Citrus', ['bergamot', 'lemon', 'lime', 'grapefruit', 'orange', 'mandarin',
     'citrus', 'yuzu', 'petitgrain', 'clementine', 'tangerine', 'pomelo', 'citron', 'kumquat']],
-  ['green', 'Fresh & green', ['green', 'fig leaf', 'tea', 'mint', 'basil', 'galbanum',
+  ['green', 'Fresh & green', ['green', 'fig leaf', 'tea', 'mint', 'basil', 'galbanum', 'angelica',
     'herbal', 'grass', 'fern', 'fresh', 'violet leaf', 'tomato leaf', 'cucumber', 'bamboo',
     'aloe', 'ivy', 'sage', 'eucalyptus']],
   ['floral', 'Floral', ['orange blossom', 'rose', 'jasmine', 'tuberose', 'lily', 'iris',
     'violet', 'peony', 'magnolia', 'orchid', 'freesia', 'gardenia', 'ylang', 'blossom',
     'floral', 'neroli', 'narcissus', 'hyacinth', 'mimosa', 'osmanthus', 'heliotrope',
-    'carnation', 'geranium', 'lotus', 'frangipani', 'champaca', 'tiare']],
+    'carnation', 'geranium', 'lotus', 'frangipani', 'champaca', 'tiare', 'muguet',
+    'orris', 'lilac', 'daffodil', 'cyclamen', 'flower', 'hedione']],
   ['fruity', 'Fruity', ['apple', 'pear', 'peach', 'plum', 'berry', 'currant', 'pineapple',
     'mango', 'fig', 'cherry', 'raspberry', 'fruity', 'apricot', 'melon', 'strawberry',
-    'grape', 'lychee', 'passion fruit', 'fruit', 'blackcurrant', 'quince', 'rhubarb']],
+    'grape', 'lychee', 'passion fruit', 'fruit', 'blackcurrant', 'quince', 'rhubarb',
+    'pomegranate', 'davana']],
   ['woody', 'Woody', ['cedar', 'sandalwood', 'patchouli', 'oak', 'wood', 'birch',
     'guaiac', 'cashmere', 'vetiver', 'teak', 'ebony', 'pine', 'fir', 'cypress',
-    'moss', 'earth', 'soil']],
+    'moss', 'earth', 'soil', 'cypriol', 'papyrus']],
   ['spicy', 'Spicy', ['pepper', 'cardamom', 'cinnamon', 'clove', 'nutmeg', 'ginger',
     'saffron', 'spice', 'spicy', 'anise', 'cumin', 'coriander', 'turmeric', 'chilli', 'chili',
     'paprika', 'caraway', 'fennel', 'liquorice', 'licorice', 'pimento', 'curry']],
   ['sweet', 'Sweet & gourmand', ['vanilla', 'tonka', 'caramel', 'honey', 'chocolate',
     'coffee', 'cacao', 'praline', 'sugar', 'sweet', 'almond', 'hazelnut', 'pistachio',
     'marshmallow', 'biscuit', 'cake', 'milk', 'cream', 'coconut', 'rum', 'whisky',
-    'whiskey', 'cognac', 'wine', 'champagne', 'cola', 'chestnut', 'toffee', 'fudge']],
+    'whiskey', 'cognac', 'wine', 'champagne', 'cola', 'chestnut', 'toffee', 'fudge', 'coumarin']],
   ['amber', 'Amber & resinous', ['amber', 'benzoin', 'labdanum', 'resin', 'balsam',
     'myrrh', 'opoponax', 'elemi', 'copal', 'olibanum', 'peru', 'tolu']],
   ['musky', 'Musky & powdery', ['musk', 'powder', 'ambrette', 'cotton', 'ambroxan',
-    'aldehyde', 'aldehydic', 'cashmeran', 'skin', 'ambergris', 'iso e']],
+    'aldehyde', 'aldehydic', 'cashmeran', 'skin', 'ambergris', 'iso e', 'ambrofix']],
   ['smoky', 'Leather & smoky', ['birch tar', 'leather', 'oud', 'smoke', 'incense',
     'suede', 'styrax', 'smoky', 'tobacco', 'ash', 'cade', 'castoreum', 'animalic', 'civet',
     'frankincense', 'burnt', 'charcoal']],
   ['aquatic', 'Aquatic & marine', ['marine', 'sea', 'aquatic', 'salt', 'ozonic',
     'calone', 'water', 'mineral', 'algae', 'seaweed', 'driftwood']],
-  ['aromatic', 'Aromatic & herbal', ['aromatic', 'lavender', 'rosemary', 'thyme', 'artemisia',
+  ['aromatic', 'Aromatic & herbal', ['aromatic', 'lavender', 'lavandin', 'rosemary', 'thyme', 'artemisia',
     'wormwood', 'juniper', 'camphor', 'menthol', 'fougere', 'clary', 'tarragon',
     'marjoram', 'bay']],
 ];
@@ -117,7 +119,11 @@ export function accordBars(profile, { limit = 6 } = {}) {
   return hit.rows.slice(0, limit).map(row => ({ ...row, notes: [...row.notes] }));
 }
 
+// A main accord must be backed by at least one listed note. Family and
+// vibe weight alone once promoted 100 profiles to a "main accord" with
+// no supporting note at all, which the accord filter then presented as
+// a match. The bars still show that family signal, labelled computed.
 export const mainAccords = profile => accordBars(profile, { limit: accordIds.length })
-  .filter(row => row.share >= mainAccordShare);
+  .filter(row => row.share >= mainAccordShare && row.notes.length > 0);
 export const accordSummary = (profile, { limit = 3 } = {}) => accordBars(profile, { limit })
   .map(row => `${row.label} ${Math.round(row.share * 100)}%`).join(' · ');
