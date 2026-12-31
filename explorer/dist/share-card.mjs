@@ -4,6 +4,7 @@
 // date label explicitly, and a bottle photo only when a verified photo URL
 // and its credit are both supplied. Text and notes carry the card otherwise.
 import { tasteProfile } from './discovery.mjs';
+import { noteKey } from './engine.mjs';
 import { isRealDateTime } from './journal.mjs';
 import { wearInsights } from './insights.mjs';
 import { isDemoRecord, withoutDemoJournal, withoutDemoRecords } from './demo-wardrobe.mjs';
@@ -22,14 +23,16 @@ const familyLabel = label => (label === 'Oriental' ? 'Amber' : label);
 const percent = share => `${Math.round((Number.isFinite(share) ? share : 0) * 100)}%`;
 const wearsLabel = count => `${count} ${count === 1 ? 'wear' : 'wears'}`;
 
-// Listed notes for a catalogue profile, opening to dry-down, de-duplicated.
+// Listed notes for a catalogue profile, opening to dry-down, de-duplicated
+// by canonical note, so Cedar in one tier and Cedarwood in another (or
+// Tiaré beside Tiare) is one note on the card, as everywhere else.
 // A profile whose notes are not verified contributes none — never inferred.
 function profileNotes(profile, limit = 5) {
   if (!profile || profile.notesUnavailable) return [];
   const seen = new Set(), notes = [];
   for (const list of [profile.topNotes, profile.middleNotes, profile.baseNotes]) {
     for (const note of Array.isArray(list) ? list : []) {
-      const label = clean(note, 40), key = label.toLowerCase();
+      const label = clean(note, 40), key = noteKey(label);
       if (label && !seen.has(key)) { seen.add(key); notes.push(label); }
     }
   }
@@ -124,7 +127,8 @@ export function buildSotdCard({
     name,
     scentBrand: clean(entry?.brand || record?.brand || scentProfile?.brand, 60),
     notes: Array.isArray(notes)
-      ? [...new Set(notes.map(note => clean(note, 40)).filter(Boolean))].slice(0, 5)
+      ? [...new Map(notes.map(note => clean(note, 40)).filter(Boolean)
+          .map(label => [noteKey(label), label])).values()].slice(0, 5)
       : profileNotes(scentProfile),
     rating: validRating(rating ?? ratings[entry?.recordId] ?? ratings[record?.id]
       ?? ratings[entry?.catalogueId] ?? ratings[record?.catalogueId]),
@@ -163,7 +167,10 @@ export function buildWrappedCard({ catalogue = [], collection = [], journal = nu
     if (!scent.brand) scent.brand = clean(entry.brand);
     byScent.set(key, scent);
     for (const note of profileNotes(profileFor(catalogue, catalogueId), 12)) {
-      noteCounts.set(note, (noteCounts.get(note) || 0) + 1);
+      const key = noteKey(note);
+      const row = noteCounts.get(key) || { label: note, count: 0 };
+      row.count += 1;
+      noteCounts.set(key, row);
     }
   }
   const byCountThenName = (a, b) => b.count - a.count || a.label.localeCompare(b.label);
@@ -182,8 +189,8 @@ export function buildWrappedCard({ catalogue = [], collection = [], journal = nu
       .map(scent => ({ label: scent.name, detail: [scent.brand, wearsLabel(scent.count)].filter(Boolean).join(' · '), count: scent.count }))
       .sort(byCountThenName).slice(0, 3)
       .map(({ label: rowLabel, detail }) => ({ label: rowLabel, detail })),
-    topNotes: [...noteCounts]
-      .map(([note, count]) => ({ label: note, detail: wearsLabel(count), count }))
+    topNotes: [...noteCounts.values()]
+      .map(({ label, count }) => ({ label, detail: wearsLabel(count), count }))
       .sort(byCountThenName).slice(0, 5)
       .map(({ label: rowLabel, detail }) => ({ label: rowLabel, detail })),
     footer,

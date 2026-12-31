@@ -252,3 +252,21 @@ test('wrapped ignores future and impossible wears like its day count does', () =
   assert.deepEqual(card.stats.map(stat => stat.value), ['1', '1', '1']);
   assert.deepEqual(card.mostWorn.map(row => row.label), ['Alpha']);
 });
+
+test('share cards count spelling variants of one note once', () => {
+  const aliasCatalogue = [
+    profile({ id: 'a', name: 'A', topNotes: ['Cedar'], baseNotes: ['Cedarwood', 'Tiaré'] }),
+    profile({ id: 'b', name: 'B', baseNotes: ['Cedarwood', 'Tiare'] }),
+  ];
+  const sotd = buildSotdCard({ catalogue: aliasCatalogue, record: record('a') });
+  assert.deepEqual(sotd.notes, ['Cedar', 'Tiaré']);
+  const wrapped = buildWrappedCard({
+    catalogue: aliasCatalogue,
+    collection: [record('a'), record('b')],
+    journal: { ratings: {}, entries: [wear('rec-a', 'a'), wear('rec-b', 'b')] },
+  });
+  assert.deepEqual(wrapped.topNotes.slice(0, 2), [
+    { label: 'Cedar', detail: '2 wears' },
+    { label: 'Tiaré', detail: '2 wears' },
+  ]);
+});
