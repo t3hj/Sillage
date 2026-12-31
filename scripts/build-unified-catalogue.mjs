@@ -19,7 +19,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { writeFileAtomic } from "./atomic-write.mjs";
 import { join, dirname } from "node:path";
-import { ESTIMATED_FIELDS, GUIDANCE_VOCAB } from "../explorer/dist/engine.mjs";
+import { ESTIMATED_FIELDS, GUIDANCE_VOCAB, normalise } from "../explorer/dist/engine.mjs";
 import { fileURLToPath } from "node:url";
 
 // Fields no list, search, filter or ranking path reads. Keep this list in
@@ -101,6 +101,32 @@ const cleanDisplayName = (name) => {
 };
 
 export function normaliseNotes(fragrances) {
+  // One house, one spelling. Sources split ten houses by accent,
+  // spacing and punctuation alone (Hermès 10 / Hermes 10, Dolce &
+  // Gabbana 15 / Dolce&Gabbana 13, Frédéric Malle 16 / Frederic
+  // Malle 8…), so cards, brand sort and guide listings disagreed
+  // with the merged brand facet about the house's own name. Rewrite
+  // to the commonest spelling; a tie keeps the accented form, the
+  // one a source bothered to typeset.
+  const brandForms = new Map();
+  for (const entry of fragrances) {
+    const brand = BRAND_ALIASES[entry.brand] || entry.brand;
+    if (typeof brand !== "string" || !brand.trim()) continue;
+    const key = normalise(brand);
+    if (!key) continue;
+    if (!brandForms.has(key)) brandForms.set(key, new Map());
+    const forms = brandForms.get(key);
+    forms.set(brand, (forms.get(brand) || 0) + 1);
+  }
+  const accented = (form) => /[^\x00-\x7F]/.test(form) ? 1 : 0;
+  const brandCanonical = new Map(
+    [...brandForms].map(([key, forms]) => [
+      key,
+      [...forms].sort((a, b) => b[1] - a[1]
+        || accented(b[0]) - accented(a[0])
+        || a[0].localeCompare(b[0]))[0][0],
+    ]),
+  );
   const subfamilyForms = new Map();
   for (const entry of fragrances) {
     if (typeof entry.subfamily !== "string" || !entry.subfamily) continue;
@@ -136,7 +162,9 @@ export function normaliseNotes(fragrances) {
     const cleaned = {
       ...entry,
       name: cleanDisplayName(entry.name),
-      ...(BRAND_ALIASES[entry.brand] ? { brand: BRAND_ALIASES[entry.brand] } : {}),
+      ...(typeof entry.brand === "string" && brandCanonical.has(normalise(BRAND_ALIASES[entry.brand] || entry.brand))
+        ? { brand: brandCanonical.get(normalise(BRAND_ALIASES[entry.brand] || entry.brand)) }
+        : {}),
       ...(typeof entry.subfamily === "string" && entry.subfamily
         ? { subfamily: subfamilyCanonical.get(entry.subfamily.toLowerCase()) || entry.subfamily }
         : {}),

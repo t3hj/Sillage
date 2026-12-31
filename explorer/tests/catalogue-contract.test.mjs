@@ -382,3 +382,27 @@ test('display names carry no listing punctuation and subfamilies one casing', ()
     else casings.set(key, entry.subfamily);
   }
 });
+
+test('one house carries one spelling, accents and spacing included', () => {
+  const built = buildUnifiedCatalogue([['core', [
+    { id: 'a', brand: 'Hermes', name: 'One', topNotes: ['Bergamot'] },
+    { id: 'b', brand: 'Hermès', name: 'Two', topNotes: ['Bergamot'] },
+    { id: 'c', brand: 'Dolce&Gabbana', name: 'Three', topNotes: ['Bergamot'] },
+    { id: 'd', brand: 'Dolce & Gabbana', name: 'Four', topNotes: ['Bergamot'] },
+    { id: 'e', brand: 'Dolce & Gabbana', name: 'Five', topNotes: ['Bergamot'] },
+  ]]]);
+  // A tie keeps the accented form; otherwise the commonest spelling.
+  assert.deepEqual(built.fragrances.map(entry => entry.brand),
+    ['Hermès', 'Hermès', 'Dolce & Gabbana', 'Dolce & Gabbana', 'Dolce & Gabbana']);
+  // The shipped catalogue carries the same guarantee: no two brand
+  // spellings that differ only by accent, spacing or punctuation.
+  const unified = load('../dist/catalogue-all.json');
+  const spellings = new Map();
+  for (const entry of unified.fragrances) {
+    const key = entry.brand.toLowerCase().normalize('NFD')
+      .replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    if (spellings.has(key)) {
+      assert.equal(spellings.get(key), entry.brand, `brand spelling split: ${entry.brand}`);
+    } else spellings.set(key, entry.brand);
+  }
+});
