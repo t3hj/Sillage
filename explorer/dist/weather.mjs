@@ -29,7 +29,7 @@ export function contextFromWeather(snapshot) {
   if((code>=51&&code<=67)||(code>=80&&code<=82)||code>=95
     ||(current.precipitation>0.05&&!snowing))tags.push('Rainy');
   // No Humid/Dry match tags: the catalogue carries them on 8 and 5 of
-  // 2,098 profiles, so a humid or dry day matched almost nothing and
+  // 2,097 profiles, so a humid or dry day matched almost nothing and
   // the temperature band is the honest signal. Rainy (530 profiles)
   // stays. The values remain in the guidance vocabulary for profiles
   // that carry them.

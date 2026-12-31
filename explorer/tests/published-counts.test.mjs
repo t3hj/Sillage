@@ -42,3 +42,27 @@ test('README catalogue, brand, guide and photo counts match shipped data', () =>
   ).length;
   assert.match(readme, new RegExp(`${licensed} with a\\s+recorded licence`));
 });
+
+test('live docs quote the shipped catalogue and photo counts', () => {
+  // The README was gated; the docs were not, and they kept quoting
+  // 2,098 entries after a duplicate merge took the catalogue to 2,097.
+  // Dated audit/pipeline history is exempt; these files describe the
+  // catalogue as it ships now.
+  const catalogue = json('../dist/catalogue-all.json');
+  const photos = json('../dist/photos.json');
+  const entries = catalogue.fragrances.length;
+  const photographed = Object.values(photos).filter(entry => entry.path).length;
+  const formatted = entries.toLocaleString('en-GB');
+  for (const path of [
+    '../../docs/bottle-images.md',
+    '../../docs/launch-checklist.md',
+    '../../docs/ugc-bottle-photos.md',
+  ]) {
+    const doc = read(path);
+    assert.ok(
+      doc.includes(`${photographed} of ${formatted}`),
+      `${path} must quote ${photographed} of ${formatted}`,
+    );
+    assert.ok(!doc.includes('2,098'), `${path} still quotes the pre-merge count`);
+  }
+});

@@ -9,7 +9,7 @@ import { slimPhotos } from '../../scripts/build-photos-index.mjs';
 // Performance / SEO / PWA budgets, measured locally from the shipped files
 // (gzip level 9, the same compression GitHub Pages serves). Before the
 // catalogue split the critical path was ~291 KB gzipped at 1,515 entries;
-// at 2,098 entries and 134 photos the slim index keeps it inside budget despite 38% more scents.
+// at 2,097 entries and 134 photos the slim index keeps it inside budget despite 38% more scents.
 const dist = new URL('../dist/', import.meta.url);
 const read = name => readFileSync(new URL(name, dist), 'utf8');
 const gz = name => gzipSync(readFileSync(new URL(name, dist)), { level: 9 }).length;

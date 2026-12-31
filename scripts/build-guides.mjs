@@ -27,7 +27,7 @@ export const SITE = "https://t3hj.github.io/Sillage/";
 // notes and brands stay in the app's Explore view only. The family line
 // sits at five so the whole family taxonomy is covered — Fresh, Chypre
 // and Fougère are small but complete, with every listed scent named.
-// At the current 2,098-fragrance catalogue these give 560 guides: 129
+// At the current 2,097-fragrance catalogue these give 560 guides: 129
 // notes, 97 brands (spelling variants such as Dolce & Gabbana /
 // Dolce&Gabbana counted as one house), all 14 families, 11 subfamilies,
 // 11 accords, the four seasons, 7 occasions, 10 vibes, 6 concentrations,

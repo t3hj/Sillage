@@ -284,7 +284,7 @@ const byName = (a, b) => String(a.name).localeCompare(String(b.name))
   || String(a.brand).localeCompare(String(b.brand)) || a.id.localeCompare(b.id);
 // `popularity` is the source's popularity RANK (scento-map.mjs copies
 // popularity_rank verbatim): 3 is near the top, 1196 near the bottom, and
-// only 593 of 2,098 profiles carry one. Sorting it descending put the
+// only 593 of 2,097 profiles carry one. Sorting it descending put the
 // least popular ranked scent first under a "Most popular" label, so rank
 // ascending and leave unranked profiles after every ranked one.
 const popularityRank = profile => (Number.isFinite(profile.popularity) && profile.popularity > 0

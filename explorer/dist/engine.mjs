@@ -42,7 +42,7 @@ export function matchesSearch(text,query) {
       ||(word.length>=4&&token.length>=4&&!/\d/.test(word)&&oneEditApart(word,token)))
     ||(word.length>=3&&/\d/.test(word)&&/[a-z]/.test(word)&&compact.includes(word)));
 }
-// Estimated-field flags. 2,060 of 2,098 profiles carry estimated wearing
+// Estimated-field flags. 2,059 of 2,097 profiles carry estimated wearing
 // guidance, but the flag list itself ships in the lazy details file, so
 // first paint presented estimated ratings as fact. The slim index now
 // carries the same flags as a bitmask (`est`); the full list stays in
@@ -222,7 +222,7 @@ export function findProfile(catalogue=[], id) {
 //     note-equal matches; they never outweigh a real note overlap.
 //   - Candidates come from an inverted index (note -> entries) built once per
 //     catalogue, so a detail view scores only entries sharing at least one
-//     note instead of scanning all 2,098.
+//     note instead of scanning all 2,097.
 // Results are the top `limit` entries by score (ties by id), each with the
 // profile, its score, a short reason naming the shared notes, family and
 // seasons, and the structured shared notes/seasons/vibes behind it.
@@ -337,7 +337,7 @@ export function similarProfiles(f,catalogue=[],limit=6){
 // catalogue refreshes get layering suggestions automatically. Scores are
 // deterministic; same input, same output. Candidates come from an
 // inverted index on anchor notes, so a detail view scores only entries
-// sharing an anchor instead of scanning all 2,098. Results carry the
+// sharing an anchor instead of scanning all 2,097. Results carry the
 // profile, its score, a reason naming the shared anchor and the new top
 // notes, and whether the match is an owned bottle.
 const LAYER_ANCHOR_BASE=12,LAYER_ANCHOR_MIDDLE=4,LAYER_BRING=6,LAYER_FAMILY=4,LAYER_VIBE=2,LAYER_OWNED=10,LAYER_DUPLICATE_AT=0.55;
@@ -488,7 +488,7 @@ export function applyWearingGuidance(data, guidance={}) {
   return data.map(f=>guidance[f.id]?{...f,...guidance[f.id],estimated:[...new Set([...(f.estimated||[]),'weather','occasions','sillage','intensity','seasons'])]}:f);
 }
 // Every catalogue family belongs to exactly one category. Aromatic,
-// Fruity and Musk once belonged to none, so 372 of 2,098 scents were
+// Fruity and Musk once belonged to none, so 372 of 2,097 scents were
 // unreachable from the category row and only appeared under "All".
 export const categories = {
   all: () => true,

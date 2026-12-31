@@ -89,8 +89,8 @@ test('the deploy photo guard follows photos.json, not a stale floor', () => {
 });
 
 test('estimated profile fields are named exactly, not hedged', () => {
-  // Longevity is estimated on 2,032 of 2,098 profiles and occasions on
-  // 2,060; "may be estimated" understated that on nearly every profile.
+  // Longevity is estimated on 2,031 of 2,097 profiles and occasions on
+  // 2,059; "may be estimated" understated that on nearly every profile.
   const app = readFileSync(new URL('app.js', dist), 'utf8');
   assert.ok(!app.includes('may be estimated'));
   assert.ok(app.includes('estimated for this profile:'));
