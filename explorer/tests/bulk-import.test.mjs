@@ -92,3 +92,11 @@ test('personal entry parts split common shelf formats', () => {
   assert.deepEqual(personalEntryParts('Nobody - Moonlight Zebra'), {brand: 'Nobody', name: 'Moonlight Zebra'});
   assert.deepEqual(personalEntryParts('Moonlight Zebra'), {brand: 'Not recorded', name: 'Moonlight Zebra'});
 });
+
+test('a house name containing Parfum is not a concentration', () => {
+  const rows = matchPastedList('Parfum de Marly Layton', [
+    { id: 'pdm-layton', name: 'Layton', brand: 'Parfums de Marly', concentration: 'Eau de Parfum' },
+  ]);
+  assert.equal(rows[0].profileId, 'pdm-layton');
+  assert.equal(rows[0].status, 'strong');
+});

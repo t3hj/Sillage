@@ -41,7 +41,9 @@ function concentrationOf(value) {
     if (text.includes(' ' + abbr + ' ')) return full;
   for (const full of ['extrait de parfum', 'eau de toilette', 'eau de parfum', 'eau de cologne'])
     if (text.includes(' ' + full + ' ')) return full;
-  if (text.includes(' parfum ')) return 'parfum';
+  // A trailing bare "Parfum" is a concentration; "Parfum de Marly" is a
+  // house name and must not read as one.
+  if (text.trimEnd().endsWith(' parfum')) return 'parfum';
   return '';
 }
 
