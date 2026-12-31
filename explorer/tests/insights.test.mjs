@@ -209,3 +209,10 @@ test('personal wear summary ignores impossible check-in values', () => {
   assert.equal(out.sprays, null);
   assert.equal(out.longevityHours, null);
 });
+
+test('an invalid insights window falls back to thirty days', () => {
+  for (const windowDays of [-5, 0, NaN, '30', 1.5]) {
+    assert.equal(wearInsights({ entries: [], ratings: {} }, [], { now, windowDays }).windowDays, 30);
+  }
+  assert.equal(wearInsights({ entries: [], ratings: {} }, [], { now, windowDays: null }).windowDays, null);
+});

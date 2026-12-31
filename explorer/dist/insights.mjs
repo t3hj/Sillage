@@ -10,6 +10,9 @@ const countField=x=>Number.isInteger(x)&&x>=0&&x<=999;
 // bottles, most worn, occasion/weather, compliments, sprays) cover the
 // window; streak, neglected favourites and never-worn use the full journal.
 export function wearInsights(journal,records,{now=new Date(),windowDays=30}={}) {
+  // Only a positive whole number of days, or null for all time: a
+  // negative or NaN window would empty the period figures silently.
+  if(windowDays!==null&&(!Number.isInteger(windowDays)||windowDays<1))windowDays=30;
   const entries=Array.isArray(journal?.entries)?journal.entries:[];
   const ratings=journal?.ratings&&typeof journal.ratings==='object'&&!Array.isArray(journal.ratings)?journal.ratings:{};
   const owned=(Array.isArray(records)?records:[]).filter(r=>r&&typeof r==='object'&&(!r.productType||r.productType==='fragrance'));
