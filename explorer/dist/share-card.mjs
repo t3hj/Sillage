@@ -69,11 +69,15 @@ export function buildShareCard({ catalogue = [], collection = [], journal = null
   };
 }
 
-// A bottle photo reaches a card only with both a usable URL (https or a
-// same-site path, as in the verified photo feed) and a credit to print
-// under it. Either one missing, or a photo marked unverified, means the
-// card stays text-only — a bottle is never invented to fill the space.
-function gatedPhoto(photo, photoUrl, photoCredit) {
+// A bottle photo reaches a card only with a usable URL (https or a
+// same-site path, as in the verified photo feed), a credit to print
+// under it and a recorded licence. A share card is redistributed, so
+// the licence travels with the credit — and a legacy photo whose
+// licence was never recorded does not go on a card at all, however
+// well credited it is in the catalogue. Anything missing, or a photo
+// marked unverified, means the card stays text-only — a bottle is
+// never invented to fill the space.
+function gatedPhoto(photo, photoUrl, photoCredit, photoLicence) {
   const fromObject = photo && typeof photo === 'object' && !Array.isArray(photo);
   if (fromObject && photo.verified === false) return null;
   // Prefer the same-site path from the verified photo feed over its remote
@@ -81,10 +85,13 @@ function gatedPhoto(photo, photoUrl, photoCredit) {
   const candidate = fromObject ? photo.path || photo.url : photoUrl;
   const url = typeof candidate === 'string' ? candidate.trim() : '';
   const credit = clean(fromObject ? photo.credit : photoCredit, 80);
+  const licence = clean(fromObject ? photo.licence : photoLicence, 80);
   const usable = /^https:\/\/\S+$/.test(url)
     || (/^(?!\/\/)[a-z0-9._~/-]+$/i.test(url) && !url.split('/').includes('..'));
-  return usable && credit ? { url, credit } : null;
+  return usable && credit && licence ? { url, credit, licence } : null;
 }
+
+const photoCreditLine = photo => `Photo: ${photo.credit} (${photo.licence})`;
 
 const validRating = value => (typeof value === 'number' && Number.isFinite(value) && value > 0
   ? Math.min(5, value) : null);
@@ -96,7 +103,7 @@ const validRating = value => (typeof value === 'number' && Number.isFinite(value
 // date appears, and only when the caller passes one explicitly.
 export function buildSotdCard({
   entry = null, record = null, profile = null, catalogue = [], journal = null,
-  rating, notes, photo = null, photoUrl, photoCredit, dateLabel,
+  rating, notes, photo = null, photoUrl, photoCredit, photoLicence, dateLabel,
 } = {}) {
   const empty = {
     kind: 'sotd', hasData: false, brand: 'SILLAGE', title: 'Scent of the day',
@@ -124,7 +131,7 @@ export function buildSotdCard({
     occasion: clean(entry?.occasion, 40),
     weather: weather === 'Not recorded' ? '' : weather,
     dateLabel: clean(dateLabel, 40) || null,
-    photo: gatedPhoto(photo, photoUrl, photoCredit),
+    photo: gatedPhoto(photo, photoUrl, photoCredit, photoLicence),
   };
 }
 
@@ -206,7 +213,7 @@ export function sotdCardText(card) {
     card.notes.length ? card.notes.join(' · ') : '',
     [card.rating ? ratingText(card.rating) : '', card.occasion, card.weather, card.dateLabel]
       .filter(Boolean).join(' · '),
-    card.photo ? `Photo: ${card.photo.credit}` : '',
+    card.photo ? photoCreditLine(card.photo) : '',
     'Tracked in Sillage — my wardrobe, not a forum.',
   ].filter(Boolean).join('\n');
 }
@@ -368,14 +375,17 @@ export function drawSotdCard(ctx, card, { photoImage = null } = {}) {
       const boxHeight = Math.min(440, room), boxWidth = right - left;
       const sourceWidth = photoImage.naturalWidth || photoImage.width || boxWidth;
       const sourceHeight = photoImage.naturalHeight || photoImage.height || boxHeight;
-      const scale = Math.max(boxWidth / sourceWidth, boxHeight / sourceHeight);
-      const cropWidth = boxWidth / scale, cropHeight = boxHeight / scale;
+      // Contain, never cover: cropping a square bottle photo into this
+      // wide box would cut the bottle in half, and the licence credit
+      // below describes the photo as supplied, not a crop of it.
+      const scale = Math.min(boxWidth / sourceWidth, boxHeight / sourceHeight);
+      const drawnWidth = sourceWidth * scale, drawnHeight = sourceHeight * scale;
       ctx.drawImage(photoImage,
-        (sourceWidth - cropWidth) / 2, (sourceHeight - cropHeight) / 2, cropWidth, cropHeight,
-        left, top, boxWidth, boxHeight);
+        left + (boxWidth - drawnWidth) / 2, top + (boxHeight - drawnHeight) / 2,
+        drawnWidth, drawnHeight);
       ctx.fillStyle = muted;
       ctx.font = '400 26px system-ui, sans-serif';
-      ctx.fillText(`Photo: ${card.photo.credit}`, left, top + boxHeight + 40);
+      paintWrapped(ctx, photoCreditLine(card.photo), top + boxHeight + 40, 34);
     }
   }
   paintFooter(ctx, card);

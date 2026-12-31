@@ -120,22 +120,32 @@ test('scent of the day card leaks no journal note, id or date unless a label is 
   assert.equal(unrecorded.occasion, '');
 });
 
-test('scent of the day photo needs a verified url and a credit, both', () => {
-  const photo = { path: 'assets/bottles/woody.jpg', credit: 'Brand / Retailer' };
+test('scent of the day photo needs a verified url, a credit and a recorded licence', () => {
+  const photo = { path: 'assets/bottles/woody.jpg', credit: 'Brand / Retailer', licence: 'CC BY-SA 4.0' };
   assert.deepEqual(buildSotdCard(sotdInput({ photo })).photo,
-    { url: 'assets/bottles/woody.jpg', credit: 'Brand / Retailer' });
+    { url: 'assets/bottles/woody.jpg', credit: 'Brand / Retailer', licence: 'CC BY-SA 4.0' });
   assert.equal(buildSotdCard(sotdInput({
-    photo: { path: 'assets/bottles/woody.jpg', url: 'https://example.test/woody.jpg', credit: 'Brand' },
+    photo: { path: 'assets/bottles/woody.jpg', url: 'https://example.test/woody.jpg', credit: 'Brand', licence: 'CC BY 4.0' },
   })).photo.url, 'assets/bottles/woody.jpg');
-  assert.deepEqual(buildSotdCard(sotdInput({ photoUrl: 'https://example.test/woody.jpg', photoCredit: 'Brand' })).photo,
-    { url: 'https://example.test/woody.jpg', credit: 'Brand' });
+  assert.deepEqual(buildSotdCard(sotdInput({
+    photoUrl: 'https://example.test/woody.jpg', photoCredit: 'Brand', photoLicence: 'CC BY 4.0',
+  })).photo, { url: 'https://example.test/woody.jpg', credit: 'Brand', licence: 'CC BY 4.0' });
   assert.equal(buildSotdCard(sotdInput({ photo: { path: 'assets/bottles/woody.jpg' } })).photo, null);
-  assert.equal(buildSotdCard(sotdInput({ photo: { credit: 'Brand' } })).photo, null);
+  assert.equal(buildSotdCard(sotdInput({ photo: { credit: 'Brand', licence: 'CC BY 4.0' } })).photo, null);
+  // A legacy photo with a credit but no recorded licence is not
+  // redistributed on a share card.
+  assert.equal(buildSotdCard(sotdInput({
+    photo: { path: 'assets/bottles/woody.jpg', credit: 'Brand / Retailer' },
+  })).photo, null);
   assert.equal(buildSotdCard(sotdInput({ photoUrl: 'https://example.test/woody.jpg' })).photo, null);
-  assert.equal(buildSotdCard(sotdInput({ photoCredit: 'Brand' })).photo, null);
+  assert.equal(buildSotdCard(sotdInput({ photoCredit: 'Brand', photoLicence: 'CC BY 4.0' })).photo, null);
+  assert.equal(buildSotdCard(sotdInput({ photoUrl: 'https://example.test/woody.jpg', photoCredit: 'Brand' })).photo, null);
   assert.equal(buildSotdCard(sotdInput({ photo: { ...photo, verified: false } })).photo, null);
-  assert.equal(buildSotdCard(sotdInput({ photoUrl: 'javascript:alert(1)', photoCredit: 'Brand' })).photo, null);
-  assert.match(sotdCardText(buildSotdCard(sotdInput({ photo }))), /Photo: Brand \/ Retailer/);
+  assert.equal(buildSotdCard(sotdInput({
+    photoUrl: 'javascript:alert(1)', photoCredit: 'Brand', photoLicence: 'CC BY 4.0',
+  })).photo, null);
+  assert.match(sotdCardText(buildSotdCard(sotdInput({ photo }))),
+    /Photo: Brand \/ Retailer \(CC BY-SA 4\.0\)/);
 });
 
 test('demo wears never become a scent of the day card', () => {
@@ -193,13 +203,19 @@ test('drawing scent of the day and wrapped cards paints their models', () => {
     };
   };
   const sotdCtx = fakeCtx();
-  const sotd = buildSotdCard(sotdInput({ photo: { path: 'assets/bottles/woody.jpg', credit: 'Brand / Retailer' } }));
+  const sotd = buildSotdCard(sotdInput({ photo: { path: 'assets/bottles/woody.jpg', credit: 'Brand / Retailer', licence: 'CC BY-SA 4.0' } }));
   assert.deepEqual(drawSotdCard(sotdCtx, sotd, { photoImage: { width: 800, height: 800 } }), shareCardSize);
   assert(sotdCtx.texts.includes('Scent of the day'));
   assert(sotdCtx.texts.includes('woody'));
   assert(sotdCtx.texts.some(text => text.includes('Cedar')));
-  assert(sotdCtx.texts.some(text => text.includes('Photo: Brand / Retailer')));
+  assert(sotdCtx.texts.some(text => text.includes('Photo: Brand / Retailer (CC BY-SA 4.0)')));
   assert.equal(sotdCtx.images.length, 1);
+  // The whole bottle is contained in the box, never centre-cropped:
+  // drawImage gets the image plus a destination rect only, and a square
+  // source stays square inside the wide box.
+  const [, , , drawnWidth, drawnHeight] = sotdCtx.images[0];
+  assert.equal(sotdCtx.images[0].length, 5);
+  assert.equal(drawnWidth, drawnHeight);
 
   // No gated photo on the card: a supplied image is still never painted.
   const bareCtx = fakeCtx();
