@@ -542,7 +542,7 @@ function renderExplorer() {
   renderNotesResults();
   $('#weather-filter').addEventListener('change',e=>{state.weather=e.target.value;state.limit=12;renderResults();});
   $('#occasion-filter').addEventListener('change',e=>{state.occasion=e.target.value;state.limit=12;renderResults();});
-  $('#sort').addEventListener('change',e=>{state.sort=e.target.value;renderResults();if(state.sort==='popularity')loadCatalogueDetails().then(()=>{if(state.view==='explore'&&state.sort==='popularity')renderResults();});});
+  $('#sort').addEventListener('change',e=>{state.sort=e.target.value;renderResults();const rankSorts=['popularity','accord','longevity','sillage'];if(rankSorts.includes(state.sort))loadCatalogueDetails().then(()=>{if(state.view==='explore'&&rankSorts.includes(state.sort))renderResults();});});
   document.querySelectorAll('[data-filter]').forEach(control=>control.addEventListener(control.tagName==='SELECT'?'change':'input',e=>{state[e.target.dataset.filter]=e.target.value;state.limit=12;renderResults();}));
   $('#filter-toggle').addEventListener('click',()=>{const open=$('#filters').classList.toggle('open');$('#filter-toggle').setAttribute('aria-expanded',open);});
   positionFilters();

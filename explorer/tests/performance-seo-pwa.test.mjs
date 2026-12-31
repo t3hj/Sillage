@@ -43,8 +43,11 @@ test('catalogue split reconstructs the unified catalogue exactly', async () => {
     assert.ok(index.fragrances.some(entry => entry[field]), `${field} missing from the index`);
   }
   assert.match(read('app.js'), /Launch year is known for/);
-  // Popularity lives in the details file, so its sort must load them.
-  assert.match(read('app.js'), /state\.sort==='popularity'\)loadCatalogueDetails/);
+  // Popularity rank lives in the details file. The popularity sort reads
+  // it directly and accord/longevity/trail use it as a tie-break, so all
+  // four must load details or their order shifts when the idle load lands.
+  assert.match(read('app.js'),
+    /rankSorts=\['popularity','accord','longevity','sillage'\][^;]*loadCatalogueDetails/);
   // Journal insights are not first-paint weight.
   assert.doesNotMatch(read('app.js'), /from '\.\/insights\.mjs'/);
   // Device location is only needed after an explicit tap (or a remembered
