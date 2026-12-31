@@ -109,13 +109,29 @@ test('shelf and verdict filters use the personal context', () => {
 test('sorts are deterministic with sensible fallbacks', () => {
   assert.deepEqual(ids(sortProfiles(pool, 'name')), ['a', 'b', 'c']);
   assert.deepEqual(ids(sortProfiles(pool, 'brand')), ['a', 'c', 'b']);
-  assert.deepEqual(ids(sortProfiles(pool, 'popularity')), ['b', 'a', 'c']);
+  assert.deepEqual(ids(sortProfiles(pool, 'popularity')), ['a', 'b', 'c']); // rank 10 before 99, unranked last
   assert.deepEqual(ids(sortProfiles(pool, 'newest')), ['a', 'b', 'c']);
   assert.deepEqual(ids(sortProfiles(pool, 'oldest')), ['b', 'a', 'c']);
   assert.deepEqual(ids(sortProfiles(pool, 'longevity')), ['a', 'b', 'c']);
   assert.deepEqual(ids(sortProfiles(pool, 'sillage')), ['c', 'a', 'b']);
   assert.deepEqual(ids(sortProfiles(pool, 'curated', ['c', 'a'])), ['c', 'a', 'b']);
-  assert.deepEqual(ids(searchCatalogue(pool, { sort: 'popularity' })), ['b', 'a', 'c']);
+  assert.deepEqual(ids(searchCatalogue(pool, { sort: 'popularity' })), ['a', 'b', 'c']);
+});
+
+test('most popular means lowest source rank first on the real catalogue', () => {
+  // popularity is a rank copied from the source (3 = Shalimar, near the
+  // top; 1196 near the bottom), not a score. Descending order once put
+  // the least popular ranked scent first.
+  const ranked = sortProfiles(catalogue, 'popularity')
+    .filter(f => Number.isFinite(f.popularity));
+  assert.ok(ranked.length > 500);
+  assert.ok(ranked[0].popularity < 10, `first ranked is ${ranked[0].id} at ${ranked[0].popularity}`);
+  for (let i = 1; i < ranked.length; i += 1) {
+    assert.ok(ranked[i].popularity >= ranked[i - 1].popularity);
+  }
+  const sorted = sortProfiles(catalogue, 'popularity');
+  assert.ok(sorted.slice(ranked.length).every(f => !Number.isFinite(f.popularity)),
+    'unranked profiles must follow every ranked one');
 });
 
 test('active filter count covers refine filters only', () => {
@@ -196,7 +212,7 @@ test('note tier filter reads one pyramid position only', () => {
 test('accord strength sort and match explanations', () => {
   assert.deepEqual(ids(sortProfiles(pool, 'accord', [], ['musky'])), ['b', 'c', 'a']);
   assert.deepEqual(ids(searchCatalogue(pool, { accords: ['musky'], sort: 'accord' })), ['b', 'c']);
-  assert.deepEqual(ids(sortProfiles(pool, 'accord')), ['b', 'a', 'c']); // popularity fallback
+  assert.deepEqual(ids(sortProfiles(pool, 'accord')), ['a', 'b', 'c']); // popularity-rank fallback
 
   const why = matchExplanation(alpha, { accords: ['woody'], notes: ['Vetiver'] });
   assert.match(why, /Woody 55% of accord profile \(Vetiver\)/);

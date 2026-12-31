@@ -196,11 +196,18 @@ function matchesNormalised(profile, f, context = {}) {
 
 const byName = (a, b) => String(a.name).localeCompare(String(b.name))
   || String(a.brand).localeCompare(String(b.brand)) || a.id.localeCompare(b.id);
-const popularityOf = profile => (Number.isFinite(profile.popularity) ? profile.popularity : 0);
+// `popularity` is the source's popularity RANK (scento-map.mjs copies
+// popularity_rank verbatim): 3 is near the top, 1196 near the bottom, and
+// only 593 of 2,098 profiles carry one. Sorting it descending put the
+// least popular ranked scent first under a "Most popular" label, so rank
+// ascending and leave unranked profiles after every ranked one.
+const popularityRank = profile => (Number.isFinite(profile.popularity) && profile.popularity > 0
+  ? profile.popularity : Infinity);
+const byPopularityRank = (a, b) => popularityRank(a) - popularityRank(b);
 
 export function sortProfiles(profiles, sort = 'curated', curated = [], accords = []) {
   const rows = [...profiles];
-  const byPopularity = (a, b) => popularityOf(b) - popularityOf(a) || byName(a, b);
+  const byPopularity = (a, b) => byPopularityRank(a, b) || byName(a, b);
   if (sort === 'accord') {
     const share = new Map(rows.map(profile => [profile.id,
       mainAccords(profile).filter(row => accords.includes(row.accord))
@@ -281,7 +288,7 @@ export function closestNoteMatches(pool = [], notes = [], { limit = 6, excludeId
   }
   results.sort((a, b) => b.matchedCount - a.matchedCount
     || b.score - a.score
-    || popularityOf(b.profile) - popularityOf(a.profile)
+    || byPopularityRank(a.profile, b.profile)
     || byName(a.profile, b.profile));
   return results.slice(0, limit);
 }
