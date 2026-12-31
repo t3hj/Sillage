@@ -134,3 +134,10 @@ test('the paste caps report what they dropped', () => {
     { kept: 2, overLimit: 0, tooLong: 0 });
   assert.deepEqual(pastedListReport(null), { kept: 0, overLimit: 0, tooLong: 0 });
 });
+
+test('a bottle owned under an old id reads as a duplicate', () => {
+  const profile = { id: 'a', aliases: ['old-a'], name: 'Alpha', brand: 'Brand', concentration: 'Eau de Parfum' };
+  const rows = matchPastedList('Brand Alpha', [profile], [{ id: 'r1', catalogueId: 'old-a' }]);
+  assert.equal(rows[0].status, 'duplicate');
+  assert.equal(rows[0].selectedByDefault, false);
+});

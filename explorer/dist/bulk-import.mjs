@@ -151,7 +151,11 @@ function scoreProfile(lineTokens, lineConcentration, profile) {
 // then are records built with recordsFromSelection.
 export function matchPastedList(text, catalogue = [], ownedRecords = []) {
   const lines = parsePastedList(text);
-  const ownedIds = new Set(ownedRecords.map(r => r.catalogueId).filter(Boolean));
+  const canonical = new Map();
+  for (const profile of Array.isArray(catalogue) ? catalogue : [])
+    for (const alias of Array.isArray(profile?.aliases) ? profile.aliases : [])
+      if (alias && profile.id) canonical.set(alias, profile.id);
+  const ownedIds = new Set(ownedRecords.map(r => canonical.get(r.catalogueId) || r.catalogueId).filter(Boolean));
   const claimed = new Set();
   return lines.map((line, index) => {
     const lineTokens = coreTokens(line);
