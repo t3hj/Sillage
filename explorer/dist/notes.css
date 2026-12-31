@@ -74,6 +74,7 @@
 .note-chip[data-accord="smoky"] { --accord: #8a7f72; }
 .note-chip[data-accord="aquatic"] { --accord: #5aa7c7; }
 .note-chip[data-accord="aromatic"] { --accord: #8fae94; }
+.note-chip.generic { border-style: dashed; font-style: italic; }
 .note-band-empty { margin: 0; font-size: 13px; color: var(--muted); position: relative; }
 .note-journey-foot { margin: 2px 0 0; font-size: 11.5px; line-height: 1.7; color: var(--muted); }
 

@@ -199,7 +199,7 @@ function photoCredit(f) {
 // Colour comes from the computed accord grouping; there is no
 // ingredient imagery and no inferred note anywhere in this section.
 const estTag=(f,field)=>isEstimated(f,field)?'<span class="est-tag" title="Estimated for this profile, not supplied by the source">estimated</span>':'';
-const noteChip=n=>`<button class="note-chip" data-accord="${accordForNote(n)||'none'}" data-note-open="${esc(n)}" aria-label="Explore scents with ${esc(n)}"><i aria-hidden="true"></i>${esc(n)}</button>`;
+const noteChip=n=>{const generic=/ notes$/i.test(n);return `<button class="note-chip${generic?' generic':''}" data-accord="${accordForNote(n)||'none'}" data-note-open="${esc(n)}" aria-label="Explore scents with ${esc(n)}${generic?' (a generic grouping from the source, not a specific note)':''}"${generic?' title="Generic grouping from the source, not a specific note"':''}><i aria-hidden="true"></i>${esc(n)}</button>`;};
 const bandArt='<svg class="note-band-art" viewBox="0 0 150 110" aria-hidden="true"><ellipse cx="92" cy="55" rx="58" ry="30" transform="rotate(-24 92 55)"/><ellipse cx="92" cy="55" rx="42" ry="21" transform="rotate(-24 92 55)"/><path d="M18 96C52 62 84 38 132 14M58 74q-8-18 4-30 9 17-4 30M92 58q9-17 24-15-7 15-24 15"/></svg>';
 function noteJourney(f){
   if(f.notesUnavailable) return '<p class="data-note">Official notes are not verified; no note pyramid is inferred.</p>';

@@ -242,7 +242,7 @@ function describe(accords, top, heart, base) {
   const character = accords.slice(0, 2).join(", ");
   const opening = (top.length ? top : heart).slice(0, 3).join(", ").toLowerCase();
   const dryDown = base.slice(0, 2).join(" and ").toLowerCase();
-  let text = `A ${character} fragrance`;
+  let text = `${/^[aeiou]/i.test(character) ? "An" : "A"} ${character} fragrance`;
   if (opening) text += ` built around ${opening}`;
   if (dryDown && dryDown !== opening) text += ` over ${dryDown}`;
   return `${text}.`;

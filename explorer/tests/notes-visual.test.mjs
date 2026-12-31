@@ -12,7 +12,7 @@ test('note journey is CSS/SVG/text only, with honest empty stages', () => {
   assert.match(app, /nothing is inferred to fill the gap/);
   assert.match(app, /Incomplete pyramid/);
   assert.match(app, /Position not given by the source/);
-  assert.match(app, /class="note-chip" data-accord=/);
+  assert.match(app, /note-chip.*data-accord=/);
   assert.match(css, /\.note-band\[data-stage="base"\]/);
   assert.match(css, /forced-colors/);
   // No ingredient imagery is introduced anywhere in the visual system.
