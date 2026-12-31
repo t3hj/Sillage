@@ -659,3 +659,61 @@ Photos unchanged: 134/2,097 (55 licensed, 79 licence not recorded,
   budget before comment trims. 129 bytes remain: the next
   first-paint feature needs a lazy boundary or a budget decision,
   not another squeeze.
+
+## Round 34 audit (31 Dec 2026, night)
+
+Fresh angles: blind-buy evidence, compare honesty, price-feed
+accounting, stray fields beyond records, journal salvage, alias
+attribution in calendar/rotation/bulk import, share-card licence
+gate, keystroke cost measured on the real catalogue.
+
+- **Blind buy trusted junk and demo evidence.** A stored 9 under the
+  bottle id hid a real 1-star rating under the profile id, so the
+  hated scent counted as positive evidence and "closest in your
+  record". Demo wears counted in the basis, a verdict or wear filed
+  under an old id was invisible, junk verdicts counted in the basis,
+  and three "Summer" tags read as three seasons of wearing range.
+  All fixed; ratings go through the same first-valid lookup as
+  insights and exports.
+- **Stray fields still travelled — via journal and wishlist.**
+  Round 33 whitelisted records; a `secretLocation` on a wear entry
+  and a stray wishlist field still rode backup export, restore and
+  sync verbatim. Both are whitelisted now, a £0 typed price reads
+  as unrecorded, and collection changes are capped at the backup
+  format's limits (5,001 added bottles once exported a file restore
+  rejected, and an oversized removed list was dropped whole).
+- **One damaged wear discarded the whole journal.** Loading ran
+  the strict validator and emptied everything over a single invalid
+  entry or junk rating. Normalising now salvages the valid wears
+  and ratings; strict validation still guards backup and sync.
+- **Attribution, remaining surfaces.** Insights counted demo
+  bottles as neglected favourites and split most-worn across old
+  and current ids; the calendar and rotation did the same split;
+  bulk import pre-ticked a bottle already owned under an old id;
+  this-or-that standings dropped wins filed under an old id;
+  eligible owned profiles duplicated a scent when the current id
+  came first. All merge by scent now.
+- **Honesty smalls.** Compare shared seasons split on case and
+  wearing range counted repeats; a tied closest pair was named as
+  one winner. Verdict exports omitted the concentration, so twin
+  editions were indistinguishable. A seasonless scent of the day
+  claimed a season pool. A share-card photo needed only any string
+  in the licence field ("banana" passed) and accepted credential
+  URLs; wrapped notes were capped at the first 12 pyramid notes.
+  Price-feed sightings applied at the 120 cap counted as ignored,
+  retailer spellings duplicated, an infinite target triggered, and
+  a broken clock let future sightings in. A pending vote could be
+  dropped by the local cap ahead of synced records.
+- Verified clean: catalogue facet values are canonical (no case
+  variants or duplicate tags in the shipped data, so facet counts
+  promise what filters deliver); README and data-notice counts
+  hold (2,097 catalogue, 192 brands, 558 subject guides, 587 guide
+  pages, 134 photos = 55 licensed + 79 licence not recorded,
+  credits unknown).
+- Payload and speed, measured: first paint 264,702 gz, 298 bytes
+  of headroom (comment compression paid for the fixes and left
+  more room than round 33's 129). On this machine search is
+  ~39ms and facets ~57ms per call over 2,097 profiles; facets are
+  debounced in the app, search is not. Similarity ~3ms, layering
+  ~1.5ms. No cache change made: profile fingerprints are only
+  ~4.5ms of the search cost and guard the details merge.
