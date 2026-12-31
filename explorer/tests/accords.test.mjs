@@ -22,6 +22,10 @@ test('a note belongs to one accord, longest stem wins', () => {
   assert.equal(accordForNote('Cocoa'), 'sweet'); // not only cacao
   assert.equal(accordForNote('Palo Santo'), 'woody');
   assert.equal(accordForNote('Verbena'), 'citrus');
+  assert.equal(accordForNote('Papaya'), 'fruity');
+  assert.equal(accordForNote('Bluebell'), 'floral');
+  assert.equal(accordForNote('Kulfi'), 'sweet');
+  assert.equal(accordForNote('White Linen'), 'musky');
   assert.equal(accordForNote('Unobtainium'), null);
   assert.equal(accordForNote(''), null);
 });
@@ -85,7 +89,7 @@ test('main accords are the bars at or over a fifth of the profile', () => {
   assert.deepEqual(mainAccords(profile()), []);
   // Real catalogue: counts match the accord guides' threshold reading.
   const woody = catalogue.filter(f => mainAccords(f).some(row => row.accord === 'woody'));
-  assert.equal(woody.length, 959);
+  assert.equal(woody.length, 958);
 });
 
 test('bars are cached per profile but recompute after an edit', () => {
