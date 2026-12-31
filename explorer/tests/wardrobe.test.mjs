@@ -203,3 +203,15 @@ test('a wear dated after today is not rotation evidence yet',()=>{
   assert.equal(rows['cat-a'].compliments,1);
   assert.equal(rows['cat-a'].daysSince,3);
 });
+
+test('headline bottle counts count bottles, not distinct scents',()=>{
+  // Two sizes of Alpha plus one unlinked bottle: three bottles, one worn.
+  const records=[record(),record({id:'a2'}),record({id:'u',catalogueId:null,name:'Unlinked'})];
+  const journal={ratings:{},entries:[entry({recordId:'a2'})]};
+  const r=wardrobeRotation(records,journal,{now,profiles:[profile()]});
+  assert.equal(r.bottles,3);
+  assert.equal(r.wornLast30,1);
+  const balance=shelfBalance(records,journal,{now,profiles:[profile()]});
+  assert.equal(balance.bottles,3);
+  assert.equal(balance.unlinked,1);
+});

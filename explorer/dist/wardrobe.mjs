@@ -42,9 +42,14 @@ function rotationRows(records,journal,{now=new Date(),occasion=''}={}) {
         name:text(record.name),brand:text(record.brand),rating:0,
         wears:0,wearsLast7:0,wearsLast30:0,lastWornAt:null,daysSince:null,
         wornToday:false,compliments:0,wearsWithComplimentData:0,complimentPerWear:null,
-        occasionWears:0,occasionCompliments:0,shareLast30:0};
+        occasionWears:0,occasionCompliments:0,shareLast30:0,records:0,wornRecords30:0};
       rows.set(key,row);
     }
+    // Rows merge bottles of one scent for rotation, but the headline
+    // counts bottles: two sizes of one scent are two bottles, and
+    // wearing one of them is one bottle worn, not the scent counted once.
+    row.records+=1;
+    if((byRecord.get(record.id)||[]).some(e=>nowMs-Date.parse(e.when)<30*DAY))row.wornRecords30+=1;
     row.rating=Math.max(row.rating,ratingValue(ratings[record.id]),ratingValue(ratings[record.catalogueId]));
     for(const e of byRecord.get(record.id)||[]){
       const t=Date.parse(e.when),age=nowMs-t;
@@ -126,8 +131,8 @@ export function wardrobeRotation(records,journal,{now=new Date(),profiles=[]}={}
   const thinAt=shelf.length?Math.max(1,Math.ceil(shelf.length/6)):0;
 
   return {
-    bottles:rows.length,
-    wornLast30:rows.filter(r=>r.wearsLast30>0).length,
+    bottles:rows.reduce((sum,r)=>sum+r.records,0),
+    wornLast30:rows.reduce((sum,r)=>sum+r.wornRecords30,0),
     dueNext,overplayed,complimentLeaders,
     coverage:shelf.length?{
       shelf:shelf.length,
@@ -166,8 +171,11 @@ export function shelfBalance(records,journal,{now=new Date(),profiles=[]}={}) {
       versatility:occasions.length+seasons.length});
   }
   const byName=(a,b)=>a.name.localeCompare(b.name)||a.brand.localeCompare(b.brand);
-  const base={shelf:shelf.length,bottles:rows.length,
-    unlinked:Math.max(0,rows.length-shelf.length)};
+  const bottleCount=rows.reduce((sum,r)=>sum+r.records,0);
+  const linkedRecords=rows.filter(r=>r.catalogueId&&seen.has(r.catalogueId))
+    .reduce((sum,r)=>sum+r.records,0);
+  const base={shelf:shelf.length,bottles:bottleCount,
+    unlinked:Math.max(0,bottleCount-linkedRecords)};
   if(shelf.length<2)return {...base,hasData:false,workhorses:[],
     soleCover:[],closeNeighbours:[],topFamily:null};
 
