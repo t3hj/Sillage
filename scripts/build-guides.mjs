@@ -27,11 +27,11 @@ export const SITE = "https://t3hj.github.io/Sillage/";
 // notes and brands stay in the app's Explore view only. The family line
 // sits at five so the whole family taxonomy is covered — Fresh, Chypre
 // and Fougère are small but complete, with every listed scent named.
-// At the current 2,098-fragrance catalogue these give 562 guides: 129
+// At the current 2,098-fragrance catalogue these give 560 guides: 129
 // notes, 97 brands (spelling variants such as Dolce & Gabbana /
 // Dolce&Gabbana counted as one house), all 14 families, 11 subfamilies,
 // 11 accords, the four seasons, 7 occasions, 10 vibes, 6 concentrations,
-// 63 note pairings, 60 comparisons, 12 performance ratings (longevity,
+// 63 note pairings, 58 comparisons, 12 performance ratings (longevity,
 // sillage and intensity), 5 wearing conditions, 9 seasonal family
 // guides, 57 note-position guides, 30 family-for-occasion guides, 28
 // family-vibe guides and 9 occasion-season guides, plus 19 hub pages.
@@ -138,14 +138,12 @@ export const COMPARISONS = [
   ["families", "Citrus", "Gourmand"],
   ["families", "Woody", "Citrus"],
   ["families", "Floral", "Gourmand"],
-  ["occasions", "Date", "Date Night"],
   ["occasions", "Work", "Night Out"],
   ["occasions", "Gym", "Formal"],
   ["vibes", "Fresh", "Sweet"],
   ["vibes", "Dark", "Playful"],
   ["families", "Woody", "Gourmand"],
   ["families", "Aromatic", "Citrus"],
-  ["families", "Oriental", "Amber"],
   ["families", "Fruity", "Floral"],
   ["vibes", "Citrus", "Woody"],
   ["vibes", "Spicy", "Fresh"],
@@ -331,6 +329,15 @@ function countBy(entries, valuesOf) {
 
 const distinct = (entries, valuesOf) => new Set(entries.flatMap(valuesOf)).size;
 
+// The app reads "Date" as "Date Night" (occasionsOf in engine.mjs):
+// sources split one occasion across two spellings, and counting them
+// apart gave guides an also-tagged table with both rows and a
+// comparison page weighing the tag against itself. Guides count the
+// merged occasion, once per scent.
+const occasionsOfEntry = (entry) => [
+  ...new Set((entry.occasions || []).map((o) => (o === "Date" ? "Date Night" : o))),
+];
+
 // Group the catalogue into guide subjects. Rank is competition ranking
 // (1 + how many subjects are strictly larger), so tied counts share a rank
 // and "the 3rd most common note" stays true.
@@ -383,7 +390,7 @@ export function collectGuides(fragrances) {
   const seasons = group((entry) => entry.seasons || [], 1)
     .filter((subject) => SEASONS.includes(subject.name))
     .sort((a, b) => SEASONS.indexOf(a.name) - SEASONS.indexOf(b.name));
-  const occasions = group((entry) => entry.occasions || [], 1).filter(
+  const occasions = group(occasionsOfEntry, 1).filter(
     (subject) => subject.count <= fragrances.length * OCCASION_MAX_SHARE,
   );
   for (const subject of occasions) {
@@ -442,10 +449,21 @@ export function collectGuides(fragrances) {
                       ? notesOf(entry).includes(name)
                       : kind === "subfamilies"
                         ? entry.subfamily === name
-                        : (entry.occasions || []).includes(name),
+                        : occasionsOfEntry(entry).includes(name),
     );
+  // Family and vibe sides carry their kind: "Citrus vs Woody" the
+  // vibes (910/846) and "Woody vs Citrus" the families (281/451) were
+  // indistinguishable by title. Slugs keep their published form.
   const sideLabel = (kind, name) =>
-    kind === "accords" ? `${name} accord` : kind === "subfamilies" ? `${name} subfamily` : name;
+    kind === "accords"
+      ? `${name} accord`
+      : kind === "subfamilies"
+        ? `${name} subfamily`
+        : kind === "families"
+          ? `${name} family`
+          : kind === "vibes"
+            ? `${name} vibe`
+            : name;
   const comparisons = COMPARISONS.map(([kind, a, b]) => {
     const sides = [a, b].map((name) => ({
       kind,
@@ -458,7 +476,7 @@ export function collectGuides(fragrances) {
     ];
     return {
       name: `${sides[0].label} vs ${sides[1].label}`,
-      slug: `${slugify(sides[0].label)}-vs-${slugify(sides[1].label)}`,
+      slug: `${slugify(kind === "accords" || kind === "subfamilies" ? sides[0].label : a)}-vs-${slugify(kind === "accords" || kind === "subfamilies" ? sides[1].label : b)}`,
       sides,
       entries: union,
       count: union.length,
@@ -535,7 +553,7 @@ export function collectGuides(fragrances) {
     .flatMap((family) =>
       occasions.map((occasion) => {
         const entries = family.entries.filter((entry) =>
-          (entry.occasions || []).includes(occasion.name),
+          occasionsOfEntry(entry).includes(occasion.name),
         );
         return {
           name: `${family.name} for ${occasion.name}`,
@@ -1227,7 +1245,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       const estimated = entries.filter((entry) =>
         (entry.estimated || []).includes("occasions"),
       ).length;
-      const alsoTagged = countBy(entries, (entry) => entry.occasions || []).filter(
+      const alsoTagged = countBy(entries, occasionsOfEntry).filter(
         (row) => row.name !== subject.name,
       );
       lead = `${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}) carry a ${subject.name.toLowerCase()} occasion tag. Occasion tags are wearing guidance, estimated for ${fmt(estimated)} of these ${fmt(subject.count)} profiles where the source did not carry them, and they overlap — most scents carry several — so treat this as a starting point for ${subject.name.toLowerCase()} wearing, not a shortlist. Within it, ${topFamily.name} is the largest family (${fmt(topFamily.count)} scents) and ${topNote.name} the most common note (${fmt(topNote.count)}).`;
@@ -1486,7 +1504,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       const estimated = entries.filter((entry) =>
         (entry.estimated || []).includes("occasions"),
       ).length;
-      const alsoTagged = countBy(entries, (entry) => entry.occasions || []).filter(
+      const alsoTagged = countBy(entries, occasionsOfEntry).filter(
         (row) => row.name !== subject.occasion,
       );
       lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) are classified as ${subject.family} and carry a ${subject.occasion.toLowerCase()} occasion tag — ${pctText(subject.count, subject.familyCount)} of the ${fmt(subject.familyCount)} ${subject.family} fragrances Sillage lists, and ${pctText(subject.count, subject.occasionCount)} of the ${fmt(subject.occasionCount)} tagged for ${subject.occasion.toLowerCase()}. Occasion tags are wearing guidance, estimated for ${fmt(estimated)} of these ${fmt(subject.count)} profiles, and they overlap, so this is the ${subject.occasion.toLowerCase()}-tagged reading of the family rather than a shortlist. ${topNote.name} is the most common note (${fmt(topNote.count)} scents) and ${brands[0].name} contributes the most listed scents (${fmt(brands[0].count)}).`;
@@ -1559,7 +1577,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       const estimated = entries.filter((entry) =>
         (entry.estimated || []).includes("occasions"),
       ).length;
-      const alsoTagged = countBy(entries, (entry) => entry.occasions || []).filter(
+      const alsoTagged = countBy(entries, occasionsOfEntry).filter(
         (row) => row.name !== subject.occasion,
       );
       lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) carry both a ${subject.occasion.toLowerCase()} occasion tag and a ${subject.season.toLowerCase()} season tag \u2014 ${pctText(subject.count, subject.occasionCount)} of the ${fmt(subject.occasionCount)} tagged for ${subject.occasion.toLowerCase()}, and ${pctText(subject.count, subject.seasonCount)} of the ${fmt(subject.seasonCount)} tagged for ${subject.season.toLowerCase()}. Both tags are wearing guidance and overlap; the occasion tag was estimated for ${fmt(estimated)} of these ${fmt(subject.count)} profiles, so this is a starting point for ${subject.occasion.toLowerCase()} wearing in ${subject.season.toLowerCase()} rather than a shortlist. ${topFamily.name} is the largest family (${fmt(topFamily.count)} scents) and ${topNote.name} the most common note (${fmt(topNote.count)}).`;
@@ -1748,7 +1766,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
 
     const list = scentList({ path, subject, kind });
     const topAccord = countBy(entries, prominentAccords)[0];
-    const topOccasion = countBy(entries, (entry) => entry.occasions || []).find((row) =>
+    const topOccasion = countBy(entries, occasionsOfEntry).find((row) =>
       lookup.occasions.has(row.name),
     );
     const topSubfamily = countBy(entries, (entry) => [entry.subfamily]).find((row) =>
@@ -2057,7 +2075,11 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
         ? `list ${side.name.toLowerCase()}`
         : side.kind === "accords"
           ? `have a prominent ${side.name.toLowerCase()} accord`
-          : `are tagged ${side.name.toLowerCase()}`;
+          : side.kind === "families"
+            ? `sit in the ${side.name} family`
+            : side.kind === "vibes"
+              ? `carry the ${side.name.toLowerCase()} vibe`
+              : `are tagged ${side.name.toLowerCase()}`;
     const bothPhrase =
       sideA.kind === "notes"
         ? "listing both notes"
@@ -2269,7 +2291,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       "Season tags overlap — every profile carries at least two — so these guides explain the overlap and show which families and notes run ahead of the catalogue average.",
     accords: `An accord guide covers scents where that accord makes up at least a fifth of the computed accord profile, and only accords prominent in at least ${THRESHOLDS.accords} fragrances get one. The profile is worked out from the listed notes, family and vibes — a summary, not an official breakdown.`,
     occasions:
-      "Occasion tags are estimated wearing guidance and overlap heavily. Near-universal tags (Evening, Casual, Date and Date Night each cover most of the catalogue) get no guide, because the page would duplicate the catalogue; the seven tags that actually discriminate do.",
+      "Occasion tags are estimated wearing guidance and overlap heavily. Near-universal tags (Evening, Casual and Date Night — the merged Date/Date Night occasion — each cover most of the catalogue) get no guide, because the page would duplicate the catalogue; the seven tags that actually discriminate do.",
     vibes: `Vibe tags listed for at least ${THRESHOLDS.vibes} fragrances and at most two-thirds of the catalogue get a guide, so a tag that covers nearly everything does not duplicate it. Tags overlap and are estimated for some profiles; each page shows that share.`,
     concentrations: `Concentrations with at least ${THRESHOLDS.concentrations} listed fragrances get a guide. Many profiles leave the field unspecified, so these pages describe the listed set only.`,
     pairings: `Note pairings listed together by at least ${THRESHOLDS.pairings} fragrances get a guide. Each one reads the pairing against how common the two notes are on their own, so two frequent notes meeting by chance does not look like a signature combination.`,

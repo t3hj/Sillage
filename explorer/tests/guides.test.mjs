@@ -35,7 +35,7 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   const names = kind => guides[kind].map(subject => subject.name);
   assert.equal(catalogue.count, 2098);
   const totalGuides = Object.values(guides).reduce((sum, subjects) => sum + subjects.length, 0);
-  assert.equal(totalGuides, 562);
+  assert.equal(totalGuides, 560);
   assert.ok(totalGuides > 465, 'guide count stays past the 465-guide wave-7 set');
   assert.equal(guides.notes.length, 129); // Cedar merged into Cedarwood
   assert.equal(guides.brands.length, 97); // spelling variants merged, e.g. Hermes/Hermès
@@ -54,7 +54,7 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
     assert.ok(subject.count >= THRESHOLDS.concentrations, subject.name);
   }
   // Near-universal occasion tags would duplicate the catalogue.
-  for (const universal of ['Evening', 'Casual', 'Date', 'Date Night']) {
+  for (const universal of ['Evening', 'Casual', 'Date Night']) {
     assert.ok(!names('occasions').includes(universal), universal);
   }
   assert.ok(!names('accords').includes('Aquatic & marine')); // prominent in 15
@@ -128,7 +128,19 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   assert.ok(!names('occasion-seasons').includes('Work in Summer'));
   assert.ok(!names('occasion-seasons').some(name => name.startsWith('Gym')));
   assert.ok(!names('occasion-seasons').some(name => /Evening|Casual|Date/.test(name)));
-  assert.equal(guides.comparisons.length, 60);
+  assert.equal(guides.comparisons.length, 58);
+  // No comparison weighs a tag against its own merged spelling: the app
+  // reads Date as Date Night and Oriental as Amber, so those pages
+  // compared a set with itself under two names.
+  for (const slug of ['date-vs-date-night', 'oriental-vs-amber']) {
+    assert.ok(!guides.comparisons.some(subject => subject.slug === slug), slug);
+  }
+  // Family and vibe sides are labelled, so the vibe pair and the family
+  // pair with the same words cannot be mistaken for each other.
+  assert.equal(guides.comparisons.find(subject => subject.slug === 'citrus-vs-woody').name,
+    'Citrus vibe vs Woody vibe');
+  assert.equal(guides.comparisons.find(subject => subject.slug === 'woody-vs-citrus').name,
+    'Woody family vs Citrus family');
   assert.equal(guides.seasonal.length, 9);
   for (const subject of guides.seasonal) {
     assert.ok(subject.count >= THRESHOLDS.seasonal, subject.name);
@@ -169,14 +181,14 @@ test('committed guide pages match the generator exactly', () => {
   for (const [path, html] of pages) {
     assert.equal(read(path), html, `${path} drifted; run npm run guides`);
   }
-  assert.equal(pages.size, 582); // 562 guides + 19 hubs + 1 alias redirect stub
+  assert.equal(pages.size, 580); // 560 guides + 19 hubs + 1 alias redirect stub
 });
 
 test('sitemap lists the app pages and every guide once', () => {
   const sitemap = read('sitemap.xml');
   assert.equal(sitemap, buildSitemap(pages));
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-  assert.equal(locs.length, 585); // 581 guides/hubs + app, privacy, data notice, for-brands; redirect stub excluded
+  assert.equal(locs.length, 583); // 579 guides/hubs + app, privacy, data notice, for-brands; redirect stub excluded
   assert.equal(new Set(locs).size, locs.length);
   for (const [path, html] of pages) {
     if (html.includes('http-equiv="refresh"')) {
@@ -444,7 +456,7 @@ test('figures on the pages are the catalogue counts', () => {
   const fresh = catalogue.fragrances.filter(entry => entry.vibes?.includes('Fresh'));
   const bothVibes = fresh.filter(entry => entry.vibes.includes('Sweet')).length;
   const vibeComparison = pages.get('guides/comparisons/fresh-vs-sweet.html');
-  assert.ok(vibeComparison.includes(`${fresh.length} fragrances that are tagged fresh`));
+  assert.ok(vibeComparison.includes(`${fresh.length} fragrances that carry the fresh vibe`));
   assert.ok(vibeComparison.includes(`with ${bothVibes} carrying both tags`));
   assert.match(vibeComparison, /not a measured character/);
   const bergamotScents = catalogue.fragrances.filter(entry => notesOf(entry).includes('Bergamot'));

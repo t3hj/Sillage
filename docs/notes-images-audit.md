@@ -58,7 +58,7 @@ not only in a source line at the bottom of a profile.
 
 ### Guides had zero images and split taxonomy
 
-- All 581 guide pages now carry a hero visual (initial, SVG arcs,
+- All 579 guide pages now carry a hero visual (initial, SVG arcs,
   counted tier bar on note/position guides), monogram tiles in
   scent lists, and a method box that states the estimated-guidance
   share and verified-photo coverage for that page's set.
@@ -66,7 +66,7 @@ not only in a source line at the bottom of a profile.
   while the app merged them (528). Guides now use the app taxonomy
   for notes, pairings and positions; the old Cedar URL is a
   noindex redirect stub to Cedarwood, excluded from the sitemap.
-- Guide count is now 562 guides + 19 hubs + 1 redirect stub.
+- Guide count is now 560 guides + 19 hubs + 1 redirect stub.
   Page-weight cap raised 10k → 11.5k gzipped for the hero,
   monograms and honesty counts (median page ~9k, still no JS,
   no `<img>` on any guide page).
