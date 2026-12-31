@@ -1,19 +1,26 @@
 # Bottle images: sources, rights and pipeline
 
 Coverage is generated in [photo-coverage.md](photo-coverage.md). At
-28 December 2026: **127 of 2,098 entries (6.1%)** have a verified bottle
+31 December 2026: **134 of 2,098 entries (6.4%)** have a verified bottle
 photo; the rest show the designed monogram tile (brand initial on a
 family/note-derived colour, WCAG AA ink, generated per entry so new
-catalogue entries need no manual step).
+catalogue entries need no manual step). Of the 134, 55 carry a recorded
+licence (Open Beauty Facts and Wikimedia Commons) and 79 are legacy
+photos that predate licence provenance — credited and checksum-pinned,
+but with no licence recorded. "Verified" describes the bottle identity
+check, not the rights position; the legacy pool is pinned by
+`explorer/tests/photo-provenance.test.mjs` so it can only shrink.
 
 ## Rules
 
 - Free sources only. No paid image APIs, no bought stock, no scraping.
-- A photo is only added when Sillage is entitled to use it, and the
+- A photo is only added now when Sillage is entitled to use it, and the
   entitlement is recorded on the manifest entry (`sourceType`, `licence`,
   `licenceUrl`, credit, source page, barcode/feed, match confidence,
   dimensions, format, pinned SHA-256, retrieval date). The detail view
-  renders the credit and licence link.
+  renders the credit and licence link. The 79 legacy photos are the
+  documented exception: no new photo may join that pool, and each legacy
+  entry is replaced as a licensed photo is found.
 - Exact variant or nothing: brand + name must agree, concentration must
   agree when stated, ambiguous matches are skipped, gift sets/refills/
   testers/body products are excluded, and the same image bytes are never
