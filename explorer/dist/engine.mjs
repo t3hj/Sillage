@@ -346,7 +346,9 @@ function layeringIndex(catalogue){
   prepared.forEach((p,i)=>{for(const k of new Set([...p.tiers.base.keys(),...p.tiers.middle.keys()])){let s=byAnchor.get(k);if(!s){s=new Set();byAnchor.set(k,s);}s.add(i);}});
   const byTop=new Map();
   prepared.forEach((p,i)=>{for(const k of p.tiers.top.keys()){let s=byTop.get(k);if(!s){s=new Set();byTop.set(k,s);}s.add(i);}});
-  layeringCache={catalogue,prepared,byAnchor,byTop};
+  // Stamp array dedupes candidate indices without allocating a Set of
+  // hundreds of ids per detail view (musk alone anchors 800+ entries).
+  layeringCache={catalogue,prepared,byAnchor,byTop,stamp:new Int32Array(prepared.length),generation:0};
   return layeringCache;
 }
 // A flanker of the same scent (same house, one name a prefix of the
@@ -360,7 +362,8 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
   const tSum=totalWeight(tNotes);
   if(!tSum) return [];
   const tAll=new Set([...tTiers.top.keys(),...tTiers.middle.keys(),...tTiers.base.keys()]);
-  const {prepared,byAnchor,byTop}=layeringIndex(catalogue);
+  const index=layeringIndex(catalogue);
+  const {prepared,byAnchor,byTop}=index;
   const targetFamilyKey=normalise(f.family);
   const targetBrandKey=normalise(f.brand),targetNameKey=normalise(f.name);
   const targetVibes=f.vibes||[];
@@ -375,49 +378,59 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
   // Only the count scores; the list is built for picked results below.
   const bringCount=c=>{let n=0;for(const k of c.bringSrc.keys())if(!tAll.has(k))n+=1;return n;};
   const dupPenalty=c=>{const dice=weightedDice(tNotes,tSum,c.notes,c.sumW);return dice>LAYER_DUPLICATE_AT?(dice-LAYER_DUPLICATE_AT)*100:0;};
+  // Scoring needs shared-note counts only; the shared keys themselves
+  // are rebuilt for the picked results below, so hundreds of scored
+  // candidates allocate no arrays.
+  const sharedCount=(targetTier,candidateTier)=>{
+    let n=0;for(const k of targetTier.keys())if(candidateTier.has(k))n+=1;return n;
+  };
   const sharedKeys=(targetTier,candidateTier)=>{
     const out=[];for(const k of targetTier.keys())if(candidateTier.has(k))out.push(k);return out;
   };
+  const candidateIds=(keys,byKey)=>{
+    index.generation+=1;
+    const out=[];
+    for(const k of keys) for(const i of byKey.get(k)||[]){
+      if(index.stamp[i]!==index.generation){index.stamp[i]=index.generation;out.push(i);}
+    }
+    return out;
+  };
   const results=[];
-  const candidateIds=new Set();
-  for(const k of new Set([...tTiers.base.keys(),...tTiers.middle.keys()])) for(const i of byAnchor.get(k)||[]) candidateIds.add(i);
-  for(const i of candidateIds){
+  for(const i of candidateIds(new Set([...tTiers.base.keys(),...tTiers.middle.keys()]),byAnchor)){
     const c=prepared[i];
     if(c.f.id===f.id||flankerOfTarget(c)) continue;
-    const sharedBase=sharedKeys(tTiers.base,c.tiers.base);
-    const sharedMiddle=sharedKeys(tTiers.middle,c.tiers.middle);
-    if(!sharedBase.length&&!sharedMiddle.length) continue;
+    const sharedBase=sharedCount(tTiers.base,c.tiers.base);
+    const sharedMiddle=sharedCount(tTiers.middle,c.tiers.middle);
+    if(!sharedBase&&!sharedMiddle) continue;
     // A flat profile gives no position, so a shared note with one is
     // a link, never a heart or dry-down anchor, wherever it is stored.
     const flatLink=!!f.notesAreFlat||c.flat;
     const bring=bringCount(c);
     if(!bring) continue;
-    let score=LAYER_ANCHOR_BASE*Math.min(sharedBase.length,3)+LAYER_ANCHOR_MIDDLE*Math.min(sharedMiddle.length,2)+LAYER_BRING*Math.min(bring,3);
+    let score=LAYER_ANCHOR_BASE*Math.min(sharedBase,3)+LAYER_ANCHOR_MIDDLE*Math.min(sharedMiddle,2)+LAYER_BRING*Math.min(bring,3);
     if(f.family&&c.f.family&&targetFamilyKey!==c.familyKey) score+=LAYER_FAMILY;
     score+=vibeBonus(c)-dupPenalty(c)+(owned.has(c.f.id)?LAYER_OWNED:0);
     // Reason text is built only for the results actually shown (below);
     // common anchors (musk, vanilla) score hundreds of candidates.
     results.push({c,score,owned:owned.has(c.f.id),
-      anchorKind:flatLink?'flat':sharedBase.length?'base':'heart',
-      anchorKeys:sharedBase.length?sharedBase:sharedMiddle});
+      anchorKind:flatLink?'flat':sharedBase?'base':'heart',
+      anchorTier:sharedBase?'base':'middle'});
   }
   if(!results.length){
     // Fallback, only when no dry-down anchor exists: a shared opening
     // note within the same family. Scored lower, and the reason names
     // the shared top note rather than claiming an anchor.
-    const topIds=new Set();
-    for(const k of tTiers.top.keys()) for(const i of byTop.get(k)||[]) topIds.add(i);
-    for(const i of topIds){
+    for(const i of candidateIds(tTiers.top.keys(),byTop)){
       const c=prepared[i];
       if(c.f.id===f.id||flankerOfTarget(c)) continue;
       if(!f.family||!c.f.family||targetFamilyKey!==c.familyKey) continue;
-      const sharedTop=sharedKeys(tTiers.top,c.tiers.top);
-      if(!sharedTop.length) continue;
+      const sharedTop=sharedCount(tTiers.top,c.tiers.top);
+      if(!sharedTop) continue;
       const bring=bringCount(c);
       if(!bring) continue;
-      let score=6*Math.min(sharedTop.length,2)+LAYER_BRING*Math.min(bring,3);
+      let score=6*Math.min(sharedTop,2)+LAYER_BRING*Math.min(bring,3);
       score+=vibeBonus(c)-dupPenalty(c)+(owned.has(c.f.id)?LAYER_OWNED:0);
-      results.push({c,score,owned:owned.has(c.f.id),sharedTop,
+      results.push({c,score,owned:owned.has(c.f.id),anchorTier:'top',
         anchorKind:(f.notesAreFlat||c.flat)?'flat':undefined});
     }
   }
@@ -436,15 +449,15 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
     // Name the link that actually exists: only a shared dry-down note
     // is an anchor; a heart-only link says so instead of borrowing
     // the anchor wording.
-    const anchorLabels=r.anchorKeys
-      ?r.anchorKeys.map(k=>(tTiers.base.get(k)||tTiers.middle.get(k)||tTiers.top.get(k))):[];
+    const anchorKeys=sharedKeys(tTiers[r.anchorTier],r.c.tiers[r.anchorTier]);
+    const anchorLabels=anchorKeys.map(k=>(tTiers.base.get(k)||tTiers.middle.get(k)||tTiers.top.get(k)));
     const reason=r.anchorKind==='base'
       ?`Anchored on ${joinList(anchorLabels.slice(0,2))} in the dry-down · brings ${brings}`
       :r.anchorKind==='heart'
         ?`Linked by ${joinList(anchorLabels.slice(0,2))} in the heart (no shared dry-down note) · brings ${brings}`
         :r.anchorKind==='flat'
-          ?`Linked by ${joinList((r.anchorKeys||r.sharedTop).slice(0,2).map(k=>tTiers.base.get(k)||tTiers.middle.get(k)||tTiers.top.get(k)))} (position not given in one profile) · brings ${brings}`
-          :`Shares ${joinList(r.sharedTop.slice(0,2).map(k=>tTiers.top.get(k)))} up top · brings ${brings}`;
+          ?`Linked by ${joinList(anchorLabels.slice(0,2))} (position not given in one profile) · brings ${brings}`
+          :`Shares ${joinList(anchorKeys.slice(0,2).map(k=>tTiers.top.get(k)))} up top · brings ${brings}`;
     return {profile:r.c.f,score:r.score,reason,owned:r.owned,anchorKind:r.anchorKind||'top'};
   });
 }
