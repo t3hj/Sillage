@@ -369,28 +369,37 @@ function tierMapsOf(f){
   }
   return tiers;
 }
-function weightedDice(aNotes,aSum,bNotes,bSum){
-  let shared=0;
-  const [small,big]=aNotes.size<=bNotes.size?[aNotes,bNotes]:[bNotes,aNotes];
-  for(const [k,tv] of small){const cv=big.get(k);if(cv)shared+=tv.weight+cv.weight;}
-  const total=aSum+bSum;
-  return total?shared/total:0;
-}
 let layeringCache=null;
 function layeringIndex(catalogue){
   if(layeringCache&&layeringCache.catalogue===catalogue) return layeringCache;
   const prepared=catalogue.map(f=>{
     const tiers=tierMapsOf(f);
     const notes=noteWeights(f);
-    return {f,tiers,notes,anchorKeys:new Set([...tiers.base.keys(),...tiers.middle.keys()]),sumW:totalWeight(notes),familyKey:normalise(familyLabel(f.family)),brandKey:normalise(f.brand),nameKey:normalise(f.name),vibeSet:new Set(f.vibes||[]),flat:!!f.notesAreFlat,bringSrc:tiers.top.size?tiers.top:tiers.middle};
+    const bringSrc=tiers.top.size?tiers.top:tiers.middle;
+    return {f,tiers,notes,anchorKeys:new Set([...tiers.base.keys(),...tiers.middle.keys()]),sumW:totalWeight(notes),familyKey:normalise(familyLabel(f.family)),brandKey:normalise(f.brand),nameKey:normalise(f.name),vibeSet:new Set(f.vibes||[]),vibeMask:0,flat:!!f.notesAreFlat,bringSrc,bringSize:bringSrc.size};
   });
-  const byAnchor=new Map();
-  prepared.forEach((p,i)=>{for(const k of p.notes.keys()){let s=byAnchor.get(k);if(!s){s=new Set();byAnchor.set(k,s);}s.add(i);}});
-  const byTop=new Map();
-  prepared.forEach((p,i)=>{for(const k of p.tiers.top.keys()){let s=byTop.get(k);if(!s){s=new Set();byTop.set(k,s);}s.add(i);}});
-  // Stamp array dedupes candidate indices without allocating a Set of
-  // hundreds of ids per detail view (musk alone anchors 800+ entries).
-  layeringCache={catalogue,prepared,byAnchor,byTop,stamp:new Int32Array(prepared.length),generation:0};
+  // Shared counts accumulate along the note index, as similarity does:
+  // rescanning every candidate's tiers, bring notes and Dice overlap
+  // made a full-catalogue pass take seconds and the timing gate flaky
+  // under suite load. Each hit carries the candidate's deepest weight,
+  // tier mask (top 1, heart 2, dry-down 4), bring and anchor flags.
+  const byNote=new Map(),vibeBits=new Map();
+  prepared.forEach((p,i)=>{
+    for(const v of p.vibeSet){
+      if(!vibeBits.has(v)&&vibeBits.size<30)vibeBits.set(v,vibeBits.size);
+      if(vibeBits.has(v))p.vibeMask|=1<<vibeBits.get(v);
+    }
+    for(const [k,v] of p.notes){
+      const mask=(p.tiers.top.has(k)?1:0)|(p.tiers.middle.has(k)?2:0)|(p.tiers.base.has(k)?4:0);
+      let hits=byNote.get(k);if(!hits){hits=[];byNote.set(k,hits);}
+      hits.push(i,v.weight,mask,p.bringSrc.has(k)?1:0,p.anchorKeys.has(k)?1:0);
+    }
+  });
+  const n=prepared.length;
+  layeringCache={catalogue,prepared,byNote,vibeBits,stamp:new Int32Array(n),generation:0,
+    base:new Int32Array(n),middle:new Int32Array(n),top:new Int32Array(n),
+    shared:new Int32Array(n),strong:new Int32Array(n),bringOverlap:new Int32Array(n),
+    dice:new Float64Array(n)};
   return layeringCache;
 }
 // A flanker of the same scent (same house, one name a prefix of the
@@ -404,85 +413,95 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
   const tSum=totalWeight(tNotes);
   if(!tSum) return [];
   const tAll=new Set([...tTiers.top.keys(),...tTiers.middle.keys(),...tTiers.base.keys()]);
-  const tAnchorKeys=new Set([...tTiers.base.keys(),...tTiers.middle.keys()]);
   const index=layeringIndex(catalogue);
-  const {prepared,byAnchor,byTop}=index;
+  const {prepared,byNote,vibeBits}=index;
   const targetFamilyKey=normalise(familyLabel(f.family));
   const targetBrandKey=normalise(f.brand),targetNameKey=normalise(f.name);
   const targetVibes=f.vibes||[];
-  // Brand/name keys come precomputed from the index; normalising per
-  // candidate dominated this loop (hundreds share a musk anchor).
+  let targetVibeMask=0,vibeMasked=true;
+  for(const v of new Set(targetVibes)){
+    if(vibeBits.has(v))targetVibeMask|=1<<vibeBits.get(v);
+    else if(vibeBits.size>=30)vibeMasked=false;
+  }
   const flankerOfTarget=c=>targetBrandKey===c.brandKey&&!!targetNameKey&&!!c.nameKey
     &&(targetNameKey===c.nameKey||targetNameKey.startsWith(c.nameKey+' ')
       ||c.nameKey.startsWith(targetNameKey+' '));
-  const vibeBonus=c=>{let n=0;for(const v of targetVibes)if(c.vibeSet.has(v))n+=1;return Math.min(4,LAYER_VIBE*n);};
-  // Bring notes: the candidate's top notes the target does not have at
-  // all; a flat candidate (no top tier) brings its heart notes instead.
-  // Only the count scores; the list is built for picked results below.
-  const bringCount=c=>{let n=0;for(const k of c.bringSrc.keys())if(!tAll.has(k))n+=1;return n;};
-  const dupPenalty=c=>{const dice=weightedDice(tNotes,tSum,c.notes,c.sumW);return dice>LAYER_DUPLICATE_AT?(dice-LAYER_DUPLICATE_AT)*100:0;};
-  // Scoring needs shared-note counts only; the shared keys themselves
-  // are rebuilt for the picked results below, so hundreds of scored
-  // candidates allocate no arrays.
-  const sharedCount=(targetTier,candidateTier)=>{
-    let n=0;for(const k of targetTier.keys())if(candidateTier.has(k))n+=1;return n;
+  const vibeBonus=c=>{
+    if(vibeMasked){
+      let hits=targetVibeMask&c.vibeMask,n=0;
+      while(hits){hits&=hits-1;n+=1;}
+      return Math.min(4,LAYER_VIBE*n);
+    }
+    let n=0;for(const v of targetVibes)if(c.vibeSet.has(v))n+=1;
+    return Math.min(4,LAYER_VIBE*n);
   };
   const sharedKeys=(targetTier,candidateTier)=>{
     const out=[];for(const k of targetTier.keys())if(candidateTier.has(k))out.push(k);return out;
   };
-  const candidateIds=(keys,byKey)=>{
-    index.generation+=1;
-    const out=[];
-    for(const k of keys) for(const i of byKey.get(k)||[]){
-      if(index.stamp[i]!==index.generation){index.stamp[i]=index.generation;out.push(i);}
+  // One pass over the target's notes accumulates every count scoring
+  // needs per candidate; shared keys are rebuilt for picked results.
+  index.generation+=1;
+  const touched=[];
+  for(const [k,tv] of tNotes){
+    const tMask=(tTiers.top.has(k)?1:0)|(tTiers.middle.has(k)?2:0)|(tTiers.base.has(k)?4:0);
+    const hits=byNote.get(k)||[];
+    for(let h=0;h<hits.length;h+=5){
+      const i=hits[h];
+      if(index.stamp[i]!==index.generation){
+        index.stamp[i]=index.generation;touched.push(i);
+        index.base[i]=index.middle[i]=index.top[i]=index.shared[i]
+          =index.strong[i]=index.bringOverlap[i]=0;index.dice[i]=0;
+      }
+      const mask=hits[h+2];
+      if(tMask&4&&mask&4)index.base[i]+=1;
+      if(tMask&2&&mask&2)index.middle[i]+=1;
+      if(tMask&1&&mask&1)index.top[i]+=1;
+      index.shared[i]+=1;
+      if(f.notesAreFlat?hits[h+4]:(tMask&6))index.strong[i]+=1;
+      if(hits[h+3])index.bringOverlap[i]+=1;
+      index.dice[i]+=tv.weight+hits[h+1];
     }
-    return out;
+  }
+  const dupPenalty=(c,i)=>{
+    const total=tSum+c.sumW,dice=total?index.dice[i]/total:0;
+    return dice>LAYER_DUPLICATE_AT?(dice-LAYER_DUPLICATE_AT)*100:0;
   };
   const results=[];
-  for(const i of candidateIds(tAll,byAnchor)){
+  for(const i of touched){
     const c=prepared[i];
-    if(c.f.id===f.id||flankerOfTarget(c)) continue;
-    const sharedBase=sharedCount(tTiers.base,c.tiers.base);
-    const sharedMiddle=sharedCount(tTiers.middle,c.tiers.middle);
+    if(c.f.id===f.id) continue;
+    const sharedBase=index.base[i],sharedMiddle=index.middle[i];
     // A flat profile gives no position, so a shared note with one is
     // a link, never a heart or dry-down anchor, wherever it is stored
     // in either pyramid: a flat Vanilla links to a dry-down Vanilla
     // exactly as to a heart Vanilla. Tier-bound matching missed most
     // of those pairs while the reason wording claimed otherwise.
     const flatLink=!!f.notesAreFlat||c.flat;
-    const sharedFlat=flatLink?sharedCount(tAll,c.notes):0;
-    // A flat link through the positioned profile's opening alone is
-    // weaker evidence than one through its heart or dry-down.
-    const flatStrong=flatLink&&(f.notesAreFlat
-      ?sharedCount(tAll,c.anchorKeys):sharedCount(tAnchorKeys,c.notes));
+    const sharedFlat=flatLink?index.shared[i]:0;
+    const flatStrong=flatLink&&index.strong[i];
     if(!sharedBase&&!sharedMiddle&&!sharedFlat) continue;
-    const bring=bringCount(c);
-    if(!bring) continue;
+    const bring=c.bringSize-index.bringOverlap[i];
+    if(!bring||flankerOfTarget(c)) continue;
     let score=(flatLink?LAYER_ANCHOR_MIDDLE*Math.min(sharedFlat,2)-(flatStrong?0:2)
       :LAYER_ANCHOR_BASE*Math.min(sharedBase,3)+LAYER_ANCHOR_MIDDLE*Math.min(sharedMiddle,2))
       +LAYER_BRING*Math.min(bring,3);
     if(f.family&&c.f.family&&targetFamilyKey!==c.familyKey) score+=LAYER_FAMILY;
-    score+=vibeBonus(c)-dupPenalty(c)+(owned.has(c.f.id)?LAYER_OWNED:0);
-    // Reason text is built only for the results actually shown (below);
-    // common anchors (musk, vanilla) score hundreds of candidates.
+    score+=vibeBonus(c)-dupPenalty(c,i)+(owned.has(c.f.id)?LAYER_OWNED:0);
     results.push({c,score,owned:owned.has(c.f.id),
       anchorKind:flatLink?'flat':sharedBase?'base':'heart',
       anchorTier:sharedBase?'base':'middle'});
   }
   if(!results.length){
     // Fallback, only when no dry-down anchor exists: a shared opening
-    // note within the same family. Scored lower, and the reason names
-    // the shared top note rather than claiming an anchor.
-    for(const i of candidateIds(tTiers.top.keys(),byTop)){
-      const c=prepared[i];
-      if(c.f.id===f.id||flankerOfTarget(c)) continue;
+    // note within the same family, named as an opening link.
+    for(const i of touched){
+      const c=prepared[i],sharedTop=index.top[i];
+      if(c.f.id===f.id||!sharedTop) continue;
       if(!f.family||!c.f.family||targetFamilyKey!==c.familyKey) continue;
-      const sharedTop=sharedCount(tTiers.top,c.tiers.top);
-      if(!sharedTop) continue;
-      const bring=bringCount(c);
-      if(!bring) continue;
+      const bring=c.bringSize-index.bringOverlap[i];
+      if(!bring||flankerOfTarget(c)) continue;
       let score=6*Math.min(sharedTop,2)+LAYER_BRING*Math.min(bring,3);
-      score+=vibeBonus(c)-dupPenalty(c)+(owned.has(c.f.id)?LAYER_OWNED:0);
+      score+=vibeBonus(c)-dupPenalty(c,i)+(owned.has(c.f.id)?LAYER_OWNED:0);
       results.push({c,score,owned:owned.has(c.f.id),anchorTier:'top',
         anchorKind:(f.notesAreFlat||c.flat)?'flat':undefined});
     }
