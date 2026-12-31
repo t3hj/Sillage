@@ -559,3 +559,51 @@ Photos unchanged: 134/2,097 (55 licensed, 79 licence not recorded,
   scent of the day gives 340 distinct picks a year, never the same
   two days running; catalogue 2,097 and photos 134/2,097 (55
   licensed, 79 licence not recorded) unchanged, credits unknown.
+
+## Round 32 audit (31 Dec 2026, night)
+
+- **Ten houses carried two spellings.** Sources split them by accent,
+  spacing and punctuation alone (Hermès 10 / Hermes 10, Dolce &
+  Gabbana 15 / Dolce&Gabbana 13, Frédéric Malle 16 / Frederic Malle
+  8, Lancôme, Chloé, Estée Lauder, JOOP!, Penhaligon's, Fragrance du
+  Bois, Viktor&Rolf): 202 raw brand strings for 192 houses, so cards,
+  brand sort and guide listings disagreed with the merged brand
+  facet about a house's own name, and the README quoted 202 brands.
+  The catalogue builder now rewrites each house to its commonest
+  spelling (a tie keeps the accented form); catalogue, guides, photo
+  credits and health figures regenerated. 192 brands everywhere.
+- **Every profile view downloaded the sync stack.** Community votes
+  and photo submissions imported two constants from supabase-sync.mjs,
+  dragging the whole account-sync module (~3.2k gz, account
+  endpoints included) into every scent profile, signed out included —
+  the round-31 lazy boundary stopped at the front door. The
+  constants live in backend.mjs (564 gz) now; profile views save
+  ~2.6k gz and signed-out visits never fetch the sync module.
+- **Rotation forgot wears after a delete and re-add.** Wear rows
+  were attributed by bottle record only, so re-adding a deleted
+  scent read "never worn yet" while insights and the profile counted
+  its journal wears. Wears now attribute to the scent when the
+  bottle record is gone; wears of scents no longer owned stay out.
+- Blind-buy read ratings only from the bottle record, so a 1-star
+  rating stored on the catalogue profile put that scent on the
+  positive side as "on your shelf"; it now reads both, validated
+  1–5 like every other surface.
+- The privacy page promised a "complete backup"; the file never
+  contained community votes or device coordinates (deliberately).
+  It now lists what the backup holds and what it leaves out.
+- Verified clean: every facet count (brand, family, concentration,
+  season, occasion, weather, time, vibe, accord, and brand under a
+  query) equals its filter result across the catalogue; guide title
+  counts for all brand and note pages recompute exactly from the
+  catalogue, with lists honestly labelled as a 72-scent sample;
+  layering reasons name real shared dry-down anchors and genuinely
+  new notes (sampled across the catalogue), every scent gets
+  layering and similarity results; similarity has no self or
+  duplicate hits. Catalogue 2,097, photos 134/2,097 (55 licensed,
+  79 licence not recorded), credits unknown, unchanged.
+- Payload, honestly: first paint 263,677 gz (level 9, transitive
+  closure plus shell files; 1,323 bytes of headroom — the brand
+  spellings and the backend module name cost ~600 of round 31's
+  headroom). The service-worker precache is 503,630 gz over 55
+  files: that, not first paint, is the first-visit total once the
+  offline copy installs.
