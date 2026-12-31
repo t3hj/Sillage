@@ -392,3 +392,47 @@ Photos unchanged: 134/2,097 (55 licensed, 79 licence not recorded,
   feature must lazy-load or free real bytes; comment trims are spent.
 - Accord weights, search-vs-filter counts, owned layering bonus and
   the two colour taxonomies stand as recorded in round 26.
+
+## Round 28 — offline cache, search words and money labels, 31 Dec 2026 (night)
+
+Photos unchanged: 134/2,097 (55 licensed, 79 licence not recorded,
+135 photo keys with 1 unavailable). Credits UNKNOWN, not maxed.
+625/625 tests, pages build passes, first paint 263,933 gz of 264,000.
+
+- **Guide redirect stubs purged the offline cache.** Ten published
+  stubs (cedar -> cedarwood and kin) are meta-refresh pages without
+  the app marker, so the service worker read one as a sign-in gate
+  and deleted every cache when an old guide link was followed. A
+  refresh stub is now neither a gate nor cacheable.
+- **Numbers and single letters were search prefixes.** "5" returned
+  Baccarat Rouge 540, Epic 56 and Interlude 53 alongside N°5; "e"
+  returned 2,093 of 2,097 scents and "l homme" 686 against 67 for
+  "l'homme". They match whole words now ("5" is N°5 alone, "e" is
+  the two scents with a standalone e); two-letter prefixes still
+  match as you type, and "no5"/"santal33" still work joined.
+- **A raw slim-index profile crashed search.** occasionsOf mapped
+  over the guidance bitmask number before expandGuidance ran, and
+  notesOf spread a string note into single letters. Both read as
+  empty now instead of taking the view down.
+- **The wishlist total hid its denominator.** One priced item of
+  three read "£100.00 at observed prices" and an unpriced list read
+  "£0.00 at observed prices". It now says "across 1 of 3 priced" or
+  "No prices recorded yet".
+- **Out-of-range export ratings crashed Markdown** (repeat(-4) at
+  rating 9) and exported "9/5" in CSV. They render unrated now.
+- Dead note-link/note-tags/flat-notes CSS (superseded by note chips,
+  referenced nowhere) removed; that freed the bytes the fixes spent.
+
+### Still true, not fixed here
+
+- Photo coverage and the 79 unlicensed photos are unchanged, and
+  guides still carry no bottle imagery. Guide family pages still
+  split Oriental (154) from Amber (80) while the app merges them.
+- Guidance saturation is the quiet honesty problem: Evening 96%,
+  Casual 94%, Cool weather 98%, Autumn 97% of profiles, so those
+  filters barely filter. Estimated labels are honest; the tags
+  themselves discriminate weakly.
+- Similarity top-sixes can be clone-dominated (Aventus: three Club
+  de Nuit Intense Man variants of six). Scores are never displayed.
+- First-paint headroom is 67 gz bytes. Small text (9-11px labels,
+  ~26px chips) remains a design choice for visual QA to judge.
