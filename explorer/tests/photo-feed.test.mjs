@@ -544,8 +544,13 @@ test("photo pipeline reads the whole shipped catalogue, every source", () => {
     readFileSync(new URL("../dist/catalogue-fragrance-hunter.json", import.meta.url), "utf8"),
   );
   const ids = new Set(catalogue.map((f) => f.id));
+  // A source entry that duplicates another source's scent (same house,
+  // name, concentration and notes) is merged into it at build time and
+  // kept as an alias, so it resolves instead of existing twice.
+  const aliases = new Set(catalogue.flatMap((f) => f.aliases || []));
   for (const entry of fragranceHunter) {
-    assert.ok(ids.has(entry.id), `photo pipeline cannot see ${entry.id}`);
+    assert.ok(ids.has(entry.id) || aliases.has(entry.id),
+      `photo pipeline cannot see ${entry.id}`);
   }
 });
 
