@@ -330,3 +330,15 @@ footer .footer-logo { color: var(--ink); }
 .pwa-status{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .pwa-actions{display:inline-flex;align-items:center;gap:14px}
 .pwa-status .text-button{min-height:44px}
+
+/* Full bottle-photo credits on the data notice: one auditable list,
+   generated from the photo manifest (scripts/build-photo-credits.mjs). */
+.photo-credits { margin: 36px 0; }
+.photo-credits h2 { font-size: 28px; margin-bottom: 12px; }
+.photo-credits p { font-size: 13px; line-height: 1.8; color: var(--muted); max-width: 68ch; }
+.photo-credits ul { list-style: none; margin: 18px 0 0; padding: 0; columns: 2; column-gap: 44px; }
+.photo-credits li { font-size: 12.5px; line-height: 1.65; color: var(--muted); padding: 7px 0; border-top: 1px solid var(--line); break-inside: avoid; }
+.photo-credits li b { color: var(--ink); font-weight: 550; }
+.photo-credits a { color: #d8e2c4; text-underline-offset: 3px; }
+.photo-credits a:hover { color: var(--gold); }
+@media (max-width: 760px) { .photo-credits ul { columns: 1; } }

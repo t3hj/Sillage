@@ -116,3 +116,27 @@ test('the credit line model never invents a credit, licence or link', async () =
     hasPhoto: true, credit: '', licence: '', licenceUrl: '', source: '', legacy: true,
   });
 });
+
+test('the data notice lists every bottle photo credit in one place', () => {
+  const notice = readFileSync(new URL('../dist/data-notice.html', import.meta.url), 'utf8');
+  const catalogue = JSON.parse(
+    readFileSync(new URL('../dist/catalogue-all.json', import.meta.url), 'utf8'),
+  ).fragrances;
+  const byId = new Map(catalogue.map(entry => [entry.id, entry]));
+  const esc = value => String(value).replace(/[&<>"]/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const licensed = entries.filter(([, entry]) => entry.licence).length;
+  assert.ok(notice.includes(
+    `${entries.length} catalogue entries carry a verified bottle photo: ` +
+    `${licensed} with a recorded licence and ${entries.length - licensed} legacy photos`,
+  ), 'credits summary counts match the manifest');
+  for (const [id, entry] of entries) {
+    const title = `${byId.get(id).brand} ${byId.get(id).name}`;
+    assert.ok(notice.includes(`<b>${esc(title)}</b>`), `${id}: listed by name`);
+    assert.ok(notice.includes(esc(entry.credit)), `${id}: credit listed`);
+    if (entry.licence) assert.ok(notice.includes(esc(entry.licence)), `${id}: licence listed`);
+    assert.ok(notice.includes(`href="${esc(entry.source)}"`), `${id}: source linked`);
+  }
+  const legacyRows = notice.match(/licence not recorded \(legacy photo\)/g) ?? [];
+  assert.equal(legacyRows.length, entries.length - licensed);
+});
