@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import {
-  ACCORD_MIN_SHARE,
   SITE,
   THRESHOLDS,
   buildGuidePages,
@@ -20,7 +19,7 @@ import {
 const dist = new URL('../dist/', import.meta.url);
 const read = name => readFileSync(new URL(name, dist), 'utf8');
 const catalogue = JSON.parse(read('catalogue-all.json'));
-const { accordBars } = await import('../dist/accords.mjs');
+const { accordBars, mainAccords } = await import('../dist/accords.mjs');
 const pages = buildGuidePages(catalogue, collectGuides(catalogue.fragrances), JSON.parse(read('photos.json')));
 const guides = collectGuides(catalogue.fragrances);
 
@@ -338,8 +337,10 @@ test('figures on the pages are the catalogue counts', () => {
   const estimated = autumn.filter(entry => (entry.estimated || []).includes('seasons')).length;
   assert.ok(autumnPage.includes(`for ${estimated} of the ${autumn.length.toLocaleString('en-GB')} profiles here they were estimated`));
 
+  // The guide headline is the app filter's count: main accords only,
+  // note-backed, not family/vibe weight alone.
   const woody = catalogue.fragrances.filter(entry =>
-    accordBars(entry, { limit: 12 }).some(bar => bar.label === 'Woody' && bar.share >= ACCORD_MIN_SHARE),
+    mainAccords(entry).some(bar => bar.label === 'Woody'),
   ).length;
   const woodyPage = pages.get('guides/accords/woody.html');
   assert.ok(woodyPage.includes(`In ${woody.toLocaleString('en-GB')} of the ${catalogue.count.toLocaleString('en-GB')} fragrances`));

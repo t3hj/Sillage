@@ -15,7 +15,7 @@
 // tests read. Re-run after a catalogue refresh: `npm run guides`.
 // The guide test fails if the committed pages drift from this generator.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { accordBars, accordForNote, accordLabels, accordMotifSvg } from "../explorer/dist/accords.mjs";
+import { accordForNote, accordLabels, accordMotifSvg, mainAccords } from "../explorer/dist/accords.mjs";
 import { noteKey, tileFor, monogramFor } from "../explorer/dist/engine.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -59,8 +59,9 @@ export const THRESHOLDS = {
   occasionSeasons: 50,
   familyOccasions: 50,
 };
-// An accord guide covers scents where that accord makes up at least a
-// fifth of the computed accord profile (the same bars the app shows).
+// An accord guide covers scents where that accord is a main accord in
+// the app's sense: at least a fifth of the computed accord profile and
+// backed by a listed note (mainAccords in accords.mjs).
 export const ACCORD_MIN_SHARE = 0.2;
 // Occasion tags are estimated wearing guidance and some are near-universal
 // (Evening and Casual tag over 90% of the catalogue), which would make
@@ -304,16 +305,15 @@ const tierHasNote = (entry, field, name) =>
   (entry[field] || []).some((raw) => noteKey(raw) === noteKey(name));
 // Prominent accord labels per entry, computed once: every guide page
 // asks for them, and recomputing the profile per page dominated the
-// build as the guide count grew.
+// build as the guide count grew. This is the app's own mainAccords —
+// a fifth or more of the profile, backed by a listed note — so a
+// guide's headline count is the count its app filter returns. Family
+// and vibe weight alone once promoted profiles here that the app
+// filter then refused to show.
 const accordCache = new WeakMap();
 const prominentAccords = (entry) => {
   if (!accordCache.has(entry)) {
-    accordCache.set(
-      entry,
-      accordBars(entry, { limit: 12 })
-        .filter((bar) => bar.share >= ACCORD_MIN_SHARE)
-        .map((bar) => bar.label),
-    );
+    accordCache.set(entry, mainAccords(entry).map((bar) => bar.label));
   }
   return accordCache.get(entry);
 };
