@@ -192,10 +192,13 @@ export function personalEntryParts(line) {
 // rows only, skipping anything that duplicates an owned record or an
 // earlier selection.
 export function recordsFromSelection(selections, catalogue = [], ownedRecords = []) {
-  const byId = new Map(catalogue.map(p => [p.id, p]));
+  const byId = new Map((Array.isArray(catalogue) ? catalogue : [])
+    .filter(p => p && typeof p.id === 'string').map(p => [p.id, p]));
   const records = [];
   const skipped = [];
-  for (const {row, choice} of selections) {
+  for (const selection of Array.isArray(selections) ? selections : []) {
+    const { row, choice } = selection || {};
+    if (!row || typeof row.line !== 'string') continue;
     if (!choice || choice === 'skip') { skipped.push(row.line); continue; }
     let record;
     if (choice === 'personal') {
@@ -215,7 +218,7 @@ export function recordsFromSelection(selections, catalogue = [], ownedRecords = 
         note: '', sourceLabel: 'Added from a pasted list.',
       };
     }
-    if (!validRecord(record) || duplicateRecord(record, [...ownedRecords, ...records])) {
+    if (!validRecord(record) || duplicateRecord(record, [...(Array.isArray(ownedRecords) ? ownedRecords : []), ...records])) {
       skipped.push(row.line);
       continue;
     }

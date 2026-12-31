@@ -38,9 +38,10 @@ export function validRecord(record) {
     && (record.sourceRows===undefined||(Array.isArray(record.sourceRows)&&record.sourceRows.every(Number.isInteger)));
 }
 export function mergeCollection(seed, changes={}) {
+  if(!changes||typeof changes!=='object')changes={};
   const removed=new Set(Array.isArray(changes.removed)?changes.removed:[]);
   const edits=changes.edits && typeof changes.edits==='object'?changes.edits:{};
-  const records=seed.filter(validRecord).map(record=>{
+  const records=(Array.isArray(seed)?seed:[]).filter(validRecord).map(record=>{
     const edit=edits[record.id],base=changes.bases?.[record.id];
     if(!validRecord(edit)||edit.id!==record.id)return record;
     // New edits retain their baseline so later seed corrections survive when a user
@@ -57,11 +58,13 @@ export function mergeCollection(seed, changes={}) {
   return records.filter(record=>!removed.has(record.id));
 }
 export function needsReview(record) {
-  return record.variantStatus!=='confirmed' || !record.concentration.trim();
+  return !record||record.variantStatus!=='confirmed'
+    || typeof record.concentration!=='string'||!record.concentration.trim();
 }
 export function eligibleOwnedProfiles(records, catalogue) {
   const ids=new Set();
-  return records.flatMap(record=>{
+  return (Array.isArray(records)?records:[]).flatMap(record=>{
+    if(!record||typeof record!=='object')return [];
     if(record.productType!=='fragrance'||needsReview(record)||!record.catalogueId||ids.has(record.catalogueId)) return [];
     const profile=findProfile(catalogue,record.catalogueId);
     if(!profile || key(profile.concentration)!==key(record.concentration)
@@ -71,13 +74,14 @@ export function eligibleOwnedProfiles(records, catalogue) {
   });
 }
 export function duplicateRecord(record, records, exceptId='') {
-  return records.find(r=>r.id!==exceptId && (
+  if(!record||!Array.isArray(records))return undefined;
+  return records.find(r=>r&&r.id!==exceptId && (
     (record.catalogueId && record.catalogueId===r.catalogueId)
     || (key(record.name)===key(r.name)&&key(record.brand)===key(r.brand)&&key(record.concentration)===key(r.concentration)&&record.productType===r.productType)
   ));
 }
 export function searchCollection(records,query='',filter='all',catalogue=[]) {
-  return records.filter(r=>{
+  return (Array.isArray(records)?records:[]).filter(r=>r&&typeof r==='object').filter(r=>{
     const profile=findProfile(catalogue,r.catalogueId);
     return matchesSearch([r.name,r.brand,r.concentration,r.note,profile?.family,...(profile?notesOf(profile):[])].join(' '),query);
   })

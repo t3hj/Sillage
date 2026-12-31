@@ -119,3 +119,9 @@ test('joined and split spellings match: 9pm, Santal33, L Homme', () => {
   assert.equal(rows[2].alternatives[0].profileId, 'prada-lhomme');
   assert.notEqual(rows[2].status, 'weak');
 });
+
+test('records from selection survive junk selections', () => {
+  assert.deepEqual(recordsFromSelection(null, null, null), { records: [], skipped: [] });
+  assert.deepEqual(recordsFromSelection([null, {}, { row: null, choice: 'personal' }], catalogue),
+    { records: [], skipped: [] });
+});

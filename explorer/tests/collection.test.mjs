@@ -71,3 +71,10 @@ test('record validation rejects missing identities and oversized user input',()=
   assert(!validRecord({...seed[0],name:''}));assert(!validRecord({...seed[0],note:'x'.repeat(3001)}));
   assert(!validRecord({...seed[0],wearGroups:{bad:true}}));
 });
+test('collection helpers survive junk instead of taking the shelf down',()=>{
+  assert.deepEqual(mergeCollection(null,null),[]);
+  assert.equal(needsReview(null),true);
+  assert.equal(needsReview({variantStatus:'confirmed'}),true);
+  assert.deepEqual(eligibleOwnedProfiles([null,{}],catalogue),[]);
+  assert.equal(duplicateRecord(null,null),undefined);
+});
