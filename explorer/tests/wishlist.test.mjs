@@ -152,3 +152,11 @@ test('validWishlistItem rejects prototype keys, impossible dates and bare https'
   assert.equal(validWishlistItem(item({ retailerUrl: 'https://user:pass@shop.example/x' })), false);
   assert.equal(validWishlistItem(item({ retailerUrl: 'https://shop.example/x' })), true);
 });
+
+test('wishlist total label says how many items carry a price',()=>{
+  // £100 across 1 of 3 priced must not read as the whole list's cost,
+  // and an unpriced list must not show "£0.00 at observed prices".
+  const app=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');
+  assert.match(app,/across \$\{priced\} of \$\{items\.length\} priced/);
+  assert.match(app,/No prices<\/b> recorded yet/);
+});
