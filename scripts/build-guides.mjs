@@ -15,7 +15,7 @@
 // tests read. Re-run after a catalogue refresh: `npm run guides`.
 // The guide test fails if the committed pages drift from this generator.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { accordForNote, accordLabels, accordMotifSvg, mainAccords } from "../explorer/dist/accords.mjs";
+import { accordColours, accordForNote, accordLabels, accordMotifSvg, mainAccords } from "../explorer/dist/accords.mjs";
 import { noteKey, tileFor, monogramFor } from "../explorer/dist/engine.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,13 +27,13 @@ export const SITE = "https://t3hj.github.io/Sillage/";
 // notes and brands stay in the app's Explore view only. The family line
 // sits at five so the whole family taxonomy is covered — Fresh, Chypre
 // and Fougère are small but complete, with every listed scent named.
-// At the current 2,097-fragrance catalogue these give 560 guides: 129
-// notes, 97 brands (spelling variants such as Dolce & Gabbana /
+// At the current 2,097-fragrance catalogue these give 558 guides: 129
+// notes, 94 brands (spelling variants such as Dolce & Gabbana /
 // Dolce&Gabbana counted as one house), all 14 families, 11 subfamilies,
 // 11 accords, the four seasons, 7 occasions, 10 vibes, 6 concentrations,
 // 63 note pairings, 58 comparisons, 12 performance ratings (longevity,
 // sillage and intensity), 5 wearing conditions, 9 seasonal family
-// guides, 57 note-position guides, 30 family-for-occasion guides, 28
+// guides, 58 note-position guides, 30 family-for-occasion guides, 28
 // family-vibe guides and 9 occasion-season guides, plus 19 hub pages.
 // The note, brand and pairing lines sit where a page still names every
 // listed scent (or a labelled sample) with breakdowns that mean
@@ -819,14 +819,14 @@ footer a{color:var(--muted)}
 .hero-art path,.hero-art ellipse{fill:none;stroke:#d9b45c99;stroke-width:.8}
 .hero-row{position:relative;display:flex;gap:22px;align-items:center}
 .hero-initial{font:84px/1 Georgia,"Times New Roman",serif;color:#f3ecd9;text-shadow:0 2px 24px #0008}
-.hero-motif{flex:none;width:92px;height:92px;box-sizing:border-box;padding:17px;border:1px solid #d9b45c73;border-radius:50%;background:#0a0f0c80;color:#d9b45c}
+.hero-motif{flex:none;width:92px;height:92px;box-sizing:border-box;padding:17px;border:1px solid color-mix(in srgb,var(--hero-accent,#d9b45c) 45%,transparent);border-radius:50%;background:#0a0f0c80;color:var(--hero-accent,#d9b45c)}
 .hero-motif *{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .hero-copy{min-width:0}
 .hero-copy b{display:block;font:600 11px/1.5 -apple-system,sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--gold)}
 .hero-copy span{display:block;color:#e6dfca;font-size:14px;line-height:1.65;max-width:34rem;margin-top:6px}
 .tierbar{display:flex;height:12px;border-radius:999px;overflow:hidden;border:1px solid var(--line);margin:16px 0 8px;position:relative}
 .tierbar i{display:block;height:100%}
-.tierbar .tb-top{background:#e8c95a}.tierbar .tb-heart{background:#7fb069}.tierbar .tb-base{background:#a97c50}
+.tierbar .tb-top{background:#e8c95a}.tierbar .tb-heart{background:#7fb069}.tierbar .tb-base{background:#a97c50}.tierbar .tb-flat{background:repeating-linear-gradient(45deg,#8a7f72 0 4px,#5c554c 4px 8px)}
 .tierbar-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:11px;color:var(--muted);position:relative}
 .tierbar-legend b{color:var(--ink)}
 .scents li{display:flex;gap:12px;align-items:flex-start}
@@ -842,20 +842,26 @@ footer a{color:var(--muted)}
 // imagery; the monogram
 // tiles in the scent list are the same designed tiles the app shows
 // where no verified bottle photo exists.
+const TIER_CLASS = { Opening: "tb-top", Heart: "tb-heart", "Dry-down": "tb-base", "Position not given": "tb-flat" };
 function heroVisual({ initial, hue, label, caption, tiers, motif }) {
   const total = tiers ? tiers.reduce((sum, [, count]) => sum + count, 0) : 0;
   const bar = total
     ? `<div class="tierbar" role="img" aria-label="${esc(tiers.map(([name, count]) => `${name} ${fmt(count)}`).join(", "))}">${tiers
         .map(
-          ([name, count], index) =>
-            `<i class="${["tb-top", "tb-heart", "tb-base"][index]}" style="width:${pct(count, total)}%"></i>`,
+          ([name, count]) =>
+            `<i class="${TIER_CLASS[name] || "tb-flat"}" style="width:${pct(count, total)}%"></i>`,
         )
         .join("")}</div><p class="tierbar-legend">${tiers
         .map(([name, count]) => `<span><b>${esc(name)}</b> ${fmt(count)}</span>`)
         .join("")}<span>counted from listed pyramids</span></p>`
     : "";
-  return `<div class="hero" style="--hero-hue:${hue}"><svg class="hero-art" viewBox="0 0 340 220" aria-hidden="true"><ellipse cx="210" cy="110" rx="130" ry="66" transform="rotate(-24 210 110)"/><ellipse cx="210" cy="110" rx="96" ry="47" transform="rotate(-24 210 110)"/><ellipse cx="210" cy="110" rx="62" ry="29" transform="rotate(-24 210 110)"/><path d="M20 196C90 128 170 70 318 18M110 150q-16-36 8-60 18 34-8 60M178 116q18-34 48-30-14 30-48 30"/></svg><div class="hero-row">${motif ? accordMotifSvg(motif, "hero-motif") : `<span class="hero-initial" aria-hidden="true">${esc(initial)}</span>`}<span class="hero-copy"><b>${esc(label)}</b><span>${esc(caption)}</span></span></div>${bar}</div>`;
+  const accent = accordColours[motif] || "#d9b45c";
+  return `<div class="hero" style="--hero-hue:${hue};--hero-accent:${accent}"><svg class="hero-art" viewBox="0 0 340 220" aria-hidden="true"><ellipse cx="210" cy="110" rx="130" ry="66" transform="rotate(-24 210 110)"/><ellipse cx="210" cy="110" rx="96" ry="47" transform="rotate(-24 210 110)"/><ellipse cx="210" cy="110" rx="62" ry="29" transform="rotate(-24 210 110)"/><path d="M20 196C90 128 170 70 318 18M110 150q-16-36 8-60 18 34-8 60M178 116q18-34 48-30-14 30-48 30"/></svg><div class="hero-row">${motif ? accordMotifSvg(motif, "hero-motif") : `<span class="hero-initial" aria-hidden="true">${esc(initial)}</span>`}<span class="hero-copy"><b>${esc(label)}</b><span>${esc(caption)}</span></span></div>${bar}</div>`;
 }
+// A note or accord hero is washed in its family hue; hashing the name
+// gave a rose guide a teal wash and a citrus guide a purple one.
+const ACCORD_HUES = { citrus: 48, green: 95, floral: 330, fruity: 24, woody: 28,
+  spicy: 14, sweet: 42, amber: 32, musky: 260, smoky: 30, aquatic: 200, aromatic: 130 };
 const heroHue = (text) => {
   let hash = 0;
   for (const ch of String(text)) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
@@ -1174,6 +1180,10 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
         [
           "Base notes",
           entries.filter((entry) => tierHasNote(entry, "baseNotes", subject.name)).length,
+        ],
+        [
+          "Position not given",
+          entries.filter((entry) => entry.notesAreFlat).length,
         ],
       ].map(([name, count]) => ({ name, count }));
       const mainTiers = tiedTop([...tiers].sort(byCountThenName));
@@ -2041,7 +2051,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
           kind === "notes" || kind === "positions"
             ? {
                 initial: (subject.name.match(/[A-Za-z]/) || ["S"])[0].toUpperCase(),
-                hue: heroHue(subject.name),
+                hue: ACCORD_HUES[accordForNote(kind === "notes" ? subject.name : subject.note)] ?? heroHue(subject.name),
                 label: kind === "notes" ? "Note guide" : "Note position guide",
                 caption: `${subject.name} counted from listed note pyramids across ${fmt(subject.count)} fragrances. The drawn motif groups the note by its computed accord family, not by what the ingredient looks like — no ingredient photography.`,
                 motif: accordForNote(kind === "notes" ? subject.name : subject.note) || "none",
@@ -2049,12 +2059,13 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
                   ["Opening", fragrances.filter((entry) => tierHasNote(entry, "topNotes", kind === "notes" ? subject.name : subject.note)).length],
                   ["Heart", fragrances.filter((entry) => tierHasNote(entry, "middleNotes", kind === "notes" ? subject.name : subject.note)).length],
                   ["Dry-down", fragrances.filter((entry) => tierHasNote(entry, "baseNotes", kind === "notes" ? subject.name : subject.note)).length],
+                  ["Position not given", fragrances.filter((entry) => entry.notesAreFlat && ["topNotes", "middleNotes", "baseNotes"].some((field) => (entry[field] || []).some((raw) => noteKey(raw) === noteKey(kind === "notes" ? subject.name : subject.note)))).length],
                 ],
               }
             : kind === "accords"
               ? {
                   initial: (subject.name.match(/[A-Za-z]/) || ["S"])[0].toUpperCase(),
-                  hue: heroHue(subject.name),
+                  hue: ACCORD_HUES[Object.keys(accordLabels).find((id) => accordLabels[id] === subject.name)] ?? heroHue(subject.name),
                   label: "Accord guide",
                   caption: `${subject.name} counted from computed accord profiles across ${fmt(subject.count)} fragrances. The drawn motif is the symbol for this accord family in the app — a computed grouping, not an official breakdown.`,
                   motif: Object.keys(accordLabels).find((id) => accordLabels[id] === subject.name) || "none",

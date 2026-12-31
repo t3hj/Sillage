@@ -610,3 +610,10 @@ test('guides carry a type-and-colour hero, monograms and honesty counts', () => 
     assert.doesNotMatch(html, /<img/, path);
   }
 });
+
+test('note guide heroes count flat listings and wash in the accord colour', () => {
+  const bergamot = readFileSync(new URL('../dist/guides/notes/bergamot.html', import.meta.url), 'utf8');
+  assert.match(bergamot, /Position not given/);
+  assert.match(bergamot, /tb-flat/);
+  assert.match(bergamot, /--hero-accent:#e8c95a/); // citrus, not a name hash
+});

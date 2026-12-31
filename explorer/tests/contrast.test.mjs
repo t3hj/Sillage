@@ -83,11 +83,15 @@ test('every monogram ink meets AA on its family tint and the photo stage', () =>
   }
 });
 
-test('accord colours meet non-text contrast as bars, and selected motifs stay visible', () => {
+test('accord colours meet non-text contrast as bars, and selected motifs stay visible', async () => {
+  const { accordColours } = await import('../dist/accords.mjs');
   const notes = readFileSync(new URL('../dist/notes.css', import.meta.url), 'utf8');
   const accords = [...notes.matchAll(/\[data-accord="\w+"\] \{ --accord: (#[0-9a-f]{6}); \}/gi)]
     .map(match => match[1].toLowerCase());
   assert.equal(accords.length, 12, 'expected all twelve accord colours');
+  // notes.css mirrors the exported map the guide heroes read; pin the
+  // mirror so app and guides cannot drift into two palettes.
+  assert.deepEqual([...accords].sort(), Object.values(accordColours).sort());
   for (const colour of accords) {
     assert.ok(ratio(colour, vars['--pale']) >= 3,
       `accord bar ${colour} on the track is ${ratio(colour, vars['--pale']).toFixed(2)}:1, below 3:1`);
