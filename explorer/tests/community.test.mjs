@@ -224,3 +224,13 @@ test('this-or-that tally cannot be poisoned or claim impossible rounds', () => {
   assert.equal(capped.wins.a, 100000);
   assert.equal(capped.played, 1000000);
 });
+
+test('scent of the day discloses an estimated season tag and dedupes note spellings', () => {
+  const estimated = [profile({ id: 'est', estimated: ['seasons'],
+    topNotes: ['Cedar'], middleNotes: ['Cedarwood'], baseNotes: ['Musk'] })];
+  const pick = scentOfTheDay(estimated, new Date(2026, 11, 13));
+  assert.match(pick.reason, /Its season tag is estimated\./);
+  assert.deepEqual(pick.headlineNotes, ['Cedar', 'Musk']);
+  const plain = scentOfTheDay([profile({ id: 'plain' })], new Date(2026, 11, 13));
+  assert.doesNotMatch(plain.reason, /estimated/);
+});

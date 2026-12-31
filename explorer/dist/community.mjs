@@ -3,6 +3,7 @@
 // nothing invents reviews, ratings or vote counts.
 import { verdictLabels, normaliseVerdicts } from './verdicts.mjs';
 import { withoutDemoRecords } from './demo-wardrobe.mjs';
+import { estimatedFields, noteKey } from './engine.mjs';
 
 const text = value => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '');
 const clean = (value, limit = 72) => {
@@ -88,8 +89,8 @@ export function scentOfTheDay(catalogue = [], date = new Date()) {
   for (const tier of [profile.topNotes, profile.middleNotes, profile.baseNotes]) {
     for (const raw of tier || []) {
       const note = clean(raw, 40);
-      if (!note || seen.has(note.toLowerCase())) continue;
-      seen.add(note.toLowerCase());
+      if (!note || seen.has(noteKey(note))) continue;
+      seen.add(noteKey(note));
       headlineNotes.push(note);
       break;
     }
@@ -97,8 +98,8 @@ export function scentOfTheDay(catalogue = [], date = new Date()) {
   if (headlineNotes.length < 3) {
     for (const raw of [...(profile.topNotes || []), ...(profile.middleNotes || []), ...(profile.baseNotes || [])]) {
       const note = clean(raw, 40);
-      if (!note || seen.has(note.toLowerCase())) continue;
-      seen.add(note.toLowerCase());
+      if (!note || seen.has(noteKey(note))) continue;
+      seen.add(noteKey(note));
       headlineNotes.push(note);
       if (headlineNotes.length === 3) break;
     }
@@ -108,7 +109,9 @@ export function scentOfTheDay(catalogue = [], date = new Date()) {
     dateKey,
     season,
     headlineNotes,
-    reason: `Computed from today's date and the ${season.toLowerCase()} scents in the catalogue — the same pick for everyone today, not a popularity ranking.`,
+    // The pool is season-tagged scents; 599 of 2,097 season tags are
+    // estimated, so say so when this pick's own tag is one of them.
+    reason: `Computed from today's date and the ${season.toLowerCase()} scents in the catalogue — the same pick for everyone today, not a popularity ranking.${estimatedFields(profile).includes('seasons') ? ' Its season tag is estimated.' : ''}`,
   };
 }
 
