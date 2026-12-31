@@ -15,7 +15,7 @@
 // tests read. Re-run after a catalogue refresh: `npm run guides`.
 // The guide test fails if the committed pages drift from this generator.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { accordBars, accordForNote } from "../explorer/dist/accords.mjs";
+import { accordBars, accordForNote, accordLabels, accordMotifSvg } from "../explorer/dist/accords.mjs";
 import { noteKey, tileFor, monogramFor } from "../explorer/dist/engine.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -749,6 +749,8 @@ footer a{color:var(--muted)}
 .hero-art path,.hero-art ellipse{fill:none;stroke:#d9b45c99;stroke-width:.8}
 .hero-row{position:relative;display:flex;gap:22px;align-items:center}
 .hero-initial{font:84px/1 Georgia,"Times New Roman",serif;color:#f3ecd9;text-shadow:0 2px 24px #0008}
+.hero-motif{flex:none;width:92px;height:92px;box-sizing:border-box;padding:17px;border:1px solid #d9b45c73;border-radius:50%;background:#0a0f0c80;color:#d9b45c}
+.hero-motif *{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .hero-copy{min-width:0}
 .hero-copy b{display:block;font:600 11px/1.5 -apple-system,sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--gold)}
 .hero-copy span{display:block;color:#e6dfca;font-size:14px;line-height:1.65;max-width:34rem;margin-top:6px}
@@ -760,14 +762,17 @@ footer a{color:var(--muted)}
 .scents li{display:flex;gap:12px;align-items:flex-start}
 .mono{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font:20px Georgia,serif;background:radial-gradient(circle at 50% 38%,transparent 0 34%,color-mix(in srgb,var(--mono-accent) 18%,transparent) 35% 36%,transparent 37%),var(--mono-bg);color:var(--mono-ink);border:1px solid var(--line)}
 .scent-copy{min-width:0}
-@media(max-width:640px){.hero{padding:20px}.hero-initial{font-size:64px}}
+@media(max-width:640px){.hero{padding:20px}.hero-initial{font-size:64px}.hero-motif{width:68px;height:68px;padding:12px}}
 .skip{position:fixed;top:-60px;left:20px;z-index:99;background:var(--ink);color:var(--bg);padding:12px 16px}.skip:focus{top:10px}`;
 
-// Hero visual: type, colour and counted bars only. Guides carry no
-// ingredient photography and no stand-in bottle imagery; the monogram
+// Hero visual: type, colour, counted bars and — on note and accord
+// guides — the drawn motif for the computed accord family (the same
+// symbol the app chips carry, never a picture of the ingredient).
+// Guides carry no ingredient photography and no stand-in bottle
+// imagery; the monogram
 // tiles in the scent list are the same designed tiles the app shows
 // where no verified bottle photo exists.
-function heroVisual({ initial, hue, label, caption, tiers }) {
+function heroVisual({ initial, hue, label, caption, tiers, motif }) {
   const total = tiers ? tiers.reduce((sum, [, count]) => sum + count, 0) : 0;
   const bar = total
     ? `<div class="tierbar" role="img" aria-label="${esc(tiers.map(([name, count]) => `${name} ${fmt(count)}`).join(", "))}">${tiers
@@ -779,7 +784,7 @@ function heroVisual({ initial, hue, label, caption, tiers }) {
         .map(([name, count]) => `<span><b>${esc(name)}</b> ${fmt(count)}</span>`)
         .join("")}<span>counted from listed pyramids</span></p>`
     : "";
-  return `<div class="hero" style="--hero-hue:${hue}"><svg class="hero-art" viewBox="0 0 340 220" aria-hidden="true"><ellipse cx="210" cy="110" rx="130" ry="66" transform="rotate(-24 210 110)"/><ellipse cx="210" cy="110" rx="96" ry="47" transform="rotate(-24 210 110)"/><ellipse cx="210" cy="110" rx="62" ry="29" transform="rotate(-24 210 110)"/><path d="M20 196C90 128 170 70 318 18M110 150q-16-36 8-60 18 34-8 60M178 116q18-34 48-30-14 30-48 30"/></svg><div class="hero-row"><span class="hero-initial" aria-hidden="true">${esc(initial)}</span><span class="hero-copy"><b>${esc(label)}</b><span>${esc(caption)}</span></span></div>${bar}</div>`;
+  return `<div class="hero" style="--hero-hue:${hue}"><svg class="hero-art" viewBox="0 0 340 220" aria-hidden="true"><ellipse cx="210" cy="110" rx="130" ry="66" transform="rotate(-24 210 110)"/><ellipse cx="210" cy="110" rx="96" ry="47" transform="rotate(-24 210 110)"/><ellipse cx="210" cy="110" rx="62" ry="29" transform="rotate(-24 210 110)"/><path d="M20 196C90 128 170 70 318 18M110 150q-16-36 8-60 18 34-8 60M178 116q18-34 48-30-14 30-48 30"/></svg><div class="hero-row">${motif ? accordMotifSvg(motif, "hero-motif") : `<span class="hero-initial" aria-hidden="true">${esc(initial)}</span>`}<span class="hero-copy"><b>${esc(label)}</b><span>${esc(caption)}</span></span></div>${bar}</div>`;
 }
 const heroHue = (text) => {
   let hash = 0;
@@ -1957,14 +1962,23 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
                 initial: (subject.name.match(/[A-Za-z]/) || ["S"])[0].toUpperCase(),
                 hue: heroHue(subject.name),
                 label: kind === "notes" ? "Note guide" : "Note position guide",
-                caption: `${subject.name} counted from listed note pyramids across ${fmt(subject.count)} fragrances. Colour and type only — no ingredient photography.`,
+                caption: `${subject.name} counted from listed note pyramids across ${fmt(subject.count)} fragrances. The drawn motif groups the note by its computed accord family, not by what the ingredient looks like — no ingredient photography.`,
+                motif: accordForNote(kind === "notes" ? subject.name : subject.note) || "none",
                 tiers: [
                   ["Opening", fragrances.filter((entry) => tierHasNote(entry, "topNotes", kind === "notes" ? subject.name : subject.note)).length],
                   ["Heart", fragrances.filter((entry) => tierHasNote(entry, "middleNotes", kind === "notes" ? subject.name : subject.note)).length],
                   ["Dry-down", fragrances.filter((entry) => tierHasNote(entry, "baseNotes", kind === "notes" ? subject.name : subject.note)).length],
                 ],
               }
-            : undefined,
+            : kind === "accords"
+              ? {
+                  initial: (subject.name.match(/[A-Za-z]/) || ["S"])[0].toUpperCase(),
+                  hue: heroHue(subject.name),
+                  label: "Accord guide",
+                  caption: `${subject.name} counted from computed accord profiles across ${fmt(subject.count)} fragrances. The drawn motif is the symbol for this accord family in the app — a computed grouping, not an official breakdown.`,
+                  motif: Object.keys(accordLabels).find((id) => accordLabels[id] === subject.name) || "none",
+                }
+              : undefined,
         eyebrow: `SILLAGE GUIDES / ${KIND_LABEL[kind].toUpperCase()}`,
         crumbs: [
           { label: "Sillage", path: "index.html" },

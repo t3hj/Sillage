@@ -52,20 +52,20 @@ test('cards show three notes even for flat or two-stage pyramids', () => {
 });
 
 test('every accord family has a drawn note motif, and bands use the dominant one', async () => {
-  const { accordIds } = await import('../dist/accords.mjs');
-  const motifs = app.match(/const noteMotifs=\{([^}]*)\};/)[1];
+  const { accordIds, accordMotifs, accordMotifSvg } = await import('../dist/accords.mjs');
   for (const id of [...accordIds, 'none']) {
-    assert.match(motifs, new RegExp(`(^|,)${id}:'<`), `no motif for ${id}`);
+    assert.match(accordMotifs[id] || '', /^</, `no motif for ${id}`);
+    assert.doesNotMatch(accordMotifs[id], /<img|url\(|href/);
   }
-  // Motifs are inline SVG symbols, not images: no img, no url(), and
-  // the footer says the motif groups by family, not by appearance.
-  assert.match(app, /const noteMotif=\(accord,cls='note-motif'\)=>`<svg class="\$\{cls\}"/);
-  assert.doesNotMatch(motifs, /<img|url\(|href/);
+  // Motifs are inline SVG symbols, not images, shared with the guide
+  // heroes; the footer says the motif groups by family, not appearance.
+  assert.match(accordMotifSvg('citrus'), /^<svg class="note-motif" viewBox="0 0 24 24" aria-hidden="true"/);
+  assert.equal(accordMotifSvg('bogus'), accordMotifSvg('none'));
   assert.match(app, /not by what the ingredient looks like/);
   assert.doesNotMatch(app, /Dot colour groups/);
   // Chips, explorer chips and the note detail head all carry motifs;
   // each stage band is washed by its dominant accord family.
-  assert.match(app, /noteMotif\(accord\)\}\$\{esc\(n\)\}/);
+  assert.match(app, /accordMotifSvg\(accord\)\}\$\{esc\(n\)\}/);
   assert.equal((app.match(/chipMotif\(n\.note\)/g) || []).length, 3);
   assert.match(app, /note-detail-motif/);
   assert.match(app, /const bandAccord=notes=>/);

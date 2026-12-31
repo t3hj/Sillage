@@ -545,6 +545,12 @@ test('guides carry a type-and-colour hero, monograms and honesty counts', () => 
   assert.match(cedarwood, /Wearing guidance is estimated for/);
   assert.match(cedarwood, /class="mono"/);
   assert.doesNotMatch(cedarwood, /<img/);
+  // Note and accord heroes carry the drawn accord motif emblem, with
+  // the caption saying it groups by family, not appearance.
+  assert.match(cedarwood, /<svg class="hero-motif" viewBox="0 0 24 24" aria-hidden="true"/);
+  assert.match(cedarwood, /drawn motif groups the note by its computed accord family, not by what the ingredient looks like/);
+  assert.match(pages.get('guides/accords/woody.html'), /<svg class="hero-motif"/);
+  assert.doesNotMatch(pages.get('guides/brands/dior.html') || '', /<svg class="hero-motif"/);
   const stub = pages.get('guides/notes/cedar.html');
   assert.match(stub, /http-equiv="refresh" content="0; url=cedarwood\.html"/);
   for (const [path, html] of pages) {

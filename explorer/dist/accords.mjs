@@ -132,3 +132,11 @@ export const mainAccords = profile => accordBars(profile, { limit: accordIds.len
   .filter(row => row.share >= mainAccordShare && row.notes.length > 0);
 export const accordSummary = (profile, { limit = 3 } = {}) => accordBars(profile, { limit })
   .map(row => `${row.label} ${Math.round(row.share * 100)}%`).join(' · ');
+
+// Drawn motifs, one per accord family (citrus slice, leaf, flower,
+// wood rings): a line symbol for the computed family, never a picture
+// of the ingredient, and nothing licensed or copied. Shared by the app
+// chips/bands and the static guide heroes so both speak one language.
+export const accordMotifs = {citrus:'<circle cx="12" cy="12" r="8"/><path d="M12 4v16M5 8l14 8M19 8L5 16"/>',green:'<path d="M5 19C5 10 11 4 20 4c0 9-6 15-15 15Zm0 0c3-6 7-10 12-12"/>',floral:'<circle cx="12" cy="12" r="2.4"/><path d="M12 2.5c1.8 2 1.8 5 0 7-1.8-2-1.8-5 0-7Zm9 6.5c-2.6.7-5.4-.2-7-2.5 2.4-1.2 5.2-.3 7 2.5Zm-3.4 9.4c-2.4-1.2-3.8-3.8-3.6-6.4 2.6.4 4.2 2.8 3.6 6.4Zm-11.2 0c-.6-3.6 1-6 3.6-6.4.2 2.6-1.2 5.2-3.6 6.4ZM3 9c1.8-2.8 4.6-3.7 7-2.5C8.4 8.8 5.6 9.7 3 9Z"/>',fruity:'<circle cx="9" cy="15" r="5"/><circle cx="16" cy="16" r="4"/><path d="M11 11c1-4 4-6 8-7"/>',woody:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',spicy:'<path d="M12 3c1 4-4 6-4 11a5 5 0 0 0 9 0c0-2-1-4-2-5 0 2-1 3-2 3 1-3 0-6-1-9Z"/>',sweet:'<path d="M12 3c3 4 6 8 6 11a6 6 0 0 1-12 0c0-3 3-7 6-11Z"/><path d="M9.5 14.5a2.8 2.8 0 0 0 2 3"/>',amber:'<path d="M7 4h10l4 6-9 10L3 10Z"/><path d="M3 10h18M9 10l3 10 3-10M9 10l3-6 3 6"/>',musky:'<path d="M7 18a4 4 0 0 1-1-8 6 6 0 0 1 12-2 4 4 0 0 1-1 10Z"/>',smoky:'<path d="M7 21c-2-3 2-4 0-7-2-3 1-5 0-9M13 21c-2-3 2-4 0-7-2-3 1-5 0-9M19 21c-2-3 2-4 0-7"/>',aquatic:'<path d="M2 9c3-3 7-3 10 0s7 3 10 0M2 15c3-3 7-3 10 0s7 3 10 0"/>',aromatic:'<path d="M12 21v-8M12 13c0-4-3-6-7-6 0 4 3 6 7 6Zm0-3c0-4 3-6 7-6 0 4-3 6-7 6Z"/>',none:'<circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="8" stroke-dasharray="2 3"/>'};
+export const accordMotifSvg = (accord, cls = 'note-motif') =>
+  `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${accordMotifs[accord] || accordMotifs.none}</svg>`;
