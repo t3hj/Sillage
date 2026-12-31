@@ -10,7 +10,7 @@ export function temperatureBand(celsius) {
 }
 export function conditionLabel(code) {
   if(code===0)return 'Clear';
-  if(code<=3)return ['','Mostly clear','Partly cloudy','Overcast'][code]||'Cloudy';
+  if(code===1||code===2||code===3)return ['','Mostly clear','Partly cloudy','Overcast'][code];
   if([45,48].includes(code))return 'Foggy';
   if(code>=51&&code<=57)return 'Drizzle';
   if(code>=61&&code<=67)return 'Rain';
@@ -25,7 +25,9 @@ export function contextFromWeather(snapshot) {
   const weather=temperatureBand(current.temperature_2m);
   const code=current.weather_code;
   const tags=[weather];
-  if((code>=51&&code<=67)||(code>=80&&code<=82)||code>=95||current.precipitation>0.05)tags.push('Rainy');
+  const snowing=(code>=71&&code<=77)||code===85||code===86;
+  if((code>=51&&code<=67)||(code>=80&&code<=82)||code>=95
+    ||(current.precipitation>0.05&&!snowing))tags.push('Rainy');
   if(current.relative_humidity_2m>=80&&current.temperature_2m>=20)tags.push('Humid');
   if(current.relative_humidity_2m<40)tags.push('Dry');
   return {weather,weatherTags:tags,temperature:current.temperature_2m,dayKey:String(current.time||'').slice(0,10)};

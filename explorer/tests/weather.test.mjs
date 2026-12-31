@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {temperatureBand,contextFromWeather,weatherIsFresh,fetchWeather,searchLocations,validLocation,defaultLocation} from '../dist/weather.mjs';
+import {temperatureBand,conditionLabel,contextFromWeather,weatherIsFresh,fetchWeather,searchLocations,validLocation,defaultLocation} from '../dist/weather.mjs';
 const snapshot=(temperature,code=0,humidity=50,precipitation=0)=>({current:{temperature_2m:temperature,weather_code:code,relative_humidity_2m:humidity,precipitation,time:'2026-10-28T10:00'},fetchedAt:1000});
 test('temperature boundaries match the settings shown in the UI',()=>{
   assert.deepEqual([9.9,10,14.9,15,19.9,20,24.9,25].map(temperatureBand),['Cold','Cool','Cool','Mild','Mild','Warm','Warm','Hot']);
@@ -33,4 +33,10 @@ test('city search keeps distinct choices and validates coordinates',async()=>{
   assert.equal(results.length,2);assert.notEqual(results[0].country,results[1].country);
   assert(!validLocation({name:'Bad',latitude:Infinity,longitude:0}));
   assert.deepEqual(await searchLocations('x',async()=>{throw Error('must not request');}),[]);
+});
+test('snow is not tagged rainy and unknown codes are not cloudy',()=>{
+  const snow=contextFromWeather({current:{temperature_2m:-2,weather_code:73,precipitation:2,relative_humidity_2m:90,time:'2026-12-31T20:00'}});
+  assert.deepEqual(snow.weatherTags,['Cold']);
+  assert.equal(conditionLabel(-1),'Current conditions');
+  assert.equal(conditionLabel(1.5),'Current conditions');
 });
