@@ -1,6 +1,6 @@
 import {OfflineSupport} from './offline.mjs';
-import {emptyJournal,normaliseJournal,logWear,localDay,checkInFor,updateWearDetails} from './journal.mjs';
-import {rotationProfiles,shelfBalance,wardrobeRotation} from './wardrobe.mjs';
+import {emptyJournal,normaliseJournal,logWear,localDay,checkInFor,updateWearDetails,firstRating} from './journal.mjs';
+import {rotationProfiles,shelfBalance,wardrobeRotation,journalHeadline} from './wardrobe.mjs';
 import {noteCatalogue,scentsWithNote,relatedNotes,tasteProfile} from './discovery.mjs';
 import {verdictOptions,verdictLabels,normaliseVerdicts,setVerdict,verdictFor,verdictCounts,verdictTotal} from './verdicts.mjs';
 import {searchCatalogue,facetOptions,activeFilterCount,closestNoteMatches,sortOptions,strengthLevels,matchExplanation,noteTiers} from './search.mjs';
@@ -665,11 +665,13 @@ function recommendCard(r,i) {
 function personalLine(f) {
   const owned=ownedRecords().find(r=>!needsReview(r)&&(r.catalogueId===f.id||(f.aliases||[]).includes(r.catalogueId)));
   const verdict=verdictFor(verdicts,f.id);
-  const wears=owned?journal.entries.filter(e=>e.recordId===owned.id).length:0;
+  const scentIds=new Set([f.id,...(f.aliases||[])]);
+  const wears=journal.entries.filter(e=>(owned&&e.recordId===owned.id)||scentIds.has(e.catalogueId)).length;
+  const rating=firstRating(journal.ratings,[owned?.id,f.id,...(f.aliases||[]),owned?.catalogueId]);
   const parts=[owned?'In your collection':isDemoProfile(f.id)?'In demo wardrobe':null,
     wishlistForProfile(wishlist,f.id)?'On your wishlist':null,
     verdict?`Your verdict: ${verdictLabels[verdict.verdict]}`:null,
-    owned&&journal.ratings[owned.id]?`Rated ${journal.ratings[owned.id]} / 5`:null,
+    rating?`Rated ${rating} / 5`:null,
     wears?`Worn ${wears} ${wears===1?'time':'times'}`:null,
     isSaved(f)?'Saved discovery':null].filter(Boolean);
   return parts.length?parts.join(' · '):'No record yet';
@@ -1043,8 +1045,8 @@ function downloadListExport(format){
   toast(markdown?'List downloaded as Markdown — paste it anywhere.':'List downloaded as CSV for a spreadsheet.');
 }
 function renderJournal() {
-  const records=ownedRecords().filter(r=>r.productType==='fragrance'),wornIds=new Set(journal.entries.map(e=>e.recordId));
-  $('#main').innerHTML=`<div class="view-enter">${intro('A wardrobe with a story.','Remember what you wore, discover your favourites, and keep your rotation moving.','YOUR JOURNAL')}<div class="journal-stats"><span><b>${journal.entries.length}</b> wears logged</span><span><b>${records.filter(r=>wornIds.has(r.id)).length}</b> bottles worn</span><span><b>${records.filter(r=>!wornIds.has(r.id)).length}</b> not worn yet</span><span><b>${records.filter(r=>journal.ratings[r.id]>=4).length}</b> rated 4–5 stars</span>${verdictTotal(verdicts)?`<span><b>${verdictTotal(verdicts)}</b> verdicts · ${verdictOptions.filter(([id])=>verdictCounts(verdicts)[id]).map(([id,label])=>`${verdictCounts(verdicts)[id]} ${label.toLowerCase()}`).join(' · ')}</span>`:''}</div>${checkInCard()}${journal.entries.length?'<div id="scent-calendar"></div>':''}<div id="insights-slot"></div>${renderTasteProfile()}${renderShelfBalance(records)}${renderThisOrThat()}<div class="journal-filters"><label>Find a wear<input id="journal-search" type="search" placeholder="Bottle, brand or note" value="${esc(journalQuery)}"></label><label>Occasion<select id="journal-occasion">${selectOptions(occasions,journalOccasion,'Any occasion')}</select></label><label>Date<input id="journal-date" type="date" value="${esc(journalDate)}"></label><button class="button outline small" data-reset-journal>Reset filters</button></div><div id="journal-results"></div><p class="data-note">Log a wear from My Collection or an owned fragrance profile. Ratings and recent wears gently influence daily picks after weather and occasion fit. Your journal and ratings are included in backups.</p></div>`;
+  const records=ownedRecords().filter(r=>r.productType==='fragrance'),headline=journalHeadline(records,journal);
+  $('#main').innerHTML=`<div class="view-enter">${intro('A wardrobe with a story.','Remember what you wore, discover your favourites, and keep your rotation moving.','YOUR JOURNAL')}<div class="journal-stats"><span><b>${headline.wears}</b> wears logged</span><span><b>${headline.bottlesWorn}</b> bottles worn</span><span><b>${headline.notWorn}</b> not worn yet</span><span><b>${headline.rated45}</b> rated 4–5 stars</span>${verdictTotal(verdicts)?`<span><b>${verdictTotal(verdicts)}</b> verdicts · ${verdictOptions.filter(([id])=>verdictCounts(verdicts)[id]).map(([id,label])=>`${verdictCounts(verdicts)[id]} ${label.toLowerCase()}`).join(' · ')}</span>`:''}</div>${checkInCard()}${journal.entries.length?'<div id="scent-calendar"></div>':''}<div id="insights-slot"></div>${renderTasteProfile()}${renderShelfBalance(records)}${renderThisOrThat()}<div class="journal-filters"><label>Find a wear<input id="journal-search" type="search" placeholder="Bottle, brand or note" value="${esc(journalQuery)}"></label><label>Occasion<select id="journal-occasion">${selectOptions(occasions,journalOccasion,'Any occasion')}</select></label><label>Date<input id="journal-date" type="date" value="${esc(journalDate)}"></label><button class="button outline small" data-reset-journal>Reset filters</button></div><div id="journal-results"></div><p class="data-note">Log a wear from My Collection or an owned fragrance profile. Ratings and recent wears gently influence daily picks after weather and occasion fit. Your journal and ratings are included in backups.</p></div>`;
   $('#journal-search').addEventListener('input',e=>{journalQuery=e.target.value;renderJournalResults();});
   $('#journal-occasion').addEventListener('change',e=>{journalOccasion=e.target.value;renderJournalResults();});
   $('#journal-date').addEventListener('change',e=>{journalDate=e.target.value;renderJournalResults();});

@@ -42,12 +42,13 @@ function rotationRows(records,journal,{now=new Date(),occasion=''}={}) {
         name:text(record.name),brand:text(record.brand),rating:0,
         wears:0,wearsLast7:0,wearsLast30:0,lastWornAt:null,daysSince:null,
         wornToday:false,compliments:0,wearsWithComplimentData:0,complimentPerWear:null,
-        occasionWears:0,occasionCompliments:0,shareLast30:0,records:0,wornRecords30:0};
+        occasionWears:0,occasionCompliments:0,shareLast30:0,records:0,wornRecords:0,wornRecords30:0};
       rows.set(key,row);
     }
     // Rows merge bottles of one scent; headlines still count bottles.
     row.records+=1;
     rowByRecord.set(record.id,row);
+    if((byRecord.get(record.id)||[]).length)row.wornRecords+=1;
     if((byRecord.get(record.id)||[]).some(e=>nowMs-Date.parse(e.when)<30*DAY))row.wornRecords30+=1;
     row.rating=Math.max(row.rating,ratingValue(ratings[record.id]),ratingValue(ratings[record.catalogueId]));
   }
@@ -85,6 +86,7 @@ function rotationRows(records,journal,{now=new Date(),occasion=''}={}) {
     // the scent row counts wears this month. One bottle, not every
     // size of the scent: the wear was one bottle's.
     if(row.wearsLast30)row.wornRecords30=Math.min(row.records,Math.max(row.wornRecords30,1));
+    if(row.wears)row.wornRecords=Math.min(row.records,Math.max(row.wornRecords,1));
     row.daysSince=row.lastWornAt===null?null:Math.max(0,Math.floor((nowMs-row.lastWornAt)/DAY));
     row.complimentPerWear=row.wearsWithComplimentData
       ?Math.round(row.compliments/row.wearsWithComplimentData*100)/100:null;
@@ -261,4 +263,19 @@ export function shelfBalance(records,journal,{now=new Date(),profiles=[]}={}) {
 
   return {...base,hasData:true,workhorses,soleCover:soleCover.slice(0,6),
     closeNeighbours:closeNeighbours.slice(0,3),topFamily};
+}
+
+// Journal headline figures, counted the way rotation and insights
+// count: real wears only (no demo, future or impossible dates), a
+// re-added bottle inherits its scent's wears and rating, and a rating
+// filed on the catalogue profile counts for its bottle.
+export function journalHeadline(records,journal,{now=new Date()}={}) {
+  const rows=rotationRows(records,journal,{now});
+  const bottles=rows.reduce((sum,row)=>sum+row.records,0);
+  const bottlesWorn=rows.reduce((sum,row)=>sum+row.wornRecords,0);
+  return {
+    wears:realEntries(journal,now).length,
+    bottles,bottlesWorn,notWorn:bottles-bottlesWorn,
+    rated45:rows.reduce((sum,row)=>sum+(row.rating>=4?row.records:0),0),
+  };
 }

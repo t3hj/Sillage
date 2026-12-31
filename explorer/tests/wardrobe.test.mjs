@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {rotationProfiles,shelfBalance,wardrobeRotation} from '../dist/wardrobe.mjs';
+import {rotationProfiles,shelfBalance,wardrobeRotation,journalHeadline} from '../dist/wardrobe.mjs';
 import {rankFragrances} from '../dist/engine.mjs';
 
 const now=new Date('2026-12-13T12:00:00');
@@ -277,4 +277,15 @@ test('wears survive deleting and re-adding the same scent',()=>{
   assert.equal(p.compliments,1);
   const r=wardrobeRotation(records,journal,{now});
   assert.deepEqual(r.dueNext,[],'worn yesterday is not due next');
+});
+
+test('journal headline counts real wears and inherited ratings',()=>{
+  const records=[record({id:'readded'}),record({id:'b',catalogueId:'cat-b',name:'Beta'})];
+  const journal={ratings:{'cat-a':5},entries:[
+    entry({recordId:'gone'}),                                   // deleted bottle, same scent
+    entry({recordId:'b',catalogueId:'cat-b',name:'Beta',when:'2027-02-01T09:00:00'}), // future
+    entry({recordId:'demo-x',catalogueId:'cat-x',name:'Demo'}), // demo
+  ]};
+  assert.deepEqual(journalHeadline(records,journal,{now}),
+    {wears:1,bottles:2,bottlesWorn:1,notWorn:1,rated45:1});
 });
