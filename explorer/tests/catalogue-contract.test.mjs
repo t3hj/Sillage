@@ -358,14 +358,21 @@ test('display names carry no listing punctuation and subfamilies one casing', ()
     { id: 'b', name: 'Devotion Intense, .', subfamily: 'Fresh Woody', topNotes: ['Bergamot'] },
     { id: 'c', name: 'Si Eau de Toilette - .', subfamily: 'Fresh Woody', topNotes: ['Bergamot'] },
     { id: 'd', name: 'R.E.M.', topNotes: ['Bergamot'] },
+    { id: 'e', name: 'Seductive Homme,', topNotes: ['Bergamot'] },
+    { id: 'f', name: 'LA ROSA POUR FEMME', topNotes: ['Bergamot'] },
+    { id: 'g', name: '9 PM', topNotes: ['Bergamot'] },
+    { id: 'h', name: 'MYSLF', topNotes: ['Bergamot'] },
   ]]]);
   assert.deepEqual(built.fragrances.map(entry => entry.name),
-    ['Amber Musk', 'Devotion Intense', 'Si Eau de Toilette', 'R.E.M.']);
+    ['Amber Musk', 'Devotion Intense', 'Si Eau de Toilette', 'R.E.M.',
+      'Seductive Homme', 'La Rosa Pour Femme', '9 PM', 'MYSLF']);
   assert.deepEqual(built.fragrances.slice(0, 3).map(entry => entry.subfamily),
     ['Fresh Woody', 'Fresh Woody', 'Fresh Woody']);
   const unified = load('../dist/catalogue-all.json');
   for (const entry of unified.fragrances) {
-    assert.doesNotMatch(entry.name, /\s+:\s*$|,\s*\.\s*$|\s+-\s*\.\s*$/, `${entry.id} name dirt: ${entry.name}`);
+    assert.doesNotMatch(entry.name, /\s+:\s*$|,\s*\.\s*$|\s+-\s*\.\s*$|[,;]$/, `${entry.id} name dirt: ${entry.name}`);
+    assert.ok(!(entry.name.split(' ').length >= 3 && entry.name === entry.name.toUpperCase()),
+      `${entry.id} shouted name: ${entry.name}`);
   }
   const casings = new Map();
   for (const entry of unified.fragrances) {

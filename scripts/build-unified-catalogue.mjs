@@ -58,15 +58,33 @@ const NOTE_TIERS = ["topNotes", "middleNotes", "baseNotes"];
 // single-tier list as flat so it is presented as key notes with no
 // invented order. Source files keep their original provenance.
 // Source names also arrive with listing punctuation stuck on the end
-// ("Amber Musk :", "Devotion Intense, .", "Si Eau de Toilette - .") and
-// subfamilies split across casings ("Fresh Woody" / "Fresh woody"),
-// which splits facet and guide counts the same way note casings did.
-// Strip only the trailing dirt — real punctuation in a name ("R.E.M.",
-// "Mmmm...") stays — and rewrite subfamilies to majority casing.
-const cleanDisplayName = (name) =>
-  typeof name === "string"
-    ? name.replace(/\s+/g, " ").replace(/\s+:\s*$|\s*,\s*\.\s*$|\s+-\s*\.\s*$/, "").trim()
-    : name;
+// ("Amber Musk :", "Devotion Intense, .", "Si Eau de Toilette - .",
+// "Seductive Homme,") and subfamilies split across casings
+// ("Fresh Woody" / "Fresh woody"), which splits facet and guide counts
+// the same way note casings did. Strip only the trailing dirt — real
+// punctuation in a name ("R.E.M.", "Mmmm...") stays — and rewrite
+// subfamilies to majority casing. A multi-word name shouted in full
+// caps ("LA ROSA POUR FEMME") is listing casing, not styling, and is
+// title-cased; short forms that really are caps ("9 PM", "212 VIP",
+// single-word "MYSLF") stay as they are.
+const cleanDisplayName = (name) => {
+  if (typeof name !== "string") return name;
+  const cleaned = name
+    .replace(/\s+/g, " ")
+    .replace(/\s+:\s*$|\s*,\s*\.\s*$|\s+-\s*\.\s*$|[,;]\s*$/, "")
+    .trim();
+  const words = cleaned.split(" ");
+  if (
+    words.length >= 3 &&
+    words.every((word) => /^[A-ZÀ-Þ'’-]+$/.test(word)) &&
+    cleaned === cleaned.toUpperCase()
+  ) {
+    return words
+      .map((word) => word.charAt(0) + word.slice(1).toLowerCase())
+      .join(" ");
+  }
+  return cleaned;
+};
 
 export function normaliseNotes(fragrances) {
   const subfamilyForms = new Map();
