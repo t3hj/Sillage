@@ -30,4 +30,11 @@ test('README catalogue, brand, guide and photo counts match shipped data', () =>
   assert.match(readme, new RegExp(`${brands} brands`));
   assert.match(readme, new RegExp(`${guideCount} guides`));
   assert.match(readme, new RegExp(`${photographed} verified bottle photos`));
+  // The licence split is quoted too: most photos are credited
+  // retailer/brand images with no recorded licence, and the README
+  // must not let "verified" imply otherwise.
+  const licensed = Object.values(photos).filter(
+    entry => entry.path && entry.licence,
+  ).length;
+  assert.match(readme, new RegExp(`${licensed} with a\\s+recorded licence`));
 });

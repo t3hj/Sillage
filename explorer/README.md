@@ -27,7 +27,7 @@ detail-only fields and merges in on first profile view or when the browser
 is idle. `catalogue-all.json` remains the full unified file and loader
 fallback, and the three source files remain as provenance. Rebuild after
 any catalogue change (`npm run catalogue:explorer` then
-`npm run catalogue:unified`); the monthly refresh workflow does both
+`npm run catalogue:unified`); the weekly refresh workflow does both
 automatically, and the contract tests fail if the generated files drift
 from their sources. The service worker precaches both halves (plus the
 privacy, data and 404 pages), so the full library works offline after one

@@ -5,7 +5,7 @@ import { samePerfume } from '../../scripts/explorer-scento.mjs';
 
 // Catalogue coverage / contract gate.
 //
-// The monthly Scento refresh and any hand curation land through a pull
+// The weekly catalogue refresh and any hand curation land through a pull
 // request; this gate is what stops a refresh silently shrinking the
 // catalogue, dropping bottle photos, widening a known data gap or breaking
 // attribution. Everything below is computed from the shipped files — there
