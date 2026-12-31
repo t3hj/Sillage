@@ -39,6 +39,11 @@ test('catalogue split reconstructs the unified catalogue exactly', () => {
   assert.match(read('app.js'), /state\.sort==='popularity'\)loadCatalogueDetails/);
   // Journal insights are not first-paint weight.
   assert.doesNotMatch(read('app.js'), /from '\.\/insights\.mjs'/);
+  // Device location is only needed after an explicit tap (or a remembered
+  // device location), so it loads behind a dynamic import too; the
+  // initial payload had 11 bytes of headroom before this moved.
+  assert.doesNotMatch(read('app.js'), /from '\.\/location\.mjs'/);
+  assert.match(read('app.js'), /import\('\.\/location\.mjs'\)/);
 });
 
 test('critical-path bytes stay inside budget', () => {

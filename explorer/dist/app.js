@@ -16,7 +16,6 @@ import {priceHistorySummary,evaluatePriceAlert,wishlistPriceAlerts} from './pric
 import {scentOfTheDay,scentOfTheDayText,thisOrThatPool,thisOrThatPair,thisOrThatKey,normaliseThisOrThat,recordThisOrThatVote,thisOrThatStandings,listExport,listExportMarkdown,listExportCsv,scentHash,parseScentHash,buildVerdictCard,verdictCardText,drawVerdictCard,verdictCardSize,verdictCardFileName} from './community.mjs';
 import {storageKeys,emptyChanges,normaliseChanges,makeBackup,parseBackup,backupSummary,restoreBackup,makeSyncPayload,validSyncPayload} from './storage.mjs';
 import {demoWardrobeKey,demoWardrobeLabel,demoRecords,normaliseDemoState,activateDemoState,clearedDemoState,pruneDemoState,isDemoRecord,withoutDemoRecords,withoutDemoJournal} from './demo-wardrobe.mjs';
-import {devicePosition,nameDevicePosition,locationPermissionGranted} from './location.mjs';
 import {defaultLocation,validLocation,conditionLabel,contextFromWeather,weatherIsFresh,fetchWeather,searchLocations} from './weather.mjs';
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -133,11 +132,14 @@ async function refreshWeather(force=false) {
   catch {if(request===weatherRequest)weatherError='Current weather could not be refreshed. Retry, or use a manual setting.';}
   finally {if(request===weatherRequest){weatherBusy=false;if(state.view==='recommend')renderRecommendations();}}
 }
+let locationTools=null;
+const loadLocation=()=>locationTools?Promise.resolve(locationTools):import('./location.mjs').then(m=>(locationTools=m));
 async function useDeviceLocation() {
   if(locationBusy)return;
   const request=++locationRequest;locationBusy=true;locationFailure='';
   if(state.view==='recommend')renderRecommendations();
   try {
+    const {devicePosition,nameDevicePosition}=await loadLocation();
     const position=await devicePosition();if(request!==locationRequest)return;
     locationMode='device';weatherLocation=position;weatherSnapshot=null;weatherMode='live';cityOpen=false;persistDay();
     refreshWeather(true);
@@ -146,7 +148,7 @@ async function useDeviceLocation() {
   finally{if(request===locationRequest){locationBusy=false;if(state.view==='recommend')renderRecommendations();}}
 }
 async function refreshRememberedLocation() {
-  if(locationMode==='device'&&await locationPermissionGranted())return useDeviceLocation();
+  if(locationMode==='device'){try{const {locationPermissionGranted}=await loadLocation();if(await locationPermissionGranted())return useDeviceLocation();}catch{}}
   if(weatherMode==='live')return refreshWeather();
 }
 function renderDayWeather() {
