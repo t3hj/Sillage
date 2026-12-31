@@ -52,7 +52,7 @@ test('Baccarat Rouge 540 computed similars are genuinely close note matches',()=
   // under any note-first scoring. The computed list is closer note matches.
   const ranks=similarProfiles(br540,merged,50).map(r=>r.profile.id);
   assert(!ranks.includes('tf-tobacco-vanille'));
-  assert(ranks.indexOf('mfk-grand-soir')>5);
+  assert(ranks.indexOf('mfk-grand-soir')===-1||ranks.indexOf('mfk-grand-soir')>5);
 });
 
 test('entries with empty or partial note pyramids do not crash or dominate',()=>{
@@ -88,4 +88,17 @@ test('every entry in the full catalogue gets similar scents, fast',()=>{
   const total=performance.now()-t0;
   assert(total<10000,`scoring all ${merged.length} detail views took ${total.toFixed(0)}ms`);
   assert(worst<250,`slowest single view ${worst.toFixed(1)}ms for ${worstId}`);
+});
+
+test('Oriental and Amber count as one family, as everywhere else',()=>{
+  const target={id:'ori',name:'Ori',brand:'A',family:'Oriental',subfamily:'Oriental',vibes:[],seasons:[],topNotes:['Saffron'],middleNotes:['Rose'],baseNotes:['Amber']};
+  const amber={id:'amb',name:'Amb',brand:'B',family:'Amber',subfamily:'Amber',vibes:[],seasons:[],topNotes:['Saffron'],middleNotes:['Rose'],baseNotes:['Amber']};
+  const woody={id:'woo',name:'Woo',brand:'C',family:'Woody',subfamily:'Woody',vibes:[],seasons:[],topNotes:['Saffron'],middleNotes:['Rose'],baseNotes:['Amber']};
+  const [first,second]=similarProfiles(target,[target,woody,amber]);
+  assert.equal(first.profile.id,'amb');
+  assert.equal(first.familyMatch,true);
+  assert.equal(first.subfamilyMatch,true);
+  assert.match(first.reason,/both amber/);
+  assert.doesNotMatch(first.reason,/oriental/i);
+  assert.ok(first.score>second.score);
 });

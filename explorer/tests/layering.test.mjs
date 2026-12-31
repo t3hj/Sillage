@@ -230,3 +230,15 @@ test('flat links count wherever the shared note sits in the other pyramid', () =
   assert.equal(back[0].anchorKind, 'flat');
   assert.match(back[0].reason, /^Linked by Vanilla \(position not given in one profile\)/);
 });
+
+test('Oriental and Amber are not a layering contrast', () => {
+  const target = { id: 'ori-layer', name: 'Ori', brand: 'A', family: 'Oriental',
+    topNotes: ['Saffron'], middleNotes: ['Rose'], baseNotes: ['Amber'] };
+  const amber = { id: 'amb-layer', name: 'Amb', brand: 'B', family: 'Amber',
+    topNotes: ['Bergamot'], middleNotes: ['Iris'], baseNotes: ['Amber'] };
+  const woody = { id: 'woo-layer', name: 'Woo', brand: 'C', family: 'Woody',
+    topNotes: ['Bergamot'], middleNotes: ['Iris'], baseNotes: ['Amber'] };
+  const results = layeringProfiles(target, [target, amber, woody]);
+  assert.equal(results[0].profile.id, 'woo-layer');
+  assert.equal(results[0].score - results[1].score, 4);
+});

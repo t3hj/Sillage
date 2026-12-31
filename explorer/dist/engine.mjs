@@ -238,7 +238,7 @@ function totalWeight(notes){let sum=0;for(const {weight} of notes.values())sum+=
 let similarityCache=null;
 function similarityIndex(catalogue){
   if(similarityCache&&similarityCache.catalogue===catalogue) return similarityCache;
-  const prepared=catalogue.map(f=>({f,notes:noteWeights(f),familyKey:normalise(f.family),subfamilyKey:normalise(f.subfamily),vibes:new Set(f.vibes||[]),seasonKeys:new Set((f.seasons||[]).map(normalise).filter(Boolean))}));
+  const prepared=catalogue.map(f=>({f,notes:noteWeights(f),familyKey:normalise(familyLabel(f.family)),subfamilyKey:normalise(familyLabel(f.subfamily)),vibes:new Set(f.vibes||[]),seasonKeys:new Set((f.seasons||[]).map(normalise).filter(Boolean))}));
   // Vibe/season bonuses as bitmasks, shared weight accumulated along
   // the index: per-candidate arrays over 800+ musk matches were the cost.
   const vibeBits=new Map(),seasonBits=new Map();
@@ -268,7 +268,7 @@ export function similarProfiles(f,catalogue=[],limit=6){
   const targetNotes=noteWeights(f);
   const targetSum=totalWeight(targetNotes);
   if(!targetSum) return [];
-  const targetFamily=normalise(f.family),targetSubfamily=normalise(f.subfamily);
+  const targetFamily=normalise(familyLabel(f.family)),targetSubfamily=normalise(familyLabel(f.subfamily));
   const targetVibes=[...new Set(f.vibes||[])];
   const targetSeasons=new Map((f.seasons||[]).map(season=>[normalise(season),String(season)]).filter(([k])=>k));
   let targetVibeMask=0,targetSeasonMask=0;const seasonValues=[];
@@ -315,7 +315,7 @@ export function similarProfiles(f,catalogue=[],limit=6){
     const sharedVibes=targetVibes.filter(v=>r.vibes.has(v)).sort();
     const sharedSeasons=[...targetSeasons.keys()].filter(k=>r.seasonKeys.has(k)).map(k=>targetSeasons.get(k))
       .sort((a,b)=>(seasonFreq.get(normalise(a))||0)-(seasonFreq.get(normalise(b))||0)||(a<b?-1:a>b?1:0));
-    const kinship=r.subfamilyMatch?`both ${String(f.subfamily).toLowerCase()}`:r.familyMatch?`both ${String(f.family).toLowerCase()}`:'';
+    const kinship=r.subfamilyMatch?`both ${String(familyLabel(f.subfamily)).toLowerCase()}`:r.familyMatch?`both ${String(familyLabel(f.family)).toLowerCase()}`:'';
     const seasonPhrase=sharedSeasons.length>=4?'both suit every season':sharedSeasons.length?`both suit ${joinList(sharedSeasons.slice(0,2).map(season=>season.toLowerCase()))}`:'';
     const reasons=[`Shares ${joinList(sharedNotes.slice(0,3).map(s=>s.label))}`,kinship,seasonPhrase,sharedVibes.length?`both ${joinList(sharedVibes.slice(0,2).map(v=>String(v).toLowerCase()))}`:''].filter(Boolean);
     return {profile:r.profile,score:r.score,reason:reasons.slice(0,3).join(' · '),reasons,sharedNotes:sharedNotes.map(s=>s.label),sharedSeasons,sharedVibes,familyMatch:r.familyMatch,subfamilyMatch:r.subfamilyMatch};
@@ -382,7 +382,7 @@ function layeringIndex(catalogue){
   const prepared=catalogue.map(f=>{
     const tiers=tierMapsOf(f);
     const notes=noteWeights(f);
-    return {f,tiers,notes,anchorKeys:new Set([...tiers.base.keys(),...tiers.middle.keys()]),sumW:totalWeight(notes),familyKey:normalise(f.family),brandKey:normalise(f.brand),nameKey:normalise(f.name),vibeSet:new Set(f.vibes||[]),flat:!!f.notesAreFlat,bringSrc:tiers.top.size?tiers.top:tiers.middle};
+    return {f,tiers,notes,anchorKeys:new Set([...tiers.base.keys(),...tiers.middle.keys()]),sumW:totalWeight(notes),familyKey:normalise(familyLabel(f.family)),brandKey:normalise(f.brand),nameKey:normalise(f.name),vibeSet:new Set(f.vibes||[]),flat:!!f.notesAreFlat,bringSrc:tiers.top.size?tiers.top:tiers.middle};
   });
   const byAnchor=new Map();
   prepared.forEach((p,i)=>{for(const k of p.notes.keys()){let s=byAnchor.get(k);if(!s){s=new Set();byAnchor.set(k,s);}s.add(i);}});
@@ -407,7 +407,7 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
   const tAnchorKeys=new Set([...tTiers.base.keys(),...tTiers.middle.keys()]);
   const index=layeringIndex(catalogue);
   const {prepared,byAnchor,byTop}=index;
-  const targetFamilyKey=normalise(f.family);
+  const targetFamilyKey=normalise(familyLabel(f.family));
   const targetBrandKey=normalise(f.brand),targetNameKey=normalise(f.name);
   const targetVibes=f.vibes||[];
   // Brand/name keys come precomputed from the index; normalising per
