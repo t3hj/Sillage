@@ -84,6 +84,14 @@ test('catalogue split reconstructs the unified catalogue exactly', async () => {
   assert.match(read('app.js'), /import\('\.\/sync\.mjs'\)/);
   assert.match(read('app.js'), /import\('\.\/supabase-sync\.mjs'\)/);
   assert.match(read('app.js'), /if\(syncPlausible\(\)\)loadSyncTools\(\)/);
+  // Votes and photo submissions need only the backend address and
+  // publishable key. Importing those constants from supabase-sync.mjs
+  // dragged the whole sync stack into every profile view, signed out
+  // included; they live in backend.mjs now.
+  assert.doesNotMatch(read('votes.mjs'), /from '\.\/supabase-sync\.mjs'/);
+  assert.doesNotMatch(read('ugc-upload.mjs'), /from '\.\/supabase-sync\.mjs'/);
+  assert.match(read('votes.mjs'), /from '\.\/backend\.mjs'/);
+  assert.match(read('sw.js'), /'backend\.mjs'/);
 });
 
 test('critical-path bytes stay inside budget', () => {

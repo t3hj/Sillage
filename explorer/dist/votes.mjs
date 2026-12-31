@@ -7,7 +7,7 @@
 // backend is unreachable or not set up yet, the section says so and
 // the local vote simply waits. Loaded on first profile view, like
 // Compare and Blind buy, so it stays off the first paint.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-sync.mjs';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './backend.mjs';
 
 export const votesKey = 'sillage-community-votes-v1';
 // Below this many voters a result is noise and near-identifying, so

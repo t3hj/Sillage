@@ -9,7 +9,7 @@
 // on this device so EXIF location data never leaves it, uploads to the
 // private bucket, and inserts the pending record. Loaded on first
 // profile view, like votes, so it stays off the first paint.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-sync.mjs';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './backend.mjs';
 import { readSession } from './votes.mjs';
 import {
   ugcAttestations,

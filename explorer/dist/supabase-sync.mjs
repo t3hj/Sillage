@@ -2,10 +2,8 @@
 // calls on sync_state, one row per account. Sign-in is optional; the
 // client loads only with a stored session, a sign-in return, or on request.
 import {validSyncPayload} from './storage.mjs';
-export const SUPABASE_URL='https://gjczheydytnntjgdiqfx.supabase.co';
-// Publishable key: safe to ship in the client. Row-level security on
-// sync_state means each account only ever reads or writes its own row.
-export const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdqY3poZXlkeXRubnRqZ2RpcWZ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyOTU5NDQsImV4cCI6MjExMTg3MTk0NH0.BsGEOkjRALi3f48G2AiGYLnl-0cMv6Pc1DTKIPS6fbs';
+import {SUPABASE_URL,SUPABASE_ANON_KEY} from './backend.mjs';
+export {SUPABASE_URL,SUPABASE_ANON_KEY};
 const SITE_URL='https://t3hj.github.io/Sillage/';
 const TABLE='sync_state';
 // Pinned exactly: an unpinned "@2" would let a CDN-side minor release
