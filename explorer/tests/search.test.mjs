@@ -329,3 +329,22 @@ test('Oriental and Amber are one Amber family facet, count matching the filter',
   assert.equal(searchCatalogue(catalogue, { families: ['Amber'] }).length, amber.count);
   assert.equal(searchCatalogue(catalogue, { families: ['Oriental'] }).length, amber.count);
 });
+
+test('a query ranks the scent it names first, not fuzzy or note matches', () => {
+  // Curated order alone put Burberry Hero (one edit from "herod") above
+  // Herod itself, note matches above Green Irish Tweed, and Baccarat
+  // Rouge 540 above N°5 for "n°5".
+  const first = query => searchCatalogue(catalogue, { query })[0];
+  assert.equal(first('herod').name, 'Herod');
+  assert.equal(first('green irish').name, 'Green Irish Tweed');
+  assert.equal(first('n°5').name, 'N°5');
+  assert.equal(first('9pm').name, '9 PM');
+  assert.equal(first('oud wood').name, 'Oud Wood');
+  assert.equal(first('sauvage').name, 'Sauvage');
+  const lhomme = searchCatalogue(catalogue, { query: "l'homme" }).slice(0, 3);
+  assert.ok(lhomme.every(f => /l.?homme/i.test(f.name)), lhomme.map(f => f.name).join());
+  // No query keeps curated order; an explicit sort still wins.
+  assert.equal(searchCatalogue(catalogue, {})[0].id, catalogue[0].id);
+  const byName = searchCatalogue(catalogue, { query: 'herod', sort: 'name' });
+  assert.equal(byName[0].name, 'Hero Eau de Parfum');
+});

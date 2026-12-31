@@ -262,10 +262,60 @@ export function sortProfiles(profiles, sort = 'curated', curated = [], accords =
   return rows;
 }
 
+// Query relevance for the default sort. Curated order alone buried the
+// scent actually named: "herod" put three Burberry Hero flankers (a
+// one-edit fuzzy match) above Parfums de Marly Herod, "green irish"
+// left Green Irish Tweed below note matches, and "n°5" opened with
+// Baccarat Rouge 540. Exact name and brand tokens outrank prefixes,
+// which outrank note tokens, which outrank fuzzy/guidance matches;
+// curated order only breaks ties. An explicitly chosen sort still wins.
+function relevanceScore(profile, queryTokens, phrase) {
+  const tokensOf = value => normalise(value).split(' ').filter(Boolean);
+  const nameTokens = tokensOf(profile.name);
+  const brandTokens = tokensOf(profile.brand);
+  let noteTokens = null;
+  let score = 0;
+  const name = nameTokens.join(' ');
+  // Joined spellings count too: "9pm" is the exact name 9 PM, not a
+  // prefix of 9 PM Night Out.
+  const compactQuery = queryTokens.join('');
+  const compactName = nameTokens.join('');
+  if (name === phrase || compactName === compactQuery) score += 1000;
+  else if (name.startsWith(`${phrase} `) || compactName.startsWith(compactQuery)) score += 500;
+  else if (`${brandTokens.join(' ')} ${name}`.includes(phrase)) score += 300;
+  for (const token of queryTokens) {
+    if (nameTokens.includes(token)) score += 120;
+    else if (token.length >= 3 && nameTokens.some(t => t.startsWith(token))) score += 70;
+    else if (brandTokens.includes(token)) score += 60;
+    else if (token.length >= 3 && brandTokens.some(t => t.startsWith(token))) score += 35;
+    else {
+      noteTokens ??= new Set(notesOf(profile).flatMap(tokensOf));
+      if (noteTokens.has(token)) score += 15;
+      else if (token.length >= 3 && [...noteTokens].some(t => t.startsWith(token))) score += 8;
+      else score += 1;
+    }
+  }
+  // Every query token in the name of a shorter name is the more
+  // specific answer ("oud wood" is Oud Wood, not a 6-word flanker).
+  if (queryTokens.every(token => nameTokens.includes(token))) {
+    score += Math.max(0, 40 - nameTokens.length * 5);
+  }
+  return score;
+}
+
 export function searchCatalogue(catalogue = [], input = {}, context = {}) {
   const filters = normaliseSearchFilters(input);
   const profiles = (Array.isArray(catalogue) ? catalogue : [])
     .filter(profile => matchesNormalised(profile, filters, context));
+  const queryTokens = normalise(filters.query).split(' ').filter(Boolean);
+  if (filters.sort === 'curated' && queryTokens.length) {
+    const phrase = queryTokens.join(' ');
+    const curated = curatedOrder(context.curated || []);
+    const scores = new Map(profiles.map(profile =>
+      [profile.id, relevanceScore(profile, queryTokens, phrase)]));
+    return profiles.sort((a, b) => scores.get(b.id) - scores.get(a.id)
+      || curated(a, b) || byPopularityRank(a, b) || byName(a, b));
+  }
   return sortProfiles(profiles, filters.sort, context.curated || [], filters.accords);
 }
 
