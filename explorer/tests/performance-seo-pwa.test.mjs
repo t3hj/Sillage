@@ -69,6 +69,10 @@ test('catalogue split reconstructs the unified catalogue exactly', async () => {
   // initial payload had 11 bytes of headroom before this moved.
   assert.doesNotMatch(read('app.js'), /from '\.\/location\.mjs'/);
   assert.match(read('app.js'), /import\('\.\/location\.mjs'\)/);
+  // Price history/alerts are wishlist-only and the feed is dormant, so
+  // price.mjs loads with that view, not on first paint.
+  assert.doesNotMatch(read('app.js'), /from '\.\/price\.mjs'/);
+  assert.match(read('app.js'), /import\('\.\/price\.mjs'\)/);
 });
 
 test('critical-path bytes stay inside budget', () => {

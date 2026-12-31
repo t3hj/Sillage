@@ -239,23 +239,19 @@ let similarityCache=null;
 function similarityIndex(catalogue){
   if(similarityCache&&similarityCache.catalogue===catalogue) return similarityCache;
   const prepared=catalogue.map(f=>({f,notes:noteWeights(f),familyKey:normalise(f.family),subfamilyKey:normalise(f.subfamily),vibes:new Set(f.vibes||[]),seasonKeys:new Set((f.seasons||[]).map(normalise).filter(Boolean))}));
-  // Vibe and season bonuses as bitmasks: counting shared vibes and
-  // seasons per candidate allocated two arrays for every one of the
-  // hundreds of entries sharing a common note.
+  // Vibe/season bonuses as bitmasks, shared weight accumulated along
+  // the index: per-candidate arrays over 800+ musk matches were the cost.
   const vibeBits=new Map(),seasonBits=new Map();
-  const bitFor=(map,key)=>{if(!map.has(key))map.set(key,map.size);return 1<<map.get(key);};
+  const bitFor=(map,key)=>{if(!map.has(key)&&map.size<30)map.set(key,map.size);return map.has(key)?1<<map.get(key):0;};
   for(const p of prepared){
-    p.vibeMask=0;for(const v of p.vibes)p.vibeMask|=bitFor(vibeBits,v);
-    p.seasonMask=0;for(const k of p.seasonKeys)p.seasonMask|=bitFor(seasonBits,k);
+    p.sumW=totalWeight(p.notes);p.vibeMask=0;p.seasonMask=0;
+    for(const v of p.vibes)p.vibeMask|=bitFor(vibeBits,v);
+    for(const k of p.seasonKeys)p.seasonMask|=bitFor(seasonBits,k);
   }
-  for(const p of prepared) p.sumW=totalWeight(p.notes);
   const byNote=new Map();
   prepared.forEach((p,i)=>{for(const [k,v] of p.notes){let s=byNote.get(k);if(!s){s=[];byNote.set(k,s);}s.push(i,v.weight);}});
   const seasonFreq=new Map();
   for(const f of catalogue) for(const season of new Set((f.seasons||[]).map(normalise).filter(Boolean))) seasonFreq.set(season,(seasonFreq.get(season)||0)+1);
-  // Stamp + accumulator arrays: a detail view adds shared weight along
-  // the inverted index instead of rescanning every candidate's pyramid
-  // (musk alone touches 800+ entries) and allocating per candidate.
   similarityCache={catalogue,prepared,byNote,seasonFreq,vibeBits,seasonBits,
     stamp:new Int32Array(prepared.length),shared:new Float64Array(prepared.length),generation:0};
   return similarityCache;
@@ -275,10 +271,8 @@ export function similarProfiles(f,catalogue=[],limit=6){
   const targetFamily=normalise(f.family),targetSubfamily=normalise(f.subfamily);
   const targetVibes=[...new Set(f.vibes||[])];
   const targetSeasons=new Map((f.seasons||[]).map(season=>[normalise(season),String(season)]).filter(([k])=>k));
-  let targetVibeMask=0;
+  let targetVibeMask=0,targetSeasonMask=0;const seasonValues=[];
   for(const v of targetVibes) if(vibeBits.has(v)) targetVibeMask|=1<<vibeBits.get(v);
-  let targetSeasonMask=0;
-  const seasonValues=[];
   for(const k of targetSeasons.keys()) if(seasonBits.has(k)){
     const at=seasonBits.get(k);targetSeasonMask|=1<<at;
     seasonValues[at]=2*(1-(seasonFreq.get(k)||0)/catalogue.length);
