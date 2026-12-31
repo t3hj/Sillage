@@ -83,7 +83,9 @@ test('structured data is valid and makes no invented claims', () => {
   assert.equal(data.url, 'https://t3hj.github.io/Sillage/');
   assert.equal(data.offers.price, '0');
   assert.ok(!('aggregateRating' in data) && !('review' in data));
-  assert.match(html, /property="og:image:width" content="512"/);
+  assert.match(html, /property="og:image:width" content="1200"/);
+  assert.match(html, /property="og:image:height" content="630"/);
+  assert.match(html, /name="twitter:card" content="summary_large_image"/);
   assert.match(html, /property="og:image:alt"/);
   assert.match(html, /name="twitter:image:alt"/);
   for (const page of ['privacy.html', 'data-notice.html', 'for-brands.html']) {
