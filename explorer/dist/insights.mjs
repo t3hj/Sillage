@@ -50,8 +50,10 @@ export function wearInsights(journal,records,{now=new Date(),windowDays=30}={}) 
       .sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label));
   };
 
-  const average=field=>{
-    const values=inWindow.map(({e})=>e[field]).filter(countField);
+  // Zero compliments is a real observation; zero sprays or zero hours
+  // is "not recorded" wearing a number, and must not drag the average.
+  const average=(field,floor=0)=>{
+    const values=inWindow.map(({e})=>e[field]).filter(v=>countField(v)&&v>floor);
     if(!values.length)return null;
     const total=values.reduce((a,b)=>a+b,0);
     return {total,wearsWithData:values.length,perWear:total/values.length};
@@ -89,7 +91,7 @@ export function wearInsights(journal,records,{now=new Date(),windowDays=30}={}) 
       .slice(0,5),
     byOccasion:tally('occasion'),
     byWeather:tally('weather',['Not recorded']),
-    compliments:average('compliments'),
+    compliments:average('compliments',-1),
     sprays:average('sprays'),
     longevity:average('longevityHours'),
     neglectedFavourites,

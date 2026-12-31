@@ -48,8 +48,9 @@ export function personalWearSummary(journal,{catalogueId='',aliases=[],recordId=
     .filter(e=>e&&typeof e==='object'&&isRealDateTime(e.when)&&Date.parse(e.when)<endOfToday
       &&((recordId&&e.recordId===recordId)||ids.has(e.catalogueId)));
   if(!entries.length)return null;
-  const mean=field=>{
-    const values=entries.map(e=>e[field]).filter(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0);
+  // Zero compliments counts; zero sprays or hours does not (see insights).
+  const mean=(field,floor=0)=>{
+    const values=entries.map(e=>e[field]).filter(v=>typeof v==='number'&&Number.isFinite(v)&&v>floor);
     return values.length?{average:Math.round(values.reduce((a,b)=>a+b,0)/values.length*10)/10,
       wearsWithData:values.length}:null;
   };
@@ -59,7 +60,7 @@ export function personalWearSummary(journal,{catalogueId='',aliases=[],recordId=
     wears:entries.length,
     lastWornAt:Math.max(...entries.map(e=>Date.parse(e.when))),
     longevityHours:mean('longevityHours'),
-    complimentsPerWear:mean('compliments'),
+    complimentsPerWear:mean('compliments',-1),
     sprays:mean('sprays'),
     topOccasion:[...occasions].map(([label,count])=>({label,count}))
       .sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label))[0]||null,

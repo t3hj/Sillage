@@ -173,3 +173,17 @@ test('a wear dated on a day that does not exist counts nowhere',()=>{
   const future={ratings:{},entries:[entry({when:'2027-01-15T09:00:00'})]};
   assert.equal(personalWearSummary(future,{catalogueId:'cat-a',now}),null);
 });
+
+test('zero sprays or hours is not recorded, zero compliments is',()=>{
+  const journal={ratings:{},entries:[
+    entry({compliments:0,sprays:0,longevityHours:0}),
+    entry({when:'2026-12-12T09:00:00',compliments:2,sprays:4,longevityHours:8}),
+  ]};
+  const r=wearInsights(journal,[],{now});
+  assert.deepEqual([r.compliments.perWear,r.compliments.wearsWithData],[1,2]);
+  assert.deepEqual([r.sprays.perWear,r.sprays.wearsWithData],[4,1]);
+  assert.deepEqual([r.longevity.perWear,r.longevity.wearsWithData],[8,1]);
+  const p=personalWearSummary(journal,{catalogueId:'cat-a',now});
+  assert.deepEqual(p.sprays,{average:4,wearsWithData:1});
+  assert.deepEqual(p.complimentsPerWear,{average:1,wearsWithData:2});
+});
