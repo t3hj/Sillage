@@ -223,3 +223,16 @@ test('Oriental and Amber bottles share one Amber family row', () => {
   });
   assert.deepEqual(card.topFamilies, [{ label: 'Amber', detail: '100%' }]);
 });
+
+test('wrapped ignores future and impossible wears like its day count does', () => {
+  const card = buildWrappedCard({
+    journal: { ratings: {}, entries: [
+      wear('r1', 'Alpha', { when: '2026-12-30T10:00:00' }),
+      wear('r2', 'Future', { when: '2027-06-01T10:00:00' }),
+      wear('r3', 'Impossible', { when: '2026-02-31T10:00:00' }),
+    ] },
+    now: new Date('2026-12-31T12:00:00'),
+  });
+  assert.deepEqual(card.stats.map(stat => stat.value), ['1', '1', '1']);
+  assert.deepEqual(card.mostWorn.map(row => row.label), ['Alpha']);
+});

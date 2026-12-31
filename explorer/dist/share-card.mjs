@@ -4,6 +4,7 @@
 // date label explicitly, and a bottle photo only when a verified photo URL
 // and its credit are both supplied. Text and notes carry the card otherwise.
 import { tasteProfile } from './discovery.mjs';
+import { isRealDateTime } from './journal.mjs';
 import { wearInsights } from './insights.mjs';
 import { isDemoRecord, withoutDemoJournal, withoutDemoRecords } from './demo-wardrobe.mjs';
 
@@ -130,12 +131,16 @@ export function buildSotdCard({
 // Wrapped: the wearer's own journal only, demo wears stripped, all time.
 // Totals, distinct scents, most worn and the notes those wears actually
 // carried (from catalogue profiles, counted once per wear).
-export function buildWrappedCard({ catalogue = [], collection = [], journal = null, label } = {}) {
+export function buildWrappedCard({ catalogue = [], collection = [], journal = null, label, now = new Date() } = {}) {
   const demoIds = new Set((Array.isArray(collection) ? collection : [])
     .filter(isDemoRecord).map(record => record.id));
   const realJournal = withoutDemoJournal(journal) || { ratings: {}, entries: [] };
+  // Future and impossible wears are not evidence yet; counting them here
+  // while wearInsights excludes them made the card contradict itself.
+  const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
   const entries = realJournal.entries.filter(entry => entry
-    && clean(entry.name, 80) && !demoIds.has(entry.recordId));
+    && clean(entry.name, 80) && !demoIds.has(entry.recordId)
+    && isRealDateTime(entry.when) && Date.parse(entry.when) < endOfToday);
   const records = withoutDemoRecords(collection)
     .filter(record => record && (!record.productType || record.productType === 'fragrance'));
   const insights = wearInsights({ ...realJournal, entries }, records, { windowDays: null });
