@@ -82,3 +82,19 @@ test('every monogram ink meets AA on its family tint and the photo stage', () =>
     assert.ok(ratio(ink, vars['--photo']) >= 4.5, `${family} monogram ink ${ink} on the photo stage is ${ratio(ink, vars['--photo']).toFixed(2)}:1`);
   }
 });
+
+test('accord colours meet non-text contrast as bars, and selected motifs stay visible', () => {
+  const notes = readFileSync(new URL('../dist/notes.css', import.meta.url), 'utf8');
+  const accords = [...notes.matchAll(/\[data-accord="\w+"\] \{ --accord: (#[0-9a-f]{6}); \}/gi)]
+    .map(match => match[1].toLowerCase());
+  assert.equal(accords.length, 12, 'expected all twelve accord colours');
+  for (const colour of accords) {
+    assert.ok(ratio(colour, vars['--pale']) >= 3,
+      `accord bar ${colour} on the track is ${ratio(colour, vars['--pale']).toFixed(2)}:1, below 3:1`);
+  }
+  assert.match(notes, /\.accord-bars \.insights-bar-fill \{ background: var\(--accord/);
+  assert.match(notes, /\.chip\.selected \.note-motif \{ color: var\(--bg\); \}/);
+  // Note chips are buttons; their border is the control boundary and
+  // was 1.8:1 at 22% ink. 45% clears the 3:1 boundary gate.
+  assert.match(notes, /\.note-chip \{[^}]*border: 1px solid color-mix\(in srgb, var\(--ink\) 45%/s);
+});

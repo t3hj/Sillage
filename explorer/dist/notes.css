@@ -55,7 +55,7 @@
 .note-chip {
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
   padding: 7px 13px 7px 10px; border-radius: 999px; cursor: pointer;
-  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent);
   background: color-mix(in srgb, var(--bg) 78%, transparent);
   color: var(--ink); font: 500 14px/1.25 Georgia, "Times New Roman", serif;
 }
@@ -129,3 +129,10 @@
 .accord-bars .insights-bar-label .note-motif {
   width: 15px; height: 15px; vertical-align: -3px; margin-right: 6px;
 }
+
+/* The accord bar carries its family colour, like the motif beside it —
+   a spicy bar in the same green as a green bar said nothing. */
+.accord-bars .insights-bar-fill { background: var(--accord, var(--gold)); }
+/* On the gold selected chip the family motif would sit gold-on-gold
+   (citrus measured 1.2:1); it takes the chip's own ink instead. */
+.chip.selected .note-motif { color: var(--bg); }
