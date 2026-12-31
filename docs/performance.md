@@ -9,20 +9,23 @@ services are involved; budgets are pinned by
 
 | | Before the split (1,515 entries) | Now (2,098 entries) |
 | --- | ---: | ---: |
-| Catalogue on first render | 177.6 KB gz (`catalogue-all.json`) | 116.8 KB gz (`catalogue-index.json`, 1.19 MB raw) |
-| Initial payload (HTML, CSS, JS modules, catalogue index, seeds, photos) | ~291 KB gz | 267.3 KB gz over 28 files |
+| Catalogue on first render | 177.6 KB gz (`catalogue-all.json`) | 117.2 KB gz (`catalogue-index.json`, 1.21 MB raw) |
+| Initial payload (HTML, CSS, JS modules, catalogue index, seeds, photo index) | ~291 KB gz | 261.8 KB gz over 28 files |
 | Sequential fetch round trips before first render | 3 (catalogue, then seeds, then photos) | 1 (all in parallel; catalogue preloaded from `<head>`) |
-| Service-worker precache | 31 files, fetched sequentially | 53 files, ~492 KB gz, fetched in parallel |
+| Service-worker precache | 31 files, fetched sequentially | 54 files, ~486 KB gz, fetched in parallel |
 
-The initial-payload budget in the tests is 268 KB gz, so headroom is
-under 1 KB: the next first-paint feature must lazy-load or trim rather
-than raise the cap. Device location moved behind a dynamic import on
-31 December for exactly this reason (it is only needed after an explicit
-tap, or for a remembered device location).
+The initial-payload budget in the tests is 264 KB gz, so headroom is
+about 2.2 KB: the next first-paint feature must lazy-load or trim rather
+than raise the cap. The cap's history is recorded in the test: 268 KB,
+raised to 274 KB on 31 December for the note-journey visuals and
+first-paint estimated-field flags, then tightened to 264 KB the same
+night when photo provenance left the critical path (below). Device
+location also moved behind a dynamic import on 31 December (it is only
+needed after an explicit tap, or for a remembered device location).
 
 Descriptions are the largest detail-only field, and no list, search,
 filter or ranking path reads them — so detail-only fields (description,
-source link, estimate flags, unused catalogue fields) live in
+source link, unused catalogue fields) live in
 `catalogue-details.json` (110.0 KB gz), merged on first profile view or
 at idle after first render (skipped at idle under Save-Data). Year and
 perfumer stay in the index because the year filter, newest/oldest sorts
@@ -50,11 +53,14 @@ brands and 404 pages and both halves of the split catalogue.
   share card, bulk import and device location. The initial-payload
   budget in the tests was not raised for the votes/PWA work; lazy
   loading funded it.
-- `photos.json` (17.5 KB gz) ships restore metadata (source URL, pinned
-  checksum) the browser does not read; it stays because photo restore and
-  the contract tests need it in the same manifest. Splitting provenance
-  out of the shipped file is the largest single payload saving left, but
-  it touches the whole photo pipeline.
+- `photos.json` (17.5 KB gz) is the provenance manifest: source URL,
+  pinned checksum, barcode and match confidence for every verified
+  bottle photo. The browser never reads those fields, so first paint
+  now loads the derived `photos-index.json` (6.7 KB gz: path,
+  dimensions, credit and licence line only), regenerated from the
+  manifest by `scripts/build-photos-index.mjs` and again at Pages-build
+  time. The manifest still ships and stays the attribution/checksum
+  record; it is just off the critical path and out of the precache.
 - Bottle photos are single-size (up to 3600px wide) with lazy loading and
   intrinsic dimensions; resized variants would need a build step in the
   photo restore, which is currently checksum-pinned to the originals.
