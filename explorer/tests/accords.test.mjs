@@ -89,7 +89,7 @@ test('main accords are the bars at or over a fifth of the profile', () => {
   assert.deepEqual(mainAccords(profile()), []);
   // Real catalogue: counts match the accord guides' threshold reading.
   const woody = catalogue.filter(f => mainAccords(f).some(row => row.accord === 'woody'));
-  assert.equal(woody.length, 958);
+  assert.equal(woody.length, 960); // carrot/mushroom/truffle filed woody
 });
 
 test('bars are cached per profile but recompute after an edit', () => {
@@ -115,7 +115,15 @@ test('a main accord is always backed by a listed note', () => {
   assert.ok(accordBars(familyOnly).some(row => row.accord === 'citrus'));
   assert.ok(!mainAccords(familyOnly).some(row => row.accord === 'citrus'));
   for (const [note, accord] of [['Muguet', 'floral'], ['Orris', 'floral'], ['Lavandin', 'aromatic'],
-    ['Cypriol', 'woody'], ['Pomegranate', 'fruity'], ['Ambrofix', 'musky'], ['Coumarin', 'sweet']]) {
+    ['Cypriol', 'woody'], ['Pomegranate', 'fruity'], ['Ambrofix', 'musky'], ['Coumarin', 'sweet'],
+    ['Carrot seed', 'woody'], ['Daisy', 'floral'], ['Brandy', 'sweet'],
+    ['Kalamansi', 'citrus'], ['Dill', 'aromatic'], ['Calypsone', 'aquatic']]) {
     assert.equal(accordForNote(note), accord, note);
   }
+  // An unmapped note is silently dropped from the accord bars, so the
+  // tail stays filed: only the genuinely ambiguous Solar Notes is out.
+  const unmapped = [...new Set(all.flatMap(f =>
+    [...f.topNotes, ...f.middleNotes, ...f.baseNotes]))]
+    .filter(note => !accordForNote(note));
+  assert.deepEqual(unmapped, ['Solar Notes']);
 });
