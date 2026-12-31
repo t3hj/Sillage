@@ -57,10 +57,14 @@ test('critical-path bytes stay inside budget', () => {
   assert.ok(gz('catalogue-index.json') < 125_000, `catalogue index ${gz('catalogue-index.json')} gz`);
   const app = read('app.js');
   const imports = [...new Set([...app.matchAll(/from '\.\/([^']+)'/g)].map(match => match[1]))];
-  const initial = ['index.html', 'style.css', 'theme.css', 'design.css', 'app.js', ...imports,
+  const initial = ['index.html', 'style.css', 'theme.css', 'design.css', 'notes.css', 'app.js', ...imports,
     'catalogue-index.json', 'collection.json', 'wearing.json', 'wishlist.json', 'photos.json'];
   const total = initial.reduce((sum, name) => sum + gz(name), 0);
-  assert.ok(total < 268_000, `initial payload ${total} gz over ${initial.length} files`);
+  // Budget raised 268k -> 274k on 31 Dec 2026 for the notes journey
+  // visual system and first-paint estimated-field flags: the catalogue
+  // was presenting estimated guidance and empty pyramid stages with no
+  // visual or label at all, which cost more trust than 6 KB gz.
+  assert.ok(total < 274_000, `initial payload ${total} gz over ${initial.length} files`);
 });
 
 test('app loads the slim index first, seeds in parallel, details lazily', () => {
