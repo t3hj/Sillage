@@ -132,3 +132,22 @@ test('stripping helpers leave real data untouched', () => {
   const journal = { ...emptyJournal(), ratings: { 'local-real': 3 } };
   assert.deepEqual(withoutDemoJournal(journal), journal);
 });
+
+test('demo coverage counts merged spellings once, not as diversity', () => {
+  // Oriental displays as Amber and Date reads as Date Night in the app,
+  // so neither spelling earns fresh-coverage credit over the other.
+  const familyPool = [
+    profile('a-amber', 'Amber', ['Winter']),
+    profile('b-oriental', 'Oriental', ['Winter']),
+    profile('c-woody', 'Woody', ['Winter']),
+  ];
+  assert.deepEqual(generateDemoProfiles(familyPool, { size: 2 }).map(p => p.id),
+    ['a-amber', 'c-woody']);
+  const occasionPool = [
+    profile('a-date-night', 'Amber', ['Winter'], { occasions: ['Date Night'] }),
+    profile('b-date', 'Amber', ['Winter'], { occasions: ['Date'] }),
+    profile('c-gym', 'Amber', ['Winter'], { occasions: ['Gym'] }),
+  ];
+  assert.deepEqual(generateDemoProfiles(occasionPool, { size: 2 }).map(p => p.id),
+    ['a-date-night', 'c-gym']);
+});

@@ -8,6 +8,11 @@ export const demoWardrobeLabel = 'Demo wardrobe — not your bottles';
 
 const list = value => (Array.isArray(value) ? value.filter(item => typeof item === 'string' && item) : []);
 const notesOfProfile = profile => [...list(profile.topNotes), ...list(profile.middleNotes), ...list(profile.baseNotes)];
+// Coverage is counted the way the app displays it: Oriental profiles
+// show as Amber and Date reads as Date Night, so a shelf holding both
+// spellings has not covered two families or two occasions.
+const familyOf = profile => (profile.family === 'Oriental' ? 'Amber' : profile.family);
+const occasionsOf = profile => [...new Set(list(profile.occasions).map(o => (o === 'Date' ? 'Date Night' : o)))];
 
 export const isDemoId = id => typeof id === 'string' && id.startsWith('demo-');
 export const isDemoRecord = record => !!record && (record.demo === true || isDemoId(record.id));
@@ -46,27 +51,28 @@ export function generateDemoProfiles(catalogue = [], { size = demoWardrobeSize, 
     for (const profile of pool) {
       if (chosen.includes(profile)) continue;
       const notes = notesOfProfile(profile);
-      const score = fresh([profile.family], covered.family, 40)
+      const score = fresh([familyOf(profile)], covered.family, 40)
         + fresh(list(profile.seasons), covered.seasons, 18)
         + fresh(list(profile.weather), covered.weather, 8)
-        + fresh(list(profile.occasions), covered.occasions, 6)
+        + fresh(occasionsOf(profile), covered.occasions, 6)
         + fresh(list(profile.timeOfDay), covered.timeOfDay, 3)
         + fresh(list([profile.subfamily]), covered.subfamily, 4)
         + Math.min(6, fresh(notes, covered.notes, 0.6))
         + (photoIds.has(profile.id) ? 6 : 0)
         + list(profile.seasons).length * 1.5
         + list(profile.weather).length
-        + list(profile.occasions).length * 0.8
+        + occasionsOf(profile).length * 0.8
         + Math.min(12, notes.length) * 0.3
         - (brands.get(profile.brand) || 0) * 25;
       if (score > bestScore) { best = profile; bestScore = score; }
     }
     if (!best) break;
     chosen.push(best);
-    covered.family.add(best.family);
-    for (const field of ['seasons', 'weather', 'occasions', 'timeOfDay']) {
+    covered.family.add(familyOf(best));
+    for (const field of ['seasons', 'weather', 'timeOfDay']) {
       for (const value of list(best[field])) covered[field].add(value);
     }
+    for (const value of occasionsOf(best)) covered.occasions.add(value);
     if (best.subfamily) covered.subfamily.add(best.subfamily);
     for (const note of notesOfProfile(best)) covered.notes.add(note);
     brands.set(best.brand, (brands.get(best.brand) || 0) + 1);
