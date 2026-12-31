@@ -36,9 +36,9 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   const names = kind => guides[kind].map(subject => subject.name);
   assert.equal(catalogue.count, 2098);
   const totalGuides = Object.values(guides).reduce((sum, subjects) => sum + subjects.length, 0);
-  assert.equal(totalGuides, 560);
+  assert.equal(totalGuides, 561);
   assert.ok(totalGuides > 465, 'guide count stays past the 465-guide wave-7 set');
-  assert.equal(guides.notes.length, 129);
+  assert.equal(guides.notes.length, 130);
   assert.equal(guides.brands.length, 97); // spelling variants merged, e.g. Hermes/Hermès
   assert.equal(guides.families.length, 14);
   assert.equal(guides.subfamilies.length, 11);
@@ -170,14 +170,14 @@ test('committed guide pages match the generator exactly', () => {
   for (const [path, html] of pages) {
     assert.equal(read(path), html, `${path} drifted; run npm run guides`);
   }
-  assert.equal(pages.size, 579); // 560 guides + 19 hubs
+  assert.equal(pages.size, 580); // 561 guides + 19 hubs
 });
 
 test('sitemap lists the app pages and every guide once', () => {
   const sitemap = read('sitemap.xml');
   assert.equal(sitemap, buildSitemap(pages));
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-  assert.equal(locs.length, 584); // 579 guides/hubs + app, privacy, data notice, for-brands
+  assert.equal(locs.length, 584); // 580 guides/hubs + app, privacy, data notice, for-brands
   assert.equal(new Set(locs).size, locs.length);
   for (const path of pages.keys()) {
     assert.ok(locs.includes(SITE + path.replace(/index\.html$/, '')), path);

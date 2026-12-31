@@ -114,7 +114,7 @@ breakdowns: notes in at least 18 fragrances, brands with at least 5
 listed scents (every listed scent named, the same line the family
 taxonomy uses), families with at least 5, subfamilies recorded for at
 least 20, and the four seasons. At the 2,098-fragrance catalogue that
-is 129 note guides, 97 brand guides (catalogue spelling variants —
+is 130 note guides, 97 brand guides (catalogue spelling variants —
 Dolce & Gabbana/Dolce&Gabbana, Hermes/Hermès and the like — are counted
 as one house, so houses such as Chanel are covered), all 14 family
 guides (the family line is set so the whole taxonomy is covered;
@@ -133,10 +133,10 @@ family guides, 59 note-position guides (at least 40 fragrances in the
 tier and at most four-fifths of the note's scents), 30
 family-for-occasion guides, 28 family-vibe guides and 9
 occasion-season guides (each at least 50 in the overlap, the tag
-covering a fifth to three-quarters of the set it narrows) — 560 guides
-plus 19 hubs, 579 pages in all. The
-sitemap lists those 579 pages alongside the app, privacy and data
-pages (582 URLs), each page canonicalising to its sitemap URL with
+covering a fifth to three-quarters of the set it narrows) — 561 guides
+plus 19 hubs, 580 pages in all. The
+sitemap lists those 580 pages alongside the app, privacy and data
+pages (584 URLs), each page canonicalising to its sitemap URL with
 matching Open Graph tags.
 Thinner subjects stay in Explore rather than becoming stub pages.
 
