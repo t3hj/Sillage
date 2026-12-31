@@ -77,7 +77,11 @@ function tasteSets({ catalogue, collection, journal, verdicts, excludeId, now = 
     const profile = record.catalogueId ? findProfile(catalogue, record.catalogueId) : null;
     if (!profile) continue;
     owned += 1;
-    const rating = ratings[record.id];
+    // A rating may sit on the bottle record or the catalogue profile
+    // (tasteProfile and insights read both); reading only the record
+    // put a 1-star scent on the positive side as "on your shelf".
+    const stored = ratings[record.id] ?? ratings[profile.id] ?? ratings[record.catalogueId];
+    const rating = Number.isInteger(stored) && stored >= 1 && stored <= 5 ? stored : 0;
     const worn = wears.get(profile.id) || wears.get(record.id) || 0;
     if (rating >= 4) put(positive, profile, rating - 1, `Rated ${rating}★ by you`);
     else if (rating > 0 && rating <= 2) put(negative, profile, 2, `Rated ${rating}★ by you`);

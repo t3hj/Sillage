@@ -263,3 +263,25 @@ test('an Amber shelf is home territory for an Oriental profile', () => {
   assert.ok(check.signals.some(s => /Amber is home territory/.test(s.label)));
   assert.ok(!check.signals.some(s => /first oriental scent/i.test(s.label)));
 });
+
+test('a rating stored on the catalogue profile still counts', () => {
+  const owned = scent('owned-a');
+  const target = scent('target');
+  // 1 star under the profile id, not the bottle record id: the scent
+  // belongs on the negative side, not positive as "on your shelf".
+  const check = blindBuyCheck(target, {
+    catalogue: [owned, target],
+    collection: [record('owned-a')],
+    journal: journal({ 'owned-a': 1 }),
+  });
+  assert.equal(check.basis.negative, 1);
+  assert.equal(check.basis.positive, 0);
+  // An out-of-range rating is no rating, never extra weight.
+  const junk = blindBuyCheck(target, {
+    catalogue: [owned, target],
+    collection: [record('owned-a')],
+    journal: journal({ 'rec-owned-a': 9 }),
+  });
+  assert.equal(junk.basis.positive, 1);
+  assert.equal(junk.basis.negative, 0);
+});
