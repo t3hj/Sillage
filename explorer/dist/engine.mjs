@@ -34,13 +34,16 @@ function oneEditApart(a,b) {
 // stays for words of four letters or more. A letter+digit token also
 // matches the joined text, so "no5" and "santal33" find "N°5"/"Santal 33"
 // however the source spaced them.
-export function matchesSearch(text,query) {
-  const tokens=normalise(text).split(/\s+/).filter(Boolean);
-  const compact=tokens.join('');
-  return normalise(query).split(/\s+/).filter(Boolean).every(word=>
+export function matchesSearchWords(tokens,compact,words) {
+  return words.every(word=>
     tokens.some(token=>token.startsWith(word)
       ||(word.length>=4&&token.length>=4&&!/\d/.test(word)&&oneEditApart(word,token)))
     ||(word.length>=3&&/\d/.test(word)&&/[a-z]/.test(word)&&compact.includes(word)));
+}
+export function matchesSearch(text,query) {
+  const tokens=normalise(text).split(/\s+/).filter(Boolean);
+  return matchesSearchWords(tokens,tokens.join(''),
+    normalise(query).split(/\s+/).filter(Boolean));
 }
 // Estimated-field flags. 2,059 of 2,097 profiles carry estimated wearing
 // guidance, but the flag list itself ships in the lazy details file, so

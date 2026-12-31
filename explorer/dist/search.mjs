@@ -1,6 +1,6 @@
 // Explore search engine: OR within a facet, AND across facets. Accords
 // match on main accords (a fifth or more of the computed profile).
-import { normalise, noteKey, matchesSearch, notesOf, occasionsOf, categories, familyLabel } from './engine.mjs';
+import { normalise, noteKey, matchesSearchWords, notesOf, occasionsOf, categories, familyLabel } from './engine.mjs';
 import { accordIds, accordLabels, accordShareLabel, mainAccords } from './accords.mjs';
 import { verdictLabels } from './verdicts.mjs';
 
@@ -189,13 +189,86 @@ export function facetOptions(catalogue = [], input = {}, context = {}) {
   };
 }
 
-const anyOf = (values, selected) => !selected.length
-  || selected.some(value => (values || []).map(normalise).includes(normalise(value)));
 const idMatches = (profile, ids) => {
   if (!ids) return false;
   const set = ids instanceof Set ? ids : new Set(ids);
   return set.has(profile.id) || (profile.aliases || []).some(alias => set.has(alias));
 };
+
+
+// Per-profile search data, cached under a fingerprint of its inputs:
+// a keystroke re-ran normalise() over every profile's full text,
+// rebuilt its note set and main accords, and re-normalised the
+// selected facet values for every one of 2,097 profiles. Search plus
+// facets measured ~110-175ms a keystroke on desktop before this.
+const profileCache = new WeakMap();
+function profileData(profile) {
+  const list = value => (Array.isArray(value) ? value : []);
+  const key = JSON.stringify([profile.name, profile.brand, profile.id,
+    profile.concentration, profile.family, profile.subfamily, profile.perfumer,
+    profile.year, list(profile.vibes), list(profile.seasons),
+    list(profile.occasions), list(profile.weather), list(profile.timeOfDay),
+    list(profile.topNotes), list(profile.middleNotes), list(profile.baseNotes),
+    profile.notesAreFlat ? 1 : 0]);
+  let hit = profileCache.get(profile);
+  if (hit?.key === key) return hit;
+  const main = mainAccords(profile);
+  const abbrev = { 'Eau de Toilette': 'edt', 'Eau de Parfum': 'edp',
+    'Eau de Cologne': 'edc', 'Extrait de Parfum': 'extrait' }[profile.concentration] || '';
+  // Seasons, occasions, weather, time of day and launch year are in
+  // the text too: searching "winter", "date night" or "2015" must not
+  // dead-end just because those live in facet fields.
+  const text = [profile.name, profile.brand, profile.id, profile.concentration, abbrev, profile.family,
+    profile.subfamily, profile.perfumer, profile.year, ...list(profile.vibes),
+    ...list(profile.seasons), ...occasionsOf(profile), ...list(profile.weather),
+    ...list(profile.timeOfDay), ...notesOf(profile),
+    ...main.map(row => row.label)].join(' ');
+  const tokens = normalise(text).split(/\s+/).filter(Boolean);
+  const normSet = values => new Set(list(values).map(normalise));
+  hit = {
+    key, main, tokens, compact: tokens.join(''),
+    noteKeys: new Set(notesOf(profile).map(noteKey)),
+    tierKeys: Object.fromEntries(noteTiers.map(([tier]) => [tier,
+      new Set((profile.notesAreFlat ? [] : list(profile[tierField[tier]])).map(noteKey))])),
+    brand: normalise(profile.brand),
+    families: [normalise(familyLabel(profile.family)),
+      normalise(familyLabel(profile.subfamily))],
+    concentration: normalise(profile.concentration),
+    seasons: normSet(profile.seasons),
+    occasions: new Set(occasionsOf(profile).map(normalise)),
+    weather: normSet(profile.weather),
+    timeOfDay: normSet(profile.timeOfDay),
+    vibes: normSet(profile.vibes),
+    nameTokens: normalise(profile.name).split(' ').filter(Boolean),
+    brandTokens: normalise(profile.brand).split(' ').filter(Boolean),
+    noteTokens: new Set(notesOf(profile).flatMap(note =>
+      normalise(note).split(' ').filter(Boolean))),
+    accordTokens: new Set(main.flatMap(row =>
+      normalise(row.label).split(' ').filter(Boolean))),
+  };
+  profileCache.set(profile, hit);
+  return hit;
+}
+const preparedCache = new WeakMap();
+function preparedFilters(f) {
+  let hit = preparedCache.get(f);
+  if (hit) return hit;
+  const normSet = values => new Set(values.map(normalise));
+  hit = {
+    queryWords: normalise(f.query).split(/\s+/).filter(Boolean),
+    notes: f.notes.map(noteKey),
+    excludeNotes: f.excludeNotes.map(noteKey),
+    accords: new Set(f.accords), excludeAccords: new Set(f.excludeAccords),
+    brands: normSet(f.brands), families: normSet(f.families),
+    concentrations: normSet(f.concentrations), seasons: normSet(f.seasons),
+    occasions: normSet(f.occasions), weather: normSet(f.weather),
+    timeOfDay: normSet(f.timeOfDay), vibes: normSet(f.vibes),
+  };
+  preparedCache.set(f, hit);
+  return hit;
+}
+const anySelected = (values, selected) => !selected.size
+  || [...selected].some(value => values.has(value));
 
 export function matchesFilters(profile, input, context = {}) {
   return matchesNormalised(profile, normaliseSearchFilters(input), context);
@@ -211,46 +284,35 @@ function matchesNormalised(profile, f, context = {}) {
 function failedComponents(profile, f, context = {}) {
   const failed = new Set();
   if (!profile || typeof profile.id !== 'string') return new Set(['profile']);
-  const main = (f.query || f.accords.length || f.excludeAccords.length)
-    ? mainAccords(profile) : [];
-  if (f.query) {
-    // Seasons, occasions, weather, time of day and launch year are in
-    // the text too: searching "winter", "date night" or "2015" must not
-    // dead-end just because those live in facet fields. Concentration
-    // abbreviations are how people actually type them (EDT/EDP).
-    const abbrev = { 'Eau de Toilette': 'edt', 'Eau de Parfum': 'edp',
-      'Eau de Cologne': 'edc', 'Extrait de Parfum': 'extrait' }[profile.concentration] || '';
-    const text = [profile.name, profile.brand, profile.id, profile.concentration, abbrev, profile.family,
-      profile.subfamily, profile.perfumer, profile.year, ...(profile.vibes || []),
-      ...(profile.seasons || []), ...occasionsOf(profile), ...(profile.weather || []),
-      ...(profile.timeOfDay || []), ...notesOf(profile),
-      ...main.map(row => row.label)].join(' ');
-    if (!matchesSearch(text, f.query)) failed.add('query');
+  const data = profileData(profile);
+  const wanted = preparedFilters(f);
+  if (f.query && !matchesSearchWords(data.tokens, data.compact, wanted.queryWords)) {
+    failed.add('query');
   }
-  if (f.accords.length && !f.accords.some(id => main.some(row => row.accord === id))) failed.add('accords');
-  if (f.excludeAccords.some(id => main.some(row => row.accord === id))) failed.add('excludeAccords');
-
-  const noteKeys = new Set(notesOf(profile).map(noteKey));
-  if (f.notes.length) {
-    const inTier = f.noteTier
-      ? new Set((profile.notesAreFlat ? [] : profile[tierField[f.noteTier]] || []).map(noteKey))
-      : noteKeys;
-    const wanted = f.notes.map(noteKey);
+  if (wanted.accords.size
+    && !data.main.some(row => wanted.accords.has(row.accord))) failed.add('accords');
+  if (data.main.some(row => wanted.excludeAccords.has(row.accord))) {
+    failed.add('excludeAccords');
+  }
+  if (wanted.notes.length) {
+    const inTier = f.noteTier ? data.tierKeys[f.noteTier] : data.noteKeys;
     const hit = f.noteMode === 'all'
-      ? wanted.every(key => inTier.has(key))
-      : wanted.some(key => inTier.has(key));
+      ? wanted.notes.every(key => inTier.has(key))
+      : wanted.notes.some(key => inTier.has(key));
     if (!hit) failed.add('notes');
   }
-  if (f.excludeNotes.some(note => noteKeys.has(noteKey(note)))) failed.add('excludeNotes');
+  if (wanted.excludeNotes.some(key => data.noteKeys.has(key))) failed.add('excludeNotes');
 
-  if (!anyOf([profile.brand], f.brands)) failed.add('brands');
-  if (!anyOf([familyLabel(profile.family), familyLabel(profile.subfamily)], f.families)) failed.add('families');
-  if (!anyOf([profile.concentration], f.concentrations)) failed.add('concentrations');
-  if (!anyOf(profile.seasons, f.seasons)) failed.add('seasons');
-  if (!anyOf(occasionsOf({ occasions: profile.occasions || [] }), f.occasions)) failed.add('occasions');
-  if (!anyOf(profile.weather, f.weather)) failed.add('weather');
-  if (!anyOf(profile.timeOfDay, f.timeOfDay)) failed.add('timeOfDay');
-  if (!anyOf(profile.vibes, f.vibes)) failed.add('vibes');
+  if (wanted.brands.size && !wanted.brands.has(data.brand)) failed.add('brands');
+  if (wanted.families.size
+    && !data.families.some(value => wanted.families.has(value))) failed.add('families');
+  if (wanted.concentrations.size
+    && !wanted.concentrations.has(data.concentration)) failed.add('concentrations');
+  if (!anySelected(data.seasons, wanted.seasons)) failed.add('seasons');
+  if (!anySelected(data.occasions, wanted.occasions)) failed.add('occasions');
+  if (!anySelected(data.weather, wanted.weather)) failed.add('weather');
+  if (!anySelected(data.timeOfDay, wanted.timeOfDay)) failed.add('timeOfDay');
+  if (!anySelected(data.vibes, wanted.vibes)) failed.add('vibes');
 
   for (const [min, field] of [['minLongevity', 'longevity'], ['minSillage', 'sillage'],
     ['minIntensity', 'intensity']]) {
@@ -306,11 +368,11 @@ export function sortProfiles(profiles, sort = 'curated', curated = [], accords =
   if (sort === 'accord') {
     // With no accord selected the label must still mean accord strength:
     // rank by the dominant accord's share, not silently by popularity.
-    const share = new Map(rows.map(profile => [profile.id, accords.length
-      ? mainAccords(profile).filter(row => accords.includes(row.accord))
+    const share = new Map(rows.map(profile => [profile, accords.length
+      ? profileData(profile).main.filter(row => accords.includes(row.accord))
         .reduce((sum, row) => sum + row.share, 0)
-      : Math.max(0, ...mainAccords(profile).map(row => row.share))]));
-    rows.sort((a, b) => share.get(b.id) - share.get(a.id) || byPopularity(a, b));
+      : Math.max(0, ...profileData(profile).main.map(row => row.share))]));
+    rows.sort((a, b) => share.get(b) - share.get(a) || byPopularity(a, b));
   } else if (sort === 'longevity' || sort === 'sillage') {
     rows.sort((a, b) => strengthRank(b[sort]) - strengthRank(a[sort]) || byPopularity(a, b));
   } else {
@@ -334,11 +396,7 @@ export function sortProfiles(profiles, sort = 'curated', curated = [], accords =
 // matches while 146 main-spicy scents sat below them);
 // curated order only breaks ties. An explicitly chosen sort still wins.
 function relevanceScore(profile, queryTokens, phrase) {
-  const tokensOf = value => normalise(value).split(' ').filter(Boolean);
-  const nameTokens = tokensOf(profile.name);
-  const brandTokens = tokensOf(profile.brand);
-  let noteTokens = null;
-  let accordTokens = null;
+  const { nameTokens, brandTokens, noteTokens, accordTokens } = profileData(profile);
   let score = 0;
   const name = nameTokens.join(' ');
   // Joined spellings count too: "9pm" is the exact name 9 PM, not a
@@ -354,8 +412,6 @@ function relevanceScore(profile, queryTokens, phrase) {
     else if (brandTokens.includes(token)) score += 60;
     else if (token.length >= 3 && brandTokens.some(t => t.startsWith(token))) score += 35;
     else {
-      accordTokens ??= new Set(mainAccords(profile).flatMap(row => tokensOf(row.label)));
-      noteTokens ??= new Set(notesOf(profile).flatMap(tokensOf));
       if (accordTokens.has(token)) score += 40;
       else if (noteTokens.has(token)) score += 15;
       else if (token.length >= 3 && [...noteTokens].some(t => t.startsWith(token))) score += 8;
@@ -379,8 +435,8 @@ export function searchCatalogue(catalogue = [], input = {}, context = {}) {
     const phrase = queryTokens.join(' ');
     const curated = curatedOrder(context.curated || []);
     const scores = new Map(profiles.map(profile =>
-      [profile.id, relevanceScore(profile, queryTokens, phrase)]));
-    return profiles.sort((a, b) => scores.get(b.id) - scores.get(a.id)
+      [profile, relevanceScore(profile, queryTokens, phrase)]));
+    return profiles.sort((a, b) => scores.get(b) - scores.get(a)
       || curated(a, b) || byPopularityRank(a, b) || byName(a, b));
   }
   return sortProfiles(profiles, filters.sort, context.curated || [], filters.accords);

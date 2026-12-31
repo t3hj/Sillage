@@ -159,7 +159,7 @@ function computeBars(profile) {
 
 // Ranked bars, cached per profile under a fingerprint of their inputs.
 const barsCache = new WeakMap();
-export function accordBars(profile, { limit = 6 } = {}) {
+function barsFor(profile) {
   if (!profile || typeof profile !== 'object') return [];
   // Guarded shapes only: a bare string must not crash the bars.
   const list = value => (Array.isArray(value) ? value : []);
@@ -170,16 +170,20 @@ export function accordBars(profile, { limit = 6 } = {}) {
     hit = { key, rows: computeBars(profile) };
     barsCache.set(profile, hit);
   }
+  return hit.rows;
+}
+const copyRow = row => ({ ...row, notes: [...row.notes] });
+export function accordBars(profile, { limit = 6 } = {}) {
   const count = Number.isFinite(limit) ? Math.max(0, Math.trunc(limit)) : 6;
-  return hit.rows.slice(0, count).map(row => ({ ...row, notes: [...row.notes] }));
+  return barsFor(profile).slice(0, count).map(copyRow);
 }
 
 // A main accord must be backed by at least one listed note. Family and
 // vibe weight alone once promoted 100 profiles to a "main accord" with
 // no supporting note at all, which the accord filter then presented as
 // a match. The bars still show that family signal, labelled computed.
-export const mainAccords = profile => accordBars(profile, { limit: accordIds.length })
-  .filter(row => row.share >= mainAccordShare && row.notes.length > 0);
+export const mainAccords = profile => barsFor(profile)
+  .filter(row => row.share >= mainAccordShare && row.notes.length > 0).map(copyRow);
 // Shares are weights over listed notes, family and (mostly estimated)
 // vibes, not a measured formula: label them to the nearest five, with
 // a tilde, so 37% never reads as laboratory precision.
