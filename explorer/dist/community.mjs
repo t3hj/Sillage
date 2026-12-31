@@ -187,14 +187,19 @@ export function normaliseThisOrThat(value) {
   if (Number.isInteger(value.played) && value.played >= 0 && value.played <= 1000000) {
     result.played = value.played;
   }
+  // Every win was a played round: a tally claiming fewer rounds than
+  // wins is repaired up, never shown as five wins from two rounds.
+  const totalWins = Object.values(result.wins).reduce((sum, count) => sum + count, 0);
+  result.played = Math.min(1000000, Math.max(result.played, totalWins));
   return result;
 }
 
 export function recordThisOrThatVote(state, winnerId) {
   const next = normaliseThisOrThat(state);
-  if (!text(winnerId)) return next;
-  next.wins[winnerId] = (next.wins[winnerId] || 0) + 1;
-  next.played += 1;
+  if (!text(winnerId) || winnerId.length > 120
+    || ['__proto__', 'constructor', 'prototype'].includes(winnerId)) return next;
+  next.wins[winnerId] = Math.min(100000, (next.wins[winnerId] || 0) + 1);
+  next.played = Math.min(1000000, next.played + 1);
   return next;
 }
 

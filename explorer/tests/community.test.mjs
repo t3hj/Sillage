@@ -211,3 +211,16 @@ test('scent of the day never repeats two days running', () => {
     previous = pick.profile.id;
   }
 });
+
+test('this-or-that tally cannot be poisoned or claim impossible rounds', () => {
+  const poisoned = recordThisOrThatVote({ wins: {}, played: 0 }, '__proto__');
+  assert.deepEqual(poisoned, { wins: {}, played: 0 });
+  assert.equal({}.polluted, undefined);
+  assert.deepEqual(recordThisOrThatVote({ wins: {}, played: 0 }, 'x'.repeat(121)),
+    { wins: {}, played: 0 });
+  assert.equal(normaliseThisOrThat({ wins: { a: 5 }, played: 2 }).played, 5,
+    'five wins came from at least five rounds');
+  const capped = recordThisOrThatVote({ wins: { a: 100000 }, played: 1000000 }, 'a');
+  assert.equal(capped.wins.a, 100000);
+  assert.equal(capped.played, 1000000);
+});
