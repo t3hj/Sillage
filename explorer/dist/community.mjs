@@ -49,12 +49,37 @@ export function scentOfTheDay(catalogue = [], date = new Date()) {
   const dateKey = localDateKey(date);
   const usable = (Array.isArray(catalogue) ? catalogue : []).filter(named);
   if (!usable.length) return null;
-  const seasonal = usable.filter(profile =>
-    Array.isArray(profile.seasons) && profile.seasons.includes(season) && hasNotes(profile));
-  const pool = (seasonal.length ? seasonal : usable)
-    .slice()
-    .sort((a, b) => a.id.localeCompare(b.id));
-  const profile = pool[hashKey(`sillage-scent-of-the-day:${dateKey}`) % pool.length];
+  const pools = new Map();
+  const poolFor = day => {
+    const daySeason = seasonForDate(day);
+    if (!pools.has(daySeason)) {
+      const seasonal = usable.filter(profile =>
+        Array.isArray(profile.seasons) && profile.seasons.includes(daySeason) && hasNotes(profile));
+      pools.set(daySeason, (seasonal.length ? seasonal : usable)
+        .slice()
+        .sort((a, b) => a.id.localeCompare(b.id)));
+    }
+    return pools.get(daySeason);
+  };
+  const rawPick = day => {
+    const pool = poolFor(day);
+    const at = hashKey(`sillage-scent-of-the-day:${localDateKey(day)}`) % pool.length;
+    return { pool, at, profile: pool[at] };
+  };
+  // The hash alone repeats yesterday's scent about once a year in the
+  // real catalogue (19-20 Sep 2027 both land on the same bottle),
+  // which reads as a bug in a daily pick. Resolve the last fortnight
+  // forwards: a day whose raw pick matches the day before steps to
+  // the next scent in its pool. Still one deterministic pick for
+  // everyone, and never the same scent two days running.
+  let profile = null;
+  let previousId = null;
+  for (let back = 14; back >= 0; back -= 1) {
+    const day = new Date(date.getFullYear(), date.getMonth(), date.getDate() - back);
+    const { pool, at, profile: raw } = rawPick(day);
+    profile = pool.length > 1 && raw.id === previousId ? pool[(at + 1) % pool.length] : raw;
+    previousId = profile.id;
+  }
   // One headline note per stage, so flat profiles (key notes only, in
   // the heart tier) and incomplete pyramids still show their notes, and
   // a note repeated across stages is named once.

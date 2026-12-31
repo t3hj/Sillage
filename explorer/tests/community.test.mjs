@@ -177,3 +177,17 @@ test('csv export keeps formula-looking names as text', () => {
   assert.match(csv, /'@Brand,'-Name/);
   assert.doesNotMatch(csv, /(^|,)=HYPERLINK/m);
 });
+
+test('scent of the day never repeats two days running', () => {
+  const small = Array.from({ length: 8 }, (_, i) => ({
+    id: `scent-${i}`, name: `Scent ${i}`, brand: 'Brand',
+    seasons: ['Spring', 'Summer', 'Autumn', 'Winter'],
+    topNotes: ['Bergamot'], middleNotes: [], baseNotes: [],
+  }));
+  let previous = '';
+  for (let offset = 0; offset < 365; offset += 1) {
+    const pick = scentOfTheDay(small, new Date(2027, 0, 1 + offset));
+    assert.notEqual(pick.profile.id, previous, `repeat at offset ${offset}`);
+    previous = pick.profile.id;
+  }
+});
