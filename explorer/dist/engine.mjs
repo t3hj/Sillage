@@ -1,4 +1,5 @@
-export const notesOf = f => [...(f?.topNotes || []), ...(f?.middleNotes || []), ...(f?.baseNotes || [])];
+const noteList=v=>Array.isArray(v)?v:[];
+export const notesOf=f=>[...noteList(f?.topNotes),...noteList(f?.middleNotes),...noteList(f?.baseNotes)];
 // Note taxonomy: one canonical key per note, so spelling variants and true
 // synonyms count as the same note everywhere (notes explorer, similarity,
 // layering, taste profile, filters). Only exact synonyms merge — near
@@ -28,15 +29,14 @@ function oneEditApart(a,b) {
   }
   return edits+(i<a.length||j<b.length?1:0)<=1;
 }
-// Word-prefix matching, not substring: typing "bergam" still finds
-// bergamot, but "sage" no longer finds Sauvage, "oud" no longer finds
-// cloud/loud and "tea" no longer finds steamy. One-edit typo tolerance
-// stays for words of four letters or more. A letter+digit token also
-// matches the joined text, so "no5" and "santal33" find "N°5"/"Santal 33"
-// however the source spaced them.
+// Word-prefix, not substring: "bergam" finds bergamot, "sage" never
+// Sauvage; one-edit tolerance at 4+ letters; letter+digit words match
+// joined text ("no5"). Numbers/single letters are whole words: "5" is
+// N°5, not 540, and "e" must not return 2,093 of 2,097 scents.
 export function matchesSearchWords(tokens,compact,words) {
   return words.every(word=>
-    tokens.some(token=>token.startsWith(word)
+    tokens.some(token=>token===word
+      ||(word.length>=2&&!/\d/.test(word)&&token.startsWith(word))
       ||(word.length>=4&&token.length>=4&&!/\d/.test(word)&&oneEditApart(word,token)))
     ||(word.length>=3&&/\d/.test(word)&&/[a-z]/.test(word)&&compact.includes(word)));
 }
@@ -85,7 +85,10 @@ export function expandGuidance(entry) {
 // Oriental profiles display as Amber everywhere in the app, so counts
 // and filters merge the two labels instead of showing two Amber rows.
 export const familyLabel = value => (value === 'Oriental' ? 'Amber' : value);
-export const occasionsOf = f => [...new Set((f?.occasions || []).map(o => o === 'Date' ? 'Date Night' : o))];
+// A raw slim-index profile carries occasions as a bitmask until
+// expandGuidance runs; .map on the number crashed the whole search.
+export const occasionsOf = f => [...new Set((Array.isArray(f?.occasions) ? f.occasions : [])
+  .map(o => o === 'Date' ? 'Date Night' : o))];
 // A profile field the data does not carry renders as nothing — never the
 // literal string "undefined" (esc() stringifies missing values). 800
 // entries carry no concentration and 470 carry no subfamily.

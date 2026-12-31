@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {filterFragrances,rankFragrances,notesOf,similarProfiles,findProfile,seasonFor,timeOfDayFor,concentrationText,subfamilyText,editionLine,monogramFor,expandGuidance,GUIDANCE_VOCAB} from '../dist/engine.mjs';
+import {filterFragrances,rankFragrances,notesOf,occasionsOf,similarProfiles,findProfile,seasonFor,timeOfDayFor,concentrationText,subfamilyText,editionLine,monogramFor,expandGuidance,GUIDANCE_VOCAB} from '../dist/engine.mjs';
 const data=JSON.parse(readFileSync(new URL('../dist/catalogue.json',import.meta.url)));
 test('catalogue contains distinct real profiles without ownership claims',()=>{
   assert.equal(data.length,38);assert.equal(new Set(data.map(f=>f.id)).size,38);
@@ -204,4 +204,26 @@ test('placeholder edition values render as missing, not as text', () => {
 test('an Oriental subfamily reads as Amber in the edition line', () => {
   assert.equal(editionLine({ concentration: 'Eau de Parfum', subfamily: 'Oriental' }),
     'Eau de Parfum · Amber');
+});
+
+test('numbers and single letters match whole words, not prefixes',()=>{
+  // "5" used to return Baccarat Rouge 540 and Epic 56; "e" returned
+  // 2,093 of 2,097 scents because any word starting with e matched.
+  const pool=[
+    {id:'n5',name:'N°5',brand:'Chanel',topNotes:[],middleNotes:[],baseNotes:[]},
+    {id:'br540',name:'Baccarat Rouge 540',brand:'Maison Francis Kurkdjian',topNotes:[],middleNotes:[],baseNotes:[]},
+    {id:'y',name:'Y',brand:'Yves Saint Laurent',topNotes:[],middleNotes:[],baseNotes:[]},
+    {id:'eau',name:'Eau Capitale',brand:'Diptyque',topNotes:[],middleNotes:[],baseNotes:[]},
+  ];
+  const ids=q=>filterFragrances(pool,{query:q}).map(f=>f.id);
+  assert.deepEqual(ids('5'),['n5']);
+  assert.deepEqual(ids('540'),['br540']);
+  assert.deepEqual(ids('y'),['y']);
+  assert.deepEqual(ids('e'),[]);
+  assert.deepEqual(ids('ea'),['eau'],'two-letter prefixes still match as you type');
+});
+
+test('unexpanded bitmask guidance and string notes read as empty, never crash',()=>{
+  const raw={id:'x',name:'X',brand:'Y',occasions:151,topNotes:'Oud',middleNotes:null};
+  assert.deepEqual(notesOf(raw),[]);assert.deepEqual(occasionsOf(raw),[]);
 });
