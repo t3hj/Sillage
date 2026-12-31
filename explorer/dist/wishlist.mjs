@@ -92,13 +92,24 @@ export function validWishlistItem(item) {
   return true;
 }
 
+// Whitelisted like records: stray fields from an imported file stay
+// behind instead of riding backups and sync to every device. A £0
+// price is a placeholder, not a price, so it reads as unrecorded.
+const itemFields = ['id', 'catalogueId', 'brand', 'name', 'concentration', 'retailer',
+  'retailerUrl', 'size', 'price', 'priceObserved', 'priceNote', 'gap', 'priority',
+  'targetPrice', 'note'];
 export function normaliseWishlist(value) {
   if (!Array.isArray(value)) return [];
   const seen = new Set();
   return value
     .filter(item => validWishlistItem(item) && !seen.has(item.id) && seen.add(item.id))
     .slice(0, 500)
-    .map(item => ({ ...item, priceHistory: normalisePriceHistory(item.priceHistory) }));
+    .map(item => ({
+      ...Object.fromEntries(itemFields.filter(f => item[f] !== undefined).map(f => [f, item[f]])),
+      price: item.price || null,
+      targetPrice: item.targetPrice || null,
+      priceHistory: normalisePriceHistory(item.priceHistory),
+    }));
 }
 
 const list = value => (Array.isArray(value) ? value : []).filter(item => item && typeof item === 'object');

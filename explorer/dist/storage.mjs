@@ -12,9 +12,12 @@ const ids=value=>Array.isArray(value)&&value.length<=5000&&value.every(x=>typeof
 export function emptyChanges(){return {edits:{},bases:{},removed:[],added:[]};}
 export function normaliseChanges(value) {
   const result=emptyChanges();if(!plain(value))return result;
-  for(const field of ['edits','bases'])if(plain(value[field]))for(const [id,record] of Object.entries(value[field]))if(validRecord(record)&&record.id===id&& !['__proto__','constructor','prototype'].includes(id))result[field][id]=cleanRecord(record);
-  result.removed=ids(value.removed)?[...new Set(value.removed)]:[];
-  if(Array.isArray(value.added)){const seen=new Set();result.added=value.added.filter(record=>validRecord(record)&&!seen.has(record.id)&&seen.add(record.id)).map(cleanRecord);}
+  // Capped at the backup format's limits, so an export always parses
+  // back: uncapped, 5,001 added bottles exported a file restore then
+  // rejected, and an oversized removed list was dropped whole.
+  for(const field of ['edits','bases'])if(plain(value[field]))for(const [id,record] of Object.entries(value[field])){if(Object.keys(result[field]).length>=5000)break;if(validRecord(record)&&record.id===id&& !['__proto__','constructor','prototype'].includes(id))result[field][id]=cleanRecord(record);}
+  result.removed=Array.isArray(value.removed)?[...new Set(value.removed.filter(id=>typeof id==='string'&&id.length>0&&id.length<=120))].slice(0,5000):[];
+  if(Array.isArray(value.added)){const seen=new Set();result.added=value.added.filter(record=>validRecord(record)&&!seen.has(record.id)&&seen.add(record.id)).slice(0,5000).map(cleanRecord);}
   return withoutDemoChanges(result);
 }
 // Integrity checksum over the backup contents (not the export time), so a
@@ -109,7 +112,7 @@ export function makeSyncPayload(records,saved,journal,wishlist,verdicts) {
   // The wishlist is normalised, not cloned raw: an item whose stored
   // price history held junk (or thousands of entries) would otherwise
   // sync that junk to the account and every other device verbatim.
-  const payload={version:1,records:withoutDemoRecords(records).map(cleanRecord).sort((a,b)=>a.id.localeCompare(b.id)),saved:[...saved].sort(),journal:structuredClone(withoutDemoJournal(journal)),wishlist:normaliseWishlist(wishlist)};
+  const payload={version:1,records:withoutDemoRecords(records).map(cleanRecord).sort((a,b)=>a.id.localeCompare(b.id)),saved:[...saved].sort(),journal:normaliseJournal(withoutDemoJournal(journal)),wishlist:normaliseWishlist(wishlist)};
   if(verdicts!==undefined)payload.verdicts=normaliseVerdicts(verdicts);
   return payload;
 }

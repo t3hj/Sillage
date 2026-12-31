@@ -20,7 +20,14 @@ export const isRealDateTime=value=>{
 };
 export function validWear(x){return plain(x)&&safeKey(x.id)&&safeKey(x.recordId)&&(x.catalogueId===null||safeKey(x.catalogueId))&&text(x.name,120)&&x.name.trim()&&text(x.brand,120)&&text(x.when,40)&&/^\d{4}-\d\d-\d\dT/.test(x.when)&&Number.isFinite(Date.parse(x.when))&&text(x.occasion,80)&&text(x.weather,80)&&text(x.note,3000)&&countField(x.compliments)&&countField(x.sprays)&&longevityField(x.longevityHours);}
 export function validJournal(x){return plain(x)&&x.version===1&&plain(x.ratings)&&Object.keys(x.ratings).length<=5000&&Object.entries(x.ratings).every(([id,rating])=>safeKey(id)&&Number.isInteger(rating)&&rating>=1&&rating<=5)&&Array.isArray(x.entries)&&x.entries.length<=10000&&x.entries.every(validWear)&&new Set(x.entries.map(e=>e.id)).size===x.entries.length;}
-export function normaliseJournal(x){return validJournal(x)?structuredClone(x):emptyJournal();}
+// Whitelisted like records and day preferences: a stray field an
+// imported file attached to a wear must not ride backups or sync.
+const wearFields=['id','recordId','catalogueId','name','brand','when','occasion','weather','note','compliments','sprays','longevityHours'];
+export function normaliseJournal(x){
+  if(!validJournal(x))return emptyJournal();
+  return {version:1,ratings:{...x.ratings},entries:x.entries.map(e=>
+    Object.fromEntries(wearFields.filter(f=>e[f]!==undefined).map(f=>[f,e[f]])))};
+}
 export function logWear(journal,record,context={},now=new Date()) {
   if(journal.entries.length>=10000)throw Error('Export a backup and remove older wears before adding more.');
   if(record.productType!=='fragrance')throw Error('Wear logging is for fragrances.');

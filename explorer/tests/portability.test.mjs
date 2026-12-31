@@ -135,3 +135,35 @@ test('stray record fields never reach a backup or the account copy',async()=>{
   assert.equal(payload.records[0].secretLocation,undefined);
   assert.equal(payload.records[0].futureField,undefined);
 });
+
+test('stray journal and wishlist fields never reach a backup or sync', async () => {
+  const journal = { version: 1, ratings: {}, strayTop: 'x', entries: [{
+    id: 'e1', recordId: 'r1', catalogueId: null, name: 'X', brand: 'B',
+    when: '2026-12-01T10:00:00', occasion: 'Casual', weather: 'Cool', note: '',
+    secretLocation: { lat: 51.5 },
+  }] };
+  const item = { id: 'w1', catalogueId: null, brand: 'B', name: 'X', concentration: '',
+    retailer: '', retailerUrl: '', size: '', price: 0, priceObserved: '', priceNote: '',
+    gap: '', priority: 'normal', targetPrice: 0, note: '', secretField: 'yes' };
+  const backup = makeBackup(emptyChanges(), [], prefs, new Date(), journal, [item], {});
+  assert.equal(JSON.stringify(backup).includes('secret'), false);
+  assert.equal(backup.journal.strayTop, undefined);
+  assert.equal(backup.wishlist[0].price, null, 'a £0 placeholder is no price');
+  assert.equal(backup.wishlist[0].targetPrice, null);
+  const { makeSyncPayload, validSyncPayload } = await import('../dist/storage.mjs');
+  const payload = makeSyncPayload([], [], journal, [item], {});
+  assert.equal(JSON.stringify(payload).includes('secret'), false);
+  assert.equal(validSyncPayload(payload), true);
+});
+
+test('an oversized collection exports a backup that still parses back', () => {
+  const many = Array.from({ length: 5001 }, (_, i) => ({
+    id: `r${i}`, name: 'X', brand: 'B', concentration: '',
+    productType: 'fragrance', variantStatus: 'confirmed',
+  }));
+  const backup = makeBackup(
+    { edits: {}, bases: {}, removed: many.map(r => r.id), added: many }, [], prefs);
+  assert.equal(backup.collection.added.length, 5000);
+  assert.equal(backup.collection.removed.length, 5000);
+  assert.equal(parseBackup(JSON.stringify(backup)).collection.added.length, 5000);
+});
