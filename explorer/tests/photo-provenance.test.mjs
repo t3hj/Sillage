@@ -91,3 +91,28 @@ test('the detail view always credits the bottle photo', () => {
     'fixture check: photographed core profiles exist and need the credit',
   );
 });
+
+test('the credit line model never invents a credit, licence or link', async () => {
+  const { photoCreditModel } = await import('../dist/engine.mjs');
+  // Every shipped photo: credit present, licence exactly as recorded,
+  // legacy flagged exactly where no licence is recorded.
+  for (const [id, entry] of entries) {
+    const model = photoCreditModel(entry);
+    assert.equal(model.hasPhoto, true, id);
+    assert.equal(model.credit, entry.credit, id);
+    assert.equal(model.licence, entry.licence ?? '', id);
+    assert.equal(model.legacy, !entry.licence, id);
+    assert.match(model.source, /^https:\/\//, id);
+    if (entry.licenceUrl) assert.equal(model.licenceUrl, entry.licenceUrl, id);
+  }
+  assert.deepEqual(photoCreditModel(undefined), {
+    hasPhoto: false,
+    note: 'A verified photo is not available for this catalogue variant. The tile above is a designed monogram, not a stand-in bottle.',
+  });
+  assert.equal(photoCreditModel(photos['zara-vibrant-leather']).hasPhoto, false);
+  // Missing fields stay missing; non-https addresses never become links.
+  const bare = photoCreditModel({ path: 'assets/bottles/x.jpg', source: 'javascript:alert(1)' });
+  assert.deepEqual(bare, {
+    hasPhoto: true, credit: '', licence: '', licenceUrl: '', source: '', legacy: true,
+  });
+});

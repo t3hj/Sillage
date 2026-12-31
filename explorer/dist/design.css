@@ -847,8 +847,9 @@ input[type="range"]{min-height:44px}
 .scent-of-day-art .bottle-mono small:last-child,.poll-art .bottle-mono small:last-child{display:none}
 
 .detail-art-wrap { min-width: 0; }
-.photo-credit { font-size: 11px; line-height: 1.65; color: var(--muted); margin: 10px 2px 0; }
-.photo-credit a { color: inherit; text-underline-offset: 3px; }
+.photo-credit { font-size: 12px; line-height: 1.7; color: var(--muted); margin: 12px 2px 0; }
+.photo-credit a { color: #d8e2c4; text-underline-offset: 3px; }
+.photo-credit a:hover { color: var(--gold); }
 .detail-actions .button.outline { border-color: var(--hairline); color: var(--muted); }
 .detail-actions .button.outline:hover { border-color: var(--gold); color: var(--ink); }
 

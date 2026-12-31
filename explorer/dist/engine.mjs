@@ -98,6 +98,29 @@ export function monogramFor(f) {
   const pick = value => { const m = String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[A-Za-z]/); return m ? m[0].toUpperCase() : ''; };
   return pick(f?.brand) || pick(f?.name) || 'S';
 }
+// The credit line model for a bottle photo, from the manifest entry
+// alone. Nothing is invented: a missing credit or licence is reported
+// as not recorded, and only https source/licence addresses become
+// links. A photo with a path but no licence is a legacy photo — the
+// line says so instead of letting it borrow the licensed pool's
+// standing. No path means the monogram tile, with the recorded note
+// when the manifest carries one.
+export function photoCreditModel(photo) {
+  const text = value => (typeof value === 'string' ? value.trim() : '');
+  const https = value => (/^https:\/\/\S+$/.test(text(value)) ? text(value) : '');
+  if (!photo?.path) {
+    return { hasPhoto: false, note: text(photo?.note)
+      || 'A verified photo is not available for this catalogue variant. The tile above is a designed monogram, not a stand-in bottle.' };
+  }
+  return {
+    hasPhoto: true,
+    credit: text(photo.credit),
+    licence: text(photo.licence),
+    licenceUrl: https(photo.licenceUrl),
+    source: https(photo.source),
+    legacy: !text(photo.licence),
+  };
+}
 // Photo-less tile colours, derived from the profile itself: the family sets
 // the base hue, the dominant note group pulls it part-way toward that
 // group's hue, and a hash of the id adds a small fixed variation so a wall

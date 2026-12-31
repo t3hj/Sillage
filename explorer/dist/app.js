@@ -8,7 +8,7 @@ import {firstRunKey,firstRunState,firstRunDismissed} from './first-run.mjs';
 import {verdictOptions,verdictLabels,normaliseVerdicts,setVerdict,verdictFor,verdictCounts,verdictTotal} from './verdicts.mjs';
 import {searchCatalogue,facetOptions,activeFilterCount,closestNoteMatches,sortOptions,strengthLevels,matchExplanation,noteTiers} from './search.mjs';
 import {accordBars,accordSummary,accordForNote,accordMotifSvg} from './accords.mjs';
-import {rankFragrances, notesOf, occasionsOf, applyWearingGuidance,matchesSearch,similarProfiles,layeringProfiles,findProfile,noteKey,timeOfDayFor,normalise,concentrationText,subfamilyText,editionLine,monogramFor,estimatedFields,isEstimated,expandGuidance} from './engine.mjs';
+import {rankFragrances, notesOf, occasionsOf, applyWearingGuidance,matchesSearch,similarProfiles,layeringProfiles,findProfile,noteKey,timeOfDayFor,normalise,concentrationText,subfamilyText,editionLine,monogramFor,photoCreditModel,estimatedFields,isEstimated,expandGuidance} from './engine.mjs';
 import {tileFor} from './engine.mjs';
 import {mergeCollection,eligibleOwnedProfiles,duplicateRecord,searchCollection,needsReview,createRecordId,wearGroupOptions,groupsForRecord,filterWearGroup,validRecord} from './collection.mjs';
 import {gapOptions,gapLabels,priorityOptions,priorityLabels,validWishlistItem,normaliseWishlist,sortWishlist,wishlistTotal,wishlistForProfile,createWishlistId,wishlistItemFromProfile,wishlistMatchesProfile} from './wishlist.mjs';
@@ -189,10 +189,14 @@ function estimatedNote(f) {
   return named.length?`; estimated for this profile: ${named.join(', ')}`:'';
 }
 function photoCredit(f) {
-  const photo=photos[f.id];
-  const licence=photo?.licence?` (${esc(photo.licence)}${photo.licenceUrl?` — <a href="${esc(photo.licenceUrl)}" target="_blank" rel="noopener noreferrer">licence ↗</a>`:''})`:'';
-  const legacy=photo?.path&&!photo.licence?' Licence not recorded for this legacy photo.':'';
-  return photo?.path?`<a href="${esc(photo.source)}" target="_blank" rel="noopener noreferrer">Product photo: ${esc(photo.credit)} ↗</a>${licence}.${legacy} Bottle size and packaging may vary.`:esc(photo?.note||'A verified photo is not available for this catalogue variant. The tile above is a designed monogram, not a stand-in bottle.');
+  const model=photoCreditModel(photos[f.id]);
+  if(!model.hasPhoto) return esc(model.note);
+  const link=(href,label)=>`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`;
+  const parts=[model.credit?`Product photo: ${esc(model.credit)}`:'Product photo (credit not recorded)'];
+  if(model.licence) parts.push(`Licence: ${model.licenceUrl?link(model.licenceUrl,model.licence):esc(model.licence)}`);
+  else parts.push('Licence not recorded for this legacy photo');
+  if(model.source) parts.push(link(model.source,'Source'));
+  return `${parts.join(' · ')}. Bottle size and packaging may vary.`;
 }
 
 // Data-honesty markers and the note journey visual (notes.css).
