@@ -7,8 +7,7 @@ import { verdictLabels, validVerdictEntry } from './verdicts.mjs';
 export const strengthLevels = ['Light', 'Moderate', 'Strong', 'Very Strong'];
 export const strengthRank = value => strengthLevels.indexOf(value) + 1;
 
-// Sort labels say what the order rests on: accord shares are
-// computed, longevity/trail mostly estimated, year known for 122.
+// Sort labels say what the order rests on.
 export const sortOptions = [['curated', 'The Sillage edit'], ['popularity', 'Most popular (source-ranked first)'],
   ['accord', 'Accord strength (computed)'], ['name', 'Name A–Z'], ['brand', 'Brand A–Z'],
   ['newest', 'Newest first (year known for few)'], ['oldest', 'Oldest first (year known for few)'],
@@ -192,7 +191,8 @@ function profileData(profile) {
   if (hit?.key === key) return hit;
   const main = mainAccords(profile);
   const abbrev = { 'Eau de Toilette': 'edt', 'Eau de Parfum': 'edp',
-    'Eau de Cologne': 'edc', 'Extrait de Parfum': 'extrait' }[profile.concentration] || '';
+    'Eau de Cologne': 'edc', 'Extrait de Parfum': 'extrait',
+    'Eau de Parfum Intense': 'edp' }[profile.concentration] || '';
   const aliases = searchAliasText(profile.brand, profile.name);
   // Facet fields are searchable text too ("winter", "2015").
   const text = [profile.name, profile.brand, profile.id, profile.concentration, abbrev,
@@ -218,7 +218,7 @@ function profileData(profile) {
     weather: normSet(profile.weather),
     timeOfDay: normSet(profile.timeOfDay),
     vibes: normSet(profile.vibes),
-    nameTokens: tokensOf(profile.name), brandTokens: tokensOf(profile.brand),
+    abbrev, nameTokens: tokensOf(profile.name), brandTokens: tokensOf(profile.brand),
     aliasTokens: new Set(aliases.split(' ').filter(Boolean)),
     noteTokens: new Set(notesOf(profile).flatMap(tokensOf)),
     accordTokens: new Set(main.flatMap(row => tokensOf(row.label))),
@@ -360,7 +360,7 @@ export function sortProfiles(profiles, sort = 'curated', curated = [], accords =
 // prefixes, which beat accord, note and fuzzy matches; curated order
 // only breaks ties. An explicitly chosen sort still wins.
 function relevanceScore(profile, queryTokens, phrase) {
-  const { nameTokens, brandTokens, aliasTokens, noteTokens, accordTokens, concentration } = profileData(profile);
+  const { nameTokens, brandTokens, aliasTokens, noteTokens, accordTokens, concentration, abbrev } = profileData(profile);
   let score = 0;
   // A spelled-out concentration scores against the concentration
   // field, not as name words; unrecorded is neither rewarded nor
@@ -390,6 +390,7 @@ function relevanceScore(profile, queryTokens, phrase) {
   else if (brandName.includes(phrase)) score += 300;
   for (const token of queryTokens) {
     if (nameTokens.includes(token)) score += 120;
+    else if (token === abbrev) score += 90;
     else if (token.length >= 3 && nameTokens.some(t => t.startsWith(token))) score += 70;
     else if (brandTokens.includes(token) || aliasTokens.has(token)) score += 60;
     else if (token.length >= 3 && brandTokens.some(t => t.startsWith(token))) score += 35;
@@ -400,8 +401,8 @@ function relevanceScore(profile, queryTokens, phrase) {
       else score += 1;
     }
   }
-  // A shorter name holding every query token is more specific.
-  if (queryTokens.every(token => nameTokens.includes(token))) {
+  // A shorter name wholly named by the query is more specific.
+  if (nameTokens.length && nameTokens.every(token => querySet.has(token))) {
     score += Math.max(0, 40 - nameTokens.length * 5);
   }
   return score;

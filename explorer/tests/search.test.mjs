@@ -459,6 +459,24 @@ test('a spelled-out concentration ranks its own edition first', () => {
   assert.equal(first('dior eau sauvage').name, 'Eau Sauvage');
 });
 
+test('a concentration abbreviation ranks its own concentration first', () => {
+  // "edt" opened on Esprit du Tigre (Eau de Parfum): its name
+  // initials spell EDT and scored as an alias, while a real Eau de
+  // Toilette scored nothing for the abbreviation itself. Same trap
+  // for "edp" (Eau De Pamplemousse Rose, no concentration listed)
+  // and "edc" (Eau de Campagne). The abbreviation is a concentration
+  // claim, so it scores against the concentration field.
+  const first = query => searchCatalogue(catalogue, { query })[0];
+  assert.equal(first('edt').concentration, 'Eau de Toilette');
+  assert.equal(first('edp').concentration, 'Eau de Parfum');
+  assert.equal(first('edc').concentration, 'Eau de Cologne');
+  assert.equal(first('sauvage edt').id, 'dior-sauvage-edt');
+  // Eau de Parfum Intense is an EDP for search purposes: "edp"
+  // missed the one profile listed that way entirely.
+  assert.ok(searchCatalogue(catalogue, { query: 'edp' })
+    .some(f => f.concentration === 'Eau de Parfum Intense'));
+});
+
 test('house initials find the house, not only ids that spell them', () => {
   // "PDM Layton" and "TF Noir Extreme" found nothing: YSL/MFK/TF
   // only worked where the profile id happened to carry the
