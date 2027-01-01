@@ -1,6 +1,5 @@
-/* Notes visuals: CSS/SVG/text only — no ingredient photography, no
-   stand-in bottles. A note's motif symbols its accord family; it is
-   not a picture of the ingredient. */
+/* Notes visuals: CSS/SVG/text only — no ingredient photography or
+   stand-in bottles; a motif symbols the accord family only. */
 .note-journey { display: grid; gap: 10px; margin: 0 0 28px; }
 .note-journey-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .honesty-badge {

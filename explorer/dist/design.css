@@ -362,7 +362,10 @@ html { scroll-behavior: smooth; }
   .card-notes { font-size: 12px; }
   .save-button { width: 44px; height: 44px; top: 6px; right: 6px; }
   .family-tag { left: 8px; top: 8px; }
-  .search-wrap input { height: 52px; }
+  .search-wrap input { height: 52px; padding-right: 14px; }
+  .search-row .search-wrap { flex: 1 1 0; min-width: 0; }
+  .sort-wrap select { max-width: min(240px, 70vw); text-overflow: ellipsis; }
+  .category-row { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
   
   input, select, textarea,
   .search-wrap input, .form-field input, .form-field select,

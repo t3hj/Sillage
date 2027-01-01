@@ -1,6 +1,4 @@
-/* The one Sillage theme: near-black green, gold and cream — the same
-   palette as the social content, the manifest and the share cards.
-   Contrast pairs are gated in explorer/tests/contrast.test.mjs. */
+/* The one Sillage theme: near-black green, gold and cream. */
 :root {
   color-scheme: dark;
   --bg: #0a0f0c;

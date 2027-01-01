@@ -194,3 +194,14 @@ test('zero counts wear no badge in the nav or the saved tab', () => {
   assert.match(app, /\$\('#saved-count'\)\.hidden=!state\.saved\.length;/);
   assert.match(css, /#nav-count\[hidden\][^{]*\{[^}]*display:\s*none/);
 });
+
+test('mobile search and sort controls do not clip their own text', () => {
+  // The base sheet caps the sort select at 130px; at the mobile 16px
+  // input size "The Sillage edit" clipped mid-word beside its chevron.
+  assert.match(css, /\.sort-wrap select \{ max-width: min\(240px, 70vw\); text-overflow: ellipsis; \}/);
+  assert.match(css, /\.search-row \.search-wrap \{ flex: 1 1 0; min-width: 0; \}/);
+  assert.match(css, /\.search-wrap input \{ height: 52px; padding-right: 14px; \}/);
+  // The category row scrolls sideways on a phone; a right-edge fade
+  // says so instead of cutting "Amber & gourmand" dead.
+  assert.match(css, /\.category-row \{ -webkit-mask-image: linear-gradient\(to right, #000 calc\(100% - 28px\), transparent\); mask-image: linear-gradient\(to right, #000 calc\(100% - 28px\), transparent\); \}/);
+});
