@@ -1078,7 +1078,7 @@ function scentList({ path, subject, kind }) {
   };
   const intro = sampled
     ? `An evenly spaced A–Z sample of ${sample.length} from the ${fmt(subject.count)} listed. Select a scent to open its profile, or search “${esc(subject.name)}” in Explore for the full set, with note pyramids and filters.`
-    : `All ${fmt(subject.count)} listed, A–Z by brand. Select a scent to open its profile, or open Explore to compare scents and save the ones you want to try.`;
+    : `All ${fmt(subject.count)} listed, A–Z by ${kind === "brands" ? "name" : "brand"}. Select a scent to open its profile, or open Explore to compare scents and save the ones you want to try.`;
   return {
     names: sample.map((entry) => `${entry.brand} ${entry.name}`),
     html: `<section><h2>${sampled ? "A sample of the scents" : "The scents"}</h2><p class="note">${intro}</p><ul class="scents">${sample

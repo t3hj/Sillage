@@ -625,3 +625,9 @@ test('note guide heroes count flat listings and wash in the accord colour', () =
   assert.match(bergamot, /tb-flat/);
   assert.match(bergamot, /--hero-accent:#e8c95a/); // citrus, not a name hash
 });
+
+test('a brand guide lists its scents A–Z by name, and says so', () => {
+  const page = readFileSync(new URL('../dist/guides/brands/acqua-di-parma.html', import.meta.url), 'utf8');
+  assert.match(page, /listed, A–Z by name\./);
+  assert.doesNotMatch(page, /A–Z by brand/);
+});
