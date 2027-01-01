@@ -42,9 +42,13 @@ export function searchAliasText(brand, name) {
   const b = words(brand), n = words(name), a = new Set();
   if (b.length > 1) a.add(b.map(w => w[0]).join(''));
   if (`${brand} ${name}`.includes('&')) a.add('and');
-  const initials = n.filter(w => /[a-z]/.test(w)).map(w => w[0]).join('')
-    + n.filter(w => /^\d+$/.test(w)).join('');
-  if (initials.length > 2) a.add(initials);
+  const letters = n.filter(w => /[a-z]/.test(w)).map(w => w[0]).join('');
+  const digits = n.filter(w => /^\d+$/.test(w)).join('');
+  // Initials prefixes too: ADG is Acqua di Gio Profumo as well as
+  // Acqua di Gio, CDNIM starts as CDN.
+  for (let k = 3; k <= letters.length; k++)
+    a.add(letters.slice(0, k) + (k === letters.length ? digits : ''));
+  if (letters.length + digits.length > 2) a.add(letters + digits);
   if (n.length > 1) a.add(n.join(''));
   for (const w of n) {
     const i = NUMBER_WORDS.indexOf(w);

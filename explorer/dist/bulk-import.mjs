@@ -2,6 +2,7 @@
 // catalogue. Matches are reviewed and confirmed before anything is added;
 // unmatched lines stay unmatched, never guessed into the collection.
 import {createRecordId, duplicateRecord, validRecord} from './collection.mjs';
+import {searchAliasText} from './engine.mjs';
 
 export const MAX_PASTED_LINES = 300;
 
@@ -14,7 +15,7 @@ const CONCENTRATION_TOKENS = new Map([
 // Sauvage, and Club de Nuit Intense Man from the Woman edition.
 const CONCENTRATION_WORDS = new Set([
   'toilette', 'parfum', 'cologne', 'extrait', 'perfume', 'fragrance',
-  'spray', 'for', 'by', 'the',
+  'spray', 'for', 'by', 'the', 'and',
 ]);
 
 export function normaliseName(value) {
@@ -37,11 +38,28 @@ function coreTokens(value) {
   // Strip the whole phrase; a bare "eau" still separates the names.
   const text = ' ' + normaliseName(value) + ' ';
   const stripped = text.replace(/ (?:extrait de parfum|eau de (?:toilette|parfum|cologne)) /g, ' ');
-  return stripped.split(' ')
-    .filter(t => t && !CONCENTRATION_TOKENS.has(t) && !CONCENTRATION_WORDS.has(t))
-    // House abbreviations people paste from shelf lists; search
-    // already finds YSL and MFK through profile ids.
-    .flatMap(t => HOUSE_ABBREVIATIONS[t] || [t]);
+  const raw = stripped.split(' ').filter(Boolean);
+  const kept = raw.filter((t, i) => !CONCENTRATION_TOKENS.has(t)
+    && !CONCENTRATION_WORDS.has(t)
+    // Bottle size and quantity are shelf noise, not identity:
+    // "Aventus 100ml", "Aventus (100 ml)", "Aventus x2".
+    && !/^\d+(?:ml|cl|oz)$/.test(t) && !/^x\d+$/.test(t) && t !== 'decant'
+    && !(/^(?:ml|cl|oz)$/.test(t) && /^\d+$/.test(raw[i - 1] || ''))
+    && !(/^\d+$/.test(t) && /^(?:ml|cl|oz)$/.test(raw[i + 1] || '')));
+  // "No 5" is N°5; spelled-out initials join ("d g" is the house dg).
+  const joined = [];
+  for (let i = 0; i < kept.length;) {
+    if (kept[i] === 'no' && /^\d+$/.test(kept[i + 1] || '')) { joined.push('n'); i++; continue; }
+    if (/^[a-z]$/.test(kept[i]) && /^[a-z]$/.test(kept[i + 1] || '')) {
+      let j = i;
+      while (/^[a-z]$/.test(kept[j] || '')) j++;
+      joined.push(kept.slice(i, j).join('')); i = j; continue;
+    }
+    joined.push(kept[i++]);
+  }
+  // House abbreviations people paste from shelf lists; search
+  // already finds YSL and MFK through profile ids.
+  return joined.flatMap(t => HOUSE_ABBREVIATIONS[t] || [t]);
 }
 const HOUSE_ABBREVIATIONS = {
   ysl: ['yves', 'saint', 'laurent'],
@@ -50,6 +68,7 @@ const HOUSE_ABBREVIATIONS = {
   jpg: ['jean', 'paul', 'gaultier'],
   tf: ['tom', 'ford'],
   cdg: ['comme', 'des', 'garcons'],
+  dg: ['dolce', 'gabbana'],
 };
 
 function concentrationOf(value) {
@@ -150,7 +169,9 @@ function scoreProfile(lineTokens, lineConcentration, profile) {
   const profilePool = expandTokens(profileTokens);
   const matched = profileTokens.filter(t => linePool.some(p => tokenMatches(p, t)));
   const nameMatched = nameTokens.filter(t => linePool.some(p => tokenMatches(p, t)));
-  if (!nameMatched.length) return 0; // a brand alone never identifies a bottle
+  const aliasHit = lineTokens.some(t => t.length >= 3
+    && searchAliasText('', profile.name).split(' ').includes(t));
+  if (!nameMatched.length && !aliasHit) return 0; // a brand alone never identifies
   const coverage = matched.length / profileTokens.length;
   const precision = lineTokens.filter(p => profilePool.some(t => tokenMatches(p, t))).length / lineTokens.length;
   let score = Math.round(100 * (0.65 * coverage + 0.35 * precision));
@@ -162,6 +183,27 @@ function scoreProfile(lineTokens, lineConcentration, profile) {
     || normaliseName(`${profile.name} ${profile.brand}`) === normaliseName(lineTokens.join(' '));
   const concentrationConflict = lineConcentration && profileConcentration && lineConcentration !== profileConcentration;
   if (exact && coverage === 1 && !concentrationConflict) score = Math.max(score, 98);
+  // The exact name (or brand and name) in core tokens is certain,
+  // even where a trailing "Parfum" reads as a concentration clash:
+  // "Le Male Le Parfum" was weak, under Le Male Elixir.
+  const multiset = tokens => [...tokens].sort().join(' ');
+  // A concentration the paste actually named still separates
+  // editions, unless the bare trailing "Parfum" is the name itself.
+  const nameIsParfum = normaliseName(profile.name).endsWith(' parfum');
+  if ((multiset(lineTokens) === multiset(nameTokens)
+    || multiset(lineTokens) === multiset(profileTokens))
+    && (!concentrationConflict || (lineConcentration === 'parfum' && nameIsParfum))) score = 100;
+  // Name shorthand identifies too: BR540 and ADG Profumo matched
+  // nothing, though Explore finds both. A shared alias boosts every
+  // profile carrying it, so collisions stay a user question.
+  const nameAliases = searchAliasText('', profile.name).split(' ').filter(Boolean);
+  if (lineTokens.some(t => t.length >= 3 && nameAliases.includes(t))) {
+    // Precision separates ADG Profumo from plain Acqua di Gio: both
+    // carry the alias, only one carries the other pasted word.
+    const pool = [...profilePool, ...nameAliases];
+    const precise = lineTokens.filter(p => pool.some(t => tokenMatches(p, t))).length / lineTokens.length;
+    score = Math.max(score, Math.round(80 + 10 * precise));
+  }
   return Math.max(0, Math.min(100, score));
 }
 

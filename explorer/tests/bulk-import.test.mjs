@@ -192,3 +192,31 @@ test('more house abbreviations people paste actually match', () => {
   assert.equal(matchPastedList('TF Noir Extreme', rows)[0].profileId, 'tf-noir');
   assert.equal(matchPastedList('CDG Wonderwood', rows)[0].profileId, 'cdg-wonderwood');
 });
+
+test('shelf shorthand and bottle sizes paste cleanly', () => {
+  // On the real catalogue "D&G Light Blue" matched D & G Light Blue
+  // Forever, "BR540" and "ADG Profumo" matched nothing, a size
+  // suffix ("Creed Aventus 100ml") dropped a certain match to
+  // "check", "Le Male Le Parfum" was weak with Le Male Elixir on
+  // top, and "Chanel No 5" scored 67 where "Chanel N5" scored 100.
+  const rows = [
+    { id: 'light-blue', name: 'Light Blue', brand: 'Dolce & Gabbana', concentration: 'Eau de Toilette' },
+    { id: 'dg-forever', name: 'D & G Light Blue Forever', brand: 'Dolce & Gabbana', concentration: 'Eau de Parfum' },
+    { id: 'br540', name: 'Baccarat Rouge 540', brand: 'Maison Francis Kurkdjian', concentration: 'Eau de Parfum' },
+    { id: 'adg-profumo', name: 'Acqua di Giò Profumo', brand: 'Giorgio Armani', concentration: 'Eau de Parfum' },
+    { id: 'aventus', name: 'Aventus', brand: 'Creed', concentration: 'Eau de Parfum' },
+    { id: 'le-male-le-parfum', name: 'Le Male Le Parfum', brand: 'Jean Paul Gaultier', concentration: 'Eau de Parfum' },
+    { id: 'le-male-elixir', name: 'Le Male Elixir', brand: 'Jean Paul Gaultier', concentration: 'Elixir' },
+    { id: 'no5', name: 'N°5', brand: 'Chanel', concentration: 'Eau de Parfum' },
+  ];
+  const row = line => matchPastedList(line, rows)[0];
+  assert.equal(row('D&G Light Blue').profileId, 'light-blue');
+  assert.equal(row('BR540').profileId, 'br540');
+  assert.equal(row('ADG Profumo').profileId, 'adg-profumo');
+  assert.equal(row('Creed Aventus 100ml').confidence, row('Creed Aventus').confidence);
+  assert.equal(row('Creed Aventus (100 ml)').profileId, 'aventus');
+  assert.equal(row('Creed Aventus x2').confidence, row('Creed Aventus').confidence);
+  assert.equal(row('Le Male Le Parfum').profileId, 'le-male-le-parfum');
+  assert.ok(row('Le Male Le Parfum').confidence >= 80);
+  assert.equal(row('Chanel No 5').confidence, row('Chanel N5').confidence);
+});
