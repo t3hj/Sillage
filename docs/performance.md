@@ -9,13 +9,13 @@ services are involved; budgets are pinned by
 
 | | Before the split (1,515 entries) | Now (2,097 entries) |
 | --- | ---: | ---: |
-| Catalogue on first render | 177.6 KB gz (`catalogue-all.json`) | 107,799 bytes gz (`catalogue-index.json`, 857,526 bytes raw) |
-| Initial payload (HTML, CSS, JS modules, catalogue index, seeds, photo index, manifest, icon, service worker) | ~291 KB gz | 264,943 bytes gz over 29 files |
+| Catalogue on first render | 177.6 KB gz (`catalogue-all.json`) | 107,785 bytes gz (`catalogue-index.json`, 857,499 bytes raw) |
+| Initial payload (HTML, CSS, JS modules, catalogue index, seeds, photo index, manifest, icon, service worker) | ~291 KB gz | 264,867 bytes gz over 29 files |
 | Sequential fetch round trips before first render | 3 (catalogue, then seeds, then photos) | 1 (all in parallel; catalogue preloaded from `<head>`) |
-| Service-worker precache | 31 files, fetched sequentially | 55 files, 509,378 bytes gz, fetched in parallel |
+| Service-worker precache | 31 files, fetched sequentially | 55 files, 510,882 bytes gz, fetched in parallel |
 
 The initial-payload budget in the tests is 265,000 bytes gz, so
-headroom is 57 bytes: the next first-paint feature must lazy-load or
+headroom is 133 bytes: the next first-paint feature must lazy-load or
 trim rather than raise the cap. That budget is the render path only.
 A first visit also downloads the service-worker precache above after
 install (both app icons and the catalogue details file included) and
@@ -34,7 +34,7 @@ longer carries price tools nobody can use yet.
 Descriptions are the largest detail-only field, and no list, search,
 filter or ranking path reads them — so detail-only fields (description,
 source link, unused catalogue fields) live in
-`catalogue-details.json` (109,938 bytes gz), merged on first profile view or
+`catalogue-details.json` (109,939 bytes gz), merged on first profile view or
 at idle after first render (skipped at idle under Save-Data). Year and
 perfumer stay in the index because the year filter, newest/oldest sorts
 and perfumer search read them before details load; popularity stays in
