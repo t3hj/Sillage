@@ -695,7 +695,7 @@ function renderCompare() {
   const strengthCell=(label,value,f)=>`${esc(value||'Not rated')}${leadFor(label)===f.id?' <span class="compare-lead">Leads</span>':''}`;
   const rows=[
     ['Your record',f=>personalLine(f),f=>esc(personalLine(f))],
-    ['Scent character',f=>[f.family==='Oriental'?'Amber':f.family,subfamilyText(f)].filter(Boolean).join(' · '),f=>esc([f.family==='Oriental'?'Amber':f.family,subfamilyText(f)].filter(Boolean).join(' · ')||'Not supplied')],
+    ['Scent character',f=>[...new Set([f.family==='Oriental'?'Amber':f.family,subfamilyText(f)].filter(Boolean))].join(' · '),f=>esc([...new Set([f.family==='Oriental'?'Amber':f.family,subfamilyText(f)].filter(Boolean))].join(' · ')||'Not supplied')],
     ['Opening notes',f=>f.topNotes.join(' · '),f=>f.notesAreFlat?'Order not supplied':highlightNotes(f.topNotes,scents,f)||'Not supplied'],
     ['Heart / key notes',f=>f.middleNotes.join(' · '),f=>highlightNotes(f.middleNotes,scents,f)||'Not supplied'],
     ['Base notes',f=>f.baseNotes.join(' · '),f=>f.notesAreFlat?'Order not supplied':highlightNotes(f.baseNotes,scents,f)||'Not supplied'],

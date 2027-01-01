@@ -135,7 +135,7 @@ test('Scento entries without a concentration or subfamily stay empty through the
   const scento=JSON.parse(readFileSync(new URL('../dist/catalogue-scento.json',import.meta.url)));
   const noConc=scento.filter(f=>!f.concentration), noSub=scento.filter(f=>!f.subfamily);
   assert(noConc.length>0&&noSub.length>0);
-  assert(noConc.every(f=>concentrationText(f)===''&&editionLine(f)===subfamilyText(f)));
+  assert(noConc.every(f=>concentrationText(f)===''&&(editionLine(f)===subfamilyText(f)||editionLine(f)==='')));
   assert(noSub.every(f=>subfamilyText(f)===''));
 });
 
@@ -208,6 +208,12 @@ test('placeholder edition values render as missing, not as text', () => {
 test('an Oriental subfamily reads as Amber in the edition line', () => {
   assert.equal(editionLine({ concentration: 'Eau de Parfum', subfamily: 'Oriental' }),
     'Eau de Parfum · Amber');
+  // A subfamily repeating the displayed family adds nothing: the
+  // card and compare row read "Amber · Amber" on 37 profiles.
+  assert.equal(editionLine({ family: 'Oriental', subfamily: 'Amber',
+    concentration: 'Eau de Parfum' }), 'Eau de Parfum');
+  assert.equal(editionLine({ family: 'Woody', subfamily: 'Woody' }), '');
+  assert.equal(editionLine({ family: 'Woody', subfamily: 'Aromatic' }), 'Aromatic');
 });
 
 test('numbers and single letters match whole words, not prefixes',()=>{

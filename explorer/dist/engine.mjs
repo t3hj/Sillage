@@ -126,8 +126,13 @@ const editionText = value => {
 };
 export const concentrationText = f => editionText(f?.concentration);
 export const subfamilyText = f => familyLabel(editionText(f?.subfamily)) || '';
-// "Concentration · subfamily" with whichever half the profile carries.
-export const editionLine = f => [concentrationText(f), subfamilyText(f)].filter(Boolean).join(' · ');
+// "Concentration · subfamily", minus a subfamily that only repeats
+// the family shown beside it ("Amber · Amber" on 37 profiles).
+export const editionLine = f => {
+  const sub = subfamilyText(f);
+  const family = typeof f?.family === 'string' ? familyLabel(f.family.trim()) : '';
+  return [concentrationText(f), sub === family ? '' : sub].filter(Boolean).join(' · ');
+};
 // Bottle mark: brand initial, else name initial, else S.
 export function monogramFor(f) {
   const pick = value => { const m = String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[A-Za-z]/); return m ? m[0].toUpperCase() : ''; };
