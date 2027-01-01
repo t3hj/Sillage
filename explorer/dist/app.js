@@ -205,9 +205,8 @@ function photoCredit(f) {
 const estTag=(f,field)=>isEstimated(f,field)?'<span class="est-tag" title="Estimated for this profile, not supplied by the source">estimated</span>':'';
 const noteChip=n=>{const generic=/ notes$/i.test(n);const accord=accordForNote(n)||'none';return `<button class="note-chip${generic?' generic':''}" data-accord="${accord}" data-note-open="${esc(n)}" aria-label="Explore scents with ${esc(n)}${generic?' (a generic grouping from the source, not a specific note)':''}"${generic?' title="Generic grouping from the source, not a specific note"':''}>${accordMotifSvg(accord)}${esc(n)}</button>`;};
 const chipMotif=n=>{const accord=accordForNote(n)||'none';return `data-accord="${accord}">${accordMotifSvg(accord)}`;};
-// A stage band is washed and watermarked with the motif of the accord
-// family most of its listed notes fall into; ties keep the first such
-// family in listed order, and ungrouped notes never win the wash.
+// A stage band is washed with the motif of the accord family most of
+// its notes fall into; ties keep listed order, ungrouped never wins.
 const bandAccord=notes=>{const counts=new Map();for(const n of notes){const a=accordForNote(n);if(a)counts.set(a,(counts.get(a)||0)+1);}return [...counts].sort((a,b)=>b[1]-a[1])[0]?.[0]||'none';};
 const bandArt=notes=>accordMotifSvg(bandAccord(notes),'note-band-art');
 function noteJourney(f){
@@ -658,6 +657,7 @@ function renderRecommendations() {
 }
 function recommendCard(r,i) {
   const f=r.f;
+  const conc=concentrationText(f);
   const owned=ownedRecords().find(record=>record.catalogueId===f.id&&record.productType==='fragrance');
   const wornToday=owned&&journal.entries.some(e=>e.recordId===owned.id&&localDay(e.when)===localDay());
   const wearButton=owned?`<button class="button small log-wear-pick" data-log-wear="${esc(owned.id)}" ${wornToday?'disabled':''}>${wornToday?'Worn today ✓':'Wore this today +'}</button>`:'';
@@ -770,6 +770,7 @@ let toastTimer;
 function toast(message) {clearTimeout(toastTimer);$('#toast').textContent=message;$('#toast').classList.add('show');toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),3200);}
 function openDetail(id) {
   const f=findProfile(catalogue,id);if(!f)return;
+  const conc=concentrationText(f);
   detailOpenId=f.id;
   // An alias link is rewritten in place, never pushed, so Back cannot loop.
   if(location.hash!==scentHash(f.id))history[isScentHash()?'replaceState':'pushState'](null,'',scentHash(f.id));
@@ -1100,10 +1101,8 @@ document.addEventListener('change',event=>{
 let accountSync=null,syncInfo={state:'local',message:'Saved on this device',remote:null};
 let supabaseSync=null,syncLoad=null;
 let authSession=null,authMessage='';
-// Account sync is optional, so its code is too: signed-out visits never
-// download the sync stack. It loads for a stored session, a sign-in
-// return, or Data & backup; until then the footer reads "Saved on this
-// device" instead of nagging to sign in.
+// Sync is optional, so its code is too: signed-out visits never
+// download it. Until then the footer reads "Saved on this device".
 const syncPlausible=()=>{
   try{
     const params=new URLSearchParams(`${location.search}&${location.hash.replace(/^#\/?/,'')}`);
