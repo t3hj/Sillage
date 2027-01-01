@@ -170,6 +170,11 @@ test('service worker precaches the whole offline app and revalidates data', () =
   }
   assert.ok(!files.includes('catalogue-all.json'), 'full catalogue stays a fallback, not precache weight');
   for (const file of files) assert.ok(existsSync(new URL(file, dist)), `precached ${file} does not exist`);
+  // The precache is first-visit bytes even though it is not first
+  // paint, so it carries a budget of its own: 509,378 gz on
+  // 1 January 2027 over 55 files, icons and details included.
+  const precacheGz = files.reduce((sum, file) => sum + gz(file), 0);
+  assert.ok(precacheGz < 520_000, `precache ${precacheGz} gz over ${files.length} files`);
   assert.match(sw, /Promise\.all\(files\.map/);
   const scope = 'https://sillage.test/Sillage/';
   const kind = path => cacheKind({ url: scope + path, method: 'GET', mode: 'cors' }, scope);

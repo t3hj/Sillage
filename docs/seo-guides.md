@@ -59,7 +59,7 @@ saying so, because the counts need their caveats:
   Evening tag almost everything and get no page. There is no price
   data in the catalogue, so no guide makes a price or budget claim,
   and perfumer and release-year coverage is too thin (at most 3 and
-  117 profiles) to support pages.
+  122 profiles) to support pages.
 - Subfamily guides count only profiles where a source records a
   subfamily; the rest are excluded rather than inferred. The subfamily
   is the secondary character alongside the primary family and cross-cuts
