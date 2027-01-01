@@ -335,3 +335,26 @@ test('negative and non-finite limits never slice from the end', async () => {
   assert.deepEqual(closestNoteMatches(all, ['Bergamot'], { limit: -1 }), []);
   assert.equal(closestNoteMatches(all, ['Bergamot'], { limit: NaN }).length, 6);
 });
+
+test('taste reads alias ratings, priority case and one season per name', () => {
+  const profile = (id, extra = {}) => ({ id, name: id, brand: 'B', family: 'Woody',
+    topNotes: ['Bergamot'], middleNotes: [], baseNotes: ['Musk'],
+    seasons: ['Summer'], ...extra });
+  const catalogue = [profile('a', { aliases: ['old-a', 'older-a'], seasons: ['Summer', 'SUMMER'] }),
+    profile('b', { seasons: ['summer'] }), profile('c'), profile('d')];
+  const taste = tasteProfile({ catalogue,
+    collection: [{ id: 'r1', catalogueId: 'old-a', productType: 'fragrance' }],
+    journal: { ratings: { 'older-a': 5 }, entries: [] },
+    wishlist: [{ id: 'w1', catalogueId: 'b', priority: 'Top' }] });
+  assert.equal(taste.counts.rated, 1, 'a rating under any alias counts');
+  assert.deepEqual(taste.topSeasons.map(row => row.label), ['Summer']);
+  assert.equal(taste.topSeasons[0].count, 2);
+  // Duplicate ids count once in the notes index, and a pushed profile
+  // is not hidden by the identity cache.
+  const dup = [profile('a'), profile('a')];
+  assert.equal(noteCatalogue(dup).find(row => row.key === 'musk').tiers.base, 1);
+  const growing = [profile('a')];
+  noteCatalogue(growing);
+  growing.push(profile('b', { topNotes: ['Oud'], baseNotes: [] }));
+  assert.ok(noteCatalogue(growing).some(row => row.key === 'oud'));
+});

@@ -15,10 +15,15 @@ const byCountThenLabel = (a, b) => b.count - a.count || a.label.localeCompare(b.
 // single entry, labelled with its most common spelling in the catalogue.
 let cachedIndex = null;
 function noteIndex(catalogue) {
-  if (cachedIndex && cachedIndex.catalogue === catalogue) return cachedIndex.notes;
+  // Identity plus length: the app merges details into the same array,
+  // and a pushed profile must not stay invisible to the notes index.
+  if (cachedIndex && cachedIndex.catalogue === catalogue
+    && cachedIndex.length === catalogue.length) return cachedIndex.notes;
   const notes = new Map();
+  const seenIds = new Set();
   for (const profile of Array.isArray(catalogue) ? catalogue : []) {
-    if (!profile || typeof profile.id !== 'string') continue;
+    if (!profile || typeof profile.id !== 'string' || seenIds.has(profile.id)) continue;
+    seenIds.add(profile.id);
     const seenInProfile = new Set();
     for (const [tier, key] of TIERS) {
       const seenInTier = new Set();
@@ -52,7 +57,7 @@ function noteIndex(catalogue) {
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
     entry.count = entry.profiles.size;
   }
-  cachedIndex = { catalogue, notes };
+  cachedIndex = { catalogue, length: Array.isArray(catalogue) ? catalogue.length : 0, notes };
   return notes;
 }
 
@@ -182,7 +187,9 @@ export function tasteProfile({ catalogue = [], collection = [], journal = null, 
     ownedProfileIds.add(profile.id);
     // A rating may sit on any bottle of the scent.
     const rating = [...records.map(record => ratings[record.id]),
-      ratings[profile.id], ...records.map(record => ratings[record.catalogueId])]
+      ratings[profile.id],
+      ...(Array.isArray(profile.aliases) ? profile.aliases : []).map(id => ratings[id]),
+      ...records.map(record => ratings[record.catalogueId])]
       .find(value => Number.isInteger(value) && value >= 1 && value <= 5) || 0;
     if (rating) rated += 1;
     const adjustment = { 5: 2, 4: 1, 3: 0, 2: -1, 1: -1.5 }[rating] || 0;
@@ -197,7 +204,7 @@ export function tasteProfile({ catalogue = [], collection = [], journal = null, 
     if (!profile || ownedProfileIds.has(profile.id) || wishlistProfileIds.has(profile.id)) continue;
     wishlistProfileIds.add(profile.id);
     wishlistCount += 1;
-    addWeight(profile, item.priority === 'top' ? 3 : 2, true);
+    addWeight(profile, text(item.priority).toLowerCase() === 'top' ? 3 : 2, true);
   }
 
   const wearsByProfile = new Map();
@@ -235,7 +242,10 @@ export function tasteProfile({ catalogue = [], collection = [], journal = null, 
     }
     const family = familyLabel(text(profile.family));
     if (family) bump(familyScores, normalise(family), family, weight);
-    const seasons = [...new Map(list(profile.seasons).map(s => [normalise(s), s.trim()])).values()];
+    const seasonLabel = value => ['Spring', 'Summer', 'Autumn', 'Winter']
+      .find(season => normalise(season) === normalise(value)) || value.trim();
+    const seasons = [...new Map(list(profile.seasons)
+      .map(s => [normalise(s), seasonLabel(s)])).values()];
     for (const season of seasons) bump(seasonScores, normalise(season), season, weight / seasons.length);
   }
 
@@ -254,8 +264,11 @@ export function tasteProfile({ catalogue = [], collection = [], journal = null, 
     for (const profile of profiles) {
       const family = familyLabel(text(profile.family));
       if (family) catalogueFamilies.set(family, (catalogueFamilies.get(family) || 0) + 1);
-      for (const season of new Set(list(profile.seasons).map(s => s.trim()))) {
-        catalogueSeasons.set(season, (catalogueSeasons.get(season) || 0) + 1);
+      for (const key of new Set(list(profile.seasons).map(s => normalise(s)).filter(Boolean))) {
+        const label = ['Spring', 'Summer', 'Autumn', 'Winter']
+          .find(season => normalise(season) === key)
+          || list(profile.seasons).find(s => normalise(s) === key).trim();
+        catalogueSeasons.set(label, (catalogueSeasons.get(label) || 0) + 1);
       }
     }
     const shelfFamilies = new Set(shelf.map(p => familyLabel(text(p.family))).filter(Boolean));
