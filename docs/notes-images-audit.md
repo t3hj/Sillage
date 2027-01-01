@@ -936,3 +936,41 @@ build passes.
 - Payload: first paint 264,961 gz, 39 bytes of headroom; the
   initials fix was not paid for with a budget raise. Precache
   511,141 gz over 55 files.
+
+## Round 39 audit — Fri 1 January 2027 (overnight)
+
+- **Shelf shorthand only worked in one search box at a time.**
+  Explore had house initials, but "dolce and gabbana" found 2 of
+  the house's 28 scents, "d&g light blue" found the D & G
+  flankers and not Light Blue, "one million" missed 1 Million,
+  and BR540 / ADG / Chanel N5 found nothing. The collection
+  search, comparison picker and journal search knew none of it,
+  and the journal's "Bottle, brand or note" filter never read
+  fragrance notes at all. One alias helper now feeds all four:
+  house initials, "and" for an ampersand house, name initials
+  with prefixes and number (BR540, ADG, CDNIM), the joined name
+  (N5, Santal33) and number words both ways. ADG also matches
+  Acqua di Gioia by initials; ranking keeps Acqua di Gio first.
+- **Word order decided the top result.** "aventus creed" opened
+  on Aventus for Her, "sauvage dior" on Eau Sauvage and
+  "le male jpg" on Le Male Le Parfum. Exactness is a token set
+  now, not a brand-then-name phrase.
+- **Paste import punished ordinary shelf lists.** "D&G Light
+  Blue" matched D & G Light Blue Forever, BR540 and ADG Profumo
+  matched nothing, "Creed Aventus 100ml" dropped a certain match
+  to "check", "Le Male Le Parfum" was weak under Le Male Elixir
+  and "Chanel No 5" scored 67 against N5's 100. Sizes,
+  quantities and decants are noise now; exact core names are
+  certain unless a named concentration separates editions.
+- **Note synonyms found nothing.** Muguet and litchi are counted
+  as Lily of the Valley and Lychee everywhere except the notes
+  explorer search, which now resolves them.
+- Counts hold (2,097 catalogue, 192 brands, 587 guide pages,
+  134 photos = 55 licensed + 79 licence not recorded, 1,963
+  monogram tiles, credits unknown, not maxed). Sitemap lists
+  581 URLs; the 10 guide pages absent are the noindex redirect
+  stubs. No duplicate note within a tier anywhere; 143 profiles
+  repeat a note across tiers, which is a real pyramid shape.
+- Payload: first paint 264,958 gz, 42 bytes of headroom, paid
+  for by shortening first-paint comments, not a budget raise.
+  Precache 512,084 gz over 55 files.
