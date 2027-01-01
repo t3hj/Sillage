@@ -7,10 +7,8 @@ import { verdictLabels, validVerdictEntry } from './verdicts.mjs';
 export const strengthLevels = ['Light', 'Moderate', 'Strong', 'Very Strong'];
 export const strengthRank = value => strengthLevels.indexOf(value) + 1;
 
-// Labels say what the order rests on: accord shares are computed,
-// longevity/trail are estimated for ~97% of profiles, and a launch
-// year is known for 122 of 2,097, so newest/oldest rank that minority
-// and leave the rest after it rather than guessing their age.
+// Sort labels say what the order rests on: accord shares are
+// computed, longevity/trail mostly estimated, year known for 122.
 export const sortOptions = [['curated', 'The Sillage edit'], ['popularity', 'Most popular (source-ranked first)'],
   ['accord', 'Accord strength (computed)'], ['name', 'Name A–Z'], ['brand', 'Brand A–Z'],
   ['newest', 'Newest first (year known for few)'], ['oldest', 'Oldest first (year known for few)'],
@@ -117,12 +115,10 @@ export function facetOptions(catalogue = [], input = {}, context = {}) {
   const byOrder = (rows, order) => rows.sort((a, b) =>
     (order.indexOf(a.value) + 1 || 99) - (order.indexOf(b.value) + 1 || 99)
     || a.value.localeCompare(b.value));
-  // Brand/family counts must promise what the filter delivers: brand
-  // matching is accent/spacing-insensitive (Dolce & Gabbana /
-  // Dolce&Gabbana is one house) and family matches subfamily too, so
-  // exact-string counts understated Floral by 323. Merge by normalise(),
-  // label with the catalogue's commonest spelling (stable while other
-  // filters narrow the pool), count each profile once.
+  // Brand/family counts promise what the filter delivers: matching
+  // is accent/spacing-insensitive and family matches subfamily too,
+  // so merge by normalise(), label with the commonest spelling,
+  // count each profile once.
   const tallyMerged = (pool, valuesOf) => {
     const rows = new Map();
     const rowFor = key => {
@@ -322,11 +318,8 @@ function failedComponents(profile, f, context = {}) {
 
 const byName = (a, b) => String(a.name).localeCompare(String(b.name))
   || String(a.brand).localeCompare(String(b.brand)) || a.id.localeCompare(b.id);
-// `popularity` is the source's popularity RANK (scento-map.mjs copies
-// popularity_rank verbatim): 3 is near the top, 1196 near the bottom, and
-// only 593 of 2,097 profiles carry one. Sorting it descending put the
-// least popular ranked scent first under a "Most popular" label, so rank
-// ascending and leave unranked profiles after every ranked one.
+// `popularity` is a source RANK (3 near the top, 593 of 2,097 carry
+// one): ascending, unranked after every ranked profile.
 const popularityRank = profile => (Number.isFinite(profile.popularity) && profile.popularity > 0
   ? profile.popularity : Infinity);
 const byPopularityRank = (a, b) => popularityRank(a) - popularityRank(b);
@@ -376,10 +369,8 @@ function relevanceScore(profile, queryTokens, phrase) {
   const compactQuery = queryTokens.join('');
   const compactName = nameTokens.join('');
   const brandName = `${brandTokens.join(' ')} ${name}`;
-  // Exact brand-and-name is exact too: "dior sauvage" once tied with
-  // Sauvage Elixir (both merely contained the phrase) and lost the
-  // popularity tie-break, so the scent actually named ranked second
-  // under its own flanker. Same for 64 other brand-and-name searches.
+  // Exact brand-and-name is exact too, or the flanker containing
+  // the phrase wins the tie-break over the scent named.
   if (name === phrase || compactName === compactQuery || brandName === phrase) score += 1000;
   else if (name.startsWith(`${phrase} `) || compactName.startsWith(compactQuery)
     || brandName.startsWith(`${phrase} `)) score += 500;
