@@ -1661,3 +1661,45 @@ build passes.
   phone playtest stays with Tehj. India cadence still pending his
   call, not banked. Sillage tests 775, Five Notes 149,
   build:pages and guides pass, both trees clean.
+
+## Round 91 — forced-colours selections, twin labels, one-count copy, Five Notes board list (1 Jan 2027)
+
+- **Selected states opted out of forced colours.** Nav, note chips
+  and the recommendation scope kept gold and forest inside a High
+  Contrast palette chosen to replace them (`forced-color-adjust:
+  none`), while the weather toggle and the selected calendar day
+  lost their selection entirely once their colours were forced
+  away. All selected states now take the user's Highlight pair,
+  calendar day included; comment trims funded it, no budget raise:
+  first paint 264,980 gz (20 bytes of headroom).
+- **Scent buttons could not tell twins apart.** Three
+  brand-and-name pairs cover two concentrations each and 25 names
+  repeat across brands, but the recommendation card, compare
+  toggle, similar/layering cards, poll, verdict and compare-picker
+  buttons labelled themselves with the name alone (the live
+  compare/save relabels too). One `scentLabel` helper — brand,
+  name, concentration — now names every scent button; the helper
+  paid for itself in repeated template text.
+- **One bottle read as a plural.** "1 fragrance entries",
+  "1 variants need a closer look", "1 bottles · 1 wears" in the
+  sync conflict panel and "1 verdicts" in backup summaries.
+  Prose lines pluralise properly; summary lines read as labels
+  ("Collection 1 · Fragrances 1 · Saved 1").
+- **Five Notes board was a grid that was not a grid.**
+  `role="grid"` promised keyboard-navigable cells the static
+  tiles never were, and reviewing a game meant thirty gridcells,
+  most announced as "Empty". The board is now a list: each played
+  row reads back in one line ("Guess 1: Bergamot, right place;
+  …"), the row in progress names its picks, and rows still to
+  come stay out of the reading order. Cache five-notes-v104,
+  tests 150.
+- Verified clean: counts hold (2,097 catalogue, 192 brands, 560
+  guides on 599 guide pages, sitemap 584, 134 photos = 55 licensed
+  + 79 licence not recorded); guide titles/descriptions unique,
+  one h1 per page, redirect stubs canonical with refresh; reduced
+  motion, clue truthfulness and note-state precedence rechecked.
+  Daily pick untouched. Nothing pushed, posted or published; Five
+  Notes publishing stays with the PC route and the phone playtest
+  stays with Tehj. India scheduling untouched, not duplicated.
+  Sillage tests 778, Five Notes 150, build:pages passes, both
+  trees clean.
