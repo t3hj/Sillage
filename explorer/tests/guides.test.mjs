@@ -386,6 +386,10 @@ test('figures on the pages are the catalogue counts', () => {
   assert.ok(autumnPage.includes(`${allFour} of these are tagged for all four seasons`));
   const estimated = autumn.filter(entry => (entry.estimated || []).includes('seasons')).length;
   assert.ok(autumnPage.includes(`for ${estimated} of the ${autumn.length.toLocaleString('en-GB')} profiles here they were estimated`));
+  // The estimated share leads the page, as on every other guidance
+  // guide, not only in the methodology box at the foot.
+  assert.ok(autumnPage.includes(`Season tags are wearing guidance, estimated for ${estimated} of these ${autumn.length.toLocaleString('en-GB')} profiles`));
+  assert.ok(autumnPage.includes('with the season tag estimated'));
 
   // The guide headline is the app filter's count: main accords only,
   // note-backed, not family/vibe weight alone.

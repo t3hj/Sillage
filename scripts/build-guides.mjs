@@ -1320,6 +1320,9 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       const estimated = entries.filter((entry) =>
         (entry.estimated || []).includes("occasions"),
       ).length;
+      const seasonEstimated = entries.filter((entry) =>
+        (entry.estimated || []).includes("seasons"),
+      ).length;
       const alsoTagged = countBy(entries, occasionsOfEntry).filter(
         (row) => row.name !== subject.name,
       );
@@ -1579,6 +1582,9 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       const estimated = entries.filter((entry) =>
         (entry.estimated || []).includes("occasions"),
       ).length;
+      const seasonEstimated = entries.filter((entry) =>
+        (entry.estimated || []).includes("seasons"),
+      ).length;
       const alsoTagged = countBy(entries, occasionsOfEntry).filter(
         (row) => row.name !== subject.occasion,
       );
@@ -1652,10 +1658,13 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       const estimated = entries.filter((entry) =>
         (entry.estimated || []).includes("occasions"),
       ).length;
+      const seasonEstimated = entries.filter((entry) =>
+        (entry.estimated || []).includes("seasons"),
+      ).length;
       const alsoTagged = countBy(entries, occasionsOfEntry).filter(
         (row) => row.name !== subject.occasion,
       );
-      lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) carry both ${articleFor(subject.occasion.toLowerCase())} ${subject.occasion.toLowerCase()} occasion tag and ${articleFor(subject.season.toLowerCase())} ${subject.season.toLowerCase()} season tag \u2014 ${pctText(subject.count, subject.occasionCount)} of the ${fmt(subject.occasionCount)} tagged for ${subject.occasion.toLowerCase()}, and ${pctText(subject.count, subject.seasonCount)} of the ${fmt(subject.seasonCount)} tagged for ${subject.season.toLowerCase()}. Both tags are wearing guidance and overlap; the occasion tag was estimated for ${fmt(estimated)} of these ${fmt(subject.count)} profiles, so this is a starting point for ${subject.occasion.toLowerCase()} wearing in ${subject.season.toLowerCase()} rather than a shortlist. ${largestFamilyClause(families)} and ${mostCommonNoteClause(notes)}.`;
+      lead = `${fmt(subject.count)} fragrances (${share} of the catalogue) carry both ${articleFor(subject.occasion.toLowerCase())} ${subject.occasion.toLowerCase()} occasion tag and ${articleFor(subject.season.toLowerCase())} ${subject.season.toLowerCase()} season tag \u2014 ${pctText(subject.count, subject.occasionCount)} of the ${fmt(subject.occasionCount)} tagged for ${subject.occasion.toLowerCase()}, and ${pctText(subject.count, subject.seasonCount)} of the ${fmt(subject.seasonCount)} tagged for ${subject.season.toLowerCase()}. Both tags are wearing guidance and overlap; the occasion tag was estimated for ${fmt(estimated)} of these ${fmt(subject.count)} profiles and the season tag for ${fmt(seasonEstimated)}, so this is a starting point for ${subject.occasion.toLowerCase()} wearing in ${subject.season.toLowerCase()} rather than a shortlist. ${largestFamilyClause(families)} and ${mostCommonNoteClause(notes)}.`;
       cards = [
         [
           fmt(subject.count),
@@ -1784,12 +1793,15 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
         onlyThis === 0
           ? `no scent here is tagged for ${subject.name.toLowerCase()} alone, and ${fmt(allFour)} of these are tagged for all four seasons`
           : `only ${fmt(onlyThis)} are tagged for ${subject.name.toLowerCase()} alone, while ${fmt(allFour)} are tagged for all four seasons`;
-      lead = `${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}) carry ${article} ${subject.name.toLowerCase()} tag. Season tags overlap by design: ${overlap}, so treat this page as a starting point for ${subject.name.toLowerCase()} wearing rather than a shortlist. Within it, ${largestFamilyClause(families)} and ${mostCommonNoteClause(notes)}.`;
+      const estimated = entries.filter((entry) =>
+        (entry.estimated || []).includes("seasons"),
+      ).length;
+      lead = `${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}) carry ${article} ${subject.name.toLowerCase()} tag. Season tags are wearing guidance, estimated for ${fmt(estimated)} of these ${fmt(subject.count)} profiles where the source did not carry them, and they overlap by design: ${overlap}, so treat this page as a starting point for ${subject.name.toLowerCase()} wearing rather than a shortlist. Within it, ${largestFamilyClause(families)} and ${mostCommonNoteClause(notes)}.`;
       cards = [
         [fmt(subject.count), `fragrances tagged ${subject.name.toLowerCase()}`],
         [share, "of the catalogue"],
         [fmt(brandCount), "brands represented"],
-        [fmt(familyCount), "scent families"],
+        [pctText(estimated, subject.count), "with the season tag estimated"],
         [fmt(allFour), "also tagged for every other season"],
       ];
       sections += `<div class="cols">${breakdown({
