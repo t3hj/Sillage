@@ -221,3 +221,14 @@ test('forced colours keep selected states in the user palette', () => {
   assert.match(forced, /\.nav\.active,\.chip\.selected,\.scope-button\.active,\.weather-mode button\.active,\.save-button\.saved\{background:Highlight;color:HighlightText;/);
   assert.match(forced, /\.cal-day\.selected\{outline:2px solid Highlight;/);
 });
+
+test('one-count lines read as one, not as a plural', () => {
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  // A first bottle produced "1 fragrance entries", "1 variants
+  // need a closer look" and "1 bottles · 1 wears" in the sync
+  // conflict panel; backup summaries said "1 verdicts".
+  assert.match(app, /fragrance entr\$\{fragranceCount===1\?'y':'ies'\}/);
+  assert.match(app, /variant\$\{reviewCount===1\?' needs':'s need'\} a closer look/);
+  assert.match(app, /demo bottle\$\{demo\.length===1\?'':'s'\} generated/);
+  assert.doesNotMatch(app, /\$\{(?:summary\.records|summary\.fragrances|summary\.verdicts|local\.records\.length|local\.journal\.entries\.length)\} (?:collection entries|fragrances|verdicts|bottles|wears)/);
+});
