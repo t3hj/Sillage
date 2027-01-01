@@ -1338,10 +1338,12 @@ function prefetchCatalogueDetails(){
   if(globalThis.requestIdleCallback)requestIdleCallback(()=>loadCatalogueDetails(),{timeout:5000});
   else setTimeout(()=>loadCatalogueDetails(),3000);
 }
-// Build the similar/layering indexes while idle, not on first view.
+// Build the search and similar/layering indexes while idle: the
+// first Explore open otherwise paid the whole per-profile search
+// build (about 450ms of CPU at 2,097 scents) in one freeze.
 function warmDetailIndexes(){
   if(!catalogue.length)return;
-  const warm=()=>{try{similarProfiles(catalogue[0],catalogue,1);layeringProfiles(catalogue[0],catalogue,{limit:1});}catch{}};
+  const warm=()=>{try{searchCatalogue(catalogue,{});similarProfiles(catalogue[0],catalogue,1);layeringProfiles(catalogue[0],catalogue,{limit:1});}catch{}};
   if(globalThis.requestIdleCallback)requestIdleCallback(warm,{timeout:5000});
   else setTimeout(warm,3000);
 }

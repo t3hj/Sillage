@@ -270,9 +270,9 @@ test('layering notices a profile added to the same catalogue array', () => {
   assert.deepEqual(layeringProfiles(target, catalogue).map(r => r.profile.id), ['grow-partner']);
 });
 
-test('detail indexes warm while idle, not on the first scent view',()=>{
+test('search and detail indexes warm while idle, not on first use',()=>{
   const app=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');
   assert.match(app,/function warmDetailIndexes\(\)\{[\s\S]{0,400}requestIdleCallback\(warm/);
-  assert.match(app,/similarProfiles\(catalogue\[0\],catalogue,1\);layeringProfiles\(catalogue\[0\],catalogue,\{limit:1\}\)/);
+  assert.match(app,/searchCatalogue\(catalogue,\{\}\);similarProfiles\(catalogue\[0\],catalogue,1\);layeringProfiles\(catalogue\[0\],catalogue,\{limit:1\}\)/);
   assert.match(app,/prefetchCatalogueDetails\(\);\n  warmDetailIndexes\(\);/);
 });
