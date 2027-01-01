@@ -173,3 +173,23 @@ test('private hosts cannot hide behind mapped IPv6 or localhost spellings', () =
   // A public mapped address is still a plain https address.
   assert.equal(validateBrandSubmission(good({ assetUrl: 'https://[::ffff:808:808]/x.jpg' })).ok, true);
 });
+
+test('the submit-brand page warns the issue is public and asks for no private contact details', () => {
+  const page = readFileSync(new URL('../dist/submit-brand.html', import.meta.url), 'utf8');
+  // The form pre-fills a GitHub issue. It used to ask for a name and
+  // contact email and paste both into that public issue, with no
+  // warning, no length limits and a status line that claimed a tab
+  // had opened even when the browser blocked it.
+  assert.match(page, /GitHub issues are public/);
+  assert.doesNotMatch(page, /name="email"|name="name"|Contact email/);
+  assert.match(page, /href="for-brands\.html"/);
+  for (const field of page.matchAll(/<(?:input|textarea)\b[^>]*>/g)) {
+    if (/type="(?:date|checkbox)"/.test(field[0])) continue;
+    assert.match(field[0], /maxlength="\d+"/, `unbounded field: ${field[0]}`);
+  }
+  assert.match(page, /const opened = window\.open\(/);
+  assert.match(page, /blocked the new tab/);
+  assert.match(page, /photo-permission: no/);
+  assert.match(page, /name="color-scheme" content="dark"/);
+  assert.match(page, /property="og:image:alt"/);
+});
