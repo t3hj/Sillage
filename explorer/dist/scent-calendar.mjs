@@ -20,7 +20,10 @@ function realEntries(journal,today){
 
 export function scentCalendar(journal,{year,month,now=new Date(),selected=null,catalogue=[]}={}){
   const today=localDay(now);
-  const viewYear=Number.isInteger(year)?year:now.getFullYear();
+  // A year outside the catalogue era is a broken state, not a month
+  // to render: Date maps small years onto the 1900s, so -5 once
+  // labelled itself January 6.
+  const viewYear=Number.isInteger(year)&&year>=1900&&year<=2100?year:now.getFullYear();
   const viewMonth=Number.isInteger(month)&&month>=0&&month<=11?month:now.getMonth();
   const key=monthKey(viewYear,viewMonth);
   const daysInMonth=new Date(viewYear,viewMonth+1,0).getDate();
@@ -60,10 +63,13 @@ export function scentCalendar(journal,{year,month,now=new Date(),selected=null,c
     if(runTouchesMonth)longestRun=Math.max(longestRun,run);
     previous=serial;
   }
+  // A current id wins over another profile's alias claiming it.
   const canonical=new Map();
-  for(const profile of Array.isArray(catalogue)?catalogue:[])
-    for(const alias of Array.isArray(profile?.aliases)?profile.aliases:[])
-      if(alias&&profile.id)canonical.set(alias,profile.id);
+  const profiles=(Array.isArray(catalogue)?catalogue:[]).filter(profile=>profile?.id);
+  for(const profile of profiles)
+    for(const alias of Array.isArray(profile.aliases)?profile.aliases:[])
+      if(alias)canonical.set(alias,profile.id);
+  for(const profile of profiles)canonical.set(profile.id,profile.id);
   const counts=new Map();
   for(const e of inMonth){
     // One scent, one row: wears on a deleted bottle, its re-added
@@ -99,11 +105,14 @@ export function scentCalendar(journal,{year,month,now=new Date(),selected=null,c
 
 const wearMeta=e=>{
   const parts=[];
-  if(Number.isInteger(e.compliments)&&e.compliments>0)
+  // The same caps the journal form and insights use: a junk figure
+  // from an imported backup must not print as fact here either.
+  if(Number.isInteger(e.compliments)&&e.compliments>0&&e.compliments<=999)
     parts.push(`${e.compliments} compliment${e.compliments===1?'':'s'}`);
-  if(Number.isInteger(e.sprays)&&e.sprays>0)
+  if(Number.isInteger(e.sprays)&&e.sprays>0&&e.sprays<=999)
     parts.push(`${e.sprays} spray${e.sprays===1?'':'s'}`);
-  if(typeof e.longevityHours==='number'&&e.longevityHours>0)
+  if(typeof e.longevityHours==='number'&&Number.isFinite(e.longevityHours)
+      &&e.longevityHours>0&&e.longevityHours<=48)
     parts.push(`lasted ~${e.longevityHours}h`);
   return parts.join(' · ');
 };

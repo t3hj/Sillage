@@ -145,3 +145,15 @@ test('wears filed under an old id count as the same scent', () => {
   assert.equal(cal.summary.scents, 1);
   assert.equal(cal.summary.mostWorn[0].count, 2);
 });
+
+test('a current id wins over an alias, junk figures stay unprinted, years stay sane', () => {
+  const now = new Date(2027, 0, 1, 12);
+  const entry = (when, catalogueId) => ({ when, name: catalogueId, brand: 'B', recordId: `r-${catalogueId}`, catalogueId, compliments: 10000, sprays: 5000, longevityHours: 999 });
+  const journal = { entries: [entry('2026-12-01T10:00:00', 'x'), entry('2026-12-02T10:00:00', 'y')] };
+  const catalogue = [{ id: 'x' }, { id: 'y', aliases: ['x'] }];
+  const cal = scentCalendar(journal, { now, year: 2026, month: 11, catalogue });
+  assert.equal(cal.summary.scents, 2);
+  const html = scentCalendarHtml(journal, { now, year: 2026, month: 11, catalogue });
+  assert.doesNotMatch(html, /10000 compliments|5000 sprays|999h/);
+  assert.equal(scentCalendar({ entries: [] }, { now, year: -5, month: 0 }).label, 'January 2027');
+});
