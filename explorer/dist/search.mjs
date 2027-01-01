@@ -117,25 +117,6 @@ export function facetOptions(catalogue = [], input = {}, context = {}) {
       }
     }
   }
-  const tally = (pool, valuesOf) => {
-    const counts = new Map();
-    // Slim-index guidance is a bitmask number, not a list: read as empty.
-    const values = profile => {
-      const list = valuesOf(profile);
-      return Array.isArray(list) ? list.filter(v => typeof v === 'string' && v.trim()) : [];
-    };
-    for (const profile of pool === profiles ? [] : profiles) {
-      for (const value of new Set(values(profile))) {
-        if (!counts.has(value.trim())) counts.set(value.trim(), 0);
-      }
-    }
-    for (const profile of pool) {
-      for (const value of new Set(values(profile))) {
-        counts.set(value.trim(), (counts.get(value.trim()) || 0) + 1);
-      }
-    }
-    return [...counts].map(([value, count]) => ({ value, count }));
-  };
   const byCount = rows => rows.sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
   const byOrder = (rows, order) => rows.sort((a, b) =>
     (order.indexOf(a.value) + 1 || 99) - (order.indexOf(b.value) + 1 || 99)
@@ -181,16 +162,22 @@ export function facetOptions(catalogue = [], input = {}, context = {}) {
   const familyKeys = new Set(profiles.map(f => normalise(familyLabel(f.family))).filter(Boolean));
   const familyRows = tallyMerged(pools.families, f => [familyLabel(f.family), familyLabel(f.subfamily)])
     .filter(row => familyKeys.has(normalise(row.value)));
+  // Every facet merges spellings the filter merges: "Summer" and
+  // "SUMMER" were two rows of 1 while choosing either delivered 2.
+  const listOf = value => (Array.isArray(value) ? value : []);
+  const canonical = (rows, order) => rows.map(row => ({
+    ...row, value: order.find(value => normalise(value) === normalise(row.value)) || row.value,
+  }));
   return {
     brands: tallyMerged(pools.brands, f => [f.brand]).sort((a, b) => a.value.localeCompare(b.value)),
     families: byCount(familyRows),
-    concentrations: byCount(tally(pools.concentrations, f => [f.concentration])),
-    seasons: byOrder(tally(pools.seasons, f => f.seasons || []), SEASON_ORDER),
-    occasions: byCount(tally(pools.occasions, f => occasionsOf({ occasions: f.occasions || [] }))),
-    weather: byOrder(tally(pools.weather, f => f.weather || []), WEATHER_ORDER),
-    timeOfDay: byOrder(tally(pools.timeOfDay, f => f.timeOfDay || []), TIME_ORDER),
-    vibes: byCount(tally(pools.vibes, f => f.vibes || [])),
-    accords: byCount(tally(pools.accords, f => mainAccords(f).map(row => row.label))),
+    concentrations: byCount(tallyMerged(pools.concentrations, f => [f.concentration])),
+    seasons: byOrder(canonical(tallyMerged(pools.seasons, f => listOf(f.seasons)), SEASON_ORDER), SEASON_ORDER),
+    occasions: byCount(tallyMerged(pools.occasions, f => occasionsOf({ occasions: f.occasions || [] }))),
+    weather: byOrder(canonical(tallyMerged(pools.weather, f => listOf(f.weather)), WEATHER_ORDER), WEATHER_ORDER),
+    timeOfDay: byOrder(canonical(tallyMerged(pools.timeOfDay, f => listOf(f.timeOfDay)), TIME_ORDER), TIME_ORDER),
+    vibes: byCount(tallyMerged(pools.vibes, f => listOf(f.vibes))),
+    accords: byCount(tallyMerged(pools.accords, f => mainAccords(f).map(row => row.label))),
   };
 }
 

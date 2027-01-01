@@ -428,3 +428,17 @@ test('an in-place note edit cannot hide behind a cache fingerprint', () => {
   edited.topNotes = ['Vanilla', 'Musk'];
   assert.equal(searchCatalogue([edited], { notes: ['Vanilla'] }).length, 1);
 });
+
+test('facet counts merge the spellings the filter merges', () => {
+  const pool = [
+    profile({ id: 'x', seasons: ['Summer'], vibes: ['Fresh'], concentration: 'Eau de Parfum' }),
+    profile({ id: 'y', seasons: ['SUMMER'], vibes: ['fresh'], concentration: 'eau de parfum' }),
+  ];
+  const facets = facetOptions(pool);
+  assert.deepEqual(facets.seasons, [{ value: 'Summer', count: 2 }]);
+  assert.equal(facets.vibes.length, 1);
+  assert.equal(facets.vibes[0].count, 2);
+  assert.equal(facets.concentrations.length, 1);
+  assert.equal(facets.concentrations[0].count,
+    searchCatalogue(pool, { concentrations: [facets.concentrations[0].value] }).length);
+});
