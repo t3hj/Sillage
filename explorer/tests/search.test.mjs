@@ -534,3 +534,12 @@ test('suggestions notice a profile added to the same catalogue array', () => {
     topNotes: ['Apple'], middleNotes: [], baseNotes: [] });
   assert.deepEqual(searchSuggestions(catalogue, 'laytn').map(s => s.query), ['layton']);
 });
+
+test('an empty result blames filters, not the query, when filters hide it', () => {
+  // Searching "sauvage" with a Summer filter set found nothing and
+  // the empty state said the scent may be unlisted and offered to
+  // add it manually — a duplicate of a listed bottle. When filters
+  // are active the copy must say they may be hiding the match.
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.match(app, /count\?'Your filters may be hiding it/);
+});
