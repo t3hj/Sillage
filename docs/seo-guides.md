@@ -137,8 +137,8 @@ covering a fifth to three-quarters of the set it narrows) — 558 guides
 plus 19 hubs, 577 pages in all, plus ten redirect stubs (two note
 aliases, five retired note-position guides and three merged-brand
 guides). The
-sitemap lists those 577 pages alongside the app, privacy and data
-pages (581 URLs), each page canonicalising to its sitemap URL with
+sitemap lists those 577 pages alongside the app, privacy, data
+notice, for-brands and submit-brand pages (582 URLs), each page canonicalising to its sitemap URL with
 matching Open Graph tags.
 Thinner subjects stay in Explore rather than becoming stub pages.
 
