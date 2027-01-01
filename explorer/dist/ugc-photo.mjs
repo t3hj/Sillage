@@ -257,11 +257,18 @@ export function buildSubmissionRecord(input, options = {}) {
   };
   // Identity and timestamps normally come from the database
   // (auth.uid() and now()); they are only carried when the caller
-  // already has them, e.g. a reviewer tool working offline.
-  if (text(options.id)) record.id = text(options.id);
-  if (text(options.submitterId)) record.submitter_id = text(options.submitterId);
-  if (text(options.storagePath)) record.storage_path = text(options.storagePath);
-  if (text(options.submittedAt)) record.created_at = text(options.submittedAt);
+  // already has them, e.g. a reviewer tool working offline. They are
+  // still shape-checked: a storage path is a path, not a traversal,
+  // and a timestamp is a real date, not any string.
+  const bounded = (value, max) => text(value) && text(value).length <= max ? text(value) : '';
+  if (bounded(options.id, 120)) record.id = bounded(options.id, 120);
+  if (bounded(options.submitterId, 120)) record.submitter_id = bounded(options.submitterId, 120);
+  const storagePath = bounded(options.storagePath, 300);
+  if (storagePath && !storagePath.startsWith('/') && !storagePath.split('/').includes('..')) {
+    record.storage_path = storagePath;
+  }
+  const submittedAt = bounded(options.submittedAt, 40);
+  if (submittedAt && Number.isFinite(Date.parse(submittedAt))) record.created_at = submittedAt;
   return record;
 }
 
@@ -298,6 +305,14 @@ export function moderateUgcPhoto(record, action, options = {}) {
     fail('action', 'invalid-transition',
       `A ${record.status} submission cannot be ${action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : 'removed'}.`);
   }
+  if (action === 'approve' && !(
+    record.own_photo_attested === true && record.not_ai_generated_attested === true
+    && record.cc_by_grant === true && record.licence === UGC_LICENCE
+    && text(record.credit_name) && validUgcScentId(record.scent_id)
+    && ugcImageTypes[record.image_format])) {
+    fail('record', 'incomplete',
+      'This record is missing its attestations, licence, credit or image format, so it cannot be approved.');
+  }
   if (action === 'approve' && options.exactVariantConfirmed !== true) {
     fail('exactVariantConfirmed', 'confirmation-required',
       'Confirm the photo shows the exact catalogue variant — brand, name and concentration — before approving.');
@@ -329,15 +344,28 @@ export function moderateUgcPhoto(record, action, options = {}) {
 // three attestations on record — the state the reviewed ingest checks
 // before a photo may enter photos.json.
 export function isPublishableUgcPhoto(record) {
-  return isRecord(record)
-    && record.status === UGC_APPROVED
+  if (!isRecord(record)) return false;
+  const credit = text(record.credit_name);
+  const dimensionsOk = (record.width == null && record.height == null)
+    || (Number.isInteger(record.width) && Number.isInteger(record.height)
+      && record.width > 0 && record.height > 0
+      && record.width <= MAX_UGC_SIDE && record.height <= MAX_UGC_SIDE);
+  return record.status === UGC_APPROVED
     && record.exact_variant_confirmed === true
     && record.own_photo_attested === true
     && record.not_ai_generated_attested === true
     && record.cc_by_grant === true
     && record.licence === UGC_LICENCE
-    && Boolean(text(record.credit_name))
-    && validUgcScentId(record.scent_id);
+    && record.licence_url === UGC_LICENCE_URL
+    && credit.length > 0 && credit.length <= MAX_UGC_CREDIT_LENGTH
+    && !/[<>]/.test(credit) && !/https?:\/\//i.test(credit)
+    && validUgcScentId(record.scent_id)
+    && Boolean(ugcImageTypes[record.image_format])
+    && Number.isInteger(record.byte_size)
+    && record.byte_size > 0 && record.byte_size <= MAX_UGC_IMAGE_BYTES
+    && dimensionsOk
+    && Boolean(text(record.reviewed_by))
+    && Number.isFinite(Date.parse(record.reviewed_at));
 }
 
 export function ugcPhotoCredit(record) {
@@ -359,23 +387,37 @@ export function buildPhotosJsonEntry(record, published = {}) {
     throw new Error(
       'Only an approved submission with exact-variant confirmation can enter photos.json.');
   }
-  const url = text(published.url);
+  const https = value => {
+    try {
+      const parsed = new URL(text(value));
+      return parsed.protocol === 'https:' && !parsed.username && !parsed.password
+        ? parsed.href : '';
+    } catch { return ''; }
+  };
+  const url = https(published.url);
   const path = text(published.path);
   const sha256 = text(published.sha256).toLowerCase();
   const retrieved = text(published.retrieved);
-  if (!url.startsWith('https://')) throw new Error('The published photo URL must be HTTPS.');
-  if (!path) throw new Error('The published photo needs its assets path.');
+  if (!url) throw new Error('The published photo URL must be a plain HTTPS address.');
+  if (!/^(?!\/\/)[a-z0-9._~/-]+$/i.test(path) || path.split('/').includes('..')) {
+    throw new Error('The published photo needs its same-site assets path.');
+  }
   if (!/^[a-f0-9]{64}$/.test(sha256)) {
     throw new Error('The published photo needs its pinned SHA-256 checksum.');
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(retrieved)) {
+  const retrievedDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(retrieved);
+  if (!retrievedDate || +retrievedDate[2] < 1 || +retrievedDate[2] > 12
+    || +retrievedDate[3] < 1
+    || +retrievedDate[3] > new Date(Date.UTC(+retrievedDate[1], +retrievedDate[2], 0)).getUTCDate()) {
     throw new Error('The published photo needs its retrieval date (YYYY-MM-DD).');
   }
+  const source = published.source === undefined ? url : https(published.source);
+  if (!source) throw new Error('The published photo source must be a plain HTTPS address.');
   const entry = {
     url,
     // The submission itself is the source page of record; there is no
     // external product page to link, unlike retailer and Commons rows.
-    source: text(published.source) || url,
+    source,
     credit: text(record.credit_name),
     path,
     format: record.image_format,
@@ -386,8 +428,10 @@ export function buildPhotosJsonEntry(record, published = {}) {
     licenceUrl: UGC_LICENCE_URL,
     matchConfidence: 'reviewed',
   };
-  if (Number.isInteger(record.width)) entry.width = record.width;
-  if (Number.isInteger(record.height)) entry.height = record.height;
+  if (Number.isInteger(record.width) && Number.isInteger(record.height)) {
+    entry.width = record.width;
+    entry.height = record.height;
+  }
   if (text(record.id)) entry.submissionId = text(record.id);
   return entry;
 }

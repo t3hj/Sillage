@@ -395,3 +395,37 @@ test('the schema keeps pending rows private and moderation service-side', () => 
   assert.match(sql, /'ugc-bottle-photos',\s+'ugc-bottle-photos',\s+false,/);
   assert.match(sql, /storage\.foldername\(name\)/);
 });
+
+test('publishable means a complete reviewed record, not just the flags', () => {
+  const pending = buildSubmissionRecord(good());
+  const approved = moderateUgcPhoto(pending, 'approve', {
+    reviewer: 'tehj', exactVariantConfirmed: true,
+  }).record;
+  for (const broken of [
+    { image_format: 'gif' }, { licence_url: 'https://example.com/' },
+    { byte_size: 0 }, { byte_size: 99_000_000 },
+    { width: -5 }, { height: 0 }, { reviewed_by: '' },
+    { reviewed_at: 'not-a-date' }, { credit_name: 'https://spam.example' },
+  ]) {
+    assert.equal(isPublishableUgcPhoto({ ...approved, ...broken }), false,
+      JSON.stringify(broken));
+  }
+  // Approving an incomplete record is refused, not waved through.
+  const incomplete = { ...pending, cc_by_grant: false };
+  assert.equal(moderateUgcPhoto(incomplete, 'approve', {
+    reviewer: 'tehj', exactVariantConfirmed: true,
+  }).ok, false);
+  const published = {
+    url: 'https://example.com/bottle.jpg', path: 'assets/bottles/x.jpg',
+    sha256: 'b'.repeat(64), retrieved: '2026-12-28',
+  };
+  for (const bad of [
+    { url: 'https://user:pass@example.com/x.jpg' },
+    { path: '../../etc/passwd' }, { path: 'https://evil.example/x.jpg' },
+    { retrieved: '2026-99-99' }, { retrieved: '2026-02-31' },
+    { source: 'javascript:alert(1)' },
+  ]) {
+    assert.throws(() => buildPhotosJsonEntry(approved, { ...published, ...bad }),
+      undefined, JSON.stringify(bad));
+  }
+});
