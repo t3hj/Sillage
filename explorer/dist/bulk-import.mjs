@@ -37,8 +37,17 @@ function coreTokens(value) {
   // Strip the whole phrase; a bare "eau" still separates the names.
   const text = ' ' + normaliseName(value) + ' ';
   const stripped = text.replace(/ (?:extrait de parfum|eau de (?:toilette|parfum|cologne)) /g, ' ');
-  return stripped.split(' ').filter(t => t && !CONCENTRATION_TOKENS.has(t) && !CONCENTRATION_WORDS.has(t));
+  return stripped.split(' ')
+    .filter(t => t && !CONCENTRATION_TOKENS.has(t) && !CONCENTRATION_WORDS.has(t))
+    // House abbreviations people paste from shelf lists; search
+    // already finds YSL and MFK through profile ids.
+    .flatMap(t => HOUSE_ABBREVIATIONS[t] || [t]);
 }
+const HOUSE_ABBREVIATIONS = {
+  ysl: ['yves', 'saint', 'laurent'],
+  mfk: ['maison', 'francis', 'kurkdjian'],
+  pdm: ['parfums', 'de', 'marly'],
+};
 
 function concentrationOf(value) {
   const text = ' ' + normaliseName(value) + ' ';

@@ -168,3 +168,16 @@ test('a concentration carried only in the name still counts', () => {
   const [cologne] = matchPastedList('Example Alpha Cologne', rows);
   assert.equal(cologne.profileId, 'a-cologne');
 });
+
+test('house abbreviations people paste actually match', () => {
+  // Search finds "YSL Libre" through the profile id; paste import
+  // left it unmatched, and "PDM Layton" matched nothing anywhere.
+  const rows = [
+    { id: 'ysl-libre', name: 'Libre', brand: 'Yves Saint Laurent', concentration: 'Eau de Parfum' },
+    { id: 'pdm-layton', name: 'Layton', brand: 'Parfums de Marly', concentration: 'Eau de Parfum' },
+    { id: 'mfk-540', name: 'Baccarat Rouge 540', brand: 'Maison Francis Kurkdjian', concentration: 'Eau de Parfum' },
+  ];
+  assert.equal(matchPastedList('YSL Libre', rows)[0].profileId, 'ysl-libre');
+  assert.equal(matchPastedList('PDM Layton', rows)[0].profileId, 'pdm-layton');
+  assert.equal(matchPastedList('MFK Baccarat Rouge 540', rows)[0].profileId, 'mfk-540');
+});
