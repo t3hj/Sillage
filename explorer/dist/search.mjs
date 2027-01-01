@@ -197,8 +197,11 @@ function profileData(profile) {
   const main = mainAccords(profile);
   const abbrev = { 'Eau de Toilette': 'edt', 'Eau de Parfum': 'edp',
     'Eau de Cologne': 'edc', 'Extrait de Parfum': 'extrait' }[profile.concentration] || '';
+  // House initials too ("pdm", "tf"): only some ids spell them.
+  const house = normalise(profile.brand).split(' ').map(w => w[0]).join('');
   // Facet fields are searchable text too ("winter", "2015").
-  const text = [profile.name, profile.brand, profile.id, profile.concentration, abbrev, profile.family,
+  const text = [profile.name, profile.brand, profile.id, profile.concentration, abbrev,
+    house.length > 1 ? house : '', profile.family,
     profile.subfamily, profile.perfumer, profile.year, ...list(profile.vibes),
     ...list(profile.seasons), ...occasionsOf(profile), ...list(profile.weather),
     ...list(profile.timeOfDay), ...notesOf(profile),

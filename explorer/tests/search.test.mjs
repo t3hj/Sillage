@@ -458,3 +458,15 @@ test('a spelled-out concentration ranks its own edition first', () => {
   assert.equal(first('dior sauvage eau de parfum').name, 'Sauvage Eau de Parfum');
   assert.equal(first('dior eau sauvage').name, 'Eau Sauvage');
 });
+
+test('house initials find the house, not only ids that spell them', () => {
+  // "PDM Layton" and "TF Noir Extreme" found nothing: YSL/MFK/TF
+  // only worked where the profile id happened to carry the
+  // abbreviation. The house initials are searchable text.
+  const first = query => searchCatalogue(catalogue, { query })[0];
+  assert.equal(first('pdm layton').id, 'parfums-de-marly-layton');
+  assert.equal(first('tf noir extreme').id, 'tom-ford-noir-extreme');
+  assert.equal(first('cdg wonderwood').id, 'comme-des-garcons-wonderwood');
+  assert.ok(searchCatalogue(catalogue, { query: 'pdm' }).length > 1);
+});
+
