@@ -1,8 +1,7 @@
-import {localDay,isRealDateTime} from './journal.mjs';
+import {localDay,isRealDateTime,calendarDays} from './journal.mjs';
 import {isDemoId,isDemoRecord} from './demo-wardrobe.mjs';
 import {noteKey,notesOf,occasionsOf,familyLabel} from './engine.mjs';
 
-const DAY=86400000;
 const text=x=>typeof x==='string'?x.trim():'';
 const countField=x=>Number.isInteger(x)&&x>=0&&x<=999;
 export const wardrobeOccasions=['Work','University','Casual','Date Night','Night Out','Formal','Gym','Outdoor','Home','Evening'];
@@ -37,7 +36,6 @@ function rotationRows(records,journal,{now=new Date(),occasion='',catalogue=[],p
   const owned=realRecords(records);
   const entries=realEntries(journal,now);
   const ratings=ratingsOf(journal);
-  const nowMs=now.getTime();
   const byRecord=new Map();
   for(const e of entries){
     if(!byRecord.has(e.recordId))byRecord.set(e.recordId,[]);
@@ -61,12 +59,10 @@ function rotationRows(records,journal,{now=new Date(),occasion='',catalogue=[],p
     row.records+=1;
     rowByRecord.set(record.id,row);
     if((byRecord.get(record.id)||[]).length)row.wornRecords+=1;
-    if((byRecord.get(record.id)||[]).some(e=>nowMs-Date.parse(e.when)<30*DAY))row.wornRecords30+=1;
+    if((byRecord.get(record.id)||[]).some(e=>calendarDays(e.when,now)<30))row.wornRecords30+=1;
     row.ratingIds.push(record.id);
   }
-  // First valid rating wins, as everywhere else: taking the maximum
-  // across a scent's ids let a stale 5 under an old id hide the
-  // wearer's 1-star call on the bottle in front of them.
+  // First valid rating wins: a stale 5 must not hide a later 1.
   for(const row of rows.values()){
     const ids=[...row.ratingIds,row.catalogueId,
       ...(aliasesById.get(row.catalogueId)||[])];
@@ -80,10 +76,10 @@ function rotationRows(records,journal,{now=new Date(),occasion='',catalogue=[],p
     const row=rowByRecord.get(e.recordId)
       ||(e.catalogueId?rows.get(canon(e.catalogueId)):undefined);
     if(!row)continue;
-    const t=Date.parse(e.when),age=nowMs-t;
+    const t=Date.parse(e.when),age=calendarDays(e.when,now);
     row.wears+=1;
-    if(age<7*DAY)row.wearsLast7+=1;
-    if(age<30*DAY)row.wearsLast30+=1;
+    if(age<7)row.wearsLast7+=1;
+    if(age<30)row.wearsLast30+=1;
     if(row.lastWornAt===null||t>row.lastWornAt)row.lastWornAt=t;
     if(localDay(e.when)===localDay(now))row.wornToday=true;
     if(countField(e.compliments)){
@@ -103,7 +99,7 @@ function rotationRows(records,journal,{now=new Date(),occasion='',catalogue=[],p
     // headline counts one such bottle, not every size.
     if(row.wearsLast30)row.wornRecords30=Math.min(row.records,Math.max(row.wornRecords30,1));
     if(row.wears)row.wornRecords=Math.min(row.records,Math.max(row.wornRecords,1));
-    row.daysSince=row.lastWornAt===null?null:Math.max(0,Math.floor((nowMs-row.lastWornAt)/DAY));
+    row.daysSince=row.lastWornAt===null?null:Math.max(0,calendarDays(row.lastWornAt,now));
     row.complimentPerWear=row.wearsWithComplimentData
       ?Math.round(row.compliments/row.wearsWithComplimentData*100)/100:null;
     row.shareLast30=wearsLast30Total?Math.round(row.wearsLast30/wearsLast30Total*1000)/1000:0;

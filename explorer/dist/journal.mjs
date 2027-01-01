@@ -7,6 +7,10 @@ const countField=x=>x===undefined||(Number.isInteger(x)&&x>=0&&x<=999);
 // How long the scent lasted on skin, in hours, as the wearer judged it.
 // Optional like compliments/sprays: absent means "not recorded", never 0.
 const longevityField=x=>x===undefined||(typeof x==='number'&&Number.isFinite(x)&&x>0&&x<=48);
+// Whole calendar days from one moment to another: a wear logged late
+// yesterday is one day since this morning, not zero.
+const daySerial=value=>{const d=new Date(value);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5;};
+export const calendarDays=(from,to=new Date())=>daySerial(to)-daySerial(from);
 export const localDay=(value=new Date())=>{const d=new Date(value);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
 // Date.parse rolls 31 February to 3 March: statistics exclude wears
 // whose stated date does not exist; the entry itself is kept.

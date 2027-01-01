@@ -336,3 +336,32 @@ test('coverage admits the bottles it cannot judge',()=>{
   const linked=wardrobeRotation([record()],{entries:[],ratings:{}},{now,profiles:[profile()]});
   assert.equal(linked.coverage.unlinked,0);
 });
+
+test('recency counts calendar days, not the clock time a wear was logged',()=>{
+  // Worn late on 11 Dec, viewed early on 1 Jan: 21 calendar days,
+  // however few hours separate the two timestamps.
+  const early=new Date('2027-01-01T01:00:00');
+  const journal={ratings:{a:5},entries:[entry({when:'2026-12-11T23:00:00'})]};
+  assert.equal(rotationProfiles([record()],journal,{now:early})['cat-a'].daysSince,21);
+  assert.equal(wardrobeRotation([record()],journal,{now:early}).dueNext.length,1);
+  // Six calendar days ago is inside the last week at any hour;
+  // seven calendar days ago is outside it at any hour.
+  const evening=new Date('2027-01-01T20:00:00');
+  const week={ratings:{},entries:[
+    entry({when:'2026-12-26T09:00:00'}),
+    entry({when:'2026-12-25T23:00:00'}),
+  ]};
+  assert.equal(rotationProfiles([record()],week,{now:evening})['cat-a'].wearsLast7,1);
+  // Twenty-nine calendar days is inside the last 30; thirty is not,
+  // and the headline bottle count agrees with the profile count.
+  const month={ratings:{},entries:[
+    entry({when:'2026-12-03T09:00:00'}),
+    entry({id:'old',recordId:'b',catalogueId:'cat-b',name:'Beta',when:'2026-12-02T23:00:00'}),
+  ]};
+  const records=[record(),record({id:'b',catalogueId:'cat-b',name:'Beta'})];
+  const profiles=rotationProfiles(records,month,{now:evening});
+  assert.equal(profiles['cat-a'].wearsLast30,1);
+  assert.equal(profiles['cat-b'].wearsLast30,0);
+  assert.equal(profiles['cat-b'].daysSince,30);
+  assert.equal(wardrobeRotation(records,month,{now:evening}).wornLast30,1);
+});

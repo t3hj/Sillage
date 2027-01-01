@@ -277,3 +277,23 @@ test('detail helpers stand on junk note tiers and options',()=>{
   const plan=layeringPlan({id:'a',name:'A',baseNotes:'oud'},{id:'b',name:'B',baseNotes:['Oud']});
   assert.deepEqual(plan.anchorNotes,[]);
 });
+
+test('the period window and days-since count calendar days',()=>{
+  // 29 calendar days ago is inside a 30-day window at any hour;
+  // 30 calendar days ago is outside it and reads as 30 days since,
+  // so the window and the neglected line never contradict.
+  const evening=new Date('2027-01-01T20:00:00');
+  const journal={entries:[
+    entry({when:'2026-12-03T09:00:00'}),
+    entry({recordId:'b',catalogueId:'cat-b',name:'Beta',when:'2026-12-02T23:00:00'}),
+  ],ratings:{b:5}};
+  const records=[{id:'b',catalogueId:'cat-b',name:'Beta',brand:'Brand',productType:'fragrance'}];
+  const r=wearInsights(journal,records,{now:evening,windowDays:30});
+  assert.equal(r.wearsInWindow,1);
+  assert.deepEqual(r.neglectedFavourites.map(g=>[g.name,g.daysSince]),[['Beta',30]]);
+  // Late yesterday is one day since early today, not zero.
+  const early=new Date('2027-01-01T01:00:00');
+  const recent={entries:[entry({when:'2026-12-31T23:00:00'})],ratings:{a:5}};
+  const owned=[{id:'a',catalogueId:'cat-a',name:'Alpha',brand:'Brand',productType:'fragrance'}];
+  assert.equal(wearInsights(recent,owned,{now:early,windowDays:30}).wearsInWindow,1);
+});

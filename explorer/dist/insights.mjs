@@ -1,8 +1,7 @@
 // Wear insights: pure, deterministic patterns from the journal and owned
 // records. No DOM, storage or network — computed on device per render.
-import {localDay,isRealDateTime,firstRating} from './journal.mjs';
+import {localDay,isRealDateTime,firstRating,calendarDays} from './journal.mjs';
 
-const DAY=86400000;
 const text=x=>typeof x==='string'?x.trim():'';
 const countField=x=>Number.isInteger(x)&&x>=0&&x<=999;
 
@@ -26,8 +25,9 @@ export function wearInsights(journal,records,{now=new Date(),windowDays=30,catal
     .map(e=>({e,t:Date.parse(e?.when)}))
     .filter(x=>x.e&&typeof x.e==='object'&&!String(x.e.recordId||'').startsWith('demo-')
       &&Number.isFinite(x.t)&&x.t<endOfToday&&isRealDateTime(x.e.when));
-  const cutoff=windowDays==null?null:now.getTime()-windowDays*DAY;
-  const inWindow=cutoff==null?valid:valid.filter(({t})=>t>=cutoff);
+  // Calendar days, as the journal counts them: a 30-day window is
+  // today and the 29 days before it, at any hour.
+  const inWindow=windowDays==null?valid:valid.filter(({t})=>calendarDays(t,now)<windowDays);
 
   // One scent, one row: a wear logged against a bottle and a wear logged
   // against its catalogue profile are the same scent, not two.
@@ -102,7 +102,7 @@ export function wearInsights(journal,records,{now=new Date(),windowDays=30,catal
   const daysSinceOf=r=>{
     const last=Math.max(lastWornById.get(r.id)||0,
       lastWornById.get(canon(r.catalogueId))||0,lastWornById.get(r.catalogueId)||0);
-    return last?Math.max(0,Math.floor((now.getTime()-last)/DAY)):null;
+    return last?Math.max(0,calendarDays(last,now)):null;
   };
   const neglectedFavourites=owned
     .map(r=>({recordId:r.id,name:text(r.name),brand:text(r.brand),rating:ratingOf(r),daysSince:daysSinceOf(r)}))
