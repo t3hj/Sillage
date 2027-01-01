@@ -261,3 +261,13 @@ test('personal wear evidence ignores demo wears and merges occasion case', () =>
   assert.equal(summary.wears, 2);
   assert.deepEqual(summary.topOccasion, { label: 'work', count: 2 });
 });
+
+test('a current id wins over an alias and an old-id rating still counts', () => {
+  const catalogue = [{ id: 'x', aliases: ['old-x'] }, { id: 'y', aliases: ['x'] }];
+  const journal = { entries: [entry({ recordId: 'r-x', catalogueId: 'x', when: '2026-11-01T09:00:00' })], ratings: { 'old-x': 5 } };
+  const records = [{ id: 'r-x', name: 'Alpha', brand: 'Brand', catalogueId: 'x' }];
+  const r = wearInsights(journal, records, { now, catalogue });
+  assert.equal(r.neglectedFavourites.length, 1);
+  assert.equal(r.neglectedFavourites[0].rating, 5);
+  assert.equal(r.neverWorn.count, 0);
+});

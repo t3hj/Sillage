@@ -33,10 +33,16 @@ export function wearInsights(journal,records,{now=new Date(),windowDays=30,catal
   // against its catalogue profile are the same scent, not two.
   // A wear filed under a profile's old id is the same scent as one
   // filed under its current id, not a second most-worn row.
+  // A current id wins over another profile's alias claiming it.
   const canonical=new Map();
-  for(const profile of Array.isArray(catalogue)?catalogue:[])
-    for(const alias of Array.isArray(profile?.aliases)?profile.aliases:[])
-      if(alias&&profile.id)canonical.set(alias,profile.id);
+  const aliasesById=new Map();
+  const profiles=(Array.isArray(catalogue)?catalogue:[]).filter(profile=>profile?.id);
+  for(const profile of profiles)
+    for(const alias of Array.isArray(profile.aliases)?profile.aliases:[])
+      if(alias){canonical.set(alias,profile.id);
+        if(!aliasesById.has(profile.id))aliasesById.set(profile.id,[]);
+        aliasesById.get(profile.id).push(alias);}
+  for(const profile of profiles)canonical.set(profile.id,profile.id);
   const canon=id=>canonical.get(id)||id;
   const catalogueOfRecord=new Map(owned.filter(r=>r.id&&r.catalogueId)
     .map(r=>[r.id,canon(r.catalogueId)]));
@@ -90,7 +96,9 @@ export function wearInsights(journal,records,{now=new Date(),windowDays=30,catal
   for(const {e,t} of valid)
     for(const id of [e.recordId,e.catalogueId,e.catalogueId?canon(e.catalogueId):null])
       if(id)lastWornById.set(id,Math.max(lastWornById.get(id)||0,t));
-  const ratingOf=r=>firstRating(ratings,[r.id,canon(r.catalogueId),r.catalogueId]);
+  // A rating filed under the scent's old id is still its rating.
+  const ratingOf=r=>firstRating(ratings,[r.id,canon(r.catalogueId),r.catalogueId,
+    ...(aliasesById.get(canon(r.catalogueId))||[])]);
   const daysSinceOf=r=>{
     const last=Math.max(lastWornById.get(r.id)||0,
       lastWornById.get(canon(r.catalogueId))||0,lastWornById.get(r.catalogueId)||0);
