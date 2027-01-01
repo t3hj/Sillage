@@ -447,3 +447,14 @@ test('search suggestions stand on junk catalogue rows and options', () => {
   assert.deepEqual(searchSuggestions([null, 42, {}], 'sovage'), []);
   assert.deepEqual(searchSuggestions([], 'sovage', null), []);
 });
+
+test('a spelled-out concentration ranks its own edition first', () => {
+  // "dior sauvage eau de toilette" opened on Eau Sauvage: the
+  // concentration phrase scored as name words ("eau" in the name
+  // beat the edition actually named). The phrase is a concentration,
+  // so it scores against the concentration field, not the name.
+  const first = query => searchCatalogue(catalogue, { query })[0];
+  assert.equal(first('dior sauvage eau de toilette').id, 'dior-sauvage-edt');
+  assert.equal(first('dior sauvage eau de parfum').name, 'Sauvage Eau de Parfum');
+  assert.equal(first('dior eau sauvage').name, 'Eau Sauvage');
+});

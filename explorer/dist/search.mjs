@@ -361,8 +361,20 @@ export function sortProfiles(profiles, sort = 'curated', curated = [], accords =
 // prefixes, which beat accord, note and fuzzy matches; curated order
 // only breaks ties. An explicitly chosen sort still wins.
 function relevanceScore(profile, queryTokens, phrase) {
-  const { nameTokens, brandTokens, noteTokens, accordTokens } = profileData(profile);
+  const { nameTokens, brandTokens, noteTokens, accordTokens, concentration } = profileData(profile);
   let score = 0;
+  // A spelled-out concentration scores against the concentration,
+  // not as name words ("dior sauvage eau de toilette" opened on Eau
+  // Sauvage). An unrecorded concentration is neither rewarded nor
+  // punished; the name states it when the field is missing.
+  const phraseOf = text => (text.match(/extrait de parfum|eau de (?:toilette|parfum|cologne)/) || [])[0];
+  const named = phraseOf(phrase);
+  if (named && phrase !== named) {
+    const own = concentration || phraseOf(nameTokens.join(' ')) || '';
+    score += own === named ? 600 : own ? -600 : 0;
+    phrase = phrase.replace(named, ' ').replace(/\s+/g, ' ').trim();
+    queryTokens = phrase.split(' ');
+  }
   const name = nameTokens.join(' ');
   // Joined spellings count too: "9pm" is the exact name 9 PM, not a
   // prefix of 9 PM Night Out.
