@@ -262,10 +262,9 @@ function noteWeights(f){
 function totalWeight(notes){let sum=0;for(const {weight} of notes.values())sum+=weight;return sum;}
 let similarityCache=null;
 function similarityIndex(catalogue){
-  if(similarityCache&&similarityCache.catalogue===catalogue) return similarityCache;
+  if(similarityCache&&similarityCache.catalogue===catalogue&&similarityCache.prepared.length===catalogue.length) return similarityCache;
   const prepared=catalogue.map(f=>({f,notes:noteWeights(f),familyKey:normalise(familyLabel(f.family)),subfamilyKey:normalise(familyLabel(f.subfamily)),vibes:new Set(f.vibes||[]),seasonKeys:new Set((f.seasons||[]).map(normalise).filter(Boolean))}));
-  // Vibe/season bonuses as bitmasks, shared weight accumulated along
-  // the index: per-candidate arrays over 800+ musk matches were the cost.
+  // Vibe/season bonuses as bitmasks: per-candidate arrays were the cost.
   const vibeBits=new Map(),seasonBits=new Map();
   const bitFor=(map,key)=>{if(!map.has(key)&&map.size<30)map.set(key,map.size);return map.has(key)?1<<map.get(key):0;};
   for(const p of prepared){
@@ -364,7 +363,7 @@ function tierMapsOf(f){
 }
 let layeringCache=null;
 function layeringIndex(catalogue){
-  if(layeringCache&&layeringCache.catalogue===catalogue) return layeringCache;
+  if(layeringCache&&layeringCache.catalogue===catalogue&&layeringCache.prepared.length===catalogue.length) return layeringCache;
   const prepared=catalogue.map(f=>{
     const tiers=tierMapsOf(f);
     const notes=noteWeights(f);

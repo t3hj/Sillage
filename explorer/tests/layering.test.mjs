@@ -242,3 +242,14 @@ test('Oriental and Amber are not a layering contrast', () => {
   assert.equal(results[0].profile.id, 'woo-layer');
   assert.equal(results[0].score - results[1].score, 4);
 });
+
+test('layering notices a profile added to the same catalogue array', () => {
+  const target = { id: 'grow-target', name: 'Target', brand: 'A', family: 'Woody',
+    topNotes: ['Bergamot'], middleNotes: ['Iris'], baseNotes: ['Cedar'] };
+  const partner = { id: 'grow-partner', name: 'Partner', brand: 'B', family: 'Amber',
+    topNotes: ['Apple'], middleNotes: ['Rose'], baseNotes: ['Cedar'] };
+  const catalogue = [target];
+  assert.deepEqual(layeringProfiles(target, catalogue), []);
+  catalogue.push(partner);
+  assert.deepEqual(layeringProfiles(target, catalogue).map(r => r.profile.id), ['grow-partner']);
+});

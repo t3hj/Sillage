@@ -268,3 +268,14 @@ test('a current id beats another profile\'s alias, and similarity excludes the a
   assert.ok(ranked.score < 30, `junk personal signals cannot inflate the score: ${ranked.score}`);
   assert.doesNotMatch(ranked.personalReasons.join(' '), /99|Infinity|2\.5/);
 });
+
+test('similarity notices a profile added to the same catalogue array', () => {
+  const mk = id => ({ id, name: id, brand: 'B', family: 'Woody',
+    topNotes: ['Bergamot'], middleNotes: [], baseNotes: ['Cedar'],
+    vibes: [], seasons: ['Winter'] });
+  const catalogue = [mk('cache-a'), mk('cache-b')];
+  assert.deepEqual(similarProfiles(catalogue[0], catalogue).map(r => r.profile.id), ['cache-b']);
+  catalogue.push(mk('cache-c'));
+  assert.deepEqual(similarProfiles(catalogue[0], catalogue).map(r => r.profile.id).sort(),
+    ['cache-b', 'cache-c']);
+});
