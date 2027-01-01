@@ -322,6 +322,11 @@ test('taste basis counts only contributing wears and finds ratings on any bottle
     wishlist: [],
   });
   assert.equal(taste.counts.wears, 1);
+  // The basis line says "owned bottles": a second bottle of the
+  // same scent is a second bottle, even though it shapes the
+  // profile once.
+  assert.equal(taste.counts.owned, 2);
+  assert.equal(taste.counts.profiles, 1);
   assert.equal(taste.counts.rated, 1);
   assert.equal(taste.topFamilies[0].score, 6); // 3 owned + 2 five stars + 1 wear
 });

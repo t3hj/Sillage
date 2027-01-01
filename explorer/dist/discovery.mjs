@@ -286,7 +286,7 @@ export function tasteProfile({ catalogue = [], collection = [], journal = null, 
   return {
     hasData: weights.size > 0,
     counts: {
-      owned: ownedProfileIds.size,
+      owned: ownedRecords.length - unlinked, // bottles, not scents
       wishlist: wishlistCount,
       // Only wears that mapped to a profile shaped the taste.
       wears: [...wearsByProfile.values()].reduce((sum, count) => sum + count, 0),
