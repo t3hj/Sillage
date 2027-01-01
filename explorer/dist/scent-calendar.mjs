@@ -73,9 +73,11 @@ export function scentCalendar(journal,{year,month,now=new Date(),selected=null,c
   const counts=new Map();
   for(const e of inMonth){
     // One scent, one row: wears on a deleted bottle, its re-added
-    // replacement, or filed under an old id are the same scent.
+    // replacement, or filed under an old id are the same scent. An
+    // unlinked manual scent has no catalogue id, so brand and name
+    // are its identity — the record id changes on re-adding.
     const id=(e.catalogueId&&canonical.get(e.catalogueId))||e.catalogueId
-      ||e.recordId||`${e.brand}|${e.name}`;
+      ||`${e.brand.toLowerCase()}|${e.name.toLowerCase()}`;
     const cur=counts.get(id)||{name:e.name,brand:e.brand,count:0};
     cur.count+=1;counts.set(id,cur);
   }

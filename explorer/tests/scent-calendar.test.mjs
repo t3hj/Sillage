@@ -157,3 +157,13 @@ test('a current id wins over an alias, junk figures stay unprinted, years stay s
   assert.doesNotMatch(html, /10000 compliments|5000 sprays|999h/);
   assert.equal(scentCalendar({ entries: [] }, { now, year: -5, month: 0 }).label, 'January 2027');
 });
+
+test('a re-added manual scent is one scent in the month summary', () => {
+  const readded = { version: 1, ratings: {}, entries: [
+    wear('old-bottle', 'Alpha', 1), wear('new-bottle', 'alpha', 2),
+    wear('other', 'Beta', 3),
+  ] };
+  const { summary } = scentCalendar(readded, { now });
+  assert.equal(summary.scents, 2);
+  assert.deepEqual(summary.mostWorn, [{ name: 'Alpha', brand: 'Example', count: 2 }]);
+});
