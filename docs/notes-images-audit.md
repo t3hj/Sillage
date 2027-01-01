@@ -1333,3 +1333,38 @@ build passes.
   untouched.
 - Payload: first paint 264,981 gz, 19 bytes of headroom;
   precache 515,326 gz over 55 files. No budget raise.
+
+## Round 50 — verdict ghosts, backup size, private hosts (1 Jan 2027)
+
+- **Clearing a verdict filed under a scent's old id resurrected
+  it.** The clear deleted only the current id, so the old entry
+  read straight back as the wearer's call; changing left both
+  entries counting. Setting or clearing now removes the old-id
+  entries too, and counts, the backup summary and the blind-buy
+  basis dedupe a legacy pair with the current call winning.
+- **Restore rejected backups export itself wrote.** A few hundred
+  bottles with long notes export past the old 2 MB restore cap;
+  the cap is 10 MB in the parser, the file check and the paste box.
+  The restore review also now says empty wishlist/verdict lists in
+  a backup replace the current ones.
+- **The taste card listed one scent twice** in most-worn when
+  wears were filed under old and current ids; insights now gets
+  the catalogue there. A scent-of-the-day photo lookup resolves
+  the old id too, and the privacy page no longer claims that card
+  carries the wear date (it never did).
+- **Paste matching and the demo shelf** treated a current id as
+  another profile's alias and a demo twin owned under an old id
+  as unowned. Both resolve canonically now.
+- **Brand asset links could hide private hosts** behind
+  IPv4-mapped IPv6 (`::ffff:7f00:1` is 127.0.0.1), localhost
+  subdomains, a trailing dot and NAT64 prefixes. All reject; a
+  public mapped address still passes.
+- Verified clean: counts hold (2,097 catalogue, 192 brands, 558
+  guides on 587 guide pages, 134 photos = 55 licensed + 79 licence
+  not recorded, credits unknown, not maxed). Guide pages carry no
+  bottle images and no broken internal links; the Bergamot guide
+  count matches the catalogue. All 506 note spellings file to an
+  accord. Daily pick untouched.
+- Payload: first paint 264,933 gz, 67 bytes of headroom;
+  precache 515,572 gz over 55 files. Comment trims funded the
+  fixes; no budget raise.
