@@ -371,3 +371,15 @@ test('note search understands the canonical synonyms', () => {
     [['Lily of the Valley', 2]]);
   assert.deepEqual(noteCatalogue(catalogue, { query: 'litchi' }).map(n => n.note), ['Lychee']);
 });
+
+test('a season gap names the wishlist it also counted', () => {
+  const winter = id => ({ id, name: id, brand: 'B', family: 'Woody',
+    topNotes: ['Bergamot'], middleNotes: [], baseNotes: ['Cedar'], seasons: ['Winter'] });
+  const catalogue = [winter('gap-a'), winter('gap-b'), winter('gap-c'),
+    { ...winter('gap-summer'), seasons: ['Summer'] }];
+  const taste = tasteProfile({ catalogue, collection: [], journal: null,
+    wishlist: ['gap-a', 'gap-b', 'gap-c'].map((id, i) => ({ id: `w${i}`, catalogueId: id, priority: 'top' })) });
+  const seasonGap = taste.gaps.find(gap => gap.kind === 'season');
+  assert.ok(seasonGap, 'a summer gap is reported');
+  assert.match(seasonGap.detail, /shelf or wishlist/);
+});

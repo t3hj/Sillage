@@ -276,8 +276,8 @@ export function tasteProfile({ catalogue = [], collection = [], journal = null, 
       gaps.push({
         kind: 'season', label: season,
         detail: covered === 0
-          ? `Nothing on your shelf is rated for ${season.toLowerCase()}`
-          : `Only ${covered} of ${shelf.length} shelf scents suit ${season.toLowerCase()}`,
+          ? `Nothing on your shelf or wishlist is rated for ${season.toLowerCase()}`
+          : `Only ${covered} of ${shelf.length} shelf or wishlist scents suit ${season.toLowerCase()}`,
         catalogueCount: catalogueSeasons.get(season),
       });
     }
