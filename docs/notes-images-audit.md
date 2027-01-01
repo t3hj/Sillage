@@ -1085,3 +1085,36 @@ build passes.
   not maxed). Daily pick untouched.
 - Payload: first paint 264,905 gz, 95 bytes of headroom; a
   comment trim paid for the cache guards, not a budget raise.
+
+## Round 43 audit — Fri 1 January 2027 (overnight)
+
+- **A concentration abbreviation ranked name initials above the
+  concentration.** "edt" opened on Esprit du Tigre (Eau de Parfum,
+  initials EDT), "edp" on Eau De Pamplemousse Rose (no concentration
+  listed) and "edc" on Eau de Campagne: the abbreviation scored as
+  an alias while a real bottle of that concentration scored
+  nothing for it. It scores against the concentration field now,
+  "sauvage edt" opens on Sauvage EDT rather than Eau Sauvage, and
+  the one Eau de Parfum Intense profile is findable by "edp".
+- **Five note guides counted two spellings without saying so.**
+  Cedarwood 528 includes the pyramids that say Cedar (371 list
+  Cedarwood); Lily of the Valley/Muguet, Ambroxan/Ambrox,
+  Lychee/Litchi and Balsam of Peru/Peru Balsam likewise. Brand
+  guides already disclose merged house spellings; note guides do
+  now, and only those five pages changed on regeneration.
+- **An empty search blamed the query when filters hid the match.**
+  "sauvage" under a season filter or a category tab read "may be
+  unlisted" and offered a manual add — a duplicate of a listed
+  bottle. The empty state names the filters when any are active.
+- Verified clean: 954 facet counts across 16 scenarios each
+  deliver exactly their stated number; guide internal links,
+  sitemap (581 URLs), JSON-LD and one-h1-per-guide (10 redirect
+  stubs excepted) all hold; every dialog carries its labelled
+  title; future-dated wears are already excluded from insights,
+  wardrobe and personal-wear evidence. Counts hold (2,097
+  catalogue, 192 brands, 558 guides on 587 guide pages including
+  hubs and stubs, 134 photos = 55 licensed + 79 licence not
+  recorded, 1,963 monogram tiles, credits unknown, not maxed).
+  Daily pick untouched.
+- Payload: first paint 264,933 gz, 67 bytes of headroom;
+  precache 512,782 gz over 55 files.
