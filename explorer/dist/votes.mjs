@@ -151,6 +151,11 @@ export function pendingVotes(state, limit = 20) {
   return pending;
 }
 
+// A share is never rounded into unanimity or nothing: 249 of 250
+// is 99%, the one dissent is 1%, and only a clean sweep says 100%.
+const sharePercent = (count, total) => count >= total ? 100
+  : Math.min(99, Math.max(1, Math.round(count / total * 100)));
+
 // A server summary is trusted only when it adds up. Below the voter
 // threshold the counts are dropped here as well as on the server, so
 // no rendering path can show a small, identifying number.
@@ -181,7 +186,7 @@ export function normaliseSummary(raw) {
       total,
       counts: clean,
       leader,
-      leaderShare: leader ? Math.round(clean[leader] / total * 100) : null,
+      leaderShare: leader ? sharePercent(clean[leader], total) : null,
     };
   }
   return summary;
@@ -339,7 +344,7 @@ export function votesSectionHtml({ profile, state, summary = null, status = 'loa
     const row = summary?.[dimension.id];
     const bars = status === 'ready' && row?.enough
       ? `<ul class="insights-bars vote-bars">${dimension.options.filter(option => row.counts[option]).map(option =>
-          `<li><span class="insights-bar-label">${esc(option)}</span><span class="insights-bar" aria-hidden="true"><span class="insights-bar-fill${option === row.leader ? ' top' : ''}" style="width:${Math.max(4, Math.round(row.counts[option] / row.total * 100))}%"></span></span><span class="insights-bar-count">${Math.round(row.counts[option] / row.total * 100)}%</span></li>`).join('')}</ul>`
+          `<li><span class="insights-bar-label">${esc(option)}</span><span class="insights-bar" aria-hidden="true"><span class="insights-bar-fill${option === row.leader ? ' top' : ''}" style="width:${Math.max(4, Math.round(row.counts[option] / row.total * 100))}%"></span></span><span class="insights-bar-count">${sharePercent(row.counts[option], row.total)}%</span></li>`).join('')}</ul>`
       : '';
     return `<div class="vote-row"><h4>${esc(dimension.label)}</h4><p class="vote-question">${esc(dimension.question)}</p><div class="verdict-options vote-options" role="group" aria-label="${esc(dimension.label)} vote for ${esc(profile.name)}">${dimension.options.map(option =>
       `<button type="button" class="chip verdict-chip${mine === option ? ' selected' : ''}" data-vote-dimension="${dimension.id}" data-vote-value="${esc(option)}" aria-pressed="${mine === option}">${esc(option)}</button>`).join('')}</div><p class="vote-result" role="status">${esc(statusLine(status, row))}</p>${bars}</div>`;

@@ -277,3 +277,21 @@ test('a new account never inherits pending votes from the old owner', () => {
   assert.equal(voteFor(merged, profile.id, 'longevity').pending, false);
   assert.equal(voteFor(merged, profile.id, 'season'), null);
 });
+
+test('vote shares never round a dissent away or a vote to nothing', () => {
+  // 249 of 250 read as "100% of 250 votes" with the one dissenting
+  // bar labelled 0%: both roundings invent unanimity that is not there.
+  const summary = normaliseSummary({
+    longevity: { total: 250, counts: { Strong: 249, Light: 1 } },
+  });
+  assert.equal(summary.longevity.leaderShare, 99);
+  const html = votesSectionHtml(
+    { profile, state: null, summary, status: 'ready', signedIn: false }, esc);
+  assert.match(html, /Community: Strong · 99% of 250 votes/);
+  assert.match(html, /insights-bar-count">1%<\/span>/);
+  assert(!/insights-bar-count">0%<\/span>/.test(html));
+  // A genuinely unanimous result still says 100%.
+  assert.equal(normaliseSummary({
+    longevity: { total: 5, counts: { Strong: 5 } },
+  }).longevity.leaderShare, 100);
+});
