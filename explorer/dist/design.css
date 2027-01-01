@@ -524,6 +524,11 @@ p, li { text-wrap: pretty; }
 }
 
 @media print {
+  /* Cream on near-black must not print as cream on white. */
+  :root { color-scheme: light; --bg: #fff; --paper: #fff; --ink: #14201a;
+    --muted: #33413a; --line: #b9c4bb; --accent: #7a5c14; --gold: #7a5c14;
+    --pale: #fff; --field: #fff; }
+  body { background: #fff; }
   .header nav, .private, footer, .compare-tray, .toast, .skip,
   .scene-banner, .filters, .scent-of-day-actions, .poll-actions,
   .button, .text-button { display: none !important; }

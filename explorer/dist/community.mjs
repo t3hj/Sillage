@@ -156,9 +156,8 @@ export function parseScentHash(hash, catalogue = []) {
   return found ? found.id : null;
 }
 
-// This or that: a head-to-head from scents the wearer has a stake in —
-// owned, wishlisted, loved or liked. Their own tally, on this device;
-// never presented as anyone else's opinion.
+// This or that: a head-to-head from scents the wearer has a stake
+// in. Their own tally, on this device; nobody else's opinion.
 export function thisOrThatPool({ catalogue = [], collection = [], wishlist = [], verdicts = {} } = {}) {
   const byId = profileIndex(catalogue);
   const ids = new Set();
@@ -248,10 +247,8 @@ export function thisOrThatStandings(state, pool = [], limit = 5) {
   return { played, rows };
 }
 
-// Exportable lists: plain Markdown or CSV the wearer can paste anywhere
-// — a forum post, a note, a spreadsheet. Built only from their own
-// records (demo bottles stripped), sorted for reading, with no ids,
-// prices they typed in private notes, or journal text.
+// Exportable lists: Markdown or CSV from the wearer's own records
+// (demo stripped), with no ids, private notes or journal text.
 const byBrandName = (a, b) =>
   text(a.brand).localeCompare(text(b.brand)) || text(a.name).localeCompare(text(b.name));
 const csvCell = value => {
@@ -345,9 +342,8 @@ export function listExportCsv(lists) {
   return rows.map(row => row.map(csvCell).join(',')).join('\n');
 }
 
-// Verdict card: the wearer's own call on one scent, shareable as text
-// or a drawn image. Their private verdict note never goes on the card:
-// notes are reminders to self ("too sweet on skin"), not audience copy.
+// Verdict card: the wearer's own call, shareable. Their private
+// verdict note never goes on it — that is a reminder to self.
 export function buildVerdictCard(profile, entry) {
   if (!named(profile) || !entry || !verdictLabels[entry.verdict]) return null;
   const seen = new Set(), notes = [];

@@ -9,10 +9,9 @@ const text = value => (typeof value === 'string' ? value.trim() : '');
 const list = value => (Array.isArray(value) ? value.filter(item => typeof item === 'string' && item.trim()) : []);
 const byCountThenLabel = (a, b) => b.count - a.count || a.label.localeCompare(b.label);
 
-// One pass over the catalogue building note -> profiles. Notes match case-
-// and accent-insensitively (the same normalise() search and similarity use),
-// so spelling variants of one note ("Woody Notes" / "Woody notes") are a
-// single entry, labelled with its most common spelling in the catalogue.
+// One pass building note -> profiles. Notes match case- and accent-
+// insensitively, so spelling variants are one entry, labelled with
+// its most common spelling.
 let cachedIndex = null;
 function noteIndex(catalogue) {
   // Identity plus length: the app merges details into the same array,
