@@ -85,8 +85,14 @@ export function compareSummary(input = []) {
   if (scents.length < 2) return '';
   const { shared, distinct, pairs } = noteOverlap(scents);
   const parts = [];
+  // "They share" means every scent: with three selected, a note in
+  // two of them is not shared by the third, and the line must not
+  // claim it is.
+  const sharedLine = scents.length > 2 && shared.some(s => !s.inAll)
+    ? `${shared.length} of ${distinct} distinct notes appear in at least two of them`
+    : `${scents.length > 2 ? 'All three share' : 'They share'} ${shared.length} of ${distinct} distinct notes`;
   if (distinct) parts.push(shared.length
-    ? `They share ${shared.length} of ${distinct} distinct notes (${shared.slice(0, 4).map(s => s.note).join(', ')}${shared.length > 4 ? '…' : ''}).`
+    ? `${sharedLine} (${shared.slice(0, 4).map(s => s.note).join(', ')}${shared.length > 4 ? '…' : ''}).`
     : `No notes in common across ${distinct} distinct notes — these pull in different directions.`);
   if (pairs.length > 1) {
     const top = Math.max(...pairs.map(pair => pair.overlap));

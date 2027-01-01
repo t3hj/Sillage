@@ -60,6 +60,18 @@ test('the summary only states what the profiles support', () => {
   assert.match(apart, /No notes in common across 2 distinct notes/);
 });
 
+test('a three-way summary never credits the third scent with a pair note', () => {
+  const bare = { middleNotes: [], baseNotes: [], occasions: [], seasons: [] };
+  const a = scent('a', { ...bare, topNotes: ['Bergamot', 'Rose'] });
+  const b = scent('b', { ...bare, topNotes: ['Bergamot'] });
+  const c = scent('c', { ...bare, topNotes: ['Rose'] });
+  const summary = compareSummary([a, b, c]);
+  assert.match(summary, /2 of 2 distinct notes appear in at least two of them/);
+  assert.doesNotMatch(summary, /They share|All three share/);
+  const all = compareSummary([a, b, scent('d', { ...bare, topNotes: ['Bergamot'] })]);
+  assert.match(all, /All three share 1 of 2 distinct notes/);
+});
+
 test('leaders need a strict lead and a real rating; ties name nobody', () => {
   const strong = scent('Strong One', { longevity: 'Very Strong', sillage: 'Strong' });
   const mild = scent('Mild One', { longevity: 'Light', sillage: 'Strong' });
