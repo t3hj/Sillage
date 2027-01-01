@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {wearInsights} from '../dist/insights.mjs';
-import {personalWearSummary} from '../dist/detail-extras.mjs';
+import {personalWearSummary,layeringPlan} from '../dist/detail-extras.mjs';
 
 const now=new Date('2026-12-13T12:00:00');
 const entry=(over={})=>({id:Math.random().toString(36).slice(2),recordId:'a',catalogueId:'cat-a',name:'Alpha',brand:'Brand',when:'2026-12-13T09:00:00',occasion:'Work',weather:'Cold',note:'',...over});
@@ -270,4 +270,10 @@ test('a current id wins over an alias and an old-id rating still counts', () => 
   assert.equal(r.neglectedFavourites.length, 1);
   assert.equal(r.neglectedFavourites[0].rating, 5);
   assert.equal(r.neverWorn.count, 0);
+});
+
+test('detail helpers stand on junk note tiers and options',()=>{
+  assert.equal(personalWearSummary({entries:[]},null),null);
+  const plan=layeringPlan({id:'a',name:'A',baseNotes:'oud'},{id:'b',name:'B',baseNotes:['Oud']});
+  assert.deepEqual(plan.anchorNotes,[]);
 });

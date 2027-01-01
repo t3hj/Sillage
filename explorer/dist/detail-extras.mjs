@@ -10,9 +10,11 @@ const text=x=>typeof x==='string'?x.trim():'';
 // a starting point for a skin test, not a promise the pair will work:
 // one spray each, different areas first, is the safe first wear.
 const LAYER_STRENGTH={Light:1,Moderate:2,Strong:3,'Very Strong':4};
+const baseNotesOf=f=>(Array.isArray(f?.baseNotes)?f.baseNotes:[])
+  .filter(note=>typeof note==='string'&&note.trim());
 const layerDepth=f=>(LAYER_STRENGTH[f?.intensity]||0)*2
   +(LAYER_STRENGTH[f?.sillage]||0)+(LAYER_STRENGTH[f?.longevity]||0)
-  +Math.min(3,(f?.baseNotes||[]).length);
+  +Math.min(3,baseNotesOf(f).length);
 export function layeringPlan(a,b){
   if(!a||!b||a.id===b.id)return null;
   const first=layerDepth(a)>=layerDepth(b)?a:b;
@@ -24,8 +26,8 @@ export function layeringPlan(a,b){
   // A light top layer over a deep base can take a second spray; two
   // strong scents start at one each so neither drowns the other.
   const secondSprays=!bothStrong&&secondLight&&layerDepth(first)-layerDepth(second)>=4?2:1;
-  const sharedBase=[...new Map((a.baseNotes||[])
-    .filter(note=>(b.baseNotes||[]).some(other=>noteKey(other)===noteKey(note)))
+  const sharedBase=[...new Map(baseNotesOf(a)
+    .filter(note=>baseNotesOf(b).some(other=>noteKey(other)===noteKey(note)))
     .map(note=>[noteKey(note),note])).values()];
   const caution=bothStrong
     ?'Both wear strong — start on different areas (chest and neck) so they meet in the air, not at full strength.'
@@ -39,7 +41,9 @@ export function layeringPlan(a,b){
 // longevity votes average strangers on other skin; this is what the
 // scent did on you, with the sample size always attached so one wear
 // never reads as a settled verdict. Null when you have not worn it.
-export function personalWearSummary(journal,{catalogueId='',aliases=[],recordId='',now=new Date()}={}) {
+export function personalWearSummary(journal,options={}) {
+  const {catalogueId='',aliases=[],recordId='',now=new Date()}=
+    options&&typeof options==='object'?options:{};
   const ids=new Set([catalogueId,...(Array.isArray(aliases)?aliases:[])].filter(Boolean));
   if(!ids.size&&!recordId)return null;
   // Future-dated and impossible-dated wears are not evidence yet
