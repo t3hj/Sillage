@@ -112,3 +112,24 @@ test('a verdict filed under an old id is still the call on this scent', () => {
     'a', ['old-a']).verdict, 'like', 'junk under the current id hides nothing');
   assert.equal(verdictFor({ 'old-a': { verdict: 'love' } }, 'a'), null);
 });
+
+test('clearing or changing a verdict filed under an old id leaves no ghost', () => {
+  const catalogue = [{ id: 'a', aliases: ['old-a'] }];
+  const filed = { 'old-a': { verdict: 'love', note: 'First hour' } };
+  // Clear must clear: the old entry once resurrected the verdict.
+  assert.deepEqual(setVerdict(filed, 'a', '', { aliases: ['old-a'] }), {});
+  assert.equal(verdictFor(setVerdict(filed, 'a', '', { aliases: ['old-a'] }), 'a', ['old-a']), null);
+  // Change replaces, keeping the note, and counts once.
+  const changed = setVerdict(filed, 'a', 'meh', { aliases: ['old-a'], now });
+  assert.deepEqual(Object.keys(changed), ['a']);
+  assert.equal(changed.a.note, 'First hour');
+  assert.equal(verdictTotal(changed, catalogue), 1);
+  // A legacy pair already stored counts once, current call winning.
+  const legacy = { 'old-a': { verdict: 'love' }, a: { verdict: 'meh' } };
+  assert.equal(verdictTotal(legacy, catalogue), 1);
+  assert.deepEqual(verdictCounts(legacy, catalogue),
+    { love: 0, like: 0, meh: 1, dislike: 0, 'want-to-try': 0 });
+  const day = { weatherMode: 'manual', locationMode: 'place', weather: 'Cool', occasion: 'Work', note: '' };
+  const backup = makeBackup(emptyChanges(), [], day, now, emptyJournal(), [], legacy);
+  assert.equal(backupSummary(backup, [], catalogue).verdicts, 1);
+});

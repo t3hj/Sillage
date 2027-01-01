@@ -476,3 +476,15 @@ test('the basis counts only evidence that shaped the check', () => {
   assert.equal(shaped.basis.wears, 7);
   assert.equal(shaped.basis.verdicts, 2);
 });
+
+test('a verdict pair under old and current ids counts once in the basis', () => {
+  const other = scent('other', { aliases: ['old-other'] });
+  const target = scent('target');
+  const check = blindBuyCheck(target, {
+    catalogue: [other, target],
+    verdicts: { 'old-other': { verdict: 'love' }, other: { verdict: 'meh' } },
+  });
+  assert.equal(check.basis.verdicts, 1);
+  assert.equal(check.basis.positive, 0, 'the current call wins over the old one');
+  assert.equal(check.basis.negative, 1);
+});

@@ -1,6 +1,5 @@
-// Verdicts: your own call on any catalogue scent, separate from star
-// ratings and the wishlist. Stored as id -> {verdict, note, updatedAt}
-// in localStorage, backups and account sync. Nothing is pre-filled.
+// Verdicts: your own call on any catalogue scent, stored as
+// id -> {verdict, note, updatedAt}. Nothing is pre-filled.
 
 export const verdictOptions = [
   ['love', 'Love it'],
@@ -31,10 +30,8 @@ export function validVerdicts(value) {
     && Object.entries(value).every(([id, entry]) => safeId(id) && validVerdictEntry(entry));
 }
 
-// Clean a stored/imported value down to valid entries. Invalid entries
-// are dropped rather than rejecting the whole map, so one damaged entry
-// cannot wipe every verdict; backup/sync validation is stricter and
-// rejects outright (validVerdicts above).
+// Clean stored/imported values to valid entries: one damaged entry
+// must not wipe every verdict. Backup/sync validation is stricter.
 export function normaliseVerdicts(value) {
   const result = {};
   if (!plain(value)) return result;
@@ -49,20 +46,22 @@ export function normaliseVerdicts(value) {
   }
   return result;
 }
-
-
-// Set (or, with verdict '', clear) the verdict for one catalogue id.
-// Returns a new map; the input is never mutated. An unknown verdict
-// throws rather than storing something the UI cannot label.
-export function setVerdict(verdicts, catalogueId, verdict, { note, now = new Date() } = {}) {
+// Set (or, with verdict '', clear) one scent's verdict. Entries filed
+// under its old ids go too, or clearing resurrects the old call and
+// changing leaves two verdicts counting for one scent.
+export function setVerdict(verdicts, catalogueId, verdict, { note, now = new Date(), aliases = [] } = {}) {
   if (!safeId(catalogueId)) throw Error('This verdict could not be saved.');
   const next = { ...normaliseVerdicts(verdicts) };
+  const old = (Array.isArray(aliases) ? aliases : []).filter(id => id !== catalogueId);
+  const keptNote = note === undefined
+    ? (next[catalogueId]?.note ?? old.map(id => next[id]?.note).find(Boolean) ?? '')
+    : String(note).trim();
+  for (const id of old) delete next[id];
   if (!verdict) {
     delete next[catalogueId];
     return next;
   }
   if (!Object.hasOwn(verdictLabels, verdict)) throw Error('Choose a verdict from the list.');
-  const keptNote = note === undefined ? (next[catalogueId]?.note || '') : String(note).trim();
   if (keptNote.length > 500) throw Error('Keep the verdict note under 500 characters.');
   next[catalogueId] = { verdict, note: keptNote, updatedAt: now.toISOString() };
   if (!validVerdicts(next)) throw Error('This verdict could not be saved.');
@@ -79,11 +78,22 @@ export function verdictFor(verdicts, catalogueId, aliases = []) {
   return null;
 }
 
-// Counts per verdict, in option order, for summaries and filter labels.
-export function verdictCounts(verdicts) {
-  const counts = Object.fromEntries(verdictOptions.map(([id]) => [id, 0]));
-  for (const entry of Object.values(normaliseVerdicts(verdicts))) counts[entry.verdict] += 1;
+// One scent, one count: an old-id entry beside its current twin is
+// the same verdict, and the current id's call wins.
+function deduped(verdicts,catalogue){
+  const canon=new Map(),profiles=(Array.isArray(catalogue)?catalogue:[]).filter(p=>p?.id);
+  for(const p of profiles)for(const a of Array.isArray(p.aliases)?p.aliases:[])canon.set(a,p.id);
+  for(const p of profiles)canon.set(p.id,p.id);
+  const rows=new Map();
+  for(const [id,entry] of Object.entries(normaliseVerdicts(verdicts))){
+    const key=canon.get(id)||id;
+    if(!rows.has(key)||id===key)rows.set(key,entry);
+  }
+  return [...rows.values()];
+}
+export function verdictCounts(verdicts,catalogue=[]){
+  const counts=Object.fromEntries(verdictOptions.map(([id])=>[id,0]));
+  for(const entry of deduped(verdicts,catalogue))counts[entry.verdict]+=1;
   return counts;
 }
-
-export const verdictTotal = verdicts => Object.keys(normaliseVerdicts(verdicts)).length;
+export const verdictTotal=(verdicts,catalogue=[])=>deduped(verdicts,catalogue).length;

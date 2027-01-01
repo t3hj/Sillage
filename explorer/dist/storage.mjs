@@ -4,7 +4,7 @@ import {validWishlistItem,normaliseWishlist,PRICE_HISTORY_CAP} from './wishlist.
 import {findProfile} from './engine.mjs';
 import {validLocation} from './weather.mjs';
 import {withoutDemoChanges,withoutDemoJournal,withoutDemoRecords,isDemoRecord,isDemoId} from './demo-wardrobe.mjs';
-import {validVerdicts,normaliseVerdicts} from './verdicts.mjs';
+import {validVerdicts,normaliseVerdicts,verdictTotal} from './verdicts.mjs';
 
 export const storageKeys={collection:'sillage-collection-v1',saved:'sillage-explorer-saved-v1',day:'sillage-day-v1',journal:'sillage-journal-v1',wishlist:'sillage-wishlist-v1',verdicts:'sillage-verdicts-v1'};
 const plain=value=>!!value&&typeof value==='object'&&!Array.isArray(value)&&Object.getPrototypeOf(value)===Object.prototype;
@@ -12,18 +12,14 @@ const ids=value=>Array.isArray(value)&&value.length<=5000&&value.every(x=>typeof
 export function emptyChanges(){return {edits:{},bases:{},removed:[],added:[]};}
 export function normaliseChanges(value) {
   const result=emptyChanges();if(!plain(value))return result;
-  // Capped at the backup format's limits, so an export always parses
-  // back: uncapped, 5,001 added bottles exported a file restore then
-  // rejected, and an oversized removed list was dropped whole.
-  // Demo records are stripped before the caps, not after: 5,000 demo
-  // bottles once crowded a real bottle out of its own backup.
+  // Capped at the backup limits so an export parses back; demo
+  // records strip before the caps, never crowding out real ones.
   for(const field of ['edits','bases'])if(plain(value[field]))for(const [id,record] of Object.entries(value[field])){if(Object.keys(result[field]).length>=5000)break;if(validRecord(record)&&record.id===id&&!isDemoRecord(record)&& !['__proto__','constructor','prototype'].includes(id))result[field][id]=cleanRecord(record);}
   result.removed=Array.isArray(value.removed)?[...new Set(value.removed.filter(id=>typeof id==='string'&&id.length>0&&id.length<=120&&!isDemoId(id)))].slice(0,5000):[];
   if(Array.isArray(value.added)){const seen=new Set();result.added=value.added.filter(record=>validRecord(record)&&!isDemoRecord(record)&&!seen.has(record.id)&&seen.add(record.id)).slice(0,5000).map(cleanRecord);}
   return withoutDemoChanges(result);
 }
-// Backup integrity checksum (corruption detection, not a signature):
-// a damaged file is rejected before anything is replaced.
+// Integrity checksum (not a signature): damaged files reject early.
 export function backupChecksum(backup) {
   const {checksum,exportedAt,...contents}=backup;
   const text=JSON.stringify(contents);
@@ -88,7 +84,7 @@ export function parseBackup(text) {
 }
 export function backupSummary(backup,seed,catalogue) {
   const records=mergeCollection(seed,backup.collection);
-  return {records:records.length,fragrances:records.filter(r=>r.productType==='fragrance').length,saved:backup.saved.filter(id=>findProfile(catalogue,id)).length,wishlist:backup.wishlist?backup.wishlist.length:0,verdicts:backup.verdicts?Object.keys(backup.verdicts).length:0};
+  return {records:records.length,fragrances:records.filter(r=>r.productType==='fragrance').length,saved:backup.saved.filter(id=>findProfile(catalogue,id)).length,wishlist:backup.wishlist?backup.wishlist.length:0,verdicts:verdictTotal(backup.verdicts||{},catalogue)};
 }
 export function restoreBackup(storage,backup) {
   const writes=[[storageKeys.collection,backup.collection],[storageKeys.saved,backup.saved],[storageKeys.day,backup.day]];
@@ -100,13 +96,9 @@ export function restoreBackup(storage,backup) {
   catch(error){for(const [key,value] of old){try{value===null?storage.removeItem(key):storage.setItem(key,value);}catch{}}throw Error('Browser storage could not save this backup. Existing data has been kept.');}
 }
 
-// The account-sync payload is built from real records only. Demo wardrobe
-// bottles live under their own storage key and are stripped here as well, so
-// they can never reach another device through sync.
+// Sync payload: real records only; demo bottles never leave the device.
 export function makeSyncPayload(records,saved,journal,wishlist,verdicts) {
-  // The wishlist is normalised, not cloned raw: an item whose stored
-  // price history held junk (or thousands of entries) would otherwise
-  // sync that junk to the account and every other device verbatim.
+  // Wishlist normalised, not cloned: junk price history stays behind.
   const seenRecords=new Set();
   const cleanRecords=withoutDemoRecords(records).filter(record=>validRecord(record)
     &&!seenRecords.has(record.id)&&seenRecords.add(record.id)).slice(0,5000)
@@ -118,9 +110,8 @@ export function makeSyncPayload(records,saved,journal,wishlist,verdicts) {
   return payload;
 }
 
-// One validator for the account-sync payload, before writing it and
-// before applying a copy that came back. A malformed copy (a string
-// where a list belongs) is invalid, never an exception.
+// One sync-payload validator, both directions; malformed is invalid,
+// never an exception.
 const keysWithin=(value,fields)=>plain(value)
   &&Object.keys(value).every(key=>fields.includes(key));
 const rowsWithin=(value,fields)=>Array.isArray(value)

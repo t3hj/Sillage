@@ -106,9 +106,17 @@ function tasteSets({ catalogue, collection, journal, verdicts, excludeId, now = 
   }
 
   let verdictCount = 0;
+  // One scent, one verdict: a legacy old-id entry beside its current
+  // twin neither counts twice nor argues against the current call.
+  const verdictRows = new Map();
   for (const [id, entry] of Object.entries(verdicts || {})) {
     const profile = findProfile(catalogue, id);
     if (!profile || !validVerdictEntry(entry)) continue;
+    if (!verdictRows.has(profile.id) || id === profile.id) {
+      verdictRows.set(profile.id, { profile, entry });
+    }
+  }
+  for (const { profile, entry } of verdictRows.values()) {
     // The basis line claims the check was worked out from these
     // verdicts: a "want to try" on another scent weighs nothing, so
     // only decisive verdicts (and one on the target) count.
