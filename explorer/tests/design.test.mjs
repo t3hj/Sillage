@@ -177,3 +177,9 @@ test('catalogue counts print with thousands separators like the guides', () => {
   assert.match(app, /values\.length\.toLocaleString\('en-GB'\)/);
 });
 
+
+test('an empty collection shows no search or filter controls over nothing', () => {
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.match(app, /displayRecords\(\)\.length\?`<div class="collection-controls">/);
+  assert.match(app, /\$\('#collection-search'\)\?\.addEventListener/);
+});
