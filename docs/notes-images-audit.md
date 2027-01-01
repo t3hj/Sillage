@@ -1494,3 +1494,61 @@ build passes.
   publishing stays with the PC Codespaces route.
 - Payload: first paint inside the 265,000 gz budget (performance
   test passes); a comment trim funded the two new aliases.
+
+## Round 88 — the layering timing failure, measured (1 Jan 2027)
+
+- **It was not a perf regression, and not really a flake either.**
+  Reproduced alone: "slowest single view 304ms" for
+  dior-sauvage-edt — the first entry in the list, every time. The
+  previous test in the file scores a synthetic pool, which evicts
+  the cached note index, so the timing loop's first call paid the
+  whole index build and charged it to that scent. Warm views cost
+  about 0.6–1.0ms of CPU each (median 0.5ms over the old subset,
+  worst median 1.7ms); the 55–77ms wall spikes in between are
+  garbage collections and scheduling on a shared machine (load
+  average peaked at 9 during measurement, inflating a 55ms-CPU
+  cold build to 342ms wall).
+- **The test also timed the wrong catalogue.** It scored the
+  1,515-entry subset, so 582 shipped scents were never checked
+  for layering suggestions or timed. It now scores the shipped
+  2,097 at the app's limit of 12, measures the cold index build
+  separately, and keeps the same caps — 250ms for cold and for
+  the slowest warm view, 10s total — as CPU time, because a
+  single wall-clock sample here measures the neighbours. The cap
+  was not raised; the coverage got stricter.
+- **Real fix, exact output.** Both detail indexes retained three
+  tier maps, a notes map and sets for every scent, purely so
+  reasons could be built for the handful shown; every collection
+  scanned all of them, and the pause landed in whichever view
+  triggered it. Maps are now build-time only and rebuilt for
+  shown results, per-candidate result objects became reused
+  scratch arrays, and the app warms both indexes while idle so
+  the first scent view no longer pays the build (about 32ms CPU
+  at 2,097 scents). Layering and similar outputs — ids, scores,
+  reasons, order — are byte-identical across all 2,097 profiles
+  and the old subset, checked against a pre-change snapshot.
+  Warm CPU per view improved only slightly (about 0.65ms against
+  0.73ms on the subset); the win is retained heap and where the
+  cold cost lands, and the audit says so rather than dressing it
+  up as a speed-up.
+- **Five Notes print, second pass.** Round 87 fixed the board,
+  but the ghost Stats button still printed cream on white, an
+  open dialog printed cream text on dropped background, and the
+  storage warning printed at about 2.5:1. Buttons now hide on
+  paper, dialogs print dark on white, warning darkened; cache
+  five-notes-v101, tests 148.
+- Considered and left: top-K selection instead of sorting about
+  1,200 scored candidates to show 12. It is exact only with a
+  full-sort fallback for flanker skips, and buys a fraction of
+  a millisecond of CPU per view at real complexity and payload
+  cost. Not worth it while a warm view is about 1ms.
+- Verified clean: counts hold (2,097 catalogue, 192 brands, 558
+  guides on 587 guide pages, 134 photos = 55 licensed + 79
+  licence not recorded). Layering/similar reasons across the
+  whole catalogue carry no undefined, duplicate brings or broken
+  spacing. Daily pick untouched. Nothing pushed, posted or
+  published; Five Notes publishing stays with the PC route.
+- Payload: first paint 264,857 gz (143 bytes headroom), precache
+  515,496 gz over 55 files. Comment trims funded the index work;
+  no budget raise. Sillage tests 774, Five Notes 148,
+  build:pages passes, both trees clean.
