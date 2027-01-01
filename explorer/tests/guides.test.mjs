@@ -400,6 +400,12 @@ test('figures on the pages are the catalogue counts', () => {
   // must survive forced colours.
   assert.match(autumnPage, /@media print/);
   assert.match(autumnPage, /forced-colors:active/);
+  // Tier segments merged into one Highlight block in forced
+  // colours, and bars/monograms printed empty or cream on white:
+  // backgrounds drop in print without print-color-adjust.
+  assert.match(autumnPage, /\.tierbar i:not\(:last-child\)\{border-inline-end:2px solid Canvas\}/);
+  assert.match(autumnPage, /\.bar i,\.tierbar i\{print-color-adjust:exact/);
+  assert.match(autumnPage, /\.mono\{background:#fff;color:#14201a\}/);
 
   // The guide headline is the app filter's count: main accords only,
   // note-backed, not family/vibe weight alone.
