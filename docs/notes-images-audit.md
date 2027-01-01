@@ -889,3 +889,50 @@ reproduced before fixing; 705/705 tests, pages build passes.
 - Payload: first paint 264,867 gz, 133 bytes of headroom; the
   search fix was paid for with comment compression in search.mjs,
   not a budget raise. Precache 510,882 gz over 55 files.
+
+## Round 38 audit — Fri 1 January 2027 (overnight)
+
+Fresh angles: house initials in search and paste import,
+did-you-mean suggestions beside prefix results, comparison tie
+wording, per-keystroke search cost, guide list ordering copy.
+Every fault was reproduced before fixing; 710/710 tests, pages
+build passes.
+
+- **House initials found nothing unless the id spelled them.**
+  "PDM Layton", "TF Noir Extreme" and "CDG Wonderwood" returned
+  zero results; YSL/MFK/TF only worked where a profile id carried
+  the abbreviation. Brand initials are searchable text now, so
+  pdm/tf/cdg/jpg/hb/ga all land on their house. Paste import
+  expands JPG, TF and CDG the same way (CDG was unmatched, JPG
+  and TF weak at 56).
+- **A word still being typed got a correction.** "layt" opens on
+  Layton by prefix, yet the suggestion slot beside the results
+  offered "lait"; "pegasu" offered legasi and peau. A prefix of
+  a catalogue word is not a typo and is no longer corrected;
+  "sovage" still suggests Sauvage.
+- **Search retested every token for digits.** The digit test and
+  the one-edit check ran per token per profile per keystroke:
+  search 30–54ms and facet counts 96–144ms on the test machine.
+  Hoisted per word with a length prefilter, the same queries run
+  6–16ms and 32–39ms, with identical results.
+- **A level comparison never said level at what.** "Level:
+  Sauvage and Bleu de Chanel" hid the shared rating; it now
+  reads "Level at Strong longevity: …", without borrowing one
+  scent's estimated flag for both.
+- **Brand guides claimed the wrong order.** All 93 brand pages
+  said their scents were "A–Z by brand" on a single-brand page;
+  the list is A–Z by name and says so now. Regeneration touched
+  only those 93 pages, one line each.
+- Verified clean: every facet count delivers exactly what it
+  states across all nine facets; all 28,040 guide scent links
+  resolve to catalogue ids with no duplicates in any list;
+  similarity over 400 profiles never returns the scent itself or
+  a duplicate; accord shares never pass 100%; monogram tile ink
+  clears 10.5:1 and accent 3.8:1 at worst; precache lists no
+  missing file and no shipped module is left out of it; sorts
+  are total orders. Counts hold (2,097 catalogue, 192 brands,
+  587 guide pages, 134 photos = 55 licensed + 79 licence not
+  recorded, 1,963 monogram tiles, credits unknown, not maxed).
+- Payload: first paint 264,961 gz, 39 bytes of headroom; the
+  initials fix was not paid for with a budget raise. Precache
+  511,141 gz over 55 files.
