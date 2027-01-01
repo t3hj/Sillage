@@ -1012,3 +1012,40 @@ build passes.
 - Payload: first paint 264,929 gz, 71 bytes of headroom, paid
   for by shortening first-paint comments, not a budget raise.
   Precache 512,296 gz over 55 files.
+
+## Round 41 audit — Fri 1 January 2027 (overnight)
+
+- **Recency counted clock hours, not calendar days.** A wear
+  logged late on 11 December read as 20 days since early on
+  1 January, so a 21-day due-next bottle stayed hidden; a wear
+  30 calendar days ago could sit inside the 30-day insights
+  window while the neglected line disagreed. The journal is
+  day-granular everywhere else (one wear per bottle per day,
+  streaks, the scent calendar), so days-since, last-7, last-30
+  and the insights window count calendar days now: a 30-day
+  window is today and the 29 days before it, at any hour.
+- **Yesterday's weather read as today's.** A snapshot fetched
+  at 23:30 was still "fresh" at 01:30 under the three-hour age
+  cap, carrying yesterday's daily low/high under a "Today"
+  label and yesterday's day key into recommendations. Fresh
+  now also means the snapshot's date is today at the place
+  itself, judged in the place's timezone, not the device's.
+- **The evening check-in prompted for demo wears,** and threw
+  on a journal whose entries were not a list. Demo wears are
+  stripped everywhere else; they are here too. A record with
+  no stated product type also refused wear logging while every
+  other surface reads an unstated type as fragrance.
+- **An old feed low read as a price "now".** The wishlist card
+  marked the lowest sighting "(now)" however long ago it was
+  seen, and a triggered alert never said when its price was
+  seen. The summary carries the sighting's age in days; the
+  card says "(today)" only for a sighting seen today, and the
+  alert line names the seen date. The feed is still dormant.
+- Verified clean: the scent calendar's longest run crosses
+  the year boundary as one run (30–31 Dec + 1 Jan reads 3 in
+  both months); calendar-day maths holds over leap day.
+  Counts hold (2,097 catalogue, 134 photos = 55 licensed + 79
+  licence not recorded, 587 guide pages, credits unknown, not
+  maxed). Daily pick untouched.
+- Payload: first paint 264,920 gz, 80 bytes of headroom, paid
+  for by shortening first-paint comments, not a budget raise.
