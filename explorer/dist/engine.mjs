@@ -24,14 +24,16 @@ function oneEditApart(a,b) {
 }
 // Word-prefix, not substring: "bergam" finds bergamot, "sage" never
 // Sauvage; one-edit tolerance at 4+ letters; letter+digit words match
-// joined text ("no5"). Numbers/single letters are whole words: "5" is
-// N°5, not 540, and "e" must not return 2,093 of 2,097 scents.
+// joined text ("no5"). Numbers/single letters are whole words.
 export function matchesSearchWords(tokens,compact,words) {
-  return words.every(word=>
-    tokens.some(token=>token===word
-      ||(word.length>=2&&!/\d/.test(word)&&token.startsWith(word))
-      ||(word.length>=4&&token.length>=4&&!/\d/.test(word)&&oneEditApart(word,token)))
-    ||(word.length>=3&&/\d/.test(word)&&/[a-z]/.test(word)&&compact.includes(word)));
+  // Per word, not per token: this runs over every profile per keystroke.
+  return words.every(word=>{
+    const digit=/\d/.test(word),len=word.length;
+    return tokens.some(token=>token===word
+      ||(len>=2&&!digit&&token.startsWith(word))
+      ||(len>=4&&!digit&&token.length>=4&&Math.abs(token.length-len)<=1&&oneEditApart(word,token)))
+      ||(len>=3&&digit&&/[a-z]/.test(word)&&compact.includes(word));
+  });
 }
 export function matchesSearch(text,query) {
   const tokens=normalise(text).split(/\s+/).filter(Boolean);
