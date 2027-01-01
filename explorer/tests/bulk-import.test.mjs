@@ -141,3 +141,30 @@ test('a bottle owned under an old id reads as a duplicate', () => {
   assert.equal(rows[0].status, 'duplicate');
   assert.equal(rows[0].selectedByDefault, false);
 });
+
+test('a spelled-out concentration is not part of the name', () => {
+  // "Example Cedar Eau de Toilette" once matched Eau Cedar strongly:
+  // coreTokens dropped "toilette" but kept "eau de", so the
+  // concentration phrase read as name words. The phrase is a
+  // concentration wherever it sits; "eau" alone still separates
+  // Eau Cedar from Cedar.
+  const [row] = matchPastedList('Example Cedar Eau de Toilette', catalogue);
+  assert.equal(row.profileId, 'example-cedar-edt');
+  const [eau] = matchPastedList('Example Eau Cedar', catalogue);
+  assert.equal(eau.profileId, 'example-eau-cedar');
+});
+
+test('a concentration carried only in the name still counts', () => {
+  // Homme Cologne and Aventus Cologne carry no concentration field;
+  // the name is the only statement. Ignoring it tied them at 100
+  // with the eau de toilette edition a paste actually named.
+  const rows = [
+    { id: 'a-edt', name: 'Alpha', brand: 'Example', concentration: 'Eau de Toilette' },
+    { id: 'a-cologne', name: 'Alpha Cologne' , brand: 'Example' },
+  ];
+  const [edt] = matchPastedList('Example Alpha Eau de Toilette', rows);
+  assert.equal(edt.profileId, 'a-edt');
+  assert.equal(edt.status, 'strong');
+  const [cologne] = matchPastedList('Example Alpha Cologne', rows);
+  assert.equal(cologne.profileId, 'a-cologne');
+});

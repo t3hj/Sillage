@@ -32,7 +32,12 @@ const tokensOf = value => normaliseName(value).split(' ').filter(Boolean);
 // Name tokens with concentration/gender filler removed, so "Sauvage EDT
 // for men" and the catalogue's "Sauvage" compare on the words that matter.
 function coreTokens(value) {
-  return tokensOf(value).filter(t => !CONCENTRATION_TOKENS.has(t) && !CONCENTRATION_WORDS.has(t));
+  // A spelled-out concentration is a phrase, not name words: keeping
+  // its "eau de" once matched "Cedar Eau de Toilette" to Eau Cedar.
+  // Strip the whole phrase; a bare "eau" still separates the names.
+  const text = ' ' + normaliseName(value) + ' ';
+  const stripped = text.replace(/ (?:extrait de parfum|eau de (?:toilette|parfum|cologne)) /g, ' ');
+  return stripped.split(' ').filter(t => t && !CONCENTRATION_TOKENS.has(t) && !CONCENTRATION_WORDS.has(t));
 }
 
 function concentrationOf(value) {
@@ -44,6 +49,7 @@ function concentrationOf(value) {
   // A trailing bare "Parfum" is a concentration; "Parfum de Marly" is a
   // house name and must not read as one.
   if (text.trimEnd().endsWith(' parfum')) return 'parfum';
+  if (text.trimEnd().endsWith(' cologne')) return 'eau de cologne';
   return '';
 }
 
@@ -136,7 +142,8 @@ function scoreProfile(lineTokens, lineConcentration, profile) {
   const coverage = matched.length / profileTokens.length;
   const precision = lineTokens.filter(p => profilePool.some(t => tokenMatches(p, t))).length / lineTokens.length;
   let score = Math.round(100 * (0.65 * coverage + 0.35 * precision));
-  const profileConcentration = concentrationOf(profile.concentration || '');
+  const profileConcentration = concentrationOf(profile.concentration || '')
+    || concentrationOf(profile.name || '');
   if (lineConcentration && profileConcentration)
     score += lineConcentration === profileConcentration ? 4 : -12;
   const exact = normaliseName(`${profile.brand} ${profile.name}`) === normaliseName(lineTokens.join(' '))
