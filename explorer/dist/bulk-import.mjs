@@ -216,17 +216,20 @@ export function matchPastedList(text, catalogue = [], ownedRecords = []) {
   for (const profile of Array.isArray(catalogue) ? catalogue : [])
     for (const alias of Array.isArray(profile?.aliases) ? profile.aliases : [])
       if (alias && profile.id) canonical.set(alias, profile.id);
-  const ownedIds = new Set(ownedRecords.map(r => canonical.get(r.catalogueId) || r.catalogueId).filter(Boolean));
+  const profiles = Array.isArray(catalogue) ? catalogue : [];
+  const ownedIds = new Set((Array.isArray(ownedRecords) ? ownedRecords : [])
+    .map(r => canonical.get(r?.catalogueId) || r?.catalogueId).filter(Boolean));
   const claimed = new Set();
   return lines.map((line, index) => {
     const lineTokens = coreTokens(line);
     const lineConcentration = concentrationOf(line);
-    const alternatives = catalogue
+    const alternatives = profiles
+      .filter(profile => profile && typeof profile === 'object')
       .map(profile => ({profile, confidence: scoreProfile(lineTokens, lineConcentration, profile)}))
       .filter(a => a.confidence >= 45)
       .sort((a, b) => b.confidence - a.confidence
-        || a.profile.brand.localeCompare(b.profile.brand)
-        || a.profile.name.localeCompare(b.profile.name))
+        || String(a.profile.brand || '').localeCompare(String(b.profile.brand || ''))
+        || String(a.profile.name || '').localeCompare(String(b.profile.name || '')))
       .slice(0, 3);
     const best = alternatives[0] || null;
     let status = 'unmatched';

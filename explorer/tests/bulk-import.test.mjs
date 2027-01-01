@@ -220,3 +220,11 @@ test('shelf shorthand and bottle sizes paste cleanly', () => {
   assert.ok(row('Le Male Le Parfum').confidence >= 80);
   assert.equal(row('Chanel No 5').confidence, row('Chanel N5').confidence);
 });
+
+test('paste matching stands on junk catalogue and owned lists', () => {
+  assert.deepEqual(matchPastedList('Dior Sauvage', null, null).map(row => row.profileId), [null]);
+  assert.deepEqual(matchPastedList('Dior Sauvage', 'junk', 42).map(row => row.profileId), [null]);
+  const rows = matchPastedList('Dior Sauvage',
+    [{ id: 'x', name: 'Sauvage', topNotes: [], middleNotes: [], baseNotes: [] }], [null, {}]);
+  assert.equal(rows.length, 1);
+});
