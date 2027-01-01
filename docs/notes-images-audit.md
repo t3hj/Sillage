@@ -1457,3 +1457,40 @@ build passes.
 - Payload: first paint 264,945 gz, 55 bytes of headroom;
   precache 515,584 gz over 55 files. Comment trims funded the
   fixes; no budget raise.
+
+## Round 87 — two note synonyms, promotion figures, Five Notes print (1 Jan 2027)
+
+- **Animalic sat outside Animalic Notes, Tobacco Flower outside
+  Tobacco Blossom.** The lone "Animalic" profile was invisible to
+  the Animalic Notes count (1 against 4) and the two tobacco-flower
+  spellings counted one apiece. Both merge as exact synonyms:
+  Animalic Notes 5, Tobacco Blossom 2, canonical notes 490 → 488.
+  Guides regenerated (50 pages, counts unchanged).
+- **The promotion drafts counted notes that no longer exist.**
+  They claimed 495 canonical notes — stale since the round 85/86
+  merges, and 488 after this round's — in both the media-kit facts
+  and the short blurb. Corrected. The bergamot draft figure (683
+  openings) was checked and stands: 684 profiles list bergamot in
+  the top tier, but one is a flat profile with position not given,
+  so 683 openings, 9 heart, 31 position-not-given, 723 in all.
+- **Five Notes printed cream on white.** It had no print rules, so
+  browsers dropping the dark background left the board and result
+  at about 1.2:1 on paper. Print now uses dark text on white,
+  hides the glow and controls, and keeps exact/present fills pale
+  enough to read; cache bumped to five-notes-v100, tests 148.
+- Considered and left: Aquatic Notes/Aquatic Accord and Silk Plant
+  Blossom/Silk Tree Flower are near but not exact enough to merge
+  silently. The American "Organizer" in the title and meta is
+  deliberate search wording, locked by test, while the app itself
+  says "organise" — a positioning call for the owner, not a typo
+  fix. The layering timing assertion failed again (404–517ms
+  against a 250ms cap, first-call index build and GC pauses; warm
+  calls measure under 80ms) at baseline and after these changes;
+  the cap was not weakened to hide it.
+- Verified clean: counts hold (2,097 catalogue, 192 brands, 558
+  guides on 587 guide pages, sitemap 582, 134 photos = 55 licensed
+  + 79 licence not recorded, 488 canonical notes). Daily pick
+  untouched. Nothing pushed, posted or published; Five Notes
+  publishing stays with the PC Codespaces route.
+- Payload: first paint inside the 265,000 gz budget (performance
+  test passes); a comment trim funded the two new aliases.
