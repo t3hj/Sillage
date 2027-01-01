@@ -1,5 +1,4 @@
-// Explore search engine: OR within a facet, AND across facets. Accords
-// match on main accords (a fifth or more of the computed profile).
+// Explore search: OR within a facet, AND across facets.
 import { normalise, noteKey, noteSpellings, matchesSearchWords, notesOf, occasionsOf, categories, familyLabel, searchAliasText, queryWords } from './engine.mjs';
 import { accordIds, accordLabels, accordShareLabel, mainAccords } from './accords.mjs';
 import { verdictLabels, validVerdictEntry } from './verdicts.mjs';
@@ -113,8 +112,7 @@ export function facetOptions(catalogue = [], input = {}, context = {}) {
   const byOrder = (rows, order) => rows.sort((a, b) =>
     (order.indexOf(a.value) + 1 || 99) - (order.indexOf(b.value) + 1 || 99)
     || a.value.localeCompare(b.value));
-  // Merge facet spellings by normalise(), label with the commonest,
-  // count each profile once, as the filter itself matches.
+  // Merge facet spellings; count each profile once.
   const tallyMerged = (pool, valuesOf) => {
     const rows = new Map();
     const rowFor = key => {
@@ -150,8 +148,6 @@ export function facetOptions(catalogue = [], input = {}, context = {}) {
   const familyKeys = new Set(profiles.map(f => normalise(familyLabel(f.family))).filter(Boolean));
   const familyRows = tallyMerged(pools.families, f => [familyLabel(f.family), familyLabel(f.subfamily)])
     .filter(row => familyKeys.has(normalise(row.value)));
-  // Every facet merges spellings the filter merges: "Summer" and
-  // "SUMMER" were two rows of 1 while choosing either delivered 2.
   const listOf = value => (Array.isArray(value) ? value : []);
   const canonical = (rows, order) => rows.map(row => ({
     ...row, value: order.find(value => normalise(value) === normalise(row.value)) || row.value,
@@ -251,8 +247,7 @@ function matchesNormalised(profile, f, context = {}) {
   return failedComponents(profile, f, context).size === 0;
 }
 
-// Which filter components a profile fails, by name: facet counts
-// need "nothing except this field" without nine re-runs.
+// Failed components by name, for facet counts.
 function failedComponents(profile, f, context = {}) {
   const failed = new Set();
   if (!profile || typeof profile.id !== 'string') return new Set(['profile']);
@@ -320,8 +315,7 @@ function failedComponents(profile, f, context = {}) {
 
 const byName = (a, b) => String(a.name).localeCompare(String(b.name))
   || String(a.brand).localeCompare(String(b.brand)) || a.id.localeCompare(b.id);
-// `popularity` is a source RANK (3 near the top, 593 of 2,097 carry
-// one): ascending, unranked after every ranked profile.
+// Popularity is a source rank: ascending, unranked last.
 const popularityRank = profile => (Number.isFinite(profile.popularity) && profile.popularity > 0
   ? profile.popularity : Infinity);
 const byPopularityRank = (a, b) => popularityRank(a) - popularityRank(b);
@@ -336,8 +330,7 @@ export function sortProfiles(profiles, sort = 'curated', curated = [], accords =
   const rows = [...profiles];
   const byPopularity = (a, b) => byPopularityRank(a, b) || byName(a, b);
   if (sort === 'accord') {
-    // With no accord selected the label must still mean accord strength:
-    // rank by the dominant accord's share, not silently by popularity.
+    // No accord selected: rank by dominant accord share.
     const share = new Map(rows.map(profile => [profile, accords.length
       ? profileData(profile).main.filter(row => accords.includes(row.accord))
         .reduce((sum, row) => sum + row.share, 0)
@@ -359,21 +352,17 @@ export function sortProfiles(profiles, sort = 'curated', curated = [], accords =
   return rows;
 }
 
-// Query relevance for the default sort: exact name/brand tokens
-// beat prefixes, then accord, note and fuzzy matches.
+// Query relevance: exact tokens beat prefixes and fuzzy.
 function relevanceScore(profile, queryTokens, phrase) {
   const { nameTokens, brandTokens, aliasTokens, noteTokens, accordTokens, concentration, abbrev } = profileData(profile);
   let score = 0;
-  // Brand and name together, no word spare or repeated, judged
-  // before the concentration strip below: a name repeating the
-  // brand ("Animalique Byredo" by Byredo) scored its brand word
-  // as a name word and outranked the exact profile.
+  // Exact brand+name, judged before the strip below: a name
+  // repeating the brand scored it as a name word and won.
   const namedTokens = new Set(queryTokens);
   const brandNameTokens = [...brandTokens, ...nameTokens];
   if (brandNameTokens.length === queryTokens.length
-    && [...brandNameTokens].sort().join(' ') === [...queryTokens].sort().join(' ')) score += 200;
-  // A spelled-out concentration scores on that field, not as name
-  // words; unrecorded is neither rewarded nor punished.
+    && [...brandNameTokens].sort()+'' === [...queryTokens].sort()+'') score += 200;
+  // Spelled-out concentration scores on that field.
   const phraseOf = text => (text.match(/extrait de parfum|eau de (?:toilette|parfum|cologne)/) || [])[0];
   const named = phraseOf(phrase);
   if (named && phrase !== named) {
@@ -388,9 +377,7 @@ function relevanceScore(profile, queryTokens, phrase) {
   const compactName = nameTokens.join('');
   const brandName = `${brandTokens.join(' ')} ${name}`;
   // Exactness is a token set, not phrase order ("sauvage dior").
-  // Exactness reads the words as typed, concentration included:
-  // stripping it first left "Eros Eau de Toilette" not wholly named
-  // by "versace eros eau de toilette" while plain Eros was.
+  // Exactness reads words as typed, concentration included.
   const querySet = namedTokens;
   if (nameTokens.length && nameTokens.every(t => querySet.has(t))
     && queryTokens.every(t => nameTokens.includes(t)

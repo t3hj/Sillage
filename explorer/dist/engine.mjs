@@ -126,8 +126,7 @@ const editionText = value => {
 };
 export const concentrationText = f => editionText(f?.concentration);
 export const subfamilyText = f => familyLabel(editionText(f?.subfamily)) || '';
-// "Concentration · subfamily", minus a subfamily that only repeats
-// the family shown beside it ("Amber · Amber" on 37 profiles).
+// "Concentration · subfamily", minus a family repeat.
 export const editionLine = f => {
   const sub = subfamilyText(f);
   const family = typeof f?.family === 'string' ? familyLabel(f.family.trim()) : '';
@@ -189,7 +188,6 @@ const tileHash = (value) => {
   return hash;
 };
 export function tileFor(f) {
-  // One Amber hue: the raw Oriental label must not split the tile.
   const familyHue = TILE_FAMILY_HUES[familyLabel(f?.family)] ?? TILE_FAMILY_HUES.Woody;
   const tiers = [[f?.topNotes, 3], [f?.middleNotes, 2], [f?.baseNotes, 1]];
   const scores = TILE_NOTE_GROUPS.map(() => 0);

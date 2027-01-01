@@ -538,6 +538,10 @@ p, li { text-wrap: pretty; }
   .button, .text-button { display: none !important; }
   body { padding-bottom: 0; }
   .fragrance-card, .journal-entry { content-visibility: visible; break-inside: avoid; }
+  /* Cream chips/tags/monogram printed at 1.2-1.6:1. */
+  .chip,.tags span,.family-tag,.rank-tag,.review-tag,.verdict-tag,.owned-groups span,.bottle-mono{background:#fff;color:#14201a;border-color:#b9c4bb}
+  .bottle-mono small,.bottle-mono .bottle-mono-prompt{color:#33413a}
+  .insights-bar-fill{background:#7a5c14;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
 
 html { -webkit-text-size-adjust: 100%; }

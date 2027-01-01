@@ -86,6 +86,11 @@ test('focus ring, off-screen rendering skip and print layout stay pinned', () =>
   const print = css.slice(css.indexOf('@media print'));
   assert.match(print, /content-visibility:\s*visible/, 'print renders every card');
   assert.match(print, /\.header nav/, 'print drops the chrome');
+  // Hard-coded cream chips/tags/monogram sat outside the variable
+  // swap and printed at about 1.2-1.6:1 on white.
+  assert.match(print, /\.chip,\.tags span,\.family-tag,\.rank-tag,\.review-tag,/);
+  assert.match(print, /\.bottle-mono\{background:#fff;color:#14201a;/);
+  assert.match(print, /\.insights-bar-fill\{background:#7a5c14;/);
 });
 
 test('text-height controls from the older sheets keep 44px targets', () => {

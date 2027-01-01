@@ -108,3 +108,17 @@ test('chip and accord-bar motifs sit beside their labels, not above them', () =>
   assert.match(css, /\.chip \.note-motif \{[^}]*display: inline-block/);
   assert.match(css, /\.accord-bars \.insights-bar-label \.note-motif \{[^}]*display: inline-block/);
 });
+
+test('accord and tier bars survive forced colours and print', () => {
+  // The accord fill override outranked the forced-colours Highlight
+  // rule, so accord bars vanished in High Contrast while insights
+  // bars stayed; tier segments merged into one Highlight block.
+  const forced = css.slice(css.lastIndexOf('@media (forced-colors: active)'));
+  assert.match(forced, /\.accord-bars \.insights-bar-fill,\.tier-bar i\{background:Highlight\}/);
+  assert.match(forced, /\.tier-bar i\{border-inline-end:2px solid Canvas\}/);
+  // Bar backgrounds do not print without print-color-adjust: the
+  // tier and accord bars printed as empty tracks.
+  const print = css.slice(css.indexOf('@media print'));
+  assert.match(print, /print-color-adjust:exact/);
+  assert.match(print, /\.accord-bars \.insights-bar-fill,\.journey-dots i\.on\{background:#7a5c14\}/);
+});

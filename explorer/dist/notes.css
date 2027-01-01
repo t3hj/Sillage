@@ -135,3 +135,18 @@
 .accord-bars .insights-bar-fill { background: var(--accord, var(--gold)); }
 /* Selected motifs take the chip ink, not gold-on-gold. */
 .chip.selected .note-motif { color: var(--bg); }
+
+/* Accord override outranked Highlight; bars need print-color-adjust. */
+@media (forced-colors:active){
+.accord-bars .insights-bar-fill,.tier-bar i{background:Highlight}
+.tier-bar{border-color:CanvasText}
+.tier-bar i{border-inline-end:2px solid Canvas}
+.tier-bar i:last-child{border-inline-end:0}
+}
+@media print{
+.accord-bars .insights-bar-fill,.tier-bar i,.journey-dots i.on{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.accord-bars .insights-bar-fill,.journey-dots i.on{background:#7a5c14}
+.tier-bar i{border-inline-end:2px solid #fff}
+.tier-bar i:last-child{border-inline-end:0}
+.journey-dots i{border-color:#7a5c14}
+}
