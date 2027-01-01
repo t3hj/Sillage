@@ -1109,7 +1109,7 @@ function methodBox({ path, total, version, subject, extra = "" }) {
       : ` Wearing guidance is estimated for ${fmt(estimatedAny)} of the ${fmt(subject.count)} profiles here; each profile names its estimated fields in the app.`;
   const photoLine =
     subject && Number.isInteger(subject._photoCount)
-      ? ` ${fmt(subject._photoCount)} of the ${fmt(subject.count)} scents here have a verified bottle photo in the app; the rest show a designed monogram tile, never a stand-in bottle. This page uses type, colour and counted bars only — no ingredient imagery.`
+      ? ` ${fmt(subject._photoCount)} of the ${fmt(subject.count)} scents here carry a credited bottle photo in the app (licence recorded where known); the rest show a designed monogram tile, never a stand-in bottle. This page uses type, colour and counted bars only — no ingredient imagery.`
       : " This page uses type, colour and counted bars only — no ingredient imagery and no stand-in bottles.";
   return `<section class="method"><h2>How this page was made</h2><p>Every figure here is counted from the ${fmt(total)}-fragrance Sillage catalogue (version ${esc(version)}) when the site is built — nothing is hand-written per scent. Counts describe what the catalogue sources cover, not sales, popularity or quality, so a brand with more listed scents is not a bigger or better house.</p><p>${seasonLine}${estimatedLine}${photoLine}${extra} Unknown fields are left unspecified rather than guessed. Sources and licences are credited in the <a href="${href(path, "data-notice.html")}">data notice</a>.</p></section>`;
 }
@@ -1986,7 +1986,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
           label: comparison.name,
         })),
       ...neighbours,
-      { path: hubPath(kind), label: `All ${KIND_LABEL[kind].toLowerCase()} guides` },
+      { path: hubPath(kind), label: `All ${KIND_SINGULAR[kind]} guides` },
     ].filter((link) => link && link.path !== path);
 
     const heading =
@@ -2487,15 +2487,15 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
             )[0];
       return `<tr><td><a href="${href(path, guidePath(kind, subject.slug))}">${esc(subject.name)}</a></td><td class="num">${fmt(subject.count)}</td><td class="num">${pctText(subject.count, total)}</td><td>${esc(highlight.name)} (${fmt(highlight.count)})</td></tr>`;
     });
-    const title = `Fragrance ${kind} guides | Sillage`;
-    const description = `${subjects.length} ${kind} guides counted from the ${fmt(total)}-fragrance Sillage catalogue, each with breakdowns computed from the catalogue itself.`;
+    const title = `Fragrance ${KIND_SINGULAR[kind]} guides | Sillage`;
+    const description = `${subjects.length} ${KIND_SINGULAR[kind]} guides counted from the ${fmt(total)}-fragrance Sillage catalogue, each with breakdowns computed from the catalogue itself.`;
     addPage(
       path,
       pageShell({
         path,
         title,
         description,
-        heading: `${KIND_LABEL[kind]} guides`,
+        heading: `${KIND_SINGULAR[kind][0].toUpperCase() + KIND_SINGULAR[kind].slice(1)} guides`,
         eyebrow: "SILLAGE GUIDES",
         crumbs: [
           { label: "Sillage", path: "index.html" },
@@ -2509,7 +2509,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
           path,
           Object.keys(guides)
             .filter((other) => other !== kind)
-            .map((other) => ({ path: hubPath(other), label: `${KIND_LABEL[other]} guides` })),
+            .map((other) => ({ path: hubPath(other), label: `${KIND_SINGULAR[other][0].toUpperCase() + KIND_SINGULAR[other].slice(1)} guides` })),
         )}${methodBox({ path, total, version: catalogue.version })}`,
       }),
     );
@@ -2526,7 +2526,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       )
       .join(
         "",
-      )}</ul><p class="note"><a href="${href(path, hubPath(kind))}">All ${fmt(guides[kind].length)} ${kind} guides ↗</a></p></section>`;
+      )}</ul><p class="note"><a href="${href(path, hubPath(kind))}">All ${fmt(guides[kind].length)} ${KIND_SINGULAR[kind]} guides ↗</a></p></section>`;
   addPage(
     path,
     pageShell({

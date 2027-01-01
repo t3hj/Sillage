@@ -606,7 +606,7 @@ test('guides carry a type-and-colour hero, monograms and honesty counts', () => 
   assert.match(cedarwood, /also list it as “Cedar”[^<]*counted together/);
   assert.match(pages.get('guides/notes/ambroxan.html'),
     /also list it as “Ambrox”[^<]*counted together/);
-  assert.match(cedarwood, /have a verified bottle photo in the app/);
+  assert.match(cedarwood, /carry a credited bottle photo in the app/);
   assert.match(cedarwood, /Wearing guidance is estimated for/);
   assert.match(cedarwood, /class="mono"/);
   assert.doesNotMatch(cedarwood, /<img/);
@@ -636,4 +636,17 @@ test('a brand guide lists its scents A–Z by name, and says so', () => {
   const page = readFileSync(new URL('../dist/guides/brands/acqua-di-parma.html', import.meta.url), 'utf8');
   assert.match(page, /listed, A–Z by name\./);
   assert.doesNotMatch(page, /A–Z by brand/);
+});
+
+test('guide hubs use the singular attributive and credit photos honestly', () => {
+  const all = [...pages.values()].join('\n');
+  // "All 129 notes guides" and "Fragrance notes guides" shipped on
+  // every hub; the singular map already existed for the stat cards.
+  assert.doesNotMatch(all, /All [\d,]+ (notes|brands|families|subfamilies|accords|seasons|occasions|vibes|concentrations|pairings|comparisons|conditions|positions|family-occasions|family-vibes|occasion-seasons) guides/);
+  assert.doesNotMatch(all, /<title>Fragrance (notes|brands|families) guides/);
+  assert.match(pages.get('guides/index.html'), /All 129 note guides/);
+  // 79 of the 134 photos have no recorded licence: a guide page
+  // must not call them verified without the caveat the app carries.
+  assert.doesNotMatch(all, /have a verified bottle photo/);
+  assert.match(all, /carry a credited bottle photo in the app \(licence recorded where known\)/);
 });
