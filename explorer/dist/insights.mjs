@@ -48,8 +48,12 @@ export function wearInsights(journal,records,{now=new Date(),windowDays=30,catal
     .map(r=>[r.id,canon(r.catalogueId)]));
   const byRecord=new Map();
   for(const {e,t} of inWindow){
-    const id=(e.catalogueId?canon(e.catalogueId):null)||catalogueOfRecord.get(e.recordId)||e.recordId
-      ||`${text(e.brand).toLowerCase()}|${text(e.name).toLowerCase()}`;
+    // Unlinked manual wears key on brand and name, as the calendar
+    // does: the record id changes when a deleted bottle is re-added,
+    // and that must not split one scent into two most-worn rows.
+    const id=(e.catalogueId?canon(e.catalogueId):null)||catalogueOfRecord.get(e.recordId)
+      ||(text(e.name)||text(e.brand)
+        ?`${text(e.brand).toLowerCase()}|${text(e.name).toLowerCase()}`:e.recordId);
     const cur=byRecord.get(id)||{recordId:e.recordId??null,name:text(e.name),brand:text(e.brand),count:0,lastWorn:0};
     cur.count+=1;cur.lastWorn=Math.max(cur.lastWorn,t);
     if(!cur.name)cur.name=text(e.name);

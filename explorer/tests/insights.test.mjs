@@ -311,3 +311,14 @@ test('a minutes-long wear does not read as lasting about 0 hours', () => {
   }] }, { catalogueId: 'x', now: new Date(2027, 0, 1) });
   assert.ok(personal.longevityHours.average > 0);
 });
+
+test('a re-added manual scent is one most-worn row',()=>{
+  const journal={ratings:{},entries:[
+    entry({recordId:'old-bottle',catalogueId:null,when:'2026-12-11T09:00:00'}),
+    entry({recordId:'new-bottle',catalogueId:null,name:'alpha',when:'2026-12-12T09:00:00'}),
+  ]};
+  const result=wearInsights(journal,[],{now});
+  assert.equal(result.distinctScents,1);
+  assert.equal(result.mostWorn.length,1);
+  assert.equal(result.mostWorn[0].count,2);
+});
