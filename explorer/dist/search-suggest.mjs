@@ -29,9 +29,11 @@ function editDistance(a, b, cap = 2) {
 
 const vocabCache = new WeakMap();
 function vocabFor(profiles) {
-  let vocab = vocabCache.get(profiles);
-  if (vocab) return vocab;
-  vocab = new Map();
+  // Identity plus length, as the notes index guards itself: a profile
+  // pushed into the same array must not stay uncorrectable.
+  const cached = vocabCache.get(profiles);
+  if (cached && cached.length === profiles.length) return cached.vocab;
+  const vocab = new Map();
   for (const profile of profiles) {
     if (!profile || typeof profile !== 'object') continue;
     // Name and brand words are counted apart from note words: a
@@ -48,7 +50,7 @@ function vocabFor(profiles) {
       vocab.set(word, row);
     }
   }
-  vocabCache.set(profiles, vocab);
+  vocabCache.set(profiles, { length: profiles.length, vocab });
   return vocab;
 }
 

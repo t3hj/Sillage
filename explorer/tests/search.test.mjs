@@ -507,3 +507,12 @@ test('the scent named ranks first whatever order the words arrive in', () => {
   assert.equal(first('le male jpg').name, 'Le Male');
   assert.equal(first('light blue dolce').name, 'Light Blue');
 });
+
+test('suggestions notice a profile added to the same catalogue array', () => {
+  const catalogue = [{ id: 'sug-a', name: 'Sauvage', brand: 'Dior', family: 'Aromatic',
+    topNotes: ['Bergamot'], middleNotes: [], baseNotes: [] }];
+  assert.deepEqual(searchSuggestions(catalogue, 'laytn'), []);
+  catalogue.push({ id: 'sug-b', name: 'Layton', brand: 'Parfums de Marly', family: 'Woody',
+    topNotes: ['Apple'], middleNotes: [], baseNotes: [] });
+  assert.deepEqual(searchSuggestions(catalogue, 'laytn').map(s => s.query), ['layton']);
+});
