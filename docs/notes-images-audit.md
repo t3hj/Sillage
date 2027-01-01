@@ -1118,3 +1118,33 @@ build passes.
   Daily pick untouched.
 - Payload: first paint 264,933 gz, 67 bytes of headroom;
   precache 512,782 gz over 55 files.
+
+## Round 44 audit — Fri 1 January 2027 (overnight)
+
+- **A wrong-brand search dead-ended with no suggestion.** "armaf
+  9pm" (9 PM is Afnan), "dior aventus" and "chanel layton" found
+  nothing and earned no correction: every word is spelled right,
+  so the typo corrector stayed silent. When the query as typed
+  finds nothing and no typo correction exists, dropping one word
+  is offered ("Try just “9pm”?"), ranked by fewest results so the
+  scent outranks the whole wrong house. A typo correction still
+  wins, and a query with real hits gets no drop suggestion.
+- **Vote shares rounded into unanimity.** 249 of 250 read as
+  "100% of 250 votes" and the one dissenting bar was labelled
+  0%. Shares now clamp to 99/1 unless the result is a clean
+  sweep, which still says 100%.
+- **The taste basis counted scents but said bottles.** Two
+  bottles of one scent read as "1 owned bottle" (shelf balance
+  already counted bottles, and said so). The basis counts
+  bottles; the profile still weighs the scent once.
+- Verified clean: similarity and layering over all 2,097
+  profiles (no self, no duplicates, none empty; the internal
+  similarity score can pass 100 on bonuses but is never shown);
+  backup/sync whitelists re-read (chosen town travels, device
+  coordinates never do); counts hold (2,097 catalogue, 192
+  brands, 558 guides on 587 guide pages, 134 photos = 55
+  licensed + 79 licence not recorded, 1,963 monogram tiles,
+  credits unknown, not maxed). Daily pick untouched.
+- Payload: first paint 264,947 gz, 53 bytes of headroom;
+  precache 513,288 gz over 55 files. The search and votes fixes
+  are lazy modules; the taste fix cost 14 gz bytes.
