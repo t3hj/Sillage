@@ -30,13 +30,13 @@ jobs:
           for file in explorer/dist/*.js explorer/dist/*.mjs scripts/*.mjs scripts/photo-feed/*.mjs explorer/server/*.mjs; do
             node --check "$file"
           done
-      - name: Restore verified bottle photos
       - name: Cache verified bottle photos
         uses: actions/cache@v4
         with:
           path: explorer/dist/assets/bottles
           key: bottle-photos-${{ github.sha }}
           restore-keys: bottle-photos-
+      - name: Restore verified bottle photos
         run: python3 explorer/scripts/fetch-photos.py
         continue-on-error: true
       - name: Retry photo restore for transient source failures
