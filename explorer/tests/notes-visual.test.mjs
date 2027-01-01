@@ -42,7 +42,7 @@ test('cards show three notes even for flat or two-stage pyramids', () => {
   assert.match(app, /cardNotes=\[\.\.\.new Map\(\[\.\.\.staged,\.\.\.notesOf\(f\)\]\.filter\(Boolean\)/);
   // Same-name variants (EDT/EDP pairs) are told apart in the label a
   // screen reader hears, not only in the visible concentration line.
-  assert.match(app, /aria-label="Explore \$\{esc\(f\.name\)\}\$\{conc\?/);
+  assert.match(app, /aria-label="Explore \$\{esc\(scentLabel\(f\)\)\}"/);
   const catalogue = JSON.parse(read('catalogue-index.json')).fragrances;
   const flat = catalogue.filter(f => f.notesAreFlat);
   assert.ok(flat.length > 0);
