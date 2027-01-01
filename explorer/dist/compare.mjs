@@ -3,7 +3,7 @@
 // are named only where one scent is strictly ahead on a catalogue field
 // (a tie, or a missing rating, names nobody), and note overlap counts
 // canonical notes so Ambrox and Ambroxan read as the same note.
-import { notesOf, noteKey, normalise, occasionsOf, isEstimated } from './engine.mjs';
+import { notesOf, noteKey, normalise, occasionsOf, isEstimated, searchAliasText, queryWords } from './engine.mjs';
 
 export const compareLimit = 3;
 const strength = ['Light', 'Moderate', 'Strong', 'Very Strong'];
@@ -149,18 +149,24 @@ export function comparePickerResults(catalogue = [], query = '', selectedIds = [
   // matching the main search; every word has to land somewhere.
   // Word-prefix, not substring: "oud" must not offer Cloud and "rose"
   // must not offer every tuberose, as the main search already knows.
-  const words = needle.split(/\s+/).filter(Boolean);
+  const words = queryWords(query);
   const tokensOf = value => normalise(value).split(' ').filter(Boolean);
   const selected = new Set(Array.isArray(selectedIds) ? selectedIds : []);
   const scored = [];
   for (const f of Array.isArray(catalogue) ? catalogue : []) {
     if (!f || typeof f !== 'object' || !f.id || selected.has(f.id)) continue;
     const name = normalise(f.name), brand = normalise(f.brand);
-    const namedTokens = [...tokensOf(f.brand), ...tokensOf(f.name)];
+    const namedTokens = [...tokensOf(f.brand), ...tokensOf(f.name),
+      ...searchAliasText(f.brand, f.name).split(' ').filter(Boolean)];
     const noteTokens = notesOf(f).flatMap(tokensOf);
     const lands = (tokens, word) => tokens.some(token => token.startsWith(word));
     let score = 0;
-    if (name.startsWith(needle) || brand.startsWith(needle)) score = 4;
+    // The scent named, in any word order, outranks its flankers:
+    // "sauvage dior" is Sauvage, not Eau Sauvage.
+    const nameTokens = tokensOf(f.name);
+    if (nameTokens.length && nameTokens.every(t => words.includes(t))
+      && words.every(w => namedTokens.includes(w))) score = 5;
+    else if (name.startsWith(needle) || brand.startsWith(needle)) score = 4;
     else if (words.every(word => lands(namedTokens, word))) score = 3;
     else if (words.every(word => lands(namedTokens, word) || lands(noteTokens, word))) score = 1;
     if (score) scored.push({ f, score });

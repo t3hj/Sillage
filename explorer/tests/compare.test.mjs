@@ -176,3 +176,28 @@ test('a level leader says what the pair is level at', () => {
   assert.equal(row.id, null);
   assert.match(row.detail, /Strong longevity/);
 });
+
+test('the picker speaks Explore shorthand and ranks the scent named first', () => {
+  // "pdm layton", "jpg le male", "tf tobacco", "br540" and
+  // "dolce and gabbana light" all found nothing in the picker while
+  // Explore found them, and "sauvage dior" offered Eau Sauvage
+  // before Sauvage.
+  const catalogue = [
+    scent('layton', { name: 'Layton', brand: 'Parfums de Marly' }),
+    scent('le-male', { name: 'Le Male', brand: 'Jean Paul Gaultier' }),
+    scent('le-male-elixir', { name: 'Le Male Elixir', brand: 'Jean Paul Gaultier' }),
+    scent('tobacco-vanille', { name: 'Tobacco Vanille', brand: 'Tom Ford' }),
+    scent('br540', { name: 'Baccarat Rouge 540', brand: 'Maison Francis Kurkdjian' }),
+    scent('light-blue', { name: 'Light Blue', brand: 'Dolce & Gabbana' }),
+    scent('eau-sauvage', { name: 'Eau Sauvage', brand: 'Dior' }),
+    scent('sauvage', { name: 'Sauvage', brand: 'Dior' }),
+  ];
+  const first = q => comparePickerResults(catalogue, q, [])[0]?.id;
+  assert.equal(first('pdm layton'), 'layton');
+  assert.equal(first('jpg le male'), 'le-male');
+  assert.equal(first('tf tobacco'), 'tobacco-vanille');
+  assert.equal(first('br540'), 'br540');
+  assert.equal(first('dolce and gabbana light'), 'light-blue');
+  assert.equal(first('d&g light blue'), 'light-blue');
+  assert.equal(first('sauvage dior'), 'sauvage');
+});
