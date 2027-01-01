@@ -306,3 +306,15 @@ test('rotation merges bottles filed under old and current ids',()=>{
   assert.equal(headline.bottles,2);
   assert.equal(headline.bottlesWorn,1);
 });
+
+test('rotation rating is the first valid call, not the maximum across ids',()=>{
+  const now=new Date('2026-12-31T20:00:00');
+  const records=[{id:'r1',catalogueId:'old-a',name:'A',brand:'B',productType:'fragrance',variantStatus:'confirmed',concentration:'Eau de Parfum'}];
+  const journal={ratings:{r1:1,a:5,'old-a':5},entries:[
+    {id:'e1',recordId:'r1',catalogueId:'old-a',when:'2026-12-31T09:00:00',occasion:'work',compliments:2}]};
+  const catalogue=[{id:'a',aliases:['old-a']}];
+  const p=rotationProfiles(records,journal,{now,occasion:'Work',catalogue}).a;
+  assert.equal(p.rating,1,'a stale 5 under another id does not hide the 1-star call');
+  assert.equal(p.occasionWears,1,'occasion case does not split the tally');
+  assert.equal(p.occasionCompliments,2);
+});

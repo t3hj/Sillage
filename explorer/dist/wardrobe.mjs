@@ -23,10 +23,13 @@ const ratingValue=x=>Number.isInteger(x)&&x>=1&&x<=5?x:0;
 
 function rotationRows(records,journal,{now=new Date(),occasion='',catalogue=[],profiles=[]}={}) {
   const canonical=new Map();
+  const aliasesById=new Map();
   for(const profile of [...(Array.isArray(catalogue)?catalogue:[]),
       ...(Array.isArray(profiles)?profiles:[])])
     for(const alias of Array.isArray(profile?.aliases)?profile.aliases:[])
-      if(alias&&profile.id)canonical.set(alias,profile.id);
+      if(alias&&profile.id){canonical.set(alias,profile.id);
+        if(!aliasesById.has(profile.id))aliasesById.set(profile.id,[]);
+        if(!aliasesById.get(profile.id).includes(alias))aliasesById.get(profile.id).push(alias);}
   const canon=id=>canonical.get(id)||id;
   const owned=realRecords(records);
   const entries=realEntries(journal,now);
@@ -48,7 +51,7 @@ function rotationRows(records,journal,{now=new Date(),occasion='',catalogue=[],p
         name:text(record.name),brand:text(record.brand),rating:0,
         wears:0,wearsLast7:0,wearsLast30:0,lastWornAt:null,daysSince:null,
         wornToday:false,compliments:0,wearsWithComplimentData:0,complimentPerWear:null,
-        occasionWears:0,occasionCompliments:0,shareLast30:0,records:0,wornRecords:0,wornRecords30:0};
+        occasionWears:0,occasionCompliments:0,shareLast30:0,records:0,wornRecords:0,wornRecords30:0,ratingIds:[]};
       rows.set(key,row);
     }
     // Rows merge bottles of one scent; headlines still count bottles.
@@ -56,7 +59,16 @@ function rotationRows(records,journal,{now=new Date(),occasion='',catalogue=[],p
     rowByRecord.set(record.id,row);
     if((byRecord.get(record.id)||[]).length)row.wornRecords+=1;
     if((byRecord.get(record.id)||[]).some(e=>nowMs-Date.parse(e.when)<30*DAY))row.wornRecords30+=1;
-    row.rating=Math.max(row.rating,ratingValue(ratings[record.id]),ratingValue(ratings[canon(record.catalogueId)]),ratingValue(ratings[record.catalogueId]));
+    row.ratingIds.push(record.id);
+  }
+  // First valid rating wins, as everywhere else: taking the maximum
+  // across a scent's ids let a stale 5 under an old id hide the
+  // wearer's 1-star call on the bottle in front of them.
+  for(const row of rows.values()){
+    const ids=[...row.ratingIds,row.catalogueId,
+      ...(aliasesById.get(row.catalogueId)||[])];
+    row.rating=ids.map(id=>ratingValue(ratings[id])).find(value=>value>0)||0;
+    delete row.ratingIds;
   }
   // A wear belongs to the scent, not only to the bottle record it was
   // logged against: delete a bottle and re-add the same scent and the
@@ -77,7 +89,7 @@ function rotationRows(records,journal,{now=new Date(),occasion='',catalogue=[],p
       row.compliments+=e.compliments;
       row.wearsWithComplimentData+=1;
     }
-    if(occasion&&text(e.occasion)===occasion){
+    if(occasion&&text(e.occasion).toLowerCase()===text(occasion).toLowerCase()){
       row.occasionWears+=1;
       if(countField(e.compliments))row.occasionCompliments+=e.compliments;
     }
