@@ -1338,6 +1338,13 @@ function prefetchCatalogueDetails(){
   if(globalThis.requestIdleCallback)requestIdleCallback(()=>loadCatalogueDetails(),{timeout:5000});
   else setTimeout(()=>loadCatalogueDetails(),3000);
 }
+// Build the similar/layering indexes while idle, not on first view.
+function warmDetailIndexes(){
+  if(!catalogue.length)return;
+  const warm=()=>{try{similarProfiles(catalogue[0],catalogue,1);layeringProfiles(catalogue[0],catalogue,{limit:1});}catch{}};
+  if(globalThis.requestIdleCallback)requestIdleCallback(warm,{timeout:5000});
+  else setTimeout(warm,3000);
+}
 async function loadCatalogue(){
   for(const file of ['./catalogue-index.json','./catalogue-all.json']){
     try{
@@ -1391,6 +1398,7 @@ try {
   try { if(syncPlausible())loadSyncTools(); } catch (error) {  console.error(error);}
   try { startOfflineSupport(); } catch (error) { console.error(error); }
   prefetchCatalogueDetails();
+  warmDetailIndexes();
   if(weatherMode==='live')refreshRememberedLocation();
   setInterval(()=>{if(document.visibilityState==='visible'&&weatherMode==='live')refreshWeather();},30*60*1000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&weatherMode==='live'&&(!weatherSnapshot||Date.now()-weatherSnapshot.fetchedAt>20*60*1000))refreshRememberedLocation();});
