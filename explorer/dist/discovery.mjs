@@ -75,7 +75,10 @@ const limitCount=(limit,fallback)=>limit===Infinity?Infinity:Number.isFinite(lim
 export function noteCatalogue(catalogue = [], { query = '', limit = Infinity } = {}) {
   const wanted = text(query);
   return [...noteIndex(catalogue).values()]
-    .filter(entry => !wanted || matchesSearch(entry.label, wanted))
+    // Synonyms search as their canonical note: muguet is counted
+    // as Lily of the Valley, so it must find it too.
+    .filter(entry => !wanted || matchesSearch(entry.label, wanted)
+      || noteKey(wanted) === entry.key)
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
     .slice(0, limitCount(limit, Infinity))
     .map(noteSummary);

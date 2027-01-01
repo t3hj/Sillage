@@ -358,3 +358,16 @@ test('taste reads alias ratings, priority case and one season per name', () => {
   growing.push(profile('b', { topNotes: ['Oud'], baseNotes: [] }));
   assert.ok(noteCatalogue(growing).some(row => row.key === 'oud'));
 });
+
+test('note search understands the canonical synonyms', () => {
+  // Muguet is counted as Lily of the Valley and litchi as lychee
+  // everywhere else, but searching those names in the notes
+  // explorer found nothing.
+  const catalogue = [
+    { id: 'a', name: 'A', brand: 'B', topNotes: ['Lily of the Valley'], middleNotes: [], baseNotes: ['Lychee'] },
+    { id: 'b', name: 'C', brand: 'B', topNotes: ['Muguet'], middleNotes: [], baseNotes: [] },
+  ];
+  assert.deepEqual(noteCatalogue(catalogue, { query: 'muguet' }).map(n => [n.note, n.count]),
+    [['Lily of the Valley', 2]]);
+  assert.deepEqual(noteCatalogue(catalogue, { query: 'litchi' }).map(n => n.note), ['Lychee']);
+});
