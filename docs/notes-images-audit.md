@@ -1610,3 +1610,54 @@ build passes.
   untouched. Nothing pushed, posted or published; Five Notes
   publishing stays with the PC route. Sillage tests 774, Five
   Notes 148, build:pages passes, both trees clean.
+
+## Round 90 — one Amber tile, exact search, bars in forced colours and print (1 Jan 2027)
+
+- **Amber still had two tile hues.** Round 89 merged Oriental into
+  Amber in counts and guides, but the tile kept hue 16 for the raw
+  Oriental label against Amber 27, and the card tint split the same
+  way, so 154 profiles displayed as Amber sat in a visibly different
+  colour family from the other 80. One hue and one tint now; the
+  guide monograms regenerated with it. The edition line also read
+  "Amber · Amber" (family repeated as subfamily) on 37 profiles,
+  in the card line and the compare row; the repeat is dropped.
+- **Exact brand-and-name search still lost to a name repeating the
+  brand.** All 2,097 brand-and-name queries find their scent and
+  every facet count delivers its stated number, but 33 opened on a
+  different profile: "byredo animalique" opened on Animalique
+  Byredo, "joop homme" on Joop Homme, each scoring the brand word
+  as a name word. Exact brand-and-name cover now scores as such,
+  judged before the concentration strip (which also left "Eros Eau
+  de Toilette" not wholly named by its own brand-and-name query).
+  The remaining second places in the sample are same-name
+  concentration twins the query does not distinguish. Duplicate
+  source profiles behind some of those names were not merged:
+  several are distinct concentrations and the rest need source
+  checking before the catalogue count moves.
+- **Accord bars vanished in forced colours, bars printed empty.**
+  The accord fill override in notes.css outranked the Highlight
+  rule, so accord bars disappeared in High Contrast while insights
+  bars stayed; tier segments merged into one Highlight block in
+  the app and the guides. Print was worse: no print-color-adjust
+  anywhere, so accord, tier and guide bars printed as empty
+  tracks, and hard-coded cream chips, tags and monogram tiles
+  (app and guides) printed at about 1.2-1.6:1 on white. All fixed
+  inside the existing budgets: first paint 264,966 gz (34 bytes of
+  headroom, comment trims funded it, no budget raise) and the
+  heaviest guide page 11,493 gz against the 11,500 cap.
+- **Five Notes had no forced-colours block at all.** Exact and
+  present tiles read the same once fills dropped, and the
+  distribution bars vanished. Exact fills with Highlight, present
+  outlines dashed in it, bars and the primary button follow;
+  cache five-notes-v103, tests 149.
+- Verified clean: counts hold (2,097 catalogue, 192 brands, 560
+  guides on 599 guide pages, sitemap 584 with no missing files and
+  no canonical mismatches, 134 photos = 55 licensed + 79 licence
+  not recorded); every guide internal link resolves (28,217 scent
+  links, only the 404 page's absolute paths sit outside the tree);
+  no duplicate ids, brand/name/concentration triples or same-tier
+  notes. Daily pick untouched. Nothing pushed, posted or
+  published; Five Notes publishing stays with the PC route and the
+  phone playtest stays with Tehj. India cadence still pending his
+  call, not banked. Sillage tests 775, Five Notes 149,
+  build:pages and guides pass, both trees clean.
