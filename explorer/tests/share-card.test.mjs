@@ -316,3 +316,10 @@ test('wrapped notes are not capped at the opening of a long pyramid', () => {
   assert.ok(card.topNotes.some(row => row.label === 'BaseNote'));
   assert.ok(card.topNotes.some(row => row.label === 'HeartNote'));
 });
+
+test('wrapped card stands on a junk journal instead of throwing', () => {
+  for (const journal of ['junk', -1, { entries: 'junk' }, { ratings: 'junk', entries: null }]) {
+    const card = buildWrappedCard({ catalogue: [], collection: [], journal });
+    assert.equal(card.hasData, false);
+  }
+});

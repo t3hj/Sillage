@@ -160,7 +160,12 @@ export function buildSotdCard({
 export function buildWrappedCard({ catalogue = [], collection = [], journal = null, label, now = new Date() } = {}) {
   const demoIds = new Set((Array.isArray(collection) ? collection : [])
     .filter(isDemoRecord).map(record => record.id));
-  const realJournal = withoutDemoJournal(journal) || { ratings: {}, entries: [] };
+  // withoutDemoJournal passes junk through untouched; the card must
+  // stand on it like every other builder, not throw on .entries.
+  const stripped = withoutDemoJournal(journal);
+  const realJournal = stripped && typeof stripped === 'object'
+    ? { ...stripped, entries: Array.isArray(stripped.entries) ? stripped.entries : [] }
+    : { ratings: {}, entries: [] };
   // Future and impossible wears are not evidence yet; counting them here
   // while wearInsights excludes them made the card contradict itself.
   const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
