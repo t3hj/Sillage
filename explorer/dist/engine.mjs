@@ -7,6 +7,10 @@ const NOTE_ALIASES = { ambrox: 'ambroxan', litchi: 'lychee', cedar: 'cedarwood',
   redcurrant: 'red currant', 'peru balsam': 'balsam of peru',
   'blonde woods': 'blond woods', 'celery seeds': 'celery seed' };
 export const noteKey = note => { const key = normalise(note); return NOTE_ALIASES[key] || key; };
+// Every spelling of one note, canonical first (muguet = lily of
+// the valley, searchable both ways).
+export const noteSpellings = note => { const key = noteKey(note);
+  return [key, ...Object.keys(NOTE_ALIASES).filter(a => NOTE_ALIASES[a] === key)]; };
 export const hasNote = (f, note) => { const key = noteKey(note); return !!key && notesOf(f).some(n => noteKey(n) === key); };
 export const normalise = s => String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’'`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 function oneEditApart(a,b) {
