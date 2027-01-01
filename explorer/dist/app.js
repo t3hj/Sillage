@@ -393,7 +393,7 @@ function editOwned(id='',preselectedId='') {
     const concentration=$('#owned-concentration').value.trim();
     const saved={...record,id:record.id||createRecordId(),brand:$('#owned-brand').value.trim(),name:$('#owned-name').value.trim(),concentration,productType:$('#owned-type').value,wearGroups:[...document.querySelectorAll('[name="wear-group"]:checked')].map(input=>input.value),variantStatus:$('#owned-confirmed').checked&&concentration?'confirmed':'unconfirmed',catalogueId:profileSelect.value||null,note:$('#owned-note').value.trim(),reviewNote:$('#owned-confirmed').checked&&concentration?'':'Confirm the exact name and concentration on your bottle.'};
     if(!validRecord(saved)) {toast('Enter a brand and fragrance name, rather than only spaces.');return;}
-    if(duplicateRecord(saved,ownedRecords(),record.id)) {toast('That exact fragrance is already in your collection.');return;}
+    if(duplicateRecord(saved,ownedRecords(),record.id,catalogue)) {toast('That exact fragrance is already in your collection.');return;}
     undoCollectionChanges=structuredClone(collectionChanges);
     if(collectionSeed.some(r=>r.id===saved.id)) {
       collectionChanges.bases[saved.id]=structuredClone(collectionSeed.find(r=>r.id===saved.id));
@@ -411,7 +411,7 @@ function addOwnedProfile(id) {
   const pending=ownedRecords().filter(r=>needsReview(r)&&r.variantCandidates?.includes(id));
   if(pending.length===1) {editOwned(pending[0].id,id);return;}
   const record={id:createRecordId(),name:f.name,brand:f.brand,concentration:concentrationText(f),productType:'fragrance',variantStatus:'confirmed',catalogueId:f.id,note:'',sourceRows:[]};
-  if(duplicateRecord(record,ownedRecords())) {toast('That exact fragrance is already in your collection.');return;}
+  if(duplicateRecord(record,ownedRecords(),'',catalogue)) {toast('That exact fragrance is already in your collection.');return;}
   const wasDemo=isDemoProfile(id);
   undoCollectionChanges=structuredClone(collectionChanges);collectionChanges.added.push(record);
   const stored=persistCollection();$('#detail').close();render();toast(stored?(wasDemo?'Added to My Collection — its demo twin has left the shelf.':'Added to My Collection on this browser.'):'Added for this visit; browser storage is unavailable.');

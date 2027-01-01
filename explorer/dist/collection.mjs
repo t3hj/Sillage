@@ -46,7 +46,7 @@ const recordFields=['id','name','brand','concentration','productType','variantSt
   'wearGroups','variantCandidates','sourceRows'];
 export function cleanRecord(record) {
   const clean={};
-  for(const field of recordFields)if(record[field]!==undefined)clean[field]=record[field];
+  for(const field of recordFields)if(record[field]!==undefined)clean[field]=Array.isArray(record[field])?[...record[field]]:record[field];
   return clean;
 }
 export function mergeCollection(seed, changes={}) {
@@ -55,17 +55,24 @@ export function mergeCollection(seed, changes={}) {
   const edits=changes.edits && typeof changes.edits==='object'?changes.edits:{};
   const records=(Array.isArray(seed)?seed:[]).filter(validRecord).map(record=>{
     const edit=edits[record.id],base=changes.bases?.[record.id];
-    if(!validRecord(edit)||edit.id!==record.id)return record;
+    if(!validRecord(edit)||edit.id!==record.id)return cleanRecord(record);
     // New edits retain their baseline so later seed corrections survive when a user
     // only changed a note or wearing group. Legacy complete overrides are preserved.
-    if(!validRecord(base)||base.id!==record.id)return edit;
-    const fields=Object.keys(edit).filter(field=>JSON.stringify(edit[field])!==JSON.stringify(base[field]));
-    const merged={...record};for(const field of fields)merged[field]=edit[field];
-    return validRecord(merged)?merged:record;
+    if(!validRecord(base)||base.id!==record.id)return cleanRecord(edit);
+    // A field the edit removed (a cleared note, an unlinked scent)
+    // stays removed: union of keys, whitelisted fields only, so a
+    // stray field on an imported edit never reaches the shelf.
+    const merged=cleanRecord(record);
+    for(const field of recordFields){
+      if(JSON.stringify(edit[field])===JSON.stringify(base[field]))continue;
+      if(edit[field]===undefined)delete merged[field];
+      else merged[field]=edit[field];
+    }
+    return validRecord(merged)?merged:cleanRecord(record);
   });
   const ids=new Set(records.map(r=>r.id));
   for(const record of Array.isArray(changes.added)?changes.added:[]) {
-    if(validRecord(record)&&!ids.has(record.id)) {records.push(record);ids.add(record.id);}
+    if(validRecord(record)&&!ids.has(record.id)) {records.push(cleanRecord(record));ids.add(record.id);}
   }
   return records.filter(record=>!removed.has(record.id));
 }
@@ -84,10 +91,13 @@ export function eligibleOwnedProfiles(records, catalogue) {
     ids.add(profile.id);return [profile];
   });
 }
-export function duplicateRecord(record, records, exceptId='') {
+export function duplicateRecord(record, records, exceptId='', catalogue=[]) {
   if(!record||!Array.isArray(records))return undefined;
+  // The same scent under its old id is the same bottle: bulk import
+  // learned this in round 34, the manual add had not.
+  const canon=id=>findProfile(catalogue,id)?.id||id;
   return records.find(r=>r&&r.id!==exceptId && (
-    (record.catalogueId && record.catalogueId===r.catalogueId)
+    (record.catalogueId && canon(record.catalogueId)===canon(r.catalogueId))
     || (key(record.name)===key(r.name)&&key(record.brand)===key(r.brand)&&key(record.concentration)===key(r.concentration)&&record.productType===r.productType)
   ));
 }

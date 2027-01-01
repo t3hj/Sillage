@@ -92,3 +92,20 @@ test('eligible owned profiles dedupe across old and current ids in any order', (
   assert.equal(eligibleOwnedProfiles([rec('r1', 'a'), rec('r2', 'old-a')], [prof]).length, 1);
   assert.equal(eligibleOwnedProfiles([rec('r2', 'old-a'), rec('r1', 'a')], [prof]).length, 1);
 });
+
+test('a cleared field stays cleared and stray edit fields stay out',()=>{
+  const seedRecord={id:'s1',name:'A',brand:'B',concentration:'Eau de Parfum',
+    productType:'fragrance',variantStatus:'confirmed',note:'seed note',catalogueId:'a'};
+  const edit={id:'s1',name:'A',brand:'B',concentration:'Eau de Parfum',
+    productType:'fragrance',variantStatus:'confirmed',secretLocation:'home'};
+  const [merged]=mergeCollection([seedRecord],
+    {edits:{s1:edit},bases:{s1:{...seedRecord}},added:[],removed:[]});
+  assert.equal('note' in merged,false,'clearing the note does not resurrect the seed note');
+  assert.equal('catalogueId' in merged,false,'unlinking the scent sticks');
+  assert.equal('secretLocation' in merged,false);
+  const catalogue=[{id:'a',aliases:['old-a']}];
+  assert.ok(duplicateRecord(
+    {catalogueId:'a',name:'X',brand:'Y',concentration:'Eau de Parfum',productType:'fragrance'},
+    [{id:'r',catalogueId:'old-a',name:'Z',brand:'Q',concentration:'Eau de Toilette',productType:'fragrance'}],
+    '',catalogue),'owned under the old id is already owned');
+});
