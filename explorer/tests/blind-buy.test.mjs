@@ -423,3 +423,24 @@ test('wears and a rating of the scent itself are direct evidence', () => {
   assert.equal(disliked.level, 'higher');
   assert.ok(!disliked.signals.some(s => /worn it/i.test(s.label)));
 });
+
+test('a price at your target is at your target, however large', () => {
+  // £200 against a £210 target read as "a lot riding on one bottle"
+  // and never as the target met: the high-price branches ran before
+  // the target branch, so past £120 the target was ignored. And £55
+  // against a £50 target read as "low stakes" for being under £60.
+  const ownedA = scent('owned-a');
+  const ownedB = scent('owned-b', { topNotes: ['Lemon'] });
+  const target = scent('target', { baseNotes: ['Musk'] });
+  const base = {
+    catalogue: [ownedA, ownedB, target],
+    collection: [record('owned-a'), record('owned-b')],
+    journal: journal({ 'rec-owned-a': 5 }),
+  };
+  const atTarget = blindBuyCheck(target, { ...base, wishlistItem: { price: 200, targetPrice: 210 } });
+  assert.ok(atTarget.signals.some(s => /At your target price/.test(s.label)),
+    JSON.stringify(atTarget.signals.map(s => s.label)));
+  assert.ok(!atTarget.signals.some(s => /lot riding|throwaway/.test(s.label)));
+  const justOver = blindBuyCheck(target, { ...base, wishlistItem: { price: 55, targetPrice: 50 } });
+  assert.ok(!justOver.signals.some(s => /Low stakes/.test(s.label)));
+});

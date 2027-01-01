@@ -363,6 +363,14 @@ export function blindBuyCheck(profile, {
     score -= 1;
     add('against', 2, 'Above your target price',
       `The £${price.toFixed(2)} you saw is above your £${target.toFixed(2)} target — a sample costs little next to overpaying for a maybe.`);
+  } else if (price !== null && target !== null && price <= target) {
+    // The target is the wearer's own call on the money: £200 against
+    // a £210 target is the target met, not a warning about the size
+    // of the number. This branch once sat below the high-price ones,
+    // so past £120 a target could never be met.
+    score += 1;
+    add('for', 1, 'At your target price',
+      `The £${price.toFixed(2)} you saw is at or under the £${target.toFixed(2)} you set.`);
   } else if (price !== null && price >= 180) {
     score -= 2;
     add('against', 2, 'A lot riding on one bottle',
@@ -371,14 +379,12 @@ export function blindBuyCheck(profile, {
     score -= 1;
     add('against', 1, 'Not a throwaway price',
       `At the £${price.toFixed(2)} you recorded, it is worth a sample if one is easy to get.`);
-  } else if (price !== null && price > 0 && price <= 60) {
+  } else if (price !== null && price > 0 && price <= 60 && target === null) {
+    // Under £60 is only low stakes against no target: £55 against a
+    // £50 target is over the wearer's own line, however small.
     score += 1;
     add('for', 1, 'Low stakes',
       `At the £${price.toFixed(2)} you recorded, being wrong costs less than most samples and postage.`);
-  } else if (price !== null && target !== null && price <= target) {
-    score += 1;
-    add('for', 1, 'At your target price',
-      `The £${price.toFixed(2)} you saw is at or under the £${target.toFixed(2)} you set.`);
   }
 
   if (!targetTotal) {
