@@ -1,4 +1,4 @@
-import {matchesSearch,notesOf,findProfile} from './engine.mjs';
+import {matchesSearch,notesOf,findProfile,searchAliasText} from './engine.mjs';
 const types = new Set(['fragrance','body_spray','aftershave']);
 const clean = value => String(value ?? '').trim();
 const key = value => clean(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -104,7 +104,7 @@ export function duplicateRecord(record, records, exceptId='', catalogue=[]) {
 export function searchCollection(records,query='',filter='all',catalogue=[]) {
   return (Array.isArray(records)?records:[]).filter(r=>r&&typeof r==='object').filter(r=>{
     const profile=findProfile(catalogue,r.catalogueId);
-    return matchesSearch([r.name,r.brand,r.concentration,r.note,profile?.family,...(profile?notesOf(profile):[])].join(' '),query);
+    return matchesSearch([r.name,r.brand,searchAliasText(r.brand,r.name),r.concentration,r.note,profile?.family,...(profile?notesOf(profile):[])].join(' '),query);
   })
     .filter(r=>filter==='review'?needsReview(r):filter==='fragrance'?r.productType==='fragrance':filter==='grooming'?r.productType!=='fragrance':true);
 }

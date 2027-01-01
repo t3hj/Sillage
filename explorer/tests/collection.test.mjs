@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mergeCollection,eligibleOwnedProfiles,duplicateRecord,needsReview,createRecordId,groupsForRecord,filterWearGroup,validRecord} from '../dist/collection.mjs';
+import {mergeCollection,eligibleOwnedProfiles,duplicateRecord,needsReview,createRecordId,groupsForRecord,filterWearGroup,validRecord,searchCollection} from '../dist/collection.mjs';
 import {seed,catalogue,read,reviewedPool} from './fixtures.mjs';
 const record=id=>seed.find(r=>r.catalogueId===id);
 
@@ -108,4 +108,22 @@ test('a cleared field stays cleared and stray edit fields stay out',()=>{
     {catalogueId:'a',name:'X',brand:'Y',concentration:'Eau de Parfum',productType:'fragrance'},
     [{id:'r',catalogueId:'old-a',name:'Z',brand:'Q',concentration:'Eau de Toilette',productType:'fragrance'}],
     '',catalogue),'owned under the old id is already owned');
+});
+
+test('collection search speaks the same shorthand as Explore', () => {
+  // Explore learned house initials, "and" for &, number words and
+  // name initials; the collection search had not, so a bottle on
+  // your own shelf hid from "pdm layton" and "d&g light blue".
+  const records = [
+    { id: 'r1', name: 'Layton', brand: 'Parfums de Marly', concentration: '', note: '', productType: 'fragrance', catalogueId: null },
+    { id: 'r2', name: 'Light Blue', brand: 'Dolce & Gabbana', concentration: '', note: '', productType: 'fragrance', catalogueId: null },
+    { id: 'r3', name: '1 Million', brand: 'Paco Rabanne', concentration: '', note: '', productType: 'fragrance', catalogueId: null },
+    { id: 'r4', name: 'Baccarat Rouge 540', brand: 'Maison Francis Kurkdjian', concentration: '', note: '', productType: 'fragrance', catalogueId: null },
+  ];
+  const found = q => searchCollection(records, q).map(r => r.id);
+  assert.deepEqual(found('pdm layton'), ['r1']);
+  assert.deepEqual(found('dolce and gabbana light'), ['r2']);
+  assert.deepEqual(found('d&g light blue'), ['r2']);
+  assert.deepEqual(found('one million'), ['r3']);
+  assert.deepEqual(found('br540'), ['r4']);
 });
