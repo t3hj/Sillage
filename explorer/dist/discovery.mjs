@@ -1,5 +1,5 @@
-// Discovery: notes explorer and taste profile, computed on device from
-// the catalogue and the wearer's records. No hand-maintained lists.
+// Discovery: notes explorer and taste profile, computed on device.
+// No hand-maintained lists.
 import { normalise, noteKey, matchesSearch, findProfile, familyLabel } from './engine.mjs';
 import { isRealDateTime } from './journal.mjs';
 import { isDemoId, isDemoRecord } from './demo-wardrobe.mjs';
@@ -9,9 +9,8 @@ const text = value => (typeof value === 'string' ? value.trim() : '');
 const list = value => (Array.isArray(value) ? value.filter(item => typeof item === 'string' && item.trim()) : []);
 const byCountThenLabel = (a, b) => b.count - a.count || a.label.localeCompare(b.label);
 
-// One pass building note -> profiles. Notes match case- and accent-
-// insensitively, so spelling variants are one entry, labelled with
-// its most common spelling.
+// One pass building note -> profiles; spelling variants are one
+// entry, labelled with its most common spelling.
 let cachedIndex = null;
 function noteIndex(catalogue) {
   // Identity plus length: the app merges details into the same array,
@@ -84,11 +83,8 @@ export function noteCatalogue(catalogue = [], { query = '', limit = Infinity } =
     .map(noteSummary);
 }
 
-// The scents containing one note. `tier` is where the note sits most deeply
-// in that scent's pyramid (base over heart over opening). Flat profiles
-// give no position, so their tier is 'flat' and they sort last rather
-// than borrowing the heart. Deepest first, then brand and name, so the
-// order is stable whatever order the catalogue arrives in.
+// The scents containing one note, deepest tier first (flat profiles
+// give no position and sort last), then brand and name.
 export function scentsWithNote(catalogue = [], note = '', { limit = Infinity } = {}) {
   const entry = noteIndex(catalogue).get(noteKey(note));
   if (!entry) return [];
@@ -110,8 +106,10 @@ export function scentsWithNote(catalogue = [], note = '', { limit = Infinity } =
     .slice(0, limitCount(limit, Infinity));
 }
 
-// Notes that most often appear alongside this one — the next step of a
-// browse, worked out from co-occurrence in the catalogue, never curated.
+// Distinctive partners for this note, from catalogue co-occurrence,
+// never curated. Raw counts repeat base rates (Musk beside
+// everything), so rank by lift over base rate, weighted by pairing
+// count and shrunk for one-offs; counts shown stay true.
 export function relatedNotes(catalogue = [], note = '', { limit = 8 } = {}) {
   const index = noteIndex(catalogue);
   const entry = index.get(noteKey(note));
@@ -128,10 +126,15 @@ export function relatedNotes(catalogue = [], note = '', { limit = 8 } = {}) {
       }
     }
   }
+  const total = new Set((Array.isArray(catalogue) ? catalogue : [])
+    .map(profile => profile?.id).filter(id => typeof id === 'string')).size || 1;
+  const score = (key, count) => count * count / (count + 2)
+    * Math.log((count / entry.count) / (index.get(key).count / total));
   return [...counts]
-    .map(([key, count]) => ({ note: index.get(key).label, key, count }))
-    .sort((a, b) => b.count - a.count || a.note.localeCompare(b.note))
-    .slice(0, limitCount(limit, 8));
+    .map(([key, count]) => ({ note: index.get(key).label, key, count, score: score(key, count) }))
+    .sort((a, b) => b.score - a.score || b.count - a.count || a.note.localeCompare(b.note))
+    .slice(0, limitCount(limit, 8))
+    .map(({ note: label, key, count }) => ({ note: label, key, count }));
 }
 
 // Taste profile from shelf, journal and wishlist, on device only.

@@ -107,6 +107,28 @@ test('related notes come from co-occurrence, never the note itself', () => {
   assert(real.length === 8 && real.every(n => n.key !== 'vanilla' && n.count > 0));
 });
 
+test('related notes rank distinctive partners over ubiquitous ones', () => {
+  // Raw co-occurrence only repeated the catalogue's base rates:
+  // Oud's partners read Amber, Patchouli, Musk, Rose — the four
+  // commonest notes in the catalogue — with saffron, its signature
+  // pairing, seventh. Lift over the base rate puts saffron first
+  // while the count shown stays the true pairing count.
+  assert.equal(relatedNotes(merged, 'Oud')[0].note, 'Saffron');
+  assert.equal(relatedNotes(merged, 'Fig')[0].note, 'Violet Leaf');
+  const catalogue = [
+    ...Array.from({ length: 6 }, (_, i) => profile({
+      id: `oud-${i}`, middleNotes: ['Oud', 'Saffron'], baseNotes: ['Musk'],
+    })),
+    ...Array.from({ length: 20 }, (_, i) => profile({
+      id: `musk-${i}`, middleNotes: ['Rose'], baseNotes: ['Musk'],
+    })),
+  ];
+  const related = relatedNotes(catalogue, 'Oud');
+  assert.deepEqual(related[0], { note: 'Saffron', key: 'saffron', count: 6 });
+  assert.ok(related.findIndex(n => n.note === 'Musk') > 0,
+    'the ubiquitous note no longer leads on base rate alone');
+});
+
 
 test('similar scents explain shared notes, family and seasons', () => {
   const catalogue = [
