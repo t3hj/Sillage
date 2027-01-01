@@ -1176,3 +1176,39 @@ build passes.
 - Payload: first paint 264,947 gz, 53 bytes of headroom, unchanged
   (the blind-buy module is lazy); precache 514,065 gz over 55
   files.
+
+## Round 46 audit — Fri 1 January 2027 (overnight)
+
+- **A three-way comparison credited the third scent with pair
+  notes.** Two scents sharing Bergamot and two sharing Rose read
+  "They share 2 of 2 distinct notes" although no note sat in all
+  three. The summary now says a note appears in at least two of
+  them, and only claims all three share when every shared note
+  really is in all three.
+- **A level comparison leader hid its estimate.** Longevity level
+  at Strong with one side estimated printed as a measured tie,
+  whichever side carried the estimate; the marker was stripped
+  from the detail. Ties now say "(one estimated)" or
+  "(estimated)", wearing range included.
+- **A wishlist entry filed under a scent's old id was invisible
+  on its profile.** Verdicts, wears and ratings all resolve old
+  ids; the wishlist lookup did not, so the profile offered "Add
+  to Wishlist" over an existing entry and the blind-buy check
+  missed its target price. It resolves aliases now, current id
+  first. A comment trim paid the first-paint bytes.
+- **A re-added manual scent counted as two scents.** Calendar
+  and insights keyed unlinked wears on the record id, which
+  changes when a deleted bottle is re-added, splitting one
+  scent's wears across two rows and hiding it from most-worn.
+  Both key on brand and name now, as the linked path already
+  merged deleted and re-added bottles.
+- Verified clean: all 506 catalogue notes still map to an
+  accord; photo tiles keep the monogram fallback on image
+  error with credits and licence state stated, never invented;
+  counts hold (2,097 catalogue, 192 brands, 558 guides on 587
+  guide pages, 134 photos = 55 licensed + 79 licence not
+  recorded, 1,963 monogram tiles, credits unknown, not maxed).
+  Daily pick untouched.
+- Payload: first paint 264,989 gz, 11 bytes of headroom;
+  precache 514,542 gz over 55 files. The compare, calendar and
+  insights fixes are lazy modules.
