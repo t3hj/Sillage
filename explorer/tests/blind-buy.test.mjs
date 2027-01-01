@@ -334,3 +334,22 @@ test('repeated season tags do not widen the wearing window', () => {
   assert.match(narrow.detail, /summer only/);
   assert.ok(!check.signals.some(s => s.label === 'Easy to reach for'));
 });
+
+test('old-id ratings count, occasion spellings merge, estimates are labelled', () => {
+  const owned = scent('owned', { aliases: ['old-owned'] });
+  const check = blindBuyCheck(scent('target'), {
+    catalogue: [scent('target'), owned], collection: [record('owned')],
+    journal: journal({ 'old-owned': 1 }), verdicts: {},
+  });
+  assert.equal(check.basis.negative, 1);
+  assert.equal(check.basis.positive, 0);
+  const dupes = blindBuyCheck(
+    scent('target', { occasions: ['Work', 'work', 'WORK', 'Casual', 'casual'], intensity: 'Very Strong', estimated: ['occasions', 'seasons', 'intensity'] }),
+    { catalogue: [], collection: [], journal: journal(), verdicts: {} });
+  const details = dupes.signals.map(signal => signal.detail).join(' ');
+  assert.doesNotMatch(details, /5 kinds of day/);
+  assert.match(details, /strength rating is estimated/);
+  const easy = blindBuyCheck(scent('target', { estimated: ['seasons'] }),
+    { catalogue: [], collection: [], journal: journal(), verdicts: {} });
+  assert.match(easy.signals.map(signal => signal.detail).join(' '), /wearing guidance estimated/);
+});

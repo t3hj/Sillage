@@ -9,7 +9,7 @@
 // reasoning can be checked, not just trusted. Notes are weighted by
 // pyramid position (top 1, heart 2, base 3), matching similarProfiles.
 
-import { familyLabel, findProfile, noteKey, normalise, occasionsOf } from './engine.mjs';
+import { familyLabel, findProfile, isEstimated, noteKey, normalise, occasionsOf } from './engine.mjs';
 import { verdictFor, verdictLabels, validVerdictEntry } from './verdicts.mjs';
 import { isRealDateTime, firstRating } from './journal.mjs';
 
@@ -86,7 +86,8 @@ function tasteSets({ catalogue, collection, journal, verdicts, excludeId, now = 
     // A rating may sit on the bottle record or the catalogue profile
     // (tasteProfile and insights read both); reading only the record
     // put a 1-star scent on the positive side as "on your shelf".
-    const rating = firstRating(ratings, [record.id, profile.id, record.catalogueId]);
+    const rating = firstRating(ratings, [record.id, profile.id, record.catalogueId,
+      ...(Array.isArray(profile.aliases) ? profile.aliases : [])]);
     const worn = wears.get(profile.id) || wears.get(record.id) || 0;
     if (rating >= 4) put(positive, profile, rating - 1, `Rated ${rating}★ by you`);
     else if (rating > 0 && rating <= 2) put(negative, profile, 2, `Rated ${rating}★ by you`);
@@ -290,7 +291,12 @@ export function blindBuyCheck(profile, {
     }
   }
 
-  const occasions = occasionsOf(profile).length;
+  // Occasions count once however they are spelled: "Work", "work"
+  // and "WORK" are one kind of day, not three chances to wear it.
+  const occasions = new Set(occasionsOf(profile)
+    .map(occasion => normalise(occasion)).filter(Boolean)).size;
+  const guidanceEst = ['occasions', 'seasons'].some(field => isEstimated(profile, field))
+    ? ' (wearing guidance estimated)' : '';
   const seasonNames = [...new Set(list(profile.seasons)
     .map(season => text(season).toLowerCase())
     .filter(season => ['spring', 'summer', 'autumn', 'winter'].includes(season)))];
@@ -298,19 +304,21 @@ export function blindBuyCheck(profile, {
   if (occasions >= 5 && seasons >= 3) {
     score += 1;
     add('for', 1, 'Easy to reach for',
-      `Rated for ${seasons} seasons and ${occasions} kinds of day, so a bottle would not wait for one occasion.`);
+      `Rated for ${seasons} seasons and ${occasions} kinds of day${guidanceEst}, so a bottle would not wait for one occasion.`);
   } else if ((occasions > 0 && occasions <= 2) || seasons === 1) {
     score -= 1;
     add('against', 1, 'A narrow window',
       seasons === 1
-        ? `Rated for ${seasonNames[0]} only — a blind buy gets fewer chances to prove itself.`
-        : 'Rated for very few kinds of day, so it would need to be exactly right to get worn.');
+        ? `Rated for ${seasonNames[0]} only${guidanceEst} — a blind buy gets fewer chances to prove itself.`
+        : `Rated for very few kinds of day${guidanceEst}, so it would need to be exactly right to get worn.`);
   }
 
   if (profile.intensity === 'Very Strong' || profile.sillage === 'Very Strong') {
     score -= 1;
+    const trailEst = ['intensity', 'sillage'].some(field => isEstimated(profile, field))
+      ? ' The strength rating is estimated.' : '';
     add('against', 1, 'A very strong trail',
-      'If it is not for you, a powerful scent is harder to wear quietly while you decide.');
+      `If it is not for you, a powerful scent is harder to wear quietly while you decide.${trailEst}`);
   }
 
   // A recorded £0 is a placeholder, not a price; it must not read as
