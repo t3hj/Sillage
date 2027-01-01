@@ -194,3 +194,17 @@ test('the sync payload this device builds always passes its own validator', asyn
   assert.equal(validSyncPayload({ ...payload,
     records: [{ ...payload.records[0], secretLocation: 'home' }] }), false);
 });
+
+test('a malformed account copy is rejected, never thrown at the caller', async () => {
+  const { validSyncPayload, makeSyncPayload } = await import('../dist/storage.mjs');
+  const { emptyJournal } = await import('../dist/journal.mjs');
+  const good = makeSyncPayload([], [], emptyJournal(), [], {});
+  // A damaged server row (a string or object where a list belongs)
+  // must read as invalid so sync can say so, not crash the check.
+  for (const bad of [
+    { ...good, records: 'abc' }, { ...good, records: {} },
+    { ...good, wishlist: 'abc' }, { ...good, wishlist: {} },
+    { ...good, journal: { version: 1, ratings: {}, entries: 'abc' } },
+    { ...good, journal: { version: 1, ratings: {}, entries: {} } },
+  ]) assert.equal(validSyncPayload(bad), false, JSON.stringify(bad));
+});

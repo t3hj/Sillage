@@ -118,20 +118,22 @@ export function makeSyncPayload(records,saved,journal,wishlist,verdicts) {
   return payload;
 }
 
-// One validator for the account-sync payload, used before writing it and
-// before applying a copy that came back — a malformed or oversized payload
-// never reaches the account row or replaces device data.
+// One validator for the account-sync payload, before writing it and
+// before applying a copy that came back. A malformed copy (a string
+// where a list belongs) is invalid, never an exception.
 const keysWithin=(value,fields)=>plain(value)
   &&Object.keys(value).every(key=>fields.includes(key));
+const rowsWithin=(value,fields)=>Array.isArray(value)
+  &&value.every(row=>keysWithin(row,fields));
 export function validSyncPayload(payload) {
   return keysWithin(payload,['version','records','saved','journal','wishlist','verdicts'])
     &&payload.version===1
     &&keysWithin(payload.journal,['version','ratings','entries'])
-    &&(payload.journal?.entries||[]).every(entry=>keysWithin(entry,
-      ['id','recordId','catalogueId','name','brand','when','occasion','weather','note','compliments','sprays','longevityHours']))
-    &&(payload.records||[]).every(record=>keysWithin(record,
-      ['id','name','brand','concentration','productType','variantStatus','catalogueId','photoId','note','reviewNote','sourceLabel','confirmedFrom','barcode','wearGroups','variantCandidates','sourceRows']))
-    &&(payload.wishlist||[]).every(item=>keysWithin(item,
+    &&rowsWithin(payload.journal.entries,
+      ['id','recordId','catalogueId','name','brand','when','occasion','weather','note','compliments','sprays','longevityHours'])
+    &&rowsWithin(payload.records,
+      ['id','name','brand','concentration','productType','variantStatus','catalogueId','photoId','note','reviewNote','sourceLabel','confirmedFrom','barcode','wearGroups','variantCandidates','sourceRows'])
+    &&(payload.wishlist===undefined||rowsWithin(payload.wishlist,
       ['id','catalogueId','brand','name','concentration','retailer','retailerUrl','size','price','priceObserved','priceNote','gap','priority','targetPrice','note','priceHistory']))
     &&Object.values(payload.verdicts||{}).every(entry=>keysWithin(entry,['verdict','note','updatedAt']))
     &&Array.isArray(payload.records)&&payload.records.length<=5000
