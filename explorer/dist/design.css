@@ -414,7 +414,9 @@ html { scroll-behavior: smooth; }
   .first-run, .notes-explorer, .empty, dialog, .compare-tray, .toast {
     border: 1px solid CanvasText; box-shadow: none;
   }
-  .nav.active, .chip.selected, .scope-button.active { forced-color-adjust: none; }
+  .nav.active,.chip.selected,.scope-button.active,.weather-mode button.active,.save-button.saved{background:Highlight;color:HighlightText;border-color:Highlight}
+  .chip.selected .note-count,.chip.selected .note-motif{color:HighlightText}
+  .cal-day.selected{outline:2px solid Highlight;outline-offset:-2px}
   .insights-bar-fill { background: Highlight; }
 }
 

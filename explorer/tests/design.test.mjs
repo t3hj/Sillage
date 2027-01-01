@@ -210,3 +210,14 @@ test('mobile search and sort controls do not clip their own text', () => {
   // says so instead of cutting "Amber & gourmand" dead.
   assert.match(css, /\.category-row \{ -webkit-mask-image: linear-gradient\(to right, #000 calc\(100% - 28px\), transparent\); mask-image: linear-gradient\(to right, #000 calc\(100% - 28px\), transparent\); \}/);
 });
+
+test('forced colours keep selected states in the user palette', () => {
+  // forced-color-adjust:none kept gold/forest selections inside a
+  // High Contrast palette chosen to replace them, while the weather
+  // toggle and calendar day lost their selection entirely once
+  // their colours were forced away.
+  assert.doesNotMatch(css, /forced-color-adjust:\s*none/);
+  const forced = css.slice(css.indexOf('@media (forced-colors: active)'));
+  assert.match(forced, /\.nav\.active,\.chip\.selected,\.scope-button\.active,\.weather-mode button\.active,\.save-button\.saved\{background:Highlight;color:HighlightText;/);
+  assert.match(forced, /\.cal-day\.selected\{outline:2px solid Highlight;/);
+});
