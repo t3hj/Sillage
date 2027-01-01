@@ -1148,3 +1148,31 @@ build passes.
 - Payload: first paint 264,947 gz, 53 bytes of headroom;
   precache 513,288 gz over 55 files. The search and votes fixes
   are lazy modules; the taste fix cost 14 gz bytes.
+
+## Round 45 audit — Fri 1 January 2027 (overnight)
+
+- **The blind-buy check ignored direct evidence of the scent
+  itself.** Ten logged wears of the target (a finished bottle, a
+  sample worked through) still read "not enough of your taste on
+  record", and a star rating filed on the profile counted for
+  nothing. Wears and a rating of the scent now count as direct
+  evidence — a decisive verdict still outranks both, so neither
+  argues beside one.
+- **A price could never meet its target past £120.** £200 against
+  a £210 target read as "a lot riding on one bottle" because the
+  high-price branches ran before the target branch; £55 against a
+  £50 target read as "low stakes" for being under £60. The target
+  is judged first now, and low stakes needs no target set.
+- **The blind-buy basis counted evidence that shaped nothing.**
+  Seven wears of an unlinked manual scent and a "want to try" on
+  another bottle were claimed in the basis line. Only wears of a
+  scent on either side of the taste record (or the target) and
+  decisive verdicts count now.
+- Verified clean: every catalogue note (506 distinct, 17,066
+  listings) maps to an accord, none unmapped; counts hold (2,097
+  catalogue, 192 brands, 558 guides on 587 guide pages, 134 photos
+  = 55 licensed + 79 licence not recorded, 1,963 monogram tiles,
+  credits unknown, not maxed). Daily pick untouched.
+- Payload: first paint 264,947 gz, 53 bytes of headroom, unchanged
+  (the blind-buy module is lazy); precache 514,065 gz over 55
+  files.
