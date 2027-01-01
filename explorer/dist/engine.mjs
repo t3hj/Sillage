@@ -53,8 +53,12 @@ export function matchesSearch(text,query) {
 export const ESTIMATED_FIELDS = ['description','occasions','weather','seasons',
   'timeOfDay','vibes','longevity','sillage','intensity'];
 export function estimatedFields(f) {
-  if (Array.isArray(f?.estimated)) return f.estimated;
-  if (!Number.isInteger(f?.est)) return [];
+  if (Array.isArray(f?.estimated)) {
+    return ESTIMATED_FIELDS.filter(field => f.estimated.includes(field));
+  }
+  // A negative or oversized mask is corrupt data, not every field:
+  // -1 once labelled all nine fields estimated.
+  if (!Number.isInteger(f?.est) || f.est < 0 || f.est >= (1 << ESTIMATED_FIELDS.length)) return [];
   return ESTIMATED_FIELDS.filter((_, i) => f.est & (1 << i));
 }
 export const isEstimated = (f, field) => estimatedFields(f).includes(field);
@@ -76,9 +80,10 @@ export const GUIDANCE_VOCAB = {
 export function expandGuidance(entry) {
   if (!entry || typeof entry !== 'object') return entry;
   for (const [field, vocab] of Object.entries(GUIDANCE_VOCAB)) {
-    if (Number.isInteger(entry[field])) {
+    if (Number.isInteger(entry[field]) && entry[field] >= 0
+      && entry[field] < (1 << vocab.length)) {
       entry[field] = vocab.filter((_, i) => entry[field] & (1 << i));
-    }
+    } else if (Number.isInteger(entry[field])) entry[field] = [];
   }
   return entry;
 }
@@ -113,18 +118,25 @@ export function monogramFor(f) {
 // only https addresses become links, no licence means legacy.
 export function photoCreditModel(photo) {
   const text = value => (typeof value === 'string' ? value.trim() : '');
-  const https = value => (/^https:\/\/\S+$/.test(text(value)) ? text(value) : '');
+  const https = value => {
+    const raw = text(value);
+    return /^https:\/\/\S+$/.test(raw) && !/^https:\/\/[^/]*@/.test(raw) ? raw : '';
+  };
+  // Same licence vocabulary the share-card gate uses: any string in
+  // the field ("banana") is not a recorded licence.
+  const licensed = licence => /^(cc0|cc by(-sa|-nd|-nc|-nc-sa|-nc-nd)?( \d(\.\d)?)?|public domain|used with permission)\b/i.test(licence);
   if (!photo?.path) {
     return { hasPhoto: false, note: text(photo?.note)
       || 'A verified photo is not available for this catalogue variant. The tile above is a designed monogram, not a stand-in bottle.' };
   }
+  const licence = licensed(text(photo.licence)) ? text(photo.licence) : '';
   return {
     hasPhoto: true,
     credit: text(photo.credit),
-    licence: text(photo.licence),
-    licenceUrl: https(photo.licenceUrl),
+    licence,
+    licenceUrl: licence ? https(photo.licenceUrl) : '',
     source: https(photo.source),
-    legacy: !text(photo.licence),
+    legacy: !licence,
   };
 }
 // Photo-less tile colours, derived from the profile itself: the family sets
@@ -213,8 +225,11 @@ export function tileFor(f) {
   };
 }
 export function findProfile(catalogue=[], id) {
-  if(typeof id!=='string'||!id) return undefined;
-  return catalogue.find(f=>f.id===id||(Array.isArray(f.aliases)&&f.aliases.includes(id)));
+  if(typeof id!=='string'||!id||!Array.isArray(catalogue)) return undefined;
+  // A current id beats another profile's alias for the same string:
+  // first-match once resolved a live scent to its namesake's old id.
+  return catalogue.find(f=>f?.id===id)
+    || catalogue.find(f=>Array.isArray(f?.aliases)&&f.aliases.includes(id));
 }
 // Computed similarity: the only "Similar to this" mechanism — no
 // hand-written lists; every entry is scored from its own fields.
@@ -291,9 +306,13 @@ export function similarProfiles(f,catalogue=[],limit=6){
     }
   }
   const results=[];
+  const selfIds=new Set([f.id,...(Array.isArray(f.aliases)?f.aliases:[])]);
+  const seenIds=new Set();
   for(const i of touched){
     const c=prepared[i];
-    if(c.f.id===f.id) continue;
+    if(selfIds.has(c.f.id)||seenIds.has(c.f.id)
+      ||(Array.isArray(c.f.aliases)&&c.f.aliases.includes(f.id))) continue;
+    seenIds.add(c.f.id);
     const shared=index.shared[i];
     if(!shared) continue;
     let score=100*shared/(targetSum+c.sumW);
@@ -439,9 +458,12 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
     return dice>LAYER_DUPLICATE_AT?(dice-LAYER_DUPLICATE_AT)*100:0;
   };
   const results=[];
+  const selfIds=new Set([f.id,...(Array.isArray(f.aliases)?f.aliases:[])]);
+  const seenIds=new Set();
   for(const i of touched){
     const c=prepared[i];
-    if(c.f.id===f.id) continue;
+    if(selfIds.has(c.f.id)||seenIds.has(c.f.id)
+      ||(Array.isArray(c.f.aliases)&&c.f.aliases.includes(f.id))) continue;
     const sharedBase=index.base[i],sharedMiddle=index.middle[i];
     // A flat profile gives no position, so a shared note with one is
     // a link, never a heart or dry-down anchor, wherever it is stored
@@ -459,6 +481,7 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
       +LAYER_BRING*Math.min(bring,3);
     if(f.family&&c.f.family&&targetFamilyKey!==c.familyKey) score+=LAYER_FAMILY;
     score+=vibeBonus(c)-dupPenalty(c,i)+(owned.has(c.f.id)?LAYER_OWNED:0);
+    seenIds.add(c.f.id);
     results.push({c,score,owned:owned.has(c.f.id),
       anchorKind:flatLink?'flat':sharedBase?'base':'heart',
       anchorTier:sharedBase?'base':'middle'});
@@ -468,7 +491,8 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
     // note within the same family, named as an opening link.
     for(const i of touched){
       const c=prepared[i],sharedTop=index.top[i];
-      if(c.f.id===f.id||!sharedTop) continue;
+      if(selfIds.has(c.f.id)||seenIds.has(c.f.id)||!sharedTop) continue;
+      seenIds.add(c.f.id);
       if(!f.family||!c.f.family||targetFamilyKey!==c.familyKey) continue;
       const bring=c.bringSize-index.bringOverlap[i];
       if(!bring||flankerOfTarget(c)) continue;
@@ -480,7 +504,10 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
   }
   results.sort((a,b)=>b.score-a.score||(a.c.f.id<b.c.f.id?-1:a.c.f.id>b.c.f.id?1:0));
   const picked=[];
+  const pickedIds=new Set();
   for(const r of results){
+    if(pickedIds.has(r.c.f.id)) continue;
+    pickedIds.add(r.c.f.id);
     if(picked.length>=(Number.isFinite(limit)?Math.max(0,Math.trunc(limit)):6)) break;
     if(picked.some(p=>p.c.brandKey===r.c.brandKey&&!!p.c.nameKey&&!!r.c.nameKey
       &&(p.c.nameKey===r.c.nameKey||p.c.nameKey.startsWith(r.c.nameKey+' ')
@@ -507,7 +534,16 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
   });
 }
 export function applyWearingGuidance(data, guidance={}) {
-  return data.map(f=>guidance[f.id]?{...f,...guidance[f.id],estimated:[...new Set([...(f.estimated||[]),'weather','occasions','sillage','intensity','seasons'])]}:f);
+  // Guidance may only set wearing fields: a stray id/name/notes key
+  // in the seed file once renamed the profile it described.
+  const fields=['weather','occasions','seasons','timeOfDay','vibes','sillage','intensity','longevity','family','wearingRationale'];
+  return data.map(f=>{
+    const entry=guidance?.[f.id];
+    if(!entry||typeof entry!=='object'||Array.isArray(entry))return f;
+    const clean={};
+    for(const field of fields)if(entry[field]!==undefined)clean[field]=entry[field];
+    return {...f,...clean,estimated:[...new Set([...(Array.isArray(f.estimated)?f.estimated:[]),'weather','occasions','sillage','intensity','seasons'])]};
+  });
 }
 // Every catalogue family belongs to exactly one category. Aromatic,
 // Fruity and Musk once belonged to none, so 372 of 2,097 scents were
@@ -561,7 +597,18 @@ export function rankFragrances(data, {weather='Cool', occasion='Work', note='', 
       if(occasion==='Gym'&&strong){score-=6;caution='Too strong for a typical gym setting; a lighter option is preferable.';}
     }
     if(hot&&strong){score-=f.sillage==='Very Strong'?10:6;caution='A rich, strong trail may feel heavy in this heat.';}
-    const preference=personal[f.id],personalReasons=[];
+    const rawPreference=personal[f.id];
+    const whole=(value,max)=>Number.isInteger(value)&&value>=0&&value<=max?value:0;
+    const preference=rawPreference&&typeof rawPreference==='object'?{
+      wornToday:rawPreference.wornToday===true,
+      rating:Number.isInteger(rawPreference.rating)&&rawPreference.rating>=1&&rawPreference.rating<=5?rawPreference.rating:0,
+      complimentPerWear:Number.isFinite(rawPreference.complimentPerWear)&&rawPreference.complimentPerWear>0?Math.min(rawPreference.complimentPerWear,999):0,
+      wearsWithComplimentData:whole(rawPreference.wearsWithComplimentData,10000),
+      occasionWears:whole(rawPreference.occasionWears,10000),
+      occasionCompliments:whole(rawPreference.occasionCompliments,999000),
+      daysSince:rawPreference.daysSince===null?null:whole(rawPreference.daysSince,100000),
+      wearsLast7:Number.isInteger(rawPreference.wearsLast7)&&rawPreference.wearsLast7>0?Math.min(rawPreference.wearsLast7,7):0,
+    }:null,personalReasons=[];
     if(preference){
       // Personal signals only order bottles that already suit the day:
       // weather, occasion and strength decide suitability first, so a

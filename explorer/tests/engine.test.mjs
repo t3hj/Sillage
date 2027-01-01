@@ -236,3 +236,35 @@ test('ranking and time of day survive junk input without inventing a slot',()=>{
   assert.equal(rankFragrances([null,{},data[0]],{personal:null,weatherTags:'Rainy'}).length,2);
   assert.equal(timeOfDayFor(new Date('not a date')),'');
 });
+
+test('a current id beats another profile\'s alias, and similarity excludes the alias-self', async () => {
+  const { findProfile, similarProfiles, photoCreditModel, estimatedFields,
+    expandGuidance, applyWearingGuidance, rankFragrances } = await import('../dist/engine.mjs');
+  const base = { brand: 'B', family: 'Woody', topNotes: ['Bergamot'],
+    middleNotes: ['Rose'], baseNotes: ['Musk'], seasons: ['Summer'],
+    occasions: ['Work'], weather: ['Warm'], vibes: ['Fresh'] };
+  const a = { ...base, id: 'a', name: 'A', aliases: ['x'] };
+  const x = { ...base, id: 'x', name: 'X' };
+  assert.equal(findProfile([a, x], 'x').id, 'x');
+  assert.equal(findProfile([a, x], 'a').id, 'a');
+  const kin = { ...base, id: 'kin', name: 'Kin' };
+  assert.deepEqual(similarProfiles(a, [a, x, kin]).map(row => row.profile.id), ['kin'],
+    'the scent under its old id is not its own similar scent');
+  // A licence is a licence, not any string; credential URLs never link.
+  const banana = photoCreditModel({ path: 'assets/x.jpg', licence: 'banana',
+    licenceUrl: 'https://user:pass@example.com/l', source: 'https://user:pass@example.com/s' });
+  assert.deepEqual([banana.licence, banana.licenceUrl, banana.source, banana.legacy],
+    ['', '', '', true]);
+  assert.deepEqual(estimatedFields({ est: -1 }), []);
+  assert.deepEqual(estimatedFields({ estimated: ['banana', 'seasons', 'seasons'] }), ['seasons']);
+  assert.deepEqual(expandGuidance({ seasons: -1 }).seasons, []);
+  const guided = applyWearingGuidance([{ id: 'a', name: 'A', weather: ['Cold'] }],
+    { a: { id: 'hijack', name: 'Hijack', topNotes: ['Oud'], weather: ['Hot'] } })[0];
+  assert.deepEqual([guided.id, guided.name, guided.weather], ['a', 'A', ['Hot']]);
+  const ranked = rankFragrances([{ ...base, id: 'a', name: 'A', sillage: 'Moderate' }],
+    { weather: 'Warm', occasion: 'Work',
+      personal: { a: { rating: 99, complimentPerWear: Infinity,
+        wearsWithComplimentData: 5, occasionWears: 2.5, wearsLast7: 99 } } })[0];
+  assert.ok(ranked.score < 30, `junk personal signals cannot inflate the score: ${ranked.score}`);
+  assert.doesNotMatch(ranked.personalReasons.join(' '), /99|Infinity|2\.5/);
+});
