@@ -1416,3 +1416,44 @@ build passes.
 - Payload: first paint 264,949 gz, 51 bytes of headroom;
   precache 515,588 gz over 55 files. Comment trims funded the
   fixes; no budget raise.
+
+## Round 86 — failed-photo credit, four note synonyms (1 Jan 2027)
+
+- **A failed bottle photo left a product-photo claim over the
+  monogram.** The image error handler swapped in the tile ("Bottle
+  photo unavailable") but the credit line under it still read
+  "Product photo: … Bottle size and packaging may vary." The credit
+  itself stays — it is still owed, licence and source link included —
+  but the line now says the photo could not be loaded and the tile
+  above is a designed monogram, not a stand-in bottle. Reproduced in
+  a local browser, where the gitignored bottle assets are absent, so
+  every photographed profile showed the contradiction.
+- **Cacao sat outside Cocoa, and three part-names outside their
+  notes.** "cacao" found only its own 2 profiles, missing the 8
+  listing Cocoa; Pine Needles (1) split from Pine Needle (3),
+  Ambrette Seeds (1) from Ambrette (32) and Juniper Berry (1) from
+  Juniper (71), so "ambrette seeds" and "juniper berry" searches
+  missed nearly every carrier. All four merge as exact synonyms:
+  Cocoa 10, Pine Needle 4, Ambrette 33, Juniper 72, canonical notes
+  494 → 490. Guides regenerated (135 pages, counts unchanged).
+- Considered and left: Dry Wood/Dry Woods and Resin/Resins stay
+  distinct under the same grain call as Spice/Spices and Wood/Woods;
+  Bay/Bay Laurel/Laurel Leaf stay split because "bay" alone is
+  ambiguous (bay rum is a different plant); Allspice/Pimento, Sea
+  Salt/Salt and Dates/Palm Date are near but not exact enough to
+  merge silently. The monogram tile's "Bottle photo unavailable"
+  line repeats on every card — apologetic, but it is the honesty
+  marker that keeps the tile from reading as a stand-in bottle, so
+  it stays. Baseline test run failed one layering timing assertion
+  (306.7ms against a 250ms cap) under a load average over 9; the
+  first call builds the shared index (~190ms loaded, ~9ms after),
+  and the full suite passes clean at normal load.
+- Verified clean: counts hold (2,097 catalogue, 192 brands, 558
+  guides on 587 guide pages, sitemap 582, 134 photos = 55 licensed
+  + 79 licence not recorded). Explore, scent detail (desktop and a
+  true 390px frame), collection, wishlist, recommendations, journal
+  and compare render in a local browser with no layout breakage;
+  the fixed credit line keeps its source link. Daily pick untouched.
+- Payload: first paint 264,945 gz, 55 bytes of headroom;
+  precache 515,584 gz over 55 files. Comment trims funded the
+  fixes; no budget raise.
