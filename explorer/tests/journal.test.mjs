@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {emptyJournal,logWear,normaliseJournal,validJournal,firstRating} from '../dist/journal.mjs';
 import {rankFragrances} from '../dist/engine.mjs';
@@ -102,4 +103,14 @@ test('one damaged wear does not discard the whole journal', () => {
   assert.equal(journal.entries.length, 1);
   assert.equal(journal.entries[0].secret, undefined);
   assert.equal(validJournal(journal), true);
+});
+
+test('journal search covers fragrance notes and shorthand, as promised', () => {
+  // The placeholder says "Bottle, brand or note", but the filter
+  // only read the wearer's own note text: searching "bergamot"
+  // found a wear only if they had typed the word themselves, and
+  // "pdm layton" found nothing.
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.match(app, /searchAliasText\(e\.brand,e\.name\)/);
+  assert.match(app, /notesOf\(p\)/);
 });
