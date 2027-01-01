@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { firstRunState, firstRunSteps, firstRunDismissed } from '../dist/first-run.mjs';
 
 test('a brand-new device sees all three steps, none done', () => {
@@ -47,4 +48,15 @@ test('malformed counts are treated as empty, never as progress', () => {
 test('junk counts read as an untouched shelf, never a crash', () => {
   assert.equal(firstRunState(null).doneCount, 0);
   assert.equal(firstRunSteps(null).length, 3);
+});
+
+test('empty wishlist and journal wear no zeroed summary stats', () => {
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  // Same rule the empty collection already follows: counts and period
+  // controls render only when there is something to count. A first
+  // visit leads with the empty state and its next step instead.
+  assert.match(app, /\$\{items\.length\?`<div class="collection-summary">/);
+  assert.match(app, /\$\{records\.length\|\|headline\.wears\|\|verdictTotal\(verdicts\)\?`<div class="journal-stats">/);
+  assert.match(app, /\$\{ins\.totalWears\?periodControl:''\}/);
+  assert.match(app, /\$\{journal\.entries\.length\?`<div class="journal-filters">/);
 });
