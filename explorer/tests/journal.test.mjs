@@ -114,3 +114,19 @@ test('journal search covers fragrance notes and shorthand, as promised', () => {
   assert.match(app, /searchAliasText\(e\.brand,e\.name\)/);
   assert.match(app, /notesOf\(p\)/);
 });
+
+test('check-in never prompts for a demo wear and stands on junk shapes',()=>{
+  const now=new Date('2027-01-01T20:00:00');
+  const demo={version:1,ratings:{},entries:[{id:'d1',recordId:'demo-cat-a',catalogueId:'cat-a',
+    name:'Alpha',brand:'Brand',when:'2027-01-01T09:00:00',occasion:'Work',weather:'Cold',note:''}]};
+  assert.equal(checkInFor(demo,now),null);
+  for(const junk of [{entries:'x'},{entries:{}},null,{}])
+    assert.equal(checkInFor(junk,now),null);
+});
+
+test('a record with no stated product type logs as a fragrance',()=>{
+  // Everywhere else an unstated type reads as fragrance; logging
+  // was the one surface that refused it.
+  const bare={id:'bare',catalogueId:null,name:'Bare',brand:'Brand'};
+  assert.equal(logWear(emptyJournal(),bare,{},new Date('2027-01-01T09:00:00')).added,true);
+});
