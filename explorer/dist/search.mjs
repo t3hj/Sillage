@@ -89,12 +89,8 @@ const WEATHER_ORDER = ['Cold', 'Cool', 'Mild', 'Warm', 'Hot', 'Rainy', 'Humid', 
 const TIME_ORDER = ['Morning', 'Day', 'Evening', 'Night'];
 
 // Facet counts promise what choosing that value delivers under the
-// other active filters, not catalogue-wide totals: with "dior" typed,
-// Brand still offered "Afnan (54)" and choosing it dead-ended at zero.
-// Each field is tallied over the profiles that pass every filter
-// except that field itself (one fail-set pass, not nine searches),
-// and values the other filters exclude stay listed at zero rather
-// than vanishing from the select. No filters = catalogue totals.
+// other active filters: each field tallies profiles passing every
+// filter except itself, excluded values stay listed at zero.
 const FACET_FIELDS = ['brands', 'families', 'concentrations', 'seasons',
   'occasions', 'weather', 'timeOfDay', 'vibes', 'accords'];
 
@@ -368,15 +364,9 @@ export function sortProfiles(profiles, sort = 'curated', curated = [], accords =
   return rows;
 }
 
-// Query relevance for the default sort. Curated order alone buried the
-// scent actually named: "herod" put three Burberry Hero flankers (a
-// one-edit fuzzy match) above Parfums de Marly Herod, "green irish"
-// left Green Irish Tweed below note matches, and "n°5" opened with
-// Baccarat Rouge 540. Exact name and brand tokens outrank prefixes,
-// which outrank main-accord tokens, which outrank note tokens, which
-// outrank fuzzy/guidance matches ("spicy" once opened on vibe-only
-// matches while 146 main-spicy scents sat below them);
-// curated order only breaks ties. An explicitly chosen sort still wins.
+// Query relevance for the default sort: exact name/brand tokens beat
+// prefixes, which beat accord, note and fuzzy matches; curated order
+// only breaks ties. An explicitly chosen sort still wins.
 function relevanceScore(profile, queryTokens, phrase) {
   const { nameTokens, brandTokens, noteTokens, accordTokens } = profileData(profile);
   let score = 0;

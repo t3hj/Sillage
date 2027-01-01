@@ -132,23 +132,10 @@ export function relatedNotes(catalogue = [], note = '', { limit = 8 } = {}) {
     .slice(0, limitCount(limit, 8));
 }
 
-// Taste profile: what your shelf, journal and wishlist say you reach for.
-// Computed on device from records that already exist — nothing extra is
-// stored, and the profile itself is never added to a backup or sync payload.
-//
-// Weighting, deliberately simple enough to explain in the UI:
-//   - an owned bottle counts 3, adjusted by your rating (5 stars +2,
-//     4 stars +1, 2 stars -1, 1 star -1.5, never below 1);
-//   - a wishlist scent counts 2, or 3 at top priority (skipped when the
-//     bottle is already owned — the owned weight already speaks for it);
-//   - each logged wear counts 1 for that bottle, capped at 8 wears so one
-//     daily driver cannot drown out the rest of the shelf.
-// Each scent spreads its weight across its notes by pyramid depth (base
-// notes most), across its seasons evenly, and wholly to its family, so a
-// note-heavy profile does not outweigh a spare one. Demo wardrobe records,
-// demo journal entries and demo ratings never count: the demo shelf is not
-// your taste. Gaps are families and seasons your shelf (owned + wishlist)
-// barely covers, judged against what the catalogue actually offers.
+// Taste profile from shelf, journal and wishlist, on device only.
+// Owned counts 3 adjusted by rating; wishlist 2 (3 at top priority,
+// skipped when owned); each wear 1, capped at 8. Weight spreads over
+// notes by depth, seasons evenly, family wholly. Demo never counts.
 const WEAR_CAP = 8;
 const round = value => Math.round(value * 1000) / 1000;
 

@@ -57,11 +57,8 @@ const profileIndex = catalogue => {
   return byId;
 };
 
-// Scent of the day: one catalogue scent per calendar day, chosen by
-// hashing the date over the season-appropriate pool (sorted by id, so
-// catalogue order cannot shift the pick). The same scent for everyone
-// that day — a shared talking point, labelled as computed rather than
-// dressed up as a chart position.
+// Scent of the day: date hashed over the season pool (sorted by id);
+// the same computed pick for everyone, not a chart position.
 export function scentOfTheDay(catalogue = [], date = new Date()) {
   if (!Number.isFinite(date?.getTime?.())) return null;
   const season = seasonForDate(date);
@@ -85,12 +82,8 @@ export function scentOfTheDay(catalogue = [], date = new Date()) {
     const at = hashKey(`sillage-scent-of-the-day:${localDateKey(day)}`) % pool.length;
     return { pool, at, profile: pool[at] };
   };
-  // The hash alone repeats yesterday's scent about once a year in the
-  // real catalogue (19-20 Sep 2027 both land on the same bottle),
-  // which reads as a bug in a daily pick. Resolve the last fortnight
-  // forwards: a day whose raw pick matches the day before steps to
-  // the next scent in its pool. Still one deterministic pick for
-  // everyone, and never the same scent two days running.
+  // Resolve the last fortnight forwards so the hash never repeats
+  // yesterday's scent two days running.
   let profile = null;
   let previousId = null;
   for (let back = 14; back >= 0; back -= 1) {

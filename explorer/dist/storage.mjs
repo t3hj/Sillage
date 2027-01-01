@@ -22,11 +22,8 @@ export function normaliseChanges(value) {
   if(Array.isArray(value.added)){const seen=new Set();result.added=value.added.filter(record=>validRecord(record)&&!isDemoRecord(record)&&!seen.has(record.id)&&seen.add(record.id)).slice(0,5000).map(cleanRecord);}
   return withoutDemoChanges(result);
 }
-// Integrity checksum over the backup contents (not the export time), so a
-// truncated, corrupted or hand-edited file is rejected before anything is
-// replaced. Older backups without a checksum still restore; the field-by-
-// field validation below applies either way. This is corruption detection,
-// not a signature — anyone can recompute it.
+// Backup integrity checksum (corruption detection, not a signature):
+// a damaged file is rejected before anything is replaced.
 export function backupChecksum(backup) {
   const {checksum,exportedAt,...contents}=backup;
   const text=JSON.stringify(contents);
@@ -34,12 +31,8 @@ export function backupChecksum(backup) {
   for(let i=0;i<text.length;i++){hash^=text.charCodeAt(i);hash=Math.imul(hash,0x01000193)>>>0;}
   return hash.toString(16).padStart(8,'0');
 }
-// Day preferences as they may leave the device in a backup file. A
-// chosen town travels; device coordinates never do — the backup is a
-// file the wearer may share or store anywhere, and "device" mode on
-// the restoring device asks permission and finds its own position.
-// Every field is whitelisted and capped, so an export always parses
-// back instead of being rejected by its own restore checks.
+// Day preferences for a backup: a chosen town travels, device
+// coordinates never do. Fields whitelisted and capped.
 const cleanDay=day=>{
   const source=plain(day)?day:{};
   const locationMode=source.locationMode==='device'?'device':'place';

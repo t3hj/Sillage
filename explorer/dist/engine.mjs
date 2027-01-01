@@ -1,16 +1,9 @@
 const noteList=v=>Array.isArray(v)?v:[];
 export const notesOf=f=>[...noteList(f?.topNotes),...noteList(f?.middleNotes),...noteList(f?.baseNotes)];
-// Note taxonomy: one canonical key per note, so spelling variants and true
-// synonyms count as the same note everywhere (notes explorer, similarity,
-// layering, taste profile, filters). Only exact synonyms merge — near
-// neighbours with a real difference (Orris vs Iris, White Musk vs Musk,
-// Virginia Cedar vs Cedarwood) stay distinct. Display labels still come
-// from the catalogue's own most common spelling.
-// Muguet is lily of the valley under its French name (39 scents sat in a
-// rival guide); whisky/liquorice/redcurrant/blond woods are spelling
-// variants and Peru balsam is Balsam of Peru reordered — all exact
-// synonyms, so they merge. Near neighbours (Spice/Spices, Wood/Woods,
-// Sea/Marine notes) stay distinct: sources use them at different grains.
+// Note taxonomy: one canonical key per note; only exact synonyms merge
+// (muguet = lily of the valley, Peru balsam reordered). Near neighbours
+// with a real difference (Orris/Iris, White Musk/Musk, Spice/Spices)
+// stay distinct. Display labels use the catalogue's commonest spelling.
 const NOTE_ALIASES = { ambrox: 'ambroxan', litchi: 'lychee', cedar: 'cedarwood',
   muguet: 'lily of the valley', whiskey: 'whisky', licorice: 'liquorice',
   redcurrant: 'red currant', 'peru balsam': 'balsam of peru',
@@ -45,11 +38,8 @@ export function matchesSearch(text,query) {
   return matchesSearchWords(tokens,tokens.join(''),
     normalise(query).split(/\s+/).filter(Boolean));
 }
-// Estimated-field flags. 2,059 of 2,097 profiles carry estimated wearing
-// guidance, but the flag list itself ships in the lazy details file, so
-// first paint presented estimated ratings as fact. The slim index now
-// carries the same flags as a bitmask (`est`); the full list stays in
-// details. Order is the wire format — append, never reorder.
+// Estimated-field flags ride in the slim index as a bitmask (`est`)
+// so first paint labels estimated guidance. Order is wire format.
 export const ESTIMATED_FIELDS = ['description','occasions','weather','seasons',
   'timeOfDay','vibes','longevity','sillage','intensity'];
 export function estimatedFields(f) {
@@ -62,12 +52,8 @@ export function estimatedFields(f) {
   return ESTIMATED_FIELDS.filter((_, i) => f.est & (1 << i));
 }
 export const isEstimated = (f, field) => estimatedFields(f).includes(field);
-// Guidance vocabularies. The slim index ships seasons, occasions,
-// weather, time of day and vibes as bitmasks over these lists (the
-// arrays cost ~9.4k gz of first paint repeating the same 39 words);
-// expandGuidance restores the arrays, in vocabulary order, at load.
-// Order is the wire format — append, never reorder. Arrays pass
-// through untouched, so a cached older index still loads.
+// Guidance vocabularies: the slim index ships these as bitmasks;
+// expandGuidance restores the arrays. Order is wire format.
 export const GUIDANCE_VOCAB = {
   seasons: ['Spring', 'Summer', 'Autumn', 'Winter'],
   occasions: ['Casual', 'Work', 'University', 'Formal', 'Date', 'Date Night',
@@ -139,17 +125,10 @@ export function photoCreditModel(photo) {
     legacy: !licence,
   };
 }
-// Photo-less tile colours, derived from the profile itself: the family sets
-// the base hue, the dominant note group pulls it part-way toward that
-// group's hue, and a hash of the id adds a small fixed variation so a wall
-// of tiles in one family does not read as identical blocks. Nothing is
-// stored or assigned per fragrance, so entries the monthly refresh adds get
-// a deliberate tile with no manual step. Tiles sit deep like the rest of
-// the theme — a dark tint of the family hue with cream ink — so a wall of
-// photo-less entries reads as one shelf, not pastel placeholders. Lightness
-// is bounded so the ink keeps WCAG AA contrast (>= 4.5:1) on the tile
-// background for every family/note combination; tile.test.mjs checks the
-// whole catalogue.
+// Photo-less tile colours derived from the profile: family hue, pulled
+// toward the dominant note group, plus a small id-hash variation. Deep
+// tint with cream ink like the theme; lightness bounded for WCAG AA
+// contrast on every combination (tile.test.mjs checks the catalogue).
 const TILE_FAMILY_HUES = {
   Woody: 32, Chypre: 82, Aquatic: 196, Citrus: 50, Fresh: 138, Amber: 27,
   Oriental: 16, Gourmand: 24, Floral: 334, Fruity: 348, 'Fougère': 152,
@@ -231,14 +210,10 @@ export function findProfile(catalogue=[], id) {
   return catalogue.find(f=>f?.id===id)
     || catalogue.find(f=>Array.isArray(f?.aliases)&&f.aliases.includes(id));
 }
-// Computed similarity: the only "Similar to this" mechanism — no
-// hand-written lists; every entry is scored from its own fields.
-// Notes match case/accent-insensitively, weighted top 1, heart 2,
-// base 3 (flat profiles sit in the heart). Note score is 100 x the
-// weighted Dice overlap; bonuses (family +6, subfamily +8, vibes
-// +2 each to +6, shared seasons by rarity to +3) order note-equal
-// matches and can pass 100 — never displayed. Candidates come from
-// an inverted note index, not a scan of all 2,097.
+// Computed similarity, no hand-written lists: notes weighted top 1,
+// heart 2, base 3; score is 100 x weighted Dice overlap plus family,
+// subfamily, vibe and season bonuses (never displayed). Candidates
+// come from an inverted note index, not a scan of all 2,097.
 const NOTE_WEIGHT={top:1,middle:2,base:3};
 function noteWeights(f){
   const out=new Map();
@@ -343,16 +318,10 @@ export function similarProfiles(f,catalogue=[],limit=6){
     return {profile:r.profile,score:r.score,reason:reasons.slice(0,3).join(' · '),reasons,sharedNotes:sharedNotes.map(s=>s.label),sharedSeasons,sharedVibes,familyMatch:r.familyMatch,subfamilyMatch:r.subfamilyMatch};
   });
 }
-// Computed layering: scents to wear *with* this one — an anchor plus
-// contrast, not similarity. A shared base note scores most; a heart
-// link is named as one, never as a dry-down anchor. The partner must
-// bring top notes the first lacks (flat profiles bring heart notes).
-// Only when no anchor exists does a shared opening note in the same
-// family link a pair, and the reason says so. Near-clones are
-// penalised past 0.55 Dice overlap; different family +4, shared
-// vibes +2 each to +4, owned +10 — a wearable pairing beats a
-// theoretical one. No hand-written pairings; candidates come from
-// an inverted anchor index, not a scan of all 2,097.
+// Computed layering: anchor plus contrast, not similarity. A shared
+// base note scores most; a heart link is named as one. The partner
+// must bring top notes the first lacks; near-clones are penalised
+// past 0.55 Dice; owned +10. Candidates via an inverted anchor index.
 const LAYER_ANCHOR_BASE=12,LAYER_ANCHOR_MIDDLE=4,LAYER_BRING=6,LAYER_FAMILY=4,LAYER_VIBE=2,LAYER_OWNED=10,LAYER_DUPLICATE_AT=0.55;
 function tierMapsOf(f){
   const tiers={};
