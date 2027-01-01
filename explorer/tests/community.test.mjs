@@ -320,3 +320,26 @@ test('a seasonless scent of the day does not claim a season pool', () => {
     new Date('2026-12-31T12:00:00'));
   assert.match(pick.reason, /not season-matched/);
 });
+
+test('identity collisions and string note tiers do not invent scents', () => {
+  const base = { brand: 'B', family: 'Woody', topNotes: ['Bergamot'],
+    middleNotes: ['Rose'], baseNotes: ['Musk'], seasons: ['Winter'] };
+  const a = { ...base, id: 'a', name: 'A', aliases: ['x'] };
+  const x = { ...base, id: 'x', name: 'X' };
+  assert.equal(parseScentHash('#scent=x', [a, x]), 'x');
+  assert.equal(thisOrThatPair([a, a], new Date(), 0), null,
+    'a scent is never paired against itself');
+  const stringy = { ...base, id: 's', name: 'S', topNotes: 'Vanilla',
+    middleNotes: [], baseNotes: [] };
+  assert.deepEqual(scentOfTheDay([stringy], new Date(2026, 0, 15)).headlineNotes, [],
+    'a string tier is not a list of one-letter notes');
+  const exported = listExport({ catalogue: [{ ...a, aliases: ['old-a', 'older-a'],
+      concentration: 'Eau de Parfum' }],
+    collection: [{ id: 'r1', name: 'A', brand: '   ', catalogueId: 'old-a',
+      productType: 'fragrance' }],
+    journal: { ratings: { 'older-a': 5 } },
+    wishlist: [{ id: 'w', name: 'W', brand: 'B', priority: 'Top' }] });
+  assert.equal(exported.owned[0].brand, 'B');
+  assert.equal(exported.owned[0].rating, 5);
+  assert.equal(exported.wishlist[0].priority, 'Top priority');
+});

@@ -104,8 +104,9 @@ export function scentOfTheDay(catalogue = [], date = new Date()) {
   // a note repeated across stages is named once.
   const seen = new Set();
   const headlineNotes = [];
+  const tierList = value => (Array.isArray(value) ? value : []);
   for (const tier of [profile.topNotes, profile.middleNotes, profile.baseNotes]) {
-    for (const raw of tier || []) {
+    for (const raw of tierList(tier)) {
       const note = clean(raw, 40);
       if (!note || seen.has(noteKey(note))) continue;
       seen.add(noteKey(note));
@@ -114,7 +115,7 @@ export function scentOfTheDay(catalogue = [], date = new Date()) {
     }
   }
   if (headlineNotes.length < 3) {
-    for (const raw of [...(profile.topNotes || []), ...(profile.middleNotes || []), ...(profile.baseNotes || [])]) {
+    for (const raw of [...tierList(profile.topNotes), ...tierList(profile.middleNotes), ...tierList(profile.baseNotes)]) {
       const note = clean(raw, 40);
       if (!note || seen.has(noteKey(note))) continue;
       seen.add(noteKey(note));
@@ -155,9 +156,10 @@ export function parseScentHash(hash, catalogue = []) {
   // Ids are lower-case, but a link retyped or shouted by another app
   // should still land on the scent it names.
   const wanted = match[1].toLowerCase();
-  const found = (Array.isArray(catalogue) ? catalogue : [])
-    .find(f => f?.id === wanted
-      || (Array.isArray(f?.aliases) && f.aliases.some(alias => String(alias).toLowerCase() === wanted)));
+  const profiles = Array.isArray(catalogue) ? catalogue : [];
+  const found = profiles.find(f => f?.id === wanted)
+    || profiles.find(f => Array.isArray(f?.aliases)
+      && f.aliases.some(alias => String(alias).toLowerCase() === wanted));
   return found ? found.id : null;
 }
 
@@ -185,7 +187,8 @@ export function thisOrThatPool({ catalogue = [], collection = [], wishlist = [],
 // day, then each "another pair" steps the round. Two different scents,
 // never a scent against itself.
 export function thisOrThatPair(pool = [], date = new Date(), round = 0) {
-  const usable = (Array.isArray(pool) ? pool : []).filter(named);
+  const usable = [...new Map((Array.isArray(pool) ? pool : []).filter(named)
+    .map(profile => [profile.id, profile])).values()];
   if (usable.length < 2) return null;
   const day = Number.isFinite(date?.getTime?.()) ? date : new Date();
   const seed = hashKey(`sillage-this-or-that:${localDateKey(day)}:${Math.max(0, Math.floor(round) || 0)}`);
@@ -273,11 +276,12 @@ export function listExport({ catalogue = [], collection = [], wishlist = [], ver
     .filter(record => record && text(record.name) && (!record.productType || record.productType === 'fragrance'))
     .map(record => {
       const profile = byId.get(record.catalogueId);
-      const rating = firstRating(ratings, [record.id, profile?.id, record.catalogueId]);
+      const rating = firstRating(ratings, [record.id, profile?.id,
+        ...(Array.isArray(profile?.aliases) ? profile.aliases : []), record.catalogueId]);
       return {
-        brand: clean(record.brand || profile?.brand, 60),
+        brand: clean(text(record.brand) ? record.brand : profile?.brand, 60),
         name: clean(record.name, 72),
-        concentration: clean(record.concentration || profile?.concentration, 48),
+        concentration: clean(text(record.concentration) ? record.concentration : profile?.concentration, 48),
         family: clean(familyLabel(profile?.family), 40),
         rating: rating || null,
       };
@@ -289,7 +293,7 @@ export function listExport({ catalogue = [], collection = [], wishlist = [], ver
       brand: clean(item.brand, 60),
       name: clean(item.name, 72),
       concentration: clean(item.concentration || byId.get(item.catalogueId)?.concentration, 48),
-      priority: item.priority === 'top' ? 'Top priority' : 'Watching',
+      priority: text(item.priority).toLowerCase() === 'top' ? 'Top priority' : 'Watching',
     }))
     .sort(byBrandName);
   const callByProfile = new Map();
@@ -352,8 +356,9 @@ export function buildVerdictCard(profile, entry) {
   if (!named(profile) || !entry || !verdictLabels[entry.verdict]) return null;
   const seen = new Set(), notes = [];
   if (!profile.notesUnavailable) {
-    for (const raw of [...(profile.topNotes || []), ...(profile.middleNotes || []),
-      ...(profile.baseNotes || [])]) {
+    const tierList = value => (Array.isArray(value) ? value : []);
+    for (const raw of [...tierList(profile.topNotes), ...tierList(profile.middleNotes),
+      ...tierList(profile.baseNotes)]) {
       const note = clean(raw, 40), key = noteKey(note);
       if (note && !seen.has(key)) { seen.add(key); notes.push(note); }
     }
