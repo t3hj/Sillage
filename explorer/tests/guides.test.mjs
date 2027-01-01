@@ -600,6 +600,12 @@ test('guides carry a type-and-colour hero, monograms and honesty counts', () => 
   assert.match(cedarwood, /class="hero"/);
   assert.match(cedarwood, /class="tierbar"/);
   assert.match(cedarwood, /528 fragrances list Cedarwood|528 of the 2,097/);
+  // 371 of those list Cedarwood and the rest list Cedar: the merged
+  // count must say so on the guide itself, as brand guides already
+  // do for merged house spellings, not only on the Cedar stub.
+  assert.match(cedarwood, /also list it as “Cedar”[^<]*counted together/);
+  assert.match(pages.get('guides/notes/ambroxan.html'),
+    /also list it as “Ambrox”[^<]*counted together/);
   assert.match(cedarwood, /have a verified bottle photo in the app/);
   assert.match(cedarwood, /Wearing guidance is estimated for/);
   assert.match(cedarwood, /class="mono"/);

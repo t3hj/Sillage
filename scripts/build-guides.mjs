@@ -1200,7 +1200,15 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       const flatLine = flatCount
         ? ` ${fmt(flatCount)} of those scents list it with no position given, so they sit in none of the pyramid counts.`
         : "";
-      lead = `${subject.name} appears in ${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}) in the Sillage catalogue, making it the ${ordinal(subject.rank)} most common note recorded. It sits most often ${tierPhrase} — and ${largestFamilyClause(families)} among them.${flatLine}`;
+      // Merged spellings are disclosed on the guide, as brand guides
+      // disclose merged house spellings: 528 Cedarwood scents include
+      // the ones whose pyramids say Cedar, and the headline alone
+      // read as 528 literal Cedarwood listings.
+      const noteAliases = noteAliasSpellings.get(noteKey(subject.name)) || [];
+      const aliasLine = noteAliases.length
+        ? ` Sources also list it as ${noteAliases.map((spelling) => `“${spelling}”`).join(" and ")}; both spellings are counted together here.`
+        : "";
+      lead = `${subject.name} appears in ${fmt(subject.count)} of the ${fmt(total)} fragrances (${share}) in the Sillage catalogue, making it the ${ordinal(subject.rank)} most common note recorded.${aliasLine} It sits most often ${tierPhrase} — and ${largestFamilyClause(families)} among them.${flatLine}`;
       cards = [
         [fmt(subject.count), "fragrances list this note"],
         [share, "of the catalogue"],
