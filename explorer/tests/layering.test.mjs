@@ -128,19 +128,35 @@ test('entries with unique positioned notes link flat or fall back up top',()=>{
 });
 
 test('every entry with a note pyramid gets layering suggestions, fast',()=>{
+  // The shipped catalogue, not the 1,515-entry subset above: the
+  // other 582 scents were never timed or checked for suggestions.
+  const all=load('catalogue-all.json').fragrances;
+  // Cold first view builds the note index; it is one-off work, so it
+  // is measured on its own instead of being charged to whichever
+  // scent happens to be first (that charge was the recurring
+  // 300-500ms "slowest view" failure: the first entry, every time).
+  // Caps are CPU time at the same 250ms: a single wall-clock sample
+  // on a shared machine measures the neighbours, not this code
+  // (warm views cost about 1ms of CPU; wall spikes of 60ms+ were
+  // garbage collections and scheduling, not scoring).
+  const cpuMs=since=>{const c=process.cpuUsage(since);return (c.user+c.system)/1000;};
+  let mark=process.cpuUsage();
+  layeringProfiles(all[0],all,{limit:12});
+  const cold=cpuMs(mark);
+  assert(cold<250,`cold first view (index build) took ${cold.toFixed(0)}ms CPU`);
   const t0=performance.now();
   let worst=0,worstId='';
-  for(const f of merged){
-    const s=performance.now();
-    const r=layeringProfiles(f,merged);
-    const d=performance.now()-s;
+  for(const f of all){
+    mark=process.cpuUsage();
+    const r=layeringProfiles(f,all,{limit:12});
+    const d=cpuMs(mark);
     if(d>worst){worst=d;worstId=f.id;}
-    if(notesOf(f).length){assert(r.length>0,`${f.id} has no layering suggestions`);assert(r.length<=6);}
+    if(notesOf(f).length){assert(r.length>0,`${f.id} has no layering suggestions`);assert(r.length<=12);}
     else assert.equal(r.length,0);
   }
   const total=performance.now()-t0;
-  assert(total<10000,`scoring all ${merged.length} detail views took ${total.toFixed(0)}ms`);
-  assert(worst<250,`slowest single view ${worst.toFixed(1)}ms for ${worstId}`);
+  assert(total<10000,`scoring all ${all.length} detail views took ${total.toFixed(0)}ms`);
+  assert(worst<250,`slowest single view ${worst.toFixed(1)}ms CPU for ${worstId}`);
 });
 
 test('layering plan names the deeper scent first with a starting spray count',()=>{
@@ -252,4 +268,11 @@ test('layering notices a profile added to the same catalogue array', () => {
   assert.deepEqual(layeringProfiles(target, catalogue), []);
   catalogue.push(partner);
   assert.deepEqual(layeringProfiles(target, catalogue).map(r => r.profile.id), ['grow-partner']);
+});
+
+test('detail indexes warm while idle, not on the first scent view',()=>{
+  const app=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');
+  assert.match(app,/function warmDetailIndexes\(\)\{[\s\S]{0,400}requestIdleCallback\(warm/);
+  assert.match(app,/similarProfiles\(catalogue\[0\],catalogue,1\);layeringProfiles\(catalogue\[0\],catalogue,\{limit:1\}\)/);
+  assert.match(app,/prefetchCatalogueDetails\(\);\n  warmDetailIndexes\(\);/);
 });
