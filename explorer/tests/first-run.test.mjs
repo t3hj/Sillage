@@ -56,7 +56,7 @@ test('empty wishlist and journal wear no zeroed summary stats', () => {
   // controls render only when there is something to count. A first
   // visit leads with the empty state and its next step instead.
   assert.match(app, /\$\{items\.length\?`<div class="collection-summary">/);
-  assert.match(app, /\$\{records\.length\|\|headline\.wears\|\|verdictTotal\(verdicts\)\?`<div class="journal-stats">/);
+  assert.match(app, /\$\{records\.length\|\|headline\.wears\|\|verdictTotal\(verdicts,catalogue\)\?`<div class="journal-stats">/);
   assert.match(app, /\$\{ins\.totalWears\?periodControl:''\}/);
   assert.match(app, /\$\{journal\.entries\.length\?`<div class="journal-filters">/);
 });
