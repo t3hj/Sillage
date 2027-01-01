@@ -1368,3 +1368,51 @@ build passes.
 - Payload: first paint 264,933 gz, 67 bytes of headroom;
   precache 515,572 gz over 55 files. Comment trims funded the
   fixes; no budget raise.
+
+## Round 85 — search labels, note partners, accord filing (1 Jan 2027)
+
+- **Search could not find the labels the app shows.** Oriental
+  profiles display as Amber everywhere, but the search text carried
+  only the source word: "amber" missed 172 of the 335
+  Oriental-labelled profiles, while "oriental" found scents the UI
+  never calls that. Note synonyms split the same way — "cedarwood"
+  found 371 of the 528 profiles carrying the note, "lychee" 53 of
+  54, and muguet and lily of the valley each found only their own
+  spelling. Search text now carries the displayed family label and
+  every spelling of each note, both ways.
+- **"Often alongside" only repeated base rates.** Oud's partners
+  read Amber, Patchouli, Musk, Rose — the catalogue's commonest
+  notes — with saffron, its signature pairing, seventh. Partners
+  now rank by lift over the base rate, weighted by pairing count
+  and shrunk for one-offs (Oud: Saffron, Amber, Leather, Incense;
+  Fig: Violet Leaf first), under the honest heading "Distinctive
+  partners". Counts shown stay the true pairing counts.
+- **Balsam Fir sat outside Fir Balsam.** The one profile listing
+  the reordered spelling was invisible to the Fir Balsam note and
+  guide, as Peru Balsam once was to Balsam of Peru. It merges now;
+  guides regenerated (34 pages, counts unchanged).
+- **Sage filed green, clary sage aromatic; amberwood filed amber.**
+  One herb wore two accord families and two motifs, and the woody
+  synthetic amberwood was outranked by its own amber stem
+  (39 profiles; woody-main count 949 → 966, guide and facet counts
+  following). Wintergreen only contains "green", and a Green
+  Watery Accord is aquatic. Guides regenerated (18 pages).
+- Considered and left: Spice/Spices and Wood/Woods stay distinct
+  (a deliberate earlier call — sources use them at different
+  grains; merging Wood/Woods would also retire a guide). Sage's
+  monogram tile still pulls green while clary sage pulls lavender:
+  aligning it churned 212 guide pages for a colour pull where
+  sage-green is defensible, so it stays. Descriptions still say
+  "oriental" in a handful of profiles and the guides keep an
+  Oriental family page while the app merges it into Amber — a
+  wording decision for the owner, not a silent rewrite. Where a
+  bottle photo fails to load, the monogram shows but the credit
+  line still claims a product photo.
+- Verified clean: counts hold (2,097 catalogue, 192 brands, 558
+  guides on 587 guide pages, sitemap 582, 134 photos = 55 licensed
+  + 79 licence not recorded). Explore and scent detail render in a
+  local browser; the note journey, accord bars and monogram tile
+  are unchanged in layout. Daily pick untouched.
+- Payload: first paint 264,949 gz, 51 bytes of headroom;
+  precache 515,588 gz over 55 files. Comment trims funded the
+  fixes; no budget raise.
