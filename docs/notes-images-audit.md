@@ -1299,3 +1299,37 @@ build passes.
 - Payload: first paint 264,913 gz, 87 bytes of headroom;
   precache 514,828 gz over 55 files. Comment trims funded the
   fixes; no budget raise.
+
+## Round 49 — duplicate guards, feed line, guide wording (1 Jan 2027)
+
+- **The paste-a-list final guard added the duplicate its preview
+  had flagged.** A bottle owned under a scent's old id showed as
+  "Already in your collection", but ticking the row added a second
+  bottle: the selection builder never passed the catalogue to the
+  duplicate check, so the alias never resolved. It does now.
+- **The wishlist form had the same hole.** Its duplicate check
+  compared catalogue ids exactly, so an entry filed under an old
+  id, or typed by hand before linking, could be added again under
+  the current id. One helper now resolves aliases and matches
+  manual entries by brand, name and concentration; a different
+  stated concentration stays a separate watch.
+- **The feed price line printed "null% since first seen".** With
+  one sighting each from two retailers there is no same-retailer
+  movement, but the card gated the percentage on the same-size
+  count. The line is built in the price module now, where it is
+  tested, and the percentage only prints when it exists.
+- **Guide hubs read "All 129 notes guides".** Titles, headings,
+  descriptions and links used the plural kind where the singular
+  attributive belongs; the singular map already existed for the
+  stat cards. The method box on 500 guide pages also called every
+  photo "verified" with no licence caveat; it now says credited,
+  licence recorded where known, as the app footer does.
+- Verified clean: counts hold (2,097 catalogue, 192 brands, 558
+  guides on 587 guide pages, 134 photos = 55 licensed + 79 licence
+  not recorded, credits unknown, not maxed). All 263 facet values
+  deliver exactly their promised count. Explore, scent detail and
+  compare render in a local browser with no undefined or NaN text.
+  Service-worker precache covers every shipped module. Daily pick
+  untouched.
+- Payload: first paint 264,981 gz, 19 bytes of headroom;
+  precache 515,326 gz over 55 files. No budget raise.
