@@ -100,3 +100,11 @@ test('the note tier bar counts flat listings instead of renormalising them away'
   assert.match(css, /\.tier-bar \.tb-flat/);
   assert.doesNotMatch(app, /const total=summary\.tiers\.top\+summary\.tiers\.middle\+summary\.tiers\.base/);
 });
+
+test('chip and accord-bar motifs sit beside their labels, not above them', () => {
+  const css = readFileSync(new URL('../dist/notes.css', import.meta.url), 'utf8');
+  // style.css sets svg{display:block}; without an inline override the
+  // motif stacks over the note name and every chip grows a second line.
+  assert.match(css, /\.chip \.note-motif \{[^}]*display: inline-block/);
+  assert.match(css, /\.accord-bars \.insights-bar-label \.note-motif \{[^}]*display: inline-block/);
+});
