@@ -6,6 +6,7 @@ import {
   appendPriceObservation,
   pricePerMl,
   priceHistorySummary,
+  priceHistoryLine,
   evaluatePriceAlert,
   targetSizeMl,
   wishlistPriceAlerts,
@@ -266,4 +267,19 @@ test('summary states how old the latest sighting is',()=>{
   assert.equal(summary.isLowest,true);
   assert.equal(summary.ageDays,1065);
   assert.equal(priceHistorySummary([obs()],now).ageDays,7);
+});
+
+test('the feed price line never prints a null movement', () => {
+  // Two retailers, one sighting each: there is no same-retailer
+  // movement to report, and the card once printed "null% since
+  // first seen" for exactly this shape.
+  const history = [
+    { retailer: 'Shop A', url: '', sizeMl: 100, price: 100, currency: 'GBP', observedAt: '2026-12-01', source: 'feed' },
+    { retailer: 'Shop B', url: '', sizeMl: 100, price: 80, currency: 'GBP', observedAt: '2026-12-20', source: 'feed' },
+  ];
+  const summary = priceHistorySummary(history, new Date('2027-01-01T12:00:00'));
+  const line = priceHistoryLine(summary, { state: 'watching' });
+  assert.doesNotMatch(line, /null|NaN|undefined/);
+  assert.match(line, /lowest £80\.00/);
+  assert.doesNotMatch(line, /since first seen/);
 });

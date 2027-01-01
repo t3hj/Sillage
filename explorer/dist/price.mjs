@@ -90,6 +90,22 @@ export function priceHistorySummary(history, now = new Date()) {
   };
 }
 
+// The wishlist card's feed line, built here so it can be tested:
+// movement is same-retailer only, so a second shop's first sighting
+// has a lowest price to report but no percentage — the card once
+// printed "null% since first seen" for that shape.
+export function priceHistoryLine(history, alert) {
+  if (!history) return 'No feed price yet — alerts stay dormant until a retailer feed connects.';
+  const { latest } = history;
+  return `Feed price £${latest.price.toFixed(2)}`
+    + `${latest.sizeMl ? ` · ${latest.sizeMl}ml` : ''}`
+    + `${history.latestPerMl ? ` · £${history.latestPerMl.toFixed(2)}/ml` : ''}`
+    + ` at ${latest.retailer} · seen ${latest.observedAt}`
+    + `${history.count > 1 ? ` · lowest £${history.low.price.toFixed(2)}${history.isLowest && history.ageDays === 0 ? ' (today)' : ''}` : ''}`
+    + `${history.changeFromFirstPct !== null ? ` · ${history.changeFromFirstPct > 0 ? '+' : ''}${history.changeFromFirstPct}% since first seen at ${latest.retailer}` : ''}`
+    + `${alert?.state === 'triggered' ? ' · alert: at your target or a sharp drop' : ''}`;
+}
+
 // Alert evaluation, in-app only: the alert channel (email vs in-app) is an
 // open product decision, so this computes what *would* fire and the UI
 // shows it on the wishlist. Nothing is sent anywhere.
