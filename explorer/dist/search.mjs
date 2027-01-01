@@ -1,6 +1,6 @@
 // Explore search engine: OR within a facet, AND across facets. Accords
 // match on main accords (a fifth or more of the computed profile).
-import { normalise, noteKey, matchesSearchWords, notesOf, occasionsOf, categories, familyLabel, searchAliasText, queryWords } from './engine.mjs';
+import { normalise, noteKey, noteSpellings, matchesSearchWords, notesOf, occasionsOf, categories, familyLabel, searchAliasText, queryWords } from './engine.mjs';
 import { accordIds, accordLabels, accordShareLabel, mainAccords } from './accords.mjs';
 import { verdictLabels, validVerdictEntry } from './verdicts.mjs';
 
@@ -194,12 +194,15 @@ function profileData(profile) {
     'Eau de Cologne': 'edc', 'Extrait de Parfum': 'extrait',
     'Eau de Parfum Intense': 'edp' }[profile.concentration] || '';
   const aliases = searchAliasText(profile.brand, profile.name);
-  // Facet fields are searchable text too ("winter", "2015").
+  // Facet fields are searchable too ("winter", "2015"), under the
+  // labels shown: Oriental displays as Amber, Cedar is Cedarwood.
   const text = [profile.name, profile.brand, profile.id, profile.concentration, abbrev,
-    aliases, profile.family,
-    profile.subfamily, profile.perfumer, profile.year, ...list(profile.vibes),
+    aliases, profile.family, familyLabel(profile.family),
+    profile.subfamily, familyLabel(profile.subfamily),
+    profile.perfumer, profile.year, ...list(profile.vibes),
     ...list(profile.seasons), ...occasionsOf(profile), ...list(profile.weather),
     ...list(profile.timeOfDay), ...notesOf(profile),
+    ...notesOf(profile).flatMap(noteSpellings),
     ...main.map(row => row.label)].join(' ');
   const tokens = normalise(text).split(/\s+/).filter(Boolean);
   const normSet = values => new Set(list(values).map(normalise));
@@ -220,7 +223,8 @@ function profileData(profile) {
     vibes: normSet(profile.vibes),
     abbrev, nameTokens: tokensOf(profile.name), brandTokens: tokensOf(profile.brand),
     aliasTokens: new Set(aliases.split(' ').filter(Boolean)),
-    noteTokens: new Set(notesOf(profile).flatMap(tokensOf)),
+    noteTokens: new Set(notesOf(profile)
+      .flatMap(note => [note, ...noteSpellings(note)].flatMap(tokensOf))),
     accordTokens: new Set(main.flatMap(row => tokensOf(row.label))),
   };
   profileCache.set(profile, hit);
@@ -247,9 +251,8 @@ function matchesNormalised(profile, f, context = {}) {
   return failedComponents(profile, f, context).size === 0;
 }
 
-// Which filter components a profile fails, by name. Search needs only
-// "none", but facet counts need "nothing except this field", and
-// re-running the whole match per facet field is nine searches.
+// Which filter components a profile fails, by name: facet counts
+// need "nothing except this field" without nine re-runs.
 function failedComponents(profile, f, context = {}) {
   const failed = new Set();
   if (!profile || typeof profile.id !== 'string') return new Set(['profile']);
@@ -356,15 +359,13 @@ export function sortProfiles(profiles, sort = 'curated', curated = [], accords =
   return rows;
 }
 
-// Query relevance for the default sort: exact name/brand tokens beat
-// prefixes, which beat accord, note and fuzzy matches; curated order
-// only breaks ties. An explicitly chosen sort still wins.
+// Query relevance for the default sort: exact name/brand tokens
+// beat prefixes, then accord, note and fuzzy matches.
 function relevanceScore(profile, queryTokens, phrase) {
   const { nameTokens, brandTokens, aliasTokens, noteTokens, accordTokens, concentration, abbrev } = profileData(profile);
   let score = 0;
-  // A spelled-out concentration scores against the concentration
-  // field, not as name words; unrecorded is neither rewarded nor
-  // punished.
+  // A spelled-out concentration scores on that field, not as name
+  // words; unrecorded is neither rewarded nor punished.
   const phraseOf = text => (text.match(/extrait de parfum|eau de (?:toilette|parfum|cologne)/) || [])[0];
   const named = phraseOf(phrase);
   if (named && phrase !== named) {
@@ -378,8 +379,7 @@ function relevanceScore(profile, queryTokens, phrase) {
   const compactQuery = queryTokens.join('');
   const compactName = nameTokens.join('');
   const brandName = `${brandTokens.join(' ')} ${name}`;
-  // Exactness is a token set, not a phrase order: "sauvage dior"
-  // names Sauvage as surely as "dior sauvage" does.
+  // Exactness is a token set, not phrase order ("sauvage dior").
   const querySet = new Set(queryTokens);
   if (nameTokens.length && nameTokens.every(t => querySet.has(t))
     && queryTokens.every(t => nameTokens.includes(t)

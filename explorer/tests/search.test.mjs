@@ -298,6 +298,35 @@ test('search is word-prefix, not substring, and covers facet fields', () => {
     || `${f.brand} ${f.name}`.includes('2015')), 'years match exactly, never one edit away');
 });
 
+test('search finds the labels the app shows, not only source spellings', () => {
+  // Oriental profiles display as Amber everywhere, but the search text
+  // carried only the source word: "amber" missed 172 of the 335
+  // Oriental-labelled profiles while "oriental" found scents the UI
+  // never calls that. Note synonyms split the same way: "cedarwood"
+  // found 371 of the 528 profiles carrying the note, "lychee" 53 of
+  // 54, and muguet and lily of the valley each found only their own
+  // spelling of one note.
+  const idsFor = query => new Set(searchCatalogue(catalogue, { query }).map(f => f.id));
+  const amber = idsFor('amber');
+  for (const f of catalogue) {
+    if (f.family === 'Oriental' || f.subfamily === 'Oriental') {
+      assert.ok(amber.has(f.id), `${f.id} displays as Amber but "amber" misses it`);
+    }
+  }
+  const carries = key => catalogue.filter(f => [...f.topNotes, ...f.middleNotes, ...f.baseNotes]
+    .some(note => note.toLowerCase() === key));
+  for (const [query, spellings] of [['cedarwood', ['cedar', 'cedarwood']],
+    ['lychee', ['lychee', 'litchi']], ['muguet', ['muguet', 'lily of the valley']],
+    ['lily of the valley', ['muguet', 'lily of the valley']]]) {
+    const found = idsFor(query);
+    for (const spelling of spellings) {
+      for (const f of carries(spelling)) {
+        assert.ok(found.has(f.id), `"${query}" misses ${f.id} (${spelling})`);
+      }
+    }
+  }
+});
+
 test('closest note matches respect the selected pyramid tier', () => {
   const pool = [
     profile({ id: 'base-hit', topNotes: [], middleNotes: [], baseNotes: ['Iris'] }),
