@@ -1049,3 +1049,39 @@ build passes.
   maxed). Daily pick untouched.
 - Payload: first paint 264,920 gz, 80 bytes of headroom, paid
   for by shortening first-paint comments, not a budget raise.
+
+## Round 42 audit — Fri 1 January 2027 (overnight)
+
+- **The wrapped card threw on a junk journal.** Demo stripping
+  passes non-objects through untouched, so a corrupt journal
+  value crashed the card builder on `.entries` while every
+  other builder stood on junk. It reads as an empty journal now.
+- **A layering plan could name a scent "undefined",** and a
+  four-minute wear read as "still noticeable after about
+  0 hours" — the personal average rounded a positive figure
+  to zero. Nameless profiles get no plan; a positive average
+  never prints as 0.
+- **Three indexes never noticed a grown catalogue.** The
+  similarity, layering and suggestion-vocabulary caches keyed
+  on array identity alone, so a profile pushed into the same
+  array stayed invisible to all three (the notes index already
+  guarded on length). All three check length now. In-place
+  note edits on an existing profile are still invisible to
+  every cache; nothing in the app does that today (the details
+  merge carries no notes), so it is recorded, not fixed.
+- **A season gap hid the wishlist it counted.** The taste
+  profile's shelf is owned plus wishlist, and the family gap
+  said so, but the season gap said "nothing on your shelf" —
+  a wishlist-only shelf was told its own bottles did not count.
+- **Paste matching threw on junk inputs** (non-array catalogue
+  or owned list, brandless profiles) while the record builder
+  beside it guarded the same inputs. It guards them now.
+- Verified clean: junk-input sweep over the derived-claim
+  modules (no other throws, NaN or "undefined" strings);
+  in-code figures recount exactly (599 estimated season tags,
+  593 popularity ranks, Humid 8 / Dry 5 / Rainy 530). Counts
+  hold (2,097 catalogue, 192 brands, 134 photos = 55 licensed
+  + 79 licence not recorded, 587 guide pages, credits unknown,
+  not maxed). Daily pick untouched.
+- Payload: first paint 264,905 gz, 95 bytes of headroom; a
+  comment trim paid for the cache guards, not a budget raise.
