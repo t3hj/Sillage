@@ -406,3 +406,21 @@ test('one house carries one spelling, accents and spacing included', () => {
     } else spellings.set(key, entry.brand);
   }
 });
+
+test('no placeholder stands in for a subfamily', () => {
+  // Burberry Hero Parfum shipped with subfamily "Not supplied": the
+  // card and edition line printed it as scent character, the family
+  // facet offered it as a value, and search matched the words. A
+  // missing subfamily is absent (470 profiles carry none), never a
+  // placeholder string.
+  const unified = load('../dist/catalogue-all.json');
+  for (const entry of unified.fragrances) {
+    assert.notEqual(entry.subfamily?.toLowerCase(), 'not supplied', entry.id);
+  }
+  const built = buildUnifiedCatalogue([['test', [
+    { id: 'a', brand: 'Burberry', name: 'Hero Parfum', subfamily: 'Not supplied', topNotes: ['Cypress'] },
+    { id: 'b', brand: 'Burberry', name: 'Hero', subfamily: 'Woody', topNotes: ['Bergamot'] },
+  ]]]);
+  assert.equal(built.fragrances[0].subfamily, undefined);
+  assert.equal(built.fragrances[1].subfamily, 'Woody');
+});

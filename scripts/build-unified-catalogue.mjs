@@ -169,6 +169,13 @@ export function normaliseNotes(fragrances) {
         ? { subfamily: subfamilyCanonical.get(entry.subfamily.toLowerCase()) || entry.subfamily }
         : {}),
     };
+    // A source placeholder is not a subfamily: "Not supplied" printed
+    // as scent character on the card, joined the family facet as a
+    // value and matched search. Missing stays missing.
+    if (typeof cleaned.subfamily === "string"
+      && /^(not supplied|unknown|n\/?a)$/i.test(cleaned.subfamily.trim())) {
+      delete cleaned.subfamily;
+    }
     if (!NOTE_TIERS.some((tier) => Array.isArray(entry[tier]))) return cleaned;
     const next = { ...cleaned };
     let filled = 0;
