@@ -65,3 +65,16 @@ test('a full store does not turn a successful sync into an offline error',async(
   assert.equal(client.state,'synced');
   assert.ok(client.matchesBaseline(payload(['a'])),'the in-memory baseline still guards the session');
 });
+test('edits made while a conflict sits open are not silently replaced',async()=>{
+  const {client,state}=setup({account:'alice',revision:2,payload:payload(['remote'])},payload(['local']),true);
+  client.remember(1,payload(),'alice');
+  await client.run();
+  assert.equal(client.state,'conflict');
+  state.local=payload(['local','edited-during-conflict']);
+  await client.resolve('cloud');
+  assert.equal(client.state,'conflict','first choice warns instead of overwriting');
+  assert.deepEqual(state.local.saved,['local','edited-during-conflict']);
+  assert.equal(state.applied,0);
+  await client.resolve('cloud');
+  assert.deepEqual(state.local.saved,['remote'],'second informed choice applies');
+});
