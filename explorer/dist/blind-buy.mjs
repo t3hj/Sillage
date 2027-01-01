@@ -66,29 +66,37 @@ function tasteSets({ catalogue, collection, journal, verdicts, excludeId, now = 
   const pastEntries = list(journal?.entries)
     .filter(entry => isRealDateTime(entry?.when) && Date.parse(entry.when) < endOfToday
       && !String(entry?.recordId || '').startsWith('demo-'));
+  // One wear, one scent: filed against the bottle, its catalogue
+  // profile or an old id, it counts once towards that scent — split
+  // filings add up instead of the larger half standing for the whole.
+  const profileOfRecord = new Map();
+  for (const record of list(collection)) {
+    if (!record?.id || !record.catalogueId) continue;
+    const profile = findProfile(catalogue, record.catalogueId);
+    if (profile) profileOfRecord.set(record.id, profile.id);
+  }
   for (const entry of pastEntries) {
-    // A wear filed under a profile's old id is a wear of that scent.
     const key = (entry?.catalogueId && findProfile(catalogue, entry.catalogueId)?.id)
+      || profileOfRecord.get(entry?.recordId)
       || entry?.catalogueId || entry?.recordId;
     if (key) wears.set(key, (wears.get(key) || 0) + 1);
-    if (entry?.recordId && entry.recordId !== key) {
-      wears.set(entry.recordId, (wears.get(entry.recordId) || 0) + 1);
-    }
   }
 
   let owned = 0;
   for (const record of list(collection)) {
     if (!record || record.demo === true || String(record.id || '').startsWith('demo-')) continue;
     if (record.productType && record.productType !== 'fragrance') continue;
+    // The basis line counts bottles owned, linked or not: a manual
+    // bottle the catalogue cannot name is still on the shelf.
+    owned += 1;
     const profile = record.catalogueId ? findProfile(catalogue, record.catalogueId) : null;
     if (!profile) continue;
-    owned += 1;
     // A rating may sit on the bottle record or the catalogue profile
     // (tasteProfile and insights read both); reading only the record
     // put a 1-star scent on the positive side as "on your shelf".
     const rating = firstRating(ratings, [record.id, profile.id, record.catalogueId,
       ...(Array.isArray(profile.aliases) ? profile.aliases : [])]);
-    const worn = wears.get(profile.id) || wears.get(record.id) || 0;
+    const worn = wears.get(profile.id) || 0;
     if (rating >= 4) put(positive, profile, rating - 1, `Rated ${rating}★ by you`);
     else if (rating > 0 && rating <= 2) put(negative, profile, 2, `Rated ${rating}★ by you`);
     else put(positive, profile, 1, 'On your shelf');

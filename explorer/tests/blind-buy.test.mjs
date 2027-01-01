@@ -353,3 +353,36 @@ test('old-id ratings count, occasion spellings merge, estimates are labelled', (
     { catalogue: [], collection: [], journal: journal(), verdicts: {} });
   assert.match(easy.signals.map(signal => signal.detail).join(' '), /wearing guidance estimated/);
 });
+
+test('the basis counts every bottle owned, linked or not', () => {
+  // The basis line says "N bottles you own": a manually added bottle
+  // with no catalogue link was counted as no bottle at all.
+  const target = scent('target');
+  const check = blindBuyCheck(target, {
+    catalogue: [target, scent('owned-a')],
+    collection: [record('owned-a'),
+      { id: 'manual-1', name: 'Manual', brand: 'X', productType: 'fragrance' },
+      { id: 'manual-2', name: 'Unlinked', brand: 'Y', catalogueId: 'nope', productType: 'fragrance' },
+      { id: 'spray-1', name: 'Spray', brand: 'Z', productType: 'body_spray' }],
+    journal: journal(),
+  });
+  assert.equal(check.basis.owned, 3);
+});
+
+test('wears split across record and catalogue ids add up', () => {
+  // Three wears logged against the bottle and three against its
+  // catalogue profile are six wears of the scent, not three.
+  const target = scent('target');
+  const entries = [
+    ...Array.from({ length: 3 }, (_, i) => ({ recordId: 'rec-owned-a', catalogueId: null, when: `2026-12-0${i + 1}T10:00:00` })),
+    ...Array.from({ length: 3 }, (_, i) => ({ recordId: 'gone', catalogueId: 'owned-a', when: `2026-12-0${i + 4}T10:00:00` })),
+  ];
+  const check = blindBuyCheck(target, {
+    catalogue: [target, scent('owned-a'), scent('owned-b')],
+    collection: [record('owned-a'), record('owned-b')],
+    journal: journal({}, entries),
+    now: new Date('2026-12-31T12:00:00'),
+  });
+  assert.ok(check.closest.some(row => row.id === 'owned-a' && row.relation === 'Worn 6 times'),
+    JSON.stringify(check.closest));
+});
