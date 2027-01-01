@@ -779,6 +779,6 @@ merges, cleared-field resurrection, demo crowding of backup caps.
 - Verified clean: counts hold (2,097 catalogue, 192 brands, 587
   guide pages, 134 photos = 55 licensed + 79 licence not recorded,
   credits unknown).
-- Payload: first paint 264,824 gz, 176 bytes of headroom. Comment
+- Payload: first paint 264,931 gz, 69 bytes of headroom. Comment
   compression paid for this round's first-paint fixes; the budget
   question (raise, or move a module lazy) is still Tehj's call.
