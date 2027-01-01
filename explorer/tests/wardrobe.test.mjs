@@ -318,3 +318,10 @@ test('rotation rating is the first valid call, not the maximum across ids',()=>{
   assert.equal(p.occasionWears,1,'occasion case does not split the tally');
   assert.equal(p.occasionCompliments,2);
 });
+
+test('a current id wins over another profile alias in rotation',()=>{
+  const records=[record({id:'r1',catalogueId:'x',name:'X'}),record({id:'r2',catalogueId:'y',name:'Y'})];
+  const catalogue=[profile({id:'x'}),profile({id:'y',aliases:['x']})];
+  const r=wardrobeRotation(records,{entries:[],ratings:{}},{now,catalogue});
+  assert.deepEqual(r.dueNext.map(row=>row.catalogueId).sort(),['x','y']);
+});

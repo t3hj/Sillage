@@ -24,12 +24,15 @@ const ratingValue=x=>Number.isInteger(x)&&x>=1&&x<=5?x:0;
 function rotationRows(records,journal,{now=new Date(),occasion='',catalogue=[],profiles=[]}={}) {
   const canonical=new Map();
   const aliasesById=new Map();
-  for(const profile of [...(Array.isArray(catalogue)?catalogue:[]),
-      ...(Array.isArray(profiles)?profiles:[])])
-    for(const alias of Array.isArray(profile?.aliases)?profile.aliases:[])
-      if(alias&&profile.id){canonical.set(alias,profile.id);
+  const known=[...(Array.isArray(catalogue)?catalogue:[]),
+      ...(Array.isArray(profiles)?profiles:[])].filter(profile=>profile?.id);
+  for(const profile of known)
+    for(const alias of Array.isArray(profile.aliases)?profile.aliases:[])
+      if(alias){canonical.set(alias,profile.id);
         if(!aliasesById.has(profile.id))aliasesById.set(profile.id,[]);
         if(!aliasesById.get(profile.id).includes(alias))aliasesById.get(profile.id).push(alias);}
+  // A current id wins over another profile's alias claiming it.
+  for(const profile of known)canonical.set(profile.id,profile.id);
   const canon=id=>canonical.get(id)||id;
   const owned=realRecords(records);
   const entries=realEntries(journal,now);
@@ -70,11 +73,9 @@ function rotationRows(records,journal,{now=new Date(),occasion='',catalogue=[],p
     row.rating=ids.map(id=>ratingValue(ratings[id])).find(value=>value>0)||0;
     delete row.ratingIds;
   }
-  // A wear belongs to the scent, not only to the bottle record it was
-  // logged against: delete a bottle and re-add the same scent and the
-  // journal still holds its wears, so rotation must not call it
-  // "never worn yet" while insights and the profile count them.
-  // Wears of a scent no longer owned stay out, as before.
+  // A wear belongs to the scent, not only to the bottle record:
+  // delete and re-add it and rotation must not call it never worn.
+  // Wears of a scent no longer owned stay out.
   for(const e of entries){
     const row=rowByRecord.get(e.recordId)
       ||(e.catalogueId?rows.get(canon(e.catalogueId)):undefined);
