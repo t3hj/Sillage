@@ -25,9 +25,8 @@ function oneEditApart(a,b) {
   }
   return edits+(i<a.length||j<b.length?1:0)<=1;
 }
-// Word-prefix, not substring: "bergam" finds bergamot, "sage" never
-// Sauvage; one-edit tolerance at 4+ letters; letter+digit words match
-// joined text ("no5"). Numbers/single letters are whole words.
+// Word-prefix, not substring ("sage" never Sauvage); one-edit
+// tolerance at 4+ letters; letter+digit matches joined ("no5").
 export function matchesSearchWords(tokens,compact,words) {
   // Per word, not per token: this runs over every profile per keystroke.
   return words.every(word=>{
@@ -38,9 +37,8 @@ export function matchesSearchWords(tokens,compact,words) {
       ||(len>=3&&digit&&/[a-z]/.test(word)&&compact.includes(word));
   });
 }
-// Shelf shorthand as searchable text: house initials ("dg"), "and"
-// for an ampersand house, name initials + number ("br540", "adg"),
-// joined name ("n5") and number words both ways ("one million").
+// Shelf shorthand: house initials ("dg"), "and" for &, name
+// initials + number ("br540"), joined name, number words.
 const NUMBER_WORDS = 'zero one two three four five six seven eight nine ten eleven twelve'.split(' ');
 export function searchAliasText(brand, name) {
   const words = v => normalise(v).split(' ').filter(Boolean);
@@ -82,8 +80,7 @@ export function matchesSearch(text,query) {
   return matchesSearchWords(tokens,tokens.join(''),
     queryWords(query));
 }
-// Estimated-field flags ride in the slim index as a bitmask (`est`)
-// so first paint labels estimated guidance. Order is wire format.
+// Estimated flags ride as a bitmask (`est`). Order is wire format.
 export const ESTIMATED_FIELDS = ['description','occasions','weather','seasons',
   'timeOfDay','vibes','longevity','sillage','intensity'];
 export function estimatedFields(f) {
@@ -96,8 +93,7 @@ export function estimatedFields(f) {
   return ESTIMATED_FIELDS.filter((_, i) => f.est & (1 << i));
 }
 export const isEstimated = (f, field) => estimatedFields(f).includes(field);
-// Guidance vocabularies: the slim index ships these as bitmasks;
-// expandGuidance restores the arrays. Order is wire format.
+// Guidance vocabularies ship as bitmasks. Order is wire format.
 export const GUIDANCE_VOCAB = {
   seasons: ['Spring', 'Summer', 'Autumn', 'Winter'],
   occasions: ['Casual', 'Work', 'University', 'Formal', 'Date', 'Date Night',
@@ -117,16 +113,12 @@ export function expandGuidance(entry) {
   }
   return entry;
 }
-// Oriental profiles display as Amber everywhere in the app, so counts
-// and filters merge the two labels instead of showing two Amber rows.
+// Oriental displays as Amber, so counts/filters merge the labels.
 export const familyLabel = value => (value === 'Oriental' ? 'Amber' : value);
-// A raw slim-index profile carries occasions as a bitmask until
-// expandGuidance runs; .map on the number crashed the whole search.
+// Occasions may still be a bitmask; .map on it crashed search.
 export const occasionsOf = f => [...new Set((Array.isArray(f?.occasions) ? f.occasions : [])
   .map(o => o === 'Date' ? 'Date Night' : o))];
-// A profile field the data does not carry renders as nothing — never the
-// literal string "undefined" (esc() stringifies missing values). 800
-// entries carry no concentration and 470 carry no subfamily.
+// A missing field renders as nothing, never "undefined".
 const editionText = value => {
   const text = typeof value === 'string' ? value.trim() : '';
   // A source placeholder is missing data, not an edition.
@@ -136,14 +128,13 @@ export const concentrationText = f => editionText(f?.concentration);
 export const subfamilyText = f => familyLabel(editionText(f?.subfamily)) || '';
 // "Concentration · subfamily" with whichever half the profile carries.
 export const editionLine = f => [concentrationText(f), subfamilyText(f)].filter(Boolean).join(' · ');
-// Bottle mark: brand initial, else name initial, else S. Computed
-// at render, so new entries get one with no hand-added photo data.
+// Bottle mark: brand initial, else name initial, else S.
 export function monogramFor(f) {
   const pick = value => { const m = String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[A-Za-z]/); return m ? m[0].toUpperCase() : ''; };
   return pick(f?.brand) || pick(f?.name) || 'S';
 }
-// Credit line model from the manifest entry alone: nothing invented,
-// only https addresses become links, no licence means legacy.
+// Credit model from the manifest alone: nothing invented, only
+// https links, no licence means legacy.
 export function photoCreditModel(photo) {
   const text = value => (typeof value === 'string' ? value.trim() : '');
   const https = value => {
@@ -167,15 +158,14 @@ export function photoCreditModel(photo) {
     legacy: !licence,
   };
 }
-// Tile colours from the profile: family hue pulled toward the
-// dominant note group; lightness bounded for WCAG AA contrast.
+// Tile colours: family hue pulled toward the dominant note
+// group; lightness bounded for WCAG AA.
 const TILE_FAMILY_HUES = {
   Woody: 32, Chypre: 82, Aquatic: 196, Citrus: 50, Fresh: 138, Amber: 27,
   Oriental: 16, Gourmand: 24, Floral: 334, Fruity: 348, 'Fougère': 152,
   Leather: 21, Aromatic: 214, Musk: 268,
 };
-// Note-group keyword stems and their hues. Generic vocabulary
-// only, never a per-fragrance assignment.
+// Note-group stems and hues: generic, never per-fragrance.
 const TILE_NOTE_GROUPS = [
   { hue: 50, stems: ['litsea', 'bergamot', 'lemon', 'lime', 'grapefruit', 'orange', 'mandarin', 'citrus', 'yuzu', 'neroli', 'petitgrain'] },
   { hue: 128, stems: ['peppermint', 'spearmint', 'blackcurrant leaf', 'violet leaf', 'clover', 'vetiver', 'green', 'fig leaf', 'tea', 'mint', 'basil', 'sage', 'galbanum', 'herbal', 'grass', 'fern', 'eucalyptus'] },
@@ -195,7 +185,6 @@ const tileHash = (value) => {
 };
 export function tileFor(f) {
   const familyHue = TILE_FAMILY_HUES[f?.family] ?? TILE_FAMILY_HUES.Woody;
-  // Opening notes colour the first impression most, base notes least.
   const tiers = [[f?.topNotes, 3], [f?.middleNotes, 2], [f?.baseNotes, 1]];
   const scores = TILE_NOTE_GROUPS.map(() => 0);
   let headlineNote = '';
@@ -204,8 +193,7 @@ export function tileFor(f) {
     for (const note of notes) {
       if (!headlineNote && typeof note === 'string' && note.trim()) headlineNote = note.trim();
       const name = noteKey(note);
-      // Longest stem wins: Teak Wood is wood, not tea; one note
-      // pulls one hue, not two at once.
+      // Longest stem wins: Teak Wood is wood, not tea.
       let bestIndex = -1, bestLength = 0;
       TILE_NOTE_GROUPS.forEach((group, index) => {
         for (const stem of group.stems) {
@@ -221,11 +209,9 @@ export function tileFor(f) {
   let hue = familyHue;
   if (best > 0) {
     const groupHue = TILE_NOTE_GROUPS[scores.indexOf(best)].hue;
-    // Move 35% of the shortest way around the colour wheel toward the
-    // dominant note group, so family identity survives the pull.
+    // Move 35% of the shortest way toward the dominant group.
     const delta = ((groupHue - familyHue + 540) % 360) - 180;
-    // Cap the pull: a distant group (spice in an aromatic, say) nudges the
-    // family hue rather than dragging it halfway round the wheel.
+    // Cap the pull so a distant group only nudges the hue.
     hue = familyHue + Math.max(-80, Math.min(80, delta)) * 0.35;
   }
   const hash = tileHash(f?.id || `${f?.brand ?? ''} ${f?.name ?? ''}`);
@@ -268,21 +254,26 @@ function totalWeight(notes){let sum=0;for(const {weight} of notes.values())sum+=
 let similarityCache=null;
 function similarityIndex(catalogue){
   if(similarityCache&&similarityCache.catalogue===catalogue&&similarityCache.prepared.length===catalogue.length) return similarityCache;
-  const prepared=catalogue.map(f=>({f,notes:noteWeights(f),familyKey:normalise(familyLabel(f.family)),subfamilyKey:normalise(familyLabel(f.subfamily)),vibes:new Set(f.vibes||[]),seasonKeys:new Set((f.seasons||[]).map(normalise).filter(Boolean))}));
-  // Vibe/season bonuses as bitmasks: per-candidate arrays were the cost.
-  const vibeBits=new Map(),seasonBits=new Map();
+  // Note maps/sets are build-time only (see layering index);
+  // vibe/season bonuses ride as bitmasks.
+  const byNote=new Map(),vibeBits=new Map(),seasonBits=new Map(),seasonFreq=new Map(),idFirst=new Map();
   const bitFor=(map,key)=>{if(!map.has(key)&&map.size<30)map.set(key,map.size);return map.has(key)?1<<map.get(key):0;};
-  for(const p of prepared){
-    p.sumW=totalWeight(p.notes);p.vibeMask=0;p.seasonMask=0;
-    for(const v of p.vibes)p.vibeMask|=bitFor(vibeBits,v);
-    for(const k of p.seasonKeys)p.seasonMask|=bitFor(seasonBits,k);
-  }
-  const byNote=new Map();
-  prepared.forEach((p,i)=>{for(const [k,v] of p.notes){let s=byNote.get(k);if(!s){s=[];byNote.set(k,s);}s.push(i,v.weight);}});
-  const seasonFreq=new Map();
-  for(const f of catalogue) for(const season of new Set((f.seasons||[]).map(normalise).filter(Boolean))) seasonFreq.set(season,(seasonFreq.get(season)||0)+1);
-  similarityCache={catalogue,prepared,byNote,seasonFreq,vibeBits,seasonBits,
-    stamp:new Int32Array(prepared.length),shared:new Float64Array(prepared.length),generation:0};
+  const prepared=catalogue.map((f,i)=>{
+    if(!idFirst.has(f.id))idFirst.set(f.id,i);
+    const notes=noteWeights(f);
+    let vibeMask=0,seasonMask=0;
+    for(const v of new Set(f.vibes||[]))vibeMask|=bitFor(vibeBits,v);
+    for(const k of new Set((f.seasons||[]).map(normalise).filter(Boolean))){
+      seasonMask|=bitFor(seasonBits,k);
+      seasonFreq.set(k,(seasonFreq.get(k)||0)+1);
+    }
+    for(const [k,v] of notes){let s=byNote.get(k);if(!s){s=[];byNote.set(k,s);}s.push(i,v.weight);}
+    return {f,sumW:totalWeight(notes),familyKey:normalise(familyLabel(f.family)),subfamilyKey:normalise(familyLabel(f.subfamily)),vibeMask,seasonMask};
+  });
+  const n=prepared.length;
+  similarityCache={catalogue,prepared,byNote,seasonFreq,vibeBits,seasonBits,idFirst,
+    stamp:new Int32Array(n),seen:new Int32Array(n),shared:new Float64Array(n),
+    scores:new Float64Array(n),flags:new Uint8Array(n),generation:0,touched:[],order:[]};
   return similarityCache;
 }
 function joinList(items){
@@ -307,23 +298,24 @@ export function similarProfiles(f,catalogue=[],limit=6){
     seasonValues[at]=2*(1-(seasonFreq.get(k)||0)/catalogue.length);
   }
   index.generation+=1;
-  const touched=[];
+  const generation=index.generation;
+  const touched=index.touched;touched.length=0;
   for(const [k,tv] of targetNotes){
     const hits=byNote.get(k)||[];
     for(let h=0;h<hits.length;h+=2){
       const i=hits[h];
-      if(index.stamp[i]!==index.generation){index.stamp[i]=index.generation;index.shared[i]=0;touched.push(i);}
+      if(index.stamp[i]!==generation){index.stamp[i]=generation;index.shared[i]=0;touched.push(i);}
       index.shared[i]+=tv.weight+hits[h+1];
     }
   }
-  const results=[];
-  const selfIds=new Set([f.id,...(Array.isArray(f.aliases)?f.aliases:[])]);
-  const seenIds=new Set();
+  const order=index.order;order.length=0;
   for(const i of touched){
     const c=prepared[i];
-    if(selfIds.has(c.f.id)||seenIds.has(c.f.id)
+    const seenAt=index.idFirst.get(c.f.id)??i;
+    if(c.f.id===f.id||(Array.isArray(f.aliases)&&f.aliases.includes(c.f.id))
+      ||index.seen[seenAt]===generation
       ||(Array.isArray(c.f.aliases)&&c.f.aliases.includes(f.id))) continue;
-    seenIds.add(c.f.id);
+    index.seen[seenAt]=generation;
     const shared=index.shared[i];
     if(!shared) continue;
     let score=100*shared/(targetSum+c.sumW);
@@ -337,21 +329,26 @@ export function similarProfiles(f,catalogue=[],limit=6){
     let seasonHits=targetSeasonMask&c.seasonMask,seasonBonus=0;
     while(seasonHits){const bit=seasonHits&-seasonHits;seasonBonus+=seasonValues[31-Math.clz32(bit)];seasonHits^=bit;}
     score+=Math.min(3,seasonBonus);
-    results.push({profile:c.f,notes:c.notes,vibes:c.vibes,seasonKeys:c.seasonKeys,score,familyMatch,subfamilyMatch});
+    index.scores[i]=score;
+    index.flags[i]=(familyMatch?1:0)|(subfamilyMatch?2:0);
+    order.push(i);
   }
-  results.sort((a,b)=>b.score-a.score||(a.profile.id<b.profile.id?-1:a.profile.id>b.profile.id?1:0));
-  // Reasons are built only for the results actually shown.
-  return results.slice(0,Number.isFinite(limit)?Math.max(0,Math.trunc(limit)):6).map(r=>{
+  order.sort((a,b)=>index.scores[b]-index.scores[a]
+    ||(prepared[a].f.id<prepared[b].f.id?-1:prepared[a].f.id>prepared[b].f.id?1:0));
+  return order.slice(0,Number.isFinite(limit)?Math.max(0,Math.trunc(limit)):6).map(i=>{
+    const c=prepared[i],familyMatch=!!(index.flags[i]&1),subfamilyMatch=!!(index.flags[i]&2);
+    const notes=noteWeights(c.f),vibes=new Set(c.f.vibes||[]);
+    const seasonKeys=new Set((c.f.seasons||[]).map(normalise).filter(Boolean));
     const sharedNotes=[];
-    for(const [k,tv] of targetNotes){const cv=r.notes.get(k);if(cv)sharedNotes.push({label:tv.label,weight:tv.weight+cv.weight});}
+    for(const [k,tv] of targetNotes){const cv=notes.get(k);if(cv)sharedNotes.push({label:tv.label,weight:tv.weight+cv.weight});}
     sharedNotes.sort((a,b)=>b.weight-a.weight||(a.label<b.label?-1:a.label>b.label?1:0));
-    const sharedVibes=targetVibes.filter(v=>r.vibes.has(v)).sort();
-    const sharedSeasons=[...targetSeasons.keys()].filter(k=>r.seasonKeys.has(k)).map(k=>targetSeasons.get(k))
+    const sharedVibes=targetVibes.filter(v=>vibes.has(v)).sort();
+    const sharedSeasons=[...targetSeasons.keys()].filter(k=>seasonKeys.has(k)).map(k=>targetSeasons.get(k))
       .sort((a,b)=>(seasonFreq.get(normalise(a))||0)-(seasonFreq.get(normalise(b))||0)||(a<b?-1:a>b?1:0));
-    const kinship=r.subfamilyMatch?`both ${String(familyLabel(f.subfamily)).toLowerCase()}`:r.familyMatch?`both ${String(familyLabel(f.family)).toLowerCase()}`:'';
+    const kinship=subfamilyMatch?`both ${String(familyLabel(f.subfamily)).toLowerCase()}`:familyMatch?`both ${String(familyLabel(f.family)).toLowerCase()}`:'';
     const seasonPhrase=sharedSeasons.length>=4?'both suit every season':sharedSeasons.length?`both suit ${joinList(sharedSeasons.slice(0,2).map(season=>season.toLowerCase()))}`:'';
     const reasons=[`Shares ${joinList(sharedNotes.slice(0,3).map(s=>s.label))}`,kinship,seasonPhrase,sharedVibes.length?`both ${joinList(sharedVibes.slice(0,2).map(v=>String(v).toLowerCase()))}`:''].filter(Boolean);
-    return {profile:r.profile,score:r.score,reason:reasons.slice(0,3).join(' · '),reasons,sharedNotes:sharedNotes.map(s=>s.label),sharedSeasons,sharedVibes,familyMatch:r.familyMatch,subfamilyMatch:r.subfamilyMatch};
+    return {profile:c.f,score:index.scores[i],reason:reasons.slice(0,3).join(' · '),reasons,sharedNotes:sharedNotes.map(s=>s.label),sharedSeasons,sharedVibes,familyMatch,subfamilyMatch};
   });
 }
 // Computed layering: anchor plus contrast. Shared base scores
@@ -369,38 +366,46 @@ function tierMapsOf(f){
 let layeringCache=null;
 function layeringIndex(catalogue){
   if(layeringCache&&layeringCache.catalogue===catalogue&&layeringCache.prepared.length===catalogue.length) return layeringCache;
-  const prepared=catalogue.map(f=>{
-    const tiers=tierMapsOf(f);
-    const notes=noteWeights(f);
+  // Hits carry weight, tier mask (top 1, heart 2, base 4), flags.
+  // Per-profile maps/sets are build-time only: retaining them for
+  // every scent made each collection scan them all, and the pause
+  // landed in whichever view triggered it. Reasons rebuild maps
+  // for the handful of results shown.
+  const byNote=new Map(),vibeBits=new Map(),idFirst=new Map();
+  const prepared=catalogue.map((f,i)=>{
+    if(!idFirst.has(f.id))idFirst.set(f.id,i);
+    const tiers=tierMapsOf(f),notes=noteWeights(f);
     const bringSrc=tiers.top.size?tiers.top:tiers.middle;
-    return {f,tiers,notes,anchorKeys:new Set([...tiers.base.keys(),...tiers.middle.keys()]),sumW:totalWeight(notes),familyKey:normalise(familyLabel(f.family)),brandKey:normalise(f.brand),nameKey:normalise(f.name),vibeSet:new Set(f.vibes||[]),vibeMask:0,flat:!!f.notesAreFlat,bringSrc,bringSize:bringSrc.size};
-  });
-  // Counts accumulate along the note index, as similarity does; each
-  // hit carries weight, tier mask (top 1, heart 2, base 4) and flags.
-  const byNote=new Map(),vibeBits=new Map();
-  prepared.forEach((p,i)=>{
-    for(const v of p.vibeSet){
+    const vibeSet=new Set(f.vibes||[]);
+    let vibeMask=0;
+    for(const v of vibeSet){
       if(!vibeBits.has(v)&&vibeBits.size<30)vibeBits.set(v,vibeBits.size);
-      if(vibeBits.has(v))p.vibeMask|=1<<vibeBits.get(v);
+      if(vibeBits.has(v))vibeMask|=1<<vibeBits.get(v);
     }
-    for(const [k,v] of p.notes){
-      const mask=(p.tiers.top.has(k)?1:0)|(p.tiers.middle.has(k)?2:0)|(p.tiers.base.has(k)?4:0);
+    for(const [k,v] of notes){
+      const mask=(tiers.top.has(k)?1:0)|(tiers.middle.has(k)?2:0)|(tiers.base.has(k)?4:0);
       let hits=byNote.get(k);if(!hits){hits=[];byNote.set(k,hits);}
-      hits.push(i,v.weight,mask,p.bringSrc.has(k)?1:0,p.anchorKeys.has(k)?1:0);
+      hits.push(i,v.weight,mask,bringSrc.has(k)?1:0,(tiers.base.has(k)||tiers.middle.has(k))?1:0);
     }
+    return {f,sumW:totalWeight(notes),familyKey:normalise(familyLabel(f.family)),brandKey:normalise(f.brand),nameKey:normalise(f.name),vibeMask,vibeSet,flat:!!f.notesAreFlat,bringSize:bringSrc.size};
   });
+  // Vibe sets only matter when the vocabulary overflows the mask.
+  if(vibeBits.size<30)for(const p of prepared)p.vibeSet=null;
   const n=prepared.length;
-  layeringCache={catalogue,prepared,byNote,vibeBits,stamp:new Int32Array(n),generation:0,
+  layeringCache={catalogue,prepared,byNote,vibeBits,idFirst,stamp:new Int32Array(n),seen:new Int32Array(n),generation:0,
     base:new Int32Array(n),middle:new Int32Array(n),top:new Int32Array(n),
     shared:new Int32Array(n),strong:new Int32Array(n),bringOverlap:new Int32Array(n),
-    dice:new Float64Array(n)};
+    dice:new Float64Array(n),scores:new Float64Array(n),kinds:new Uint8Array(n),
+    touched:[],order:[]};
   return layeringCache;
 }
 // A same-house flanker (Sauvage / Sauvage Elixir) is not a
 // layering partner, and two variants must not take two slots.
+// Anchor kinds: 0 base, 1 heart, 2 flat, 3 opening fallback.
+const LAYER_KINDS=['base','heart','flat','top'],LAYER_TIERS=['base','middle','middle','top'];
 export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
   if(!f||!Array.isArray(catalogue)||!catalogue.length) return [];
-  const owned=new Set(ownedIds||[]);
+  const owned=ownedIds instanceof Set?ownedIds:new Set(ownedIds||[]);
   const tTiers=tierMapsOf(f);
   const tNotes=noteWeights(f);
   const tSum=totalWeight(tNotes);
@@ -428,20 +433,26 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
     let n=0;for(const v of targetVibes)if(c.vibeSet.has(v))n+=1;
     return Math.min(4,LAYER_VIBE*n);
   };
-  const sharedKeys=(targetTier,candidateTier)=>{
-    const out=[];for(const k of targetTier.keys())if(candidateTier.has(k))out.push(k);return out;
+  const dupPenalty=(c,i)=>{
+    const total=tSum+c.sumW,dice=total?index.dice[i]/total:0;
+    return dice>LAYER_DUPLICATE_AT?(dice-LAYER_DUPLICATE_AT)*100:0;
   };
-  // One pass over the target's notes accumulates every count scoring
-  // needs per candidate; shared keys are rebuilt for picked results.
+  const isSelf=c=>c.f.id===f.id
+    ||(Array.isArray(f.aliases)&&f.aliases.includes(c.f.id))
+    ||(Array.isArray(c.f.aliases)&&c.f.aliases.includes(f.id));
+  // One pass accumulates every count scoring needs; scratch arrays
+  // are reused, as a result object per candidate kept triggering
+  // collections mid-view.
   index.generation+=1;
-  const touched=[];
+  const generation=index.generation;
+  const touched=index.touched;touched.length=0;
   for(const [k,tv] of tNotes){
     const tMask=(tTiers.top.has(k)?1:0)|(tTiers.middle.has(k)?2:0)|(tTiers.base.has(k)?4:0);
     const hits=byNote.get(k)||[];
     for(let h=0;h<hits.length;h+=5){
       const i=hits[h];
-      if(index.stamp[i]!==index.generation){
-        index.stamp[i]=index.generation;touched.push(i);
+      if(index.stamp[i]!==generation){
+        index.stamp[i]=generation;touched.push(i);
         index.base[i]=index.middle[i]=index.top[i]=index.shared[i]
           =index.strong[i]=index.bringOverlap[i]=0;index.dice[i]=0;
       }
@@ -455,17 +466,11 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
       index.dice[i]+=tv.weight+hits[h+1];
     }
   }
-  const dupPenalty=(c,i)=>{
-    const total=tSum+c.sumW,dice=total?index.dice[i]/total:0;
-    return dice>LAYER_DUPLICATE_AT?(dice-LAYER_DUPLICATE_AT)*100:0;
-  };
-  const results=[];
-  const selfIds=new Set([f.id,...(Array.isArray(f.aliases)?f.aliases:[])]);
-  const seenIds=new Set();
+  const order=index.order;order.length=0;
+  const seenAt=i=>index.idFirst.get(prepared[i].f.id)??i;
   for(const i of touched){
     const c=prepared[i];
-    if(selfIds.has(c.f.id)||seenIds.has(c.f.id)
-      ||(Array.isArray(c.f.aliases)&&c.f.aliases.includes(f.id))) continue;
+    if(isSelf(c)||index.seen[seenAt(i)]===generation) continue;
     const sharedBase=index.base[i],sharedMiddle=index.middle[i];
     // A flat profile gives no position: a shared note with one is a
     // link, never a heart or dry-down anchor.
@@ -480,56 +485,63 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
       +LAYER_BRING*Math.min(bring,3);
     if(f.family&&c.f.family&&targetFamilyKey!==c.familyKey) score+=LAYER_FAMILY;
     score+=vibeBonus(c)-dupPenalty(c,i)+(owned.has(c.f.id)?LAYER_OWNED:0);
-    seenIds.add(c.f.id);
-    results.push({c,score,owned:owned.has(c.f.id),
-      anchorKind:flatLink?'flat':sharedBase?'base':'heart',
-      anchorTier:sharedBase?'base':'middle'});
+    index.seen[seenAt(i)]=generation;
+    index.scores[i]=score;
+    index.kinds[i]=flatLink?2:sharedBase?0:1;
+    order.push(i);
   }
-  if(!results.length){
+  if(!order.length){
     // Fallback, only when no dry-down anchor exists: a shared opening
     // note within the same family, named as an opening link.
     for(const i of touched){
       const c=prepared[i],sharedTop=index.top[i];
-      if(selfIds.has(c.f.id)||seenIds.has(c.f.id)||!sharedTop) continue;
-      seenIds.add(c.f.id);
+      if(isSelf(c)||index.seen[seenAt(i)]===generation||!sharedTop) continue;
+      index.seen[seenAt(i)]=generation;
       if(!f.family||!c.f.family||targetFamilyKey!==c.familyKey) continue;
       const bring=c.bringSize-index.bringOverlap[i];
       if(!bring||flankerOfTarget(c)) continue;
       let score=6*Math.min(sharedTop,2)+LAYER_BRING*Math.min(bring,3);
       score+=vibeBonus(c)-dupPenalty(c,i)+(owned.has(c.f.id)?LAYER_OWNED:0);
-      results.push({c,score,owned:owned.has(c.f.id),anchorTier:'top',
-        anchorKind:(f.notesAreFlat||c.flat)?'flat':undefined});
+      index.scores[i]=score;
+      index.kinds[i]=(f.notesAreFlat||c.flat)?2:3;
+      order.push(i);
     }
   }
-  results.sort((a,b)=>b.score-a.score||(a.c.f.id<b.c.f.id?-1:a.c.f.id>b.c.f.id?1:0));
+  order.sort((a,b)=>index.scores[b]-index.scores[a]
+    ||(prepared[a].f.id<prepared[b].f.id?-1:prepared[a].f.id>prepared[b].f.id?1:0));
   const picked=[];
-  const pickedIds=new Set();
-  for(const r of results){
-    if(pickedIds.has(r.c.f.id)) continue;
-    pickedIds.add(r.c.f.id);
-    if(picked.length>=(Number.isFinite(limit)?Math.max(0,Math.trunc(limit)):6)) break;
-    if(picked.some(p=>p.c.brandKey===r.c.brandKey&&!!p.c.nameKey&&!!r.c.nameKey
-      &&(p.c.nameKey===r.c.nameKey||p.c.nameKey.startsWith(r.c.nameKey+' ')
-        ||r.c.nameKey.startsWith(p.c.nameKey+' ')))) continue;
-    picked.push(r);
+  const cap=Number.isFinite(limit)?Math.max(0,Math.trunc(limit)):6;
+  for(const i of order){
+    if(picked.length>=cap) break;
+    const c=prepared[i];
+    if(picked.some(p=>prepared[p].brandKey===c.brandKey&&!!prepared[p].nameKey&&!!c.nameKey
+      &&(prepared[p].nameKey===c.nameKey||prepared[p].nameKey.startsWith(c.nameKey+' ')
+        ||c.nameKey.startsWith(prepared[p].nameKey+' ')))) continue;
+    picked.push(i);
   }
-  return picked.map(r=>{
-    const bring=[...r.c.bringSrc.keys()].filter(k=>!tAll.has(k));
-    const brings=joinList(bring.slice(0,3).map(k=>r.c.bringSrc.get(k)));
-    // Name the link that actually exists: only a shared dry-down note
-    // is an anchor; a heart-only link says so instead of borrowing
-    // the anchor wording.
-    const anchorKeys=r.anchorKind==='flat'?sharedKeys(tAll,r.c.notes)
-      :sharedKeys(tTiers[r.anchorTier],r.c.tiers[r.anchorTier]);
+  const sharedKeys=(targetTier,candidateTier)=>{
+    const out=[];for(const k of targetTier.keys())if(candidateTier.has(k))out.push(k);return out;
+  };
+  return picked.map(i=>{
+    const c=prepared[i],kind=index.kinds[i];
+    const cTiers=tierMapsOf(c.f);
+    const bringSrc=cTiers.top.size?cTiers.top:cTiers.middle;
+    const bring=[...bringSrc.keys()].filter(k=>!tAll.has(k));
+    const brings=joinList(bring.slice(0,3).map(k=>bringSrc.get(k)));
+    // Name the link that exists: only a shared dry-down note is
+    // an anchor; a heart-only link says so.
+    const anchorKeys=kind===2
+      ?sharedKeys(tAll,new Set([...cTiers.top.keys(),...cTiers.middle.keys(),...cTiers.base.keys()]))
+      :sharedKeys(tTiers[LAYER_TIERS[kind]],cTiers[LAYER_TIERS[kind]]);
     const anchorLabels=anchorKeys.map(k=>(tTiers.base.get(k)||tTiers.middle.get(k)||tTiers.top.get(k)));
-    const reason=r.anchorKind==='base'
+    const reason=kind===0
       ?`Anchored on ${joinList(anchorLabels.slice(0,2))} in the dry-down · brings ${brings}`
-      :r.anchorKind==='heart'
+      :kind===1
         ?`Linked by ${joinList(anchorLabels.slice(0,2))} in the heart (no shared dry-down note) · brings ${brings}`
-        :r.anchorKind==='flat'
+        :kind===2
           ?`Linked by ${joinList(anchorLabels.slice(0,2))} (position not given in one profile) · brings ${brings}`
           :`Shares ${joinList(anchorKeys.slice(0,2).map(k=>tTiers.top.get(k)))} up top · brings ${brings}`;
-    return {profile:r.c.f,score:r.score,reason,owned:r.owned,anchorKind:r.anchorKind||'top'};
+    return {profile:c.f,score:index.scores[i],reason,owned:owned.has(c.f.id),anchorKind:LAYER_KINDS[kind]};
   });
 }
 export function applyWearingGuidance(data, guidance={}) {
