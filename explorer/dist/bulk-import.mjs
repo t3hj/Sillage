@@ -47,6 +47,9 @@ const HOUSE_ABBREVIATIONS = {
   ysl: ['yves', 'saint', 'laurent'],
   mfk: ['maison', 'francis', 'kurkdjian'],
   pdm: ['parfums', 'de', 'marly'],
+  jpg: ['jean', 'paul', 'gaultier'],
+  tf: ['tom', 'ford'],
+  cdg: ['comme', 'des', 'garcons'],
 };
 
 function concentrationOf(value) {

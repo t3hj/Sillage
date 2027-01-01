@@ -181,3 +181,14 @@ test('house abbreviations people paste actually match', () => {
   assert.equal(matchPastedList('PDM Layton', rows)[0].profileId, 'pdm-layton');
   assert.equal(matchPastedList('MFK Baccarat Rouge 540', rows)[0].profileId, 'mfk-540');
 });
+
+test('more house abbreviations people paste actually match', () => {
+  const rows = [
+    { id: 'jpg-le-male', name: 'Le Male', brand: 'Jean Paul Gaultier', concentration: 'Eau de Toilette' },
+    { id: 'tf-noir', name: 'Noir Extreme', brand: 'Tom Ford', concentration: 'Eau de Parfum' },
+    { id: 'cdg-wonderwood', name: 'Wonderwood', brand: 'Comme des Garçons', concentration: 'Eau de Parfum' },
+  ];
+  assert.equal(matchPastedList('JPG Le Male', rows)[0].profileId, 'jpg-le-male');
+  assert.equal(matchPastedList('TF Noir Extreme', rows)[0].profileId, 'tf-noir');
+  assert.equal(matchPastedList('CDG Wonderwood', rows)[0].profileId, 'cdg-wonderwood');
+});
