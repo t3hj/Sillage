@@ -1552,3 +1552,61 @@ build passes.
   515,496 gz over 55 files. Comment trims funded the index work;
   no budget raise. Sillage tests 774, Five Notes 148,
   build:pages passes, both trees clean.
+
+## Round 89 — Oriental counted with Amber in guides, search warm, Five Notes print (1 Jan 2027)
+
+- **The guides split a family the app merges.** The app reads
+  Oriental as Amber everywhere — profile, facet, filter, layering,
+  similarity — but the static guides kept rival Amber (80) and
+  Oriental (154) family pages, Amber (91) and Oriental (181)
+  subfamily pages, and Oriental seasonal/family-occasion/vibe and
+  comparison pages, with family breakdown tables and scent rows
+  naming Oriental on 447 pages. That is the Date/Date Night split
+  the guides already merged, one taxonomy over. Guides now count
+  the merged family (Amber 234) and subfamily (Amber 272) through
+  the app's own familyLabel; the ten retired Oriental pages keep
+  redirect stubs to their Amber equivalents (Amber for Winter
+  falls back to the family guide: 189 of 234 winter-tagged is past
+  the three-quarter seasonal band, so no such guide is published).
+  Merging also lets five Amber family-vibe guides clear their line
+  (Spicy, Woody, Elegant, Dark, Fresh and Sweet Amber, against
+  Woody Oriental alone before), so the guide count rises despite
+  the merge: 560 guides on 599 pages (19 hubs, 20 stubs), sitemap
+  584. README, promotion drafts and the SEO guide doc follow; the
+  SEO doc also still claimed 97 brand guides against the shipped
+  94. The incense tied-family example went with the merge (Amber
+  38 now leads outright); Galbanum still ties and carries it.
+- **First Explore open paid the whole search build.** Cold
+  searchCatalogue over the shipped index measured about 450ms of
+  CPU (per-profile tokenisation, note keys and accord bars for
+  2,097 scents), charged to whichever click or keystroke opened
+  Explore first; detail indexes already warmed idle, search did
+  not. The idle warm now builds the search index too, exact
+  output, funded by a comment trim: first paint 264,867 gz (133
+  bytes of headroom), precache 515,506 gz over 55 files.
+- **The layering total was still wall clock.** Round 88 moved the
+  cold and worst-view caps to CPU time but left the all-views
+  total on performance.now, so it failed at 13–15s on this shared
+  machine while the scoring used about 2.6s of CPU. The total now
+  measures CPU at the same 10s cap; the cap was not raised.
+- **Five Notes print, third pass.** Rounds 87–88 fixed the board,
+  result and dialogs, but the how-to example tiles and legend
+  swatches still printed cream/white on dropped backgrounds
+  (about 1:1), as did the distribution counts and keyboard keys
+  (about 1.2:1), the gold dialog headings (2.4:1) and the white
+  key badges on exact/present palette notes. All print dark on
+  white or on the same pale exact/present fills as the board;
+  cache five-notes-v102, tests 148.
+- Considered and left: Wood/Woods and Spice/Spices stay distinct
+  under the round 86 grain call; similar/layering reasons verified
+  truthful across all 2,097 profiles (shared notes, seasons, vibes,
+  anchors and brings all check against the profiles); every note
+  guide count and percentage, brand guide count and guide scent
+  link (28,033) verified against the catalogue; accord filing
+  covers all 488 canonical notes with no misleading stem found.
+- Verified clean: counts hold (2,097 catalogue, 192 brands, 560
+  guides on 599 guide pages, sitemap 584, 134 photos = 55 licensed
+  + 79 licence not recorded, 488 canonical notes). Daily pick
+  untouched. Nothing pushed, posted or published; Five Notes
+  publishing stays with the PC route. Sillage tests 774, Five
+  Notes 148, build:pages passes, both trees clean.
