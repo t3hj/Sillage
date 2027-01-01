@@ -12,7 +12,7 @@ services are involved; budgets are pinned by
 | Catalogue on first render | 177.6 KB gz (`catalogue-all.json`) | 107,785 bytes gz (`catalogue-index.json`, 857,499 bytes raw) |
 | Initial payload (HTML, CSS, JS modules, catalogue index, seeds, photo index, manifest, icon, service worker) | ~291 KB gz | 264,947 bytes gz over 29 files |
 | Sequential fetch round trips before first render | 3 (catalogue, then seeds, then photos) | 1 (all in parallel; catalogue preloaded from `<head>`) |
-| Service-worker precache | 31 files, fetched sequentially | 55 files, 513,288 bytes gz, fetched in parallel |
+| Service-worker precache | 31 files, fetched sequentially | 55 files, 514,065 bytes gz, fetched in parallel |
 
 The initial-payload budget in the tests is 265,000 bytes gz, so
 headroom is 53 bytes: the next first-paint feature must lazy-load or
