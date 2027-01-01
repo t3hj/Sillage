@@ -38,11 +38,9 @@ const observedDate = value => {
     && date.getUTCDate() === day;
 };
 
-// Feed price sightings are cleaned here, not in price.mjs: the wishlist
-// normalises on first paint, and importing the price tools for this one
-// job pulled that whole lazy module into the initial download (the
-// first-paint budget only counted direct imports, so it went unseen).
-// price.mjs imports these back for its summaries and alerts.
+// Feed sightings are cleaned here, not price.mjs: the wishlist
+// normalises on first paint, and importing the lazy price tools for
+// this pulled them into the initial download. price.mjs imports back.
 export const PRICE_HISTORY_CAP=120; // ~4 months of daily sightings
 export function validPriceObservation(obs){
   return plain(obs)&&text(obs.retailer,120)&&webUrl(obs.url)
@@ -126,8 +124,14 @@ export function wishlistTotal(items) {
     + (Number.isFinite(item.price) && item.price >= 0 ? item.price : 0), 0);
 }
 
-export function wishlistForProfile(items, catalogueId) {
-  return list(items).find(item => item.catalogueId === catalogueId) || null;
+// Filed under a scent's old id is still its entry; current id wins.
+export function wishlistForProfile(items, catalogueId, aliases = []) {
+  const rows = list(items);
+  for (const id of [catalogueId, ...(Array.isArray(aliases) ? aliases : [])]) {
+    const hit = rows.find(item => item.catalogueId === id);
+    if (hit) return hit;
+  }
+  return null;
 }
 
 export function createWishlistId(catalogueId, makeId = () => `local-${crypto.randomUUID()}`) {

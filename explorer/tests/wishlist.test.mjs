@@ -87,6 +87,11 @@ test('wishlistForProfile finds an item by catalogue id', () => {
   const items = [item({ id: 'a', catalogueId: 'one' }), item({ id: 'b', catalogueId: 'two' })];
   assert.equal(wishlistForProfile(items, 'two').id, 'b');
   assert.equal(wishlistForProfile(items, 'three'), null);
+  // Filed under the scent's old id, it is still on the wishlist; a
+  // current-id entry wins over the stale one.
+  assert.equal(wishlistForProfile(items, 'renamed', ['one']).id, 'a');
+  assert.equal(wishlistForProfile(items, 'two', ['one']).id, 'b');
+  assert.equal(wishlistForProfile(items, 'renamed', 'one'), null);
 });
 
 test('createWishlistId prefixes catalogue ids and falls back to a local id', () => {
