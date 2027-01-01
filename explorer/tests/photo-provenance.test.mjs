@@ -140,3 +140,13 @@ test('the data notice lists every bottle photo credit in one place', () => {
   const legacyRows = notice.match(/licence not recorded \(legacy photo\)/g) ?? [];
   assert.equal(legacyRows.length, entries.length - licensed);
 });
+
+test('the explore footer counts photos without overstating the licence', () => {
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  // Both counts print with thousands separators like every guide, and
+  // "verified" alone must not imply rights are cleared for the legacy
+  // pool: the footer says credited, licence recorded where known.
+  assert.match(app, /toLocaleString\('en-GB'\)\} of \$\{catalogue\.length\.toLocaleString\('en-GB'\)\} scents carry a credited bottle photo/);
+  assert.match(app, /licence recorded where known/);
+  assert.doesNotMatch(app, /scents have a verified bottle photo; the rest/);
+});
