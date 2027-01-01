@@ -257,3 +257,13 @@ test('retailer spellings, junk targets and a broken clock stay honest', () => {
     { targetPrice: Infinity, priceHistory: [obs({ price: 50, observedAt: '2026-12-01' })] }, now).state, 'watching');
   assert.equal(priceHistorySummary([obs({ observedAt: '2999-01-01' })], new Date('junk')), null);
 });
+
+test('summary states how old the latest sighting is',()=>{
+  // A lowest-ever sighting from long ago is not a price "now":
+  // the summary carries its age so the card can say when it was seen.
+  const history=[obs({observedAt:'2024-01-01',price:120}),obs({observedAt:'2024-02-01',price:90})];
+  const summary=priceHistorySummary(history,new Date('2027-01-01T12:00:00'));
+  assert.equal(summary.isLowest,true);
+  assert.equal(summary.ageDays,1065);
+  assert.equal(priceHistorySummary([obs()],now).ageDays,7);
+});

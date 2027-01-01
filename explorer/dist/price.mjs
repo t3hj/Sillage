@@ -72,7 +72,12 @@ export function priceHistorySummary(history, now = new Date()) {
   const previous = movement.length > 1 ? movement[movement.length - 2] : null;
   const low = series.reduce((best, o) => (o.price < best.price ? o : best), series[0]);
   const changePct = (from, to) => (from ? Math.round(((to - from) / from) * 1000) / 10 : null);
+  const today = Number.isFinite(now?.getTime?.()) ? now : new Date();
   return {
+    // How old the latest sighting is, in calendar days: a low seen
+    // years ago must not read as a price available now.
+    ageDays: Math.max(0, Math.round((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
+      - Date.parse(latest.observedAt)) / 86400000)),
     count: series.length,
     totalCount: entries.length,
     latest,

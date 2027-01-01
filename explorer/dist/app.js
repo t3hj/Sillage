@@ -277,11 +277,10 @@ function renderCollectionResults() {
 function priceAlertsPanel(items,tools) {
   const alerts=tools.wishlistPriceAlerts(items);
   if(alerts.dormant) return `<section class="price-alerts" aria-label="Price alerts"><p class="eyebrow">PRICE ALERTS</p><p>Ready, but dormant: no retailer feed is connected yet, so there are no live prices to watch. Set a target price on any scent and, once a feed lands, drops to your target will show here. Nothing is sent anywhere.</p></section>`;
-  const lines=alerts.triggered.map(({item,alert})=>`<li><b>${esc(item.brand)} ${esc(item.name)}</b> — £${alert.latest.price.toFixed(2)}${alert.latest.sizeMl?` (${alert.latest.sizeMl}ml)`:''} at ${esc(alert.latest.retailer)}${alert.kind==='target'?`, at or under your £${alert.target.toFixed(2)} target`:` , down ${alert.dropPct}% from £${alert.previous.price.toFixed(2)}`}</li>`).join('');
+  const lines=alerts.triggered.map(({item,alert})=>`<li><b>${esc(item.brand)} ${esc(item.name)}</b> — £${alert.latest.price.toFixed(2)}${alert.latest.sizeMl?` (${alert.latest.sizeMl}ml)`:''} at ${esc(alert.latest.retailer)}, seen ${esc(alert.latest.observedAt)}${alert.kind==='target'?`, at or under your £${alert.target.toFixed(2)} target`:` , down ${alert.dropPct}% from £${alert.previous.price.toFixed(2)}`}</li>`).join('');
   return `<section class="price-alerts" aria-label="Price alerts"><p class="eyebrow">PRICE ALERTS</p>${alerts.triggered.length?`<ul>${lines}</ul>`:`<p>Watching ${alerts.watching} ${alerts.watching===1?'scent':'scents'} against your targets. No drops yet.</p>`}</section>`;
 }
-// Price history and alerts are wishlist-only, so price.mjs loads with
-// that view instead of first paint (the compare/blind-buy pattern).
+// Price tools load with the wishlist view, not first paint.
 function fillPriceSlots(items) {
   const snapshot=wishlist;
   loadPrice().then(tools=>{
@@ -293,7 +292,7 @@ function fillPriceSlots(items) {
       if(!el)continue;
       const history=tools.priceHistorySummary(item.priceHistory);
       const alert=tools.evaluatePriceAlert(item);
-      el.textContent=history?`Feed price £${history.latest.price.toFixed(2)}${history.latest.sizeMl?` · ${history.latest.sizeMl}ml`:''}${history.latestPerMl?` · £${history.latestPerMl.toFixed(2)}/ml`:''} at ${history.latest.retailer} · seen ${history.latest.observedAt}${history.count>1?` · lowest £${history.low.price.toFixed(2)}${history.isLowest?' (now)':''} · ${history.changeFromFirstPct>0?'+':''}${history.changeFromFirstPct}% since first seen at ${history.latest.retailer}`:''}${alert.state==='triggered'?' · alert: at your target or a sharp drop':''}`:'No feed price yet — alerts stay dormant until a retailer feed connects.';
+      el.textContent=history?`Feed price £${history.latest.price.toFixed(2)}${history.latest.sizeMl?` · ${history.latest.sizeMl}ml`:''}${history.latestPerMl?` · £${history.latestPerMl.toFixed(2)}/ml`:''} at ${history.latest.retailer} · seen ${history.latest.observedAt}${history.count>1?` · lowest £${history.low.price.toFixed(2)}${history.isLowest&&history.ageDays===0?' (today)':''} · ${history.changeFromFirstPct>0?'+':''}${history.changeFromFirstPct}% since first seen at ${history.latest.retailer}`:''}${alert.state==='triggered'?' · alert: at your target or a sharp drop':''}`:'No feed price yet — alerts stay dormant until a retailer feed connects.';
     }
   }).catch(()=>{});
 }
