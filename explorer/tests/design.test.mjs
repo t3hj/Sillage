@@ -170,3 +170,10 @@ test('every top-level page loads style.css before theme.css', () => {
     assert.ok(style >= 0 && theme > style, `${page} loads theme.css before style.css`);
   }
 });
+
+test('catalogue counts print with thousands separators like the guides', () => {
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.match(app, /catalogue\.length\.toLocaleString\('en-GB'\)\+' scents, ready to explore'/);
+  assert.match(app, /values\.length\.toLocaleString\('en-GB'\)/);
+});
+
