@@ -122,7 +122,8 @@ function tasteSets({ catalogue, collection, journal, verdicts, excludeId, now = 
     if (rival && rival.weight >= row.weight) negative.delete(id);
     else if (rival) positive.delete(id);
   }
-  return { positive, negative, owned, verdictCount, wears: pastEntries.length };
+  return { positive, negative, owned, verdictCount, wears: pastEntries.length,
+    targetWears: wears.get(excludeId) || 0 };
 }
 
 // Note -> how many profiles on that side carry it, so a familiar note can
@@ -145,7 +146,7 @@ export function blindBuyCheck(profile, {
   if (!profile || !profile.id) return null;
   const targetNotes = noteWeights(profile);
   const targetTotal = totalWeight(targetNotes);
-  const { positive, negative, owned, verdictCount, wears } =
+  const { positive, negative, owned, verdictCount, wears, targetWears } =
     tasteSets({ catalogue, collection, journal, verdicts, excludeId: profile.id, now });
   const basis = { owned, verdicts: verdictCount, wears, positive: positive.size, negative: negative.size };
   const signals = [];
@@ -178,6 +179,31 @@ export function blindBuyCheck(profile, {
   } else if (ownVerdict?.verdict === 'want-to-try') {
     add('unknown', 2, 'Marked “want to try”',
       'It is on your list to sample, but you have not left a verdict yet — the check below is still a prediction.');
+  }
+
+  // Direct evidence outranks prediction: wears of this scent (a
+  // finished bottle, a sample worked through) and a rating filed on
+  // the profile are the wearer knowing it, not taste to infer from.
+  // A decisive verdict already says it, so neither argues beside one.
+  const ratings = journal?.ratings && typeof journal.ratings === 'object' ? journal.ratings : {};
+  const ownRating = firstRating(ratings, [profile.id, ...list(profile.aliases)]);
+  const decisive = ownVerdict && ownVerdict.verdict !== 'want-to-try';
+  if (!decisive && targetWears) {
+    score += targetWears >= 5 ? 4 : targetWears >= 3 ? 3 : 2;
+    add('for', 5, `You have worn it ${targetWears} ${targetWears === 1 ? 'time' : 'times'}`,
+      'Your journal already knows this scent on your skin — a bottle would be a return, not a blind buy.');
+  }
+  if (!decisive && ownRating >= 4) {
+    score += ownRating === 5 ? 5 : 4;
+    add('for', 5, `You rated it ${ownRating}★`,
+      'Your own stars on this scent beat any prediction from the rest of the shelf.');
+  } else if (!decisive && ownRating === 3) {
+    add('unknown', 3, 'You rated it 3★',
+      'Middle of the road on your own stars — a sample would say whether it has grown on you.');
+  } else if (!decisive && ownRating > 0 && ownRating <= 2) {
+    score -= ownRating === 1 ? 6 : 4;
+    add('against', 5, `You rated it ${ownRating}★`,
+      'Your own stars on this scent say a full bottle would have to change your mind.');
   }
 
   const positiveEvidence = noteEvidence([...positive.values()]);
@@ -361,7 +387,7 @@ export function blindBuyCheck(profile, {
   }
 
   const judged = positive.size + negative.size;
-  const thin = judged < 2 && !(ownVerdict && ownVerdict.verdict !== 'want-to-try');
+  const thin = judged < 2 && !decisive && !targetWears && !ownRating;
   let level;
   if (thin) level = 'unknown';
   else if (score >= 4) level = 'lower';
@@ -376,12 +402,14 @@ export function blindBuyCheck(profile, {
         ? 'You already know: not for you.'
         : ownVerdict?.verdict === 'meh'
           ? 'You already know: it left you cold.'
-          : {
-            lower: 'A safer blind buy — for you.',
-            medium: 'Sample first if you can.',
-            higher: 'Do not blind buy this one.',
-            unknown: 'Not enough of your taste on record.',
-          }[level];
+          : targetWears >= 3 && ownRating !== 1 && ownRating !== 2
+            ? 'You have worn it — not really blind.'
+            : {
+              lower: 'A safer blind buy — for you.',
+              medium: 'Sample first if you can.',
+              higher: 'Do not blind buy this one.',
+              unknown: 'Not enough of your taste on record.',
+            }[level];
   const summary = level === 'unknown'
     ? 'Add a few bottles you own, or leave verdicts on scents you have sampled, and this check can judge new scents against your actual taste.'
     : level === 'lower'

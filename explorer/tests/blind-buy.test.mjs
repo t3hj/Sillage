@@ -386,3 +386,40 @@ test('wears split across record and catalogue ids add up', () => {
   assert.ok(check.closest.some(row => row.id === 'owned-a' && row.relation === 'Worn 6 times'),
     JSON.stringify(check.closest));
 });
+
+test('wears and a rating of the scent itself are direct evidence', () => {
+  // A finished bottle you wore ten times is not a blind buy, however
+  // thin the rest of the record: the check once said "not enough of
+  // your taste on record" over ten logged wears of this very scent,
+  // and a 5-star rating filed on the profile counted for nothing.
+  const target = scent('target', { aliases: ['old-target'] });
+  const entries = Array.from({ length: 10 }, (_, i) => ({
+    recordId: 'gone', catalogueId: i ? 'target' : 'old-target',
+    when: `2026-12-${String(i + 1).padStart(2, '0')}T10:00:00`,
+  }));
+  const worn = blindBuyCheck(target, {
+    catalogue: [target], journal: journal({}, entries),
+    now: new Date('2026-12-31T12:00:00'),
+  });
+  assert.notEqual(worn.level, 'unknown');
+  assert.match(worn.headline, /not really blind/);
+  assert.ok(worn.signals.some(s => s.kind === 'for' && /worn it 10 times/i.test(s.label)),
+    JSON.stringify(worn.signals));
+  const rated = blindBuyCheck(target, {
+    catalogue: [target], journal: journal({ 'old-target': 5 }),
+  });
+  assert.equal(rated.level, 'lower');
+  assert.ok(rated.signals.some(s => /rated it 5/i.test(s.label)));
+  const panned = blindBuyCheck(target, {
+    catalogue: [target], journal: journal({ target: 1 }),
+  });
+  assert.equal(panned.level, 'higher');
+  // A decisive verdict already says it; wears must not argue back.
+  const disliked = blindBuyCheck(target, {
+    catalogue: [target], journal: journal({}, entries),
+    verdicts: { target: { verdict: 'dislike' } },
+    now: new Date('2026-12-31T12:00:00'),
+  });
+  assert.equal(disliked.level, 'higher');
+  assert.ok(!disliked.signals.some(s => /worn it/i.test(s.label)));
+});
