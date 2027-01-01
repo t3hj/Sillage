@@ -113,4 +113,8 @@ test('tile: compound notes pull one hue, by their longest stem', () => {
   assert.ok(Math.abs(hue('Teak Wood') - plain) <= 6, `teak hue ${hue('Teak Wood')}`);
   assert.ok(hue('Rosemary') < plain, 'rosemary pulls toward the aromatic group');
   assert.equal(tileFor(profile({ family: 'Oriental' })).family, 'Amber');
+  // Same displayed family, same tile: the raw label once split
+  // Amber tiles across two hues (16 and 27) and two card tints.
+  assert.deepEqual(tileFor(profile({ family: 'Oriental' })),
+    tileFor(profile({ family: 'Amber' })));
 });

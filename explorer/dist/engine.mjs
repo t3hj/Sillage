@@ -162,7 +162,7 @@ export function photoCreditModel(photo) {
 // group; lightness bounded for WCAG AA.
 const TILE_FAMILY_HUES = {
   Woody: 32, Chypre: 82, Aquatic: 196, Citrus: 50, Fresh: 138, Amber: 27,
-  Oriental: 16, Gourmand: 24, Floral: 334, Fruity: 348, 'Fougère': 152,
+  Gourmand: 24, Floral: 334, Fruity: 348, 'Fougère': 152,
   Leather: 21, Aromatic: 214, Musk: 268,
 };
 // Note-group stems and hues: generic, never per-fragrance.
@@ -184,7 +184,8 @@ const tileHash = (value) => {
   return hash;
 };
 export function tileFor(f) {
-  const familyHue = TILE_FAMILY_HUES[f?.family] ?? TILE_FAMILY_HUES.Woody;
+  // One Amber hue: the raw Oriental label must not split the tile.
+  const familyHue = TILE_FAMILY_HUES[familyLabel(f?.family)] ?? TILE_FAMILY_HUES.Woody;
   const tiers = [[f?.topNotes, 3], [f?.middleNotes, 2], [f?.baseNotes, 1]];
   const scores = TILE_NOTE_GROUPS.map(() => 0);
   let headlineNote = '';

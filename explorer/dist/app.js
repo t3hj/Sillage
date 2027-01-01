@@ -168,14 +168,14 @@ function bindDayWeather() {
   });
 }
 const curated=['bleu-de-chanel-edp','maison-margiela-jazz-club','jomalone-wood-sage-sea-salt','dior-homme-intense','tf-oud-wood','kilian-angels-share','chanel-allure-homme-sport','parfums-de-marly-layton','hermes-terre-dhermes'];
-const themes={Woody:['#e4e8df','#525c42'],Chypre:['#e8e6dc','#6a6544'],Aquatic:['#e0e9e8','#426e71'],Citrus:['#eeecd9','#77652a'],Fresh:['#e5e9df','#55684f'],Amber:['#eee3d7','#8a5527'],Oriental:['#e9e1d8','#865332'],Gourmand:['#e8dfd6','#7f5128'],Floral:['#eee3e0','#7d5a4f'],Fougère:['#e4e5e9','#66647a'],Leather:['#e6e0d8','#6f5442'],Aromatic:['#e1e7e7','#466571'],Fruity:['#f0e3da','#8a5a44'],Musk:['#e7e4ec','#5d5570']};
-const theme=f=>themes[f.family]||themes.Woody;
+const themes={Woody:['#e4e8df','#525c42'],Chypre:['#e8e6dc','#6a6544'],Aquatic:['#e0e9e8','#426e71'],Citrus:['#eeecd9','#77652a'],Fresh:['#e5e9df','#55684f'],Amber:['#eee3d7','#8a5527'],Gourmand:['#e8dfd6','#7f5128'],Floral:['#eee3e0','#7d5a4f'],Fougère:['#e4e5e9','#66647a'],Leather:['#e6e0d8','#6f5442'],Aromatic:['#e1e7e7','#466571'],Fruity:['#f0e3da','#8a5a44'],Musk:['#e7e4ec','#5d5570']};
+const theme=f=>themes[f.family==='Oriental'?'Amber':f.family]||themes.Woody;
 // prompt: monogram tile asks owners for a photo.
 function bottle(f,eager=false,prompt=false) {
   const photo=photos[f.id];
   const conc=concentrationText(f);
   const tile=tileFor(f);
-  const caption=tile.note||(tile.family==='Oriental'?'Amber':tile.family);
+  const caption=tile.note||tile.family;
   const mono=`<span class="bottle-mono" aria-hidden="true" style="--mono-bg:${tile.background};--mono-ink:${tile.ink};--mono-accent:${tile.accent}"><span aria-hidden="true">${esc(monogramFor(f))}</span><small class="bottle-mono-note">${esc(caption)}</small>${prompt&&!photo?.path?'<small class="bottle-mono-prompt">Own this bottle? Offer your photo</small>':'<small>Bottle photo unavailable</small>'}</span>`;
   if(!photo?.path) return `<span class="bottle-visual no-photo">${mono}</span>`;
   const dims=Number.isInteger(photo.width)&&photo.width>0&&Number.isInteger(photo.height)&&photo.height>0
