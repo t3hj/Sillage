@@ -63,6 +63,11 @@ export function searchSuggestions(catalogue = [], query = '', options = {}) {
   const seen = new Set();
   words.forEach((word, index) => {
     if (word.length < 4 || vocab.has(word)) return;
+    // A prefix of a catalogue word is still being typed, not a
+    // typo: "layt" opens on Layton and must not offer "lait".
+    for (const candidate of vocab.keys()) {
+      if (candidate.length > word.length && candidate.startsWith(word)) return;
+    }
     const cap = word.length >= 6 ? 2 : 1;
     const candidates = [];
     for (const [candidate, row] of vocab) {

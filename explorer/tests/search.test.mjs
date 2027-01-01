@@ -470,3 +470,12 @@ test('house initials find the house, not only ids that spell them', () => {
   assert.ok(searchCatalogue(catalogue, { query: 'pdm' }).length > 1);
 });
 
+
+test('a word still being typed gets no did-you-mean correction', () => {
+  // "layt" already opens on Layton by prefix, yet the suggestion
+  // slot offered "lait" beside it; "pegasu" offered legasi/peau.
+  // A prefix of a catalogue word is not a typo.
+  assert.deepEqual(searchSuggestions(catalogue, 'layt'), []);
+  assert.deepEqual(searchSuggestions(catalogue, 'pegasu'), []);
+  assert.equal(searchSuggestions(catalogue, 'sovage')[0].query, 'sauvage');
+});
