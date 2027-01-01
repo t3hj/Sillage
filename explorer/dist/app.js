@@ -976,7 +976,7 @@ async function shareSotdCard(entryId) {
   const m=await import('./share-card.mjs');
   const entry=journal.entries.find(e=>e.id===entryId);
   const record=entry?ownedRecords().find(r=>r.id===entry.recordId):null;
-  const catalogueId=entry?.catalogueId||record?.catalogueId;
+  const catalogueId=findProfile(catalogue,entry?.catalogueId||record?.catalogueId)?.id;
   const card=m.buildSotdCard({entry,record,catalogue,journal,photo:catalogueId?photos[catalogueId]:null});
   let photoImage=null;
   if(card.photo)photoImage=await new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=card.photo.url;});

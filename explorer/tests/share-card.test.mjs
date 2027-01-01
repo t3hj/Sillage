@@ -371,3 +371,14 @@ test('a full taste card fits above its footer without label overlap', () => {
     }
   }
 });
+
+test('most worn on the taste card merges wears filed under an old id', () => {
+  const catalogue = [{ id: 'a', name: 'Alpha', brand: 'Brand', aliases: ['old-a'],
+    family: 'Woody', seasons: ['Spring'], topNotes: ['Rose'], middleNotes: [], baseNotes: [] }];
+  const wear = (id, catalogueId, day) => ({ id, recordId: `r${id}`, catalogueId,
+    name: 'Alpha', brand: 'Brand', when: `2026-12-0${day}T10:00:00Z`,
+    occasion: 'Work', weather: 'Cool', note: '' });
+  const card = buildShareCard({ catalogue, collection: [], wishlist: [],
+    journal: { ratings: {}, entries: [wear('1', 'old-a', 1), wear('2', 'a', 2), wear('3', 'a', 3)] } });
+  assert.deepEqual(card.topWorn, [{ label: 'Alpha', detail: 'Brand · 3 wears' }]);
+});

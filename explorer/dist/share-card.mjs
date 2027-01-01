@@ -54,7 +54,7 @@ export function buildShareCard({ catalogue = [], collection = [], journal = null
     .filter(record => record && (!record.productType || record.productType === 'fragrance'));
   const realJournal = withoutDemoJournal(journal) || { ratings: {}, entries: [] };
   const taste = tasteProfile({ catalogue, collection: records, journal: realJournal, wishlist });
-  const insights = wearInsights(realJournal, records, { windowDays: null });
+  const insights = wearInsights(realJournal, records, { windowDays: null, catalogue });
 
   const stats = [
     { label: records.length === 1 ? 'bottle owned' : 'bottles owned', value: String(records.length) },

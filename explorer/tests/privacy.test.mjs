@@ -138,7 +138,7 @@ test('privacy page describes the actual behaviour', () => {
     /Open-Meteo/,
     /BigDataCloud/,
     /share cards — taste profile, scent of the day and wrapped — are drawn on your device/i,
-    /scent-of-the-day card carries the date of that wear/i,
+    /scent-of-the-day card carries the scent, occasion and weather of that wear, and no date/i,
     /no ads, no third-party trackers/i,
     /never sold or shared/i,
     /Signed out, Sillage does not load its sync client library/i,
