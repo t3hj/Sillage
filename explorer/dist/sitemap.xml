@@ -112,6 +112,7 @@
   <url><loc>https://t3hj.github.io/Sillage/guides/brands/xerjoff.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/brands/yves-saint-laurent.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/brands/zoologist-perfumes.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/amber-vs-woody.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/aromatic-vs-citrus.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/aromatic-vs-woody.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/autumn-vs-winter.html</loc><priority>0.6</priority></url>
@@ -144,7 +145,6 @@
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/</loc><priority>0.8</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/musk-vs-amber.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/night-vs-hot-weather.html</loc><priority>0.6</priority></url>
-  <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/oriental-vs-woody.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/oud-vs-sandalwood.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/parfum-vs-eau-de-parfum.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/comparisons/rainy-weather-vs-hot-weather.html</loc><priority>0.6</priority></url>
@@ -197,9 +197,12 @@
   <url><loc>https://t3hj.github.io/Sillage/guides/families/</loc><priority>0.8</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/families/leather.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/families/musk.html</loc><priority>0.6</priority></url>
-  <url><loc>https://t3hj.github.io/Sillage/guides/families/oriental.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/families/woody.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/amber-for-formal.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/amber-for-home.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/amber-for-outdoor.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/amber-for-university.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/amber-for-work.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/aromatic-for-formal.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/aromatic-for-gym.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/aromatic-for-home.html</loc><priority>0.6</priority></url>
@@ -220,10 +223,6 @@
   <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/gourmand-for-outdoor.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/gourmand-for-work.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/</loc><priority>0.8</priority></url>
-  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/oriental-for-home.html</loc><priority>0.6</priority></url>
-  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/oriental-for-outdoor.html</loc><priority>0.6</priority></url>
-  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/oriental-for-university.html</loc><priority>0.6</priority></url>
-  <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/oriental-for-work.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/woody-for-formal.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/woody-for-home.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-occasions/woody-for-night-out.html</loc><priority>0.6</priority></url>
@@ -233,10 +232,13 @@
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/citrus-aromatic.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/citrus-floral.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/citrus-woody.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/dark-amber.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/elegant-amber.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/elegant-aromatic.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/elegant-citrus.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/elegant-gourmand.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/elegant-woody.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/fresh-amber.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/fresh-citrus.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/fresh-floral.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/fresh-woody.html</loc><priority>0.6</priority></url>
@@ -248,17 +250,19 @@
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/sexy-floral.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/sexy-fruity.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/sexy-woody.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/spicy-amber.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/spicy-aromatic.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/spicy-citrus.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/spicy-woody.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/sweet-amber.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/sweet-citrus.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/sweet-floral.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/sweet-fruity.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/woody-amber.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/woody-aromatic.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/woody-citrus.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/woody-floral.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/woody-fruity.html</loc><priority>0.6</priority></url>
-  <url><loc>https://t3hj.github.io/Sillage/guides/family-vibes/woody-oriental.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/</loc><priority>0.9</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/notes/akigalawood.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/notes/aldehydes.html</loc><priority>0.6</priority></url>
@@ -544,14 +548,13 @@
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/violet-heart-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/woody-notes-base-note.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/positions/ylang-ylang-heart-note.html</loc><priority>0.6</priority></url>
+  <url><loc>https://t3hj.github.io/Sillage/guides/seasonal/amber-for-summer.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/seasonal/aromatic-for-winter.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/seasonal/citrus-for-winter.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/seasonal/floral-for-summer.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/seasonal/floral-for-winter.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/seasonal/fruity-for-winter.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/seasonal/</loc><priority>0.8</priority></url>
-  <url><loc>https://t3hj.github.io/Sillage/guides/seasonal/oriental-for-summer.html</loc><priority>0.6</priority></url>
-  <url><loc>https://t3hj.github.io/Sillage/guides/seasonal/oriental-for-winter.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/seasonal/woody-for-summer.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/seasonal/woody-for-winter.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/seasons/autumn.html</loc><priority>0.6</priority></url>
@@ -569,7 +572,6 @@
   <url><loc>https://t3hj.github.io/Sillage/guides/subfamilies/</loc><priority>0.8</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/subfamilies/leather.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/subfamilies/musk.html</loc><priority>0.6</priority></url>
-  <url><loc>https://t3hj.github.io/Sillage/guides/subfamilies/oriental.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/subfamilies/woody.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/vibes/citrus.html</loc><priority>0.6</priority></url>
   <url><loc>https://t3hj.github.io/Sillage/guides/vibes/clean.html</loc><priority>0.6</priority></url>
