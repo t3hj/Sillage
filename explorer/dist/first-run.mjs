@@ -10,7 +10,9 @@ export const firstRunKey = 'sillage-first-run-v1';
 
 const count = value => (Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
 
-export function firstRunSteps({ collection = 0, journal = 0, wishlist = 0, saved = 0 } = {}) {
+export function firstRunSteps(counts = {}) {
+  const { collection = 0, journal = 0, wishlist = 0, saved = 0 } =
+    counts && typeof counts === 'object' ? counts : {};
   return [
     {
       id: 'add-bottle',

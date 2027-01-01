@@ -43,3 +43,8 @@ test('malformed counts are treated as empty, never as progress', () => {
   assert.equal(state.doneCount, 0);
   assert.equal(state.visible, true);
 });
+
+test('junk counts read as an untouched shelf, never a crash', () => {
+  assert.equal(firstRunState(null).doneCount, 0);
+  assert.equal(firstRunSteps(null).length, 3);
+});
