@@ -291,6 +291,10 @@ test('note taxonomy merges true synonyms and case variants, keeps near neighbour
   assert.equal(noteKey('Pine Needles'), noteKey('Pine Needle'));
   assert.equal(noteKey('Ambrette Seeds'), noteKey('Ambrette'));
   assert.equal(noteKey('Juniper Berry'), noteKey('Juniper'));
+  // Animalic is the animalic notes, and a tobacco flower is the
+  // tobacco blossom: each lone spelling sat outside the main note.
+  assert.equal(noteKey('Animalic'), noteKey('Animalic Notes'));
+  assert.equal(noteKey('Tobacco Flower'), noteKey('Tobacco Blossom'));
   assert.notEqual(noteKey('Spice'), noteKey('Spices'));
   assert.notEqual(noteKey('Sea Notes'), noteKey('Marine Notes'));
   assert.notEqual(noteKey('Orris'), noteKey('Iris'));
