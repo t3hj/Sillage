@@ -114,11 +114,12 @@ breakdowns: notes in at least 18 fragrances, brands with at least 5
 listed scents (every listed scent named, the same line the family
 taxonomy uses), families with at least 5, subfamilies recorded for at
 least 20, and the four seasons. At the 2,097-fragrance catalogue that
-is 129 note guides, 97 brand guides (catalogue spelling variants —
+is 129 note guides, 94 brand guides (catalogue spelling variants —
 Dolce & Gabbana/Dolce&Gabbana, Hermes/Hermès and the like — are counted
-as one house, so houses such as Chanel are covered), all 14 family
-guides (the family line is set so the whole taxonomy is covered;
-Fresh, Chypre and Fougère are small but name every listed scent), 11
+as one house, so houses such as Chanel are covered), all 13 family
+guides (Oriental counted with Amber, as the app reads it; the family
+line is set so the whole taxonomy is covered, and Fresh, Chypre and
+Fougère are small but name every listed scent), 10
 subfamily guides (Aquatic, at 6 recorded, falls short and the one-off
 subfamily descriptions stay in Explore), 11 accord guides (prominent
 in at least 40 fragrances; Aquatic & marine, at 15, falls short), 4
@@ -128,17 +129,17 @@ short), 6 concentration guides (at least 5 listed), 12 performance
 guides (a longevity, sillage or intensity rating listed for at least
 15 fragrances and at most two-thirds of the catalogue, so Light
 sillage at 17 and Light intensity at 22 are covered), 5 condition
-guides, 63 note-pairing guides, 58 comparison pages, 9 seasonal
+guides, 63 note-pairing guides, 58 comparison pages, 8 seasonal
 family guides, 58 note-position guides (at least 40 fragrances in the
 tier and at most four-fifths of the note's scents), 30
-family-for-occasion guides, 28 family-vibe guides and 9
+family-for-occasion guides, 33 family-vibe guides and 9
 occasion-season guides (each at least 50 in the overlap, the tag
-covering a fifth to three-quarters of the set it narrows) — 558 guides
-plus 19 hubs, 577 pages in all, plus ten redirect stubs (two note
-aliases, five retired note-position guides and three merged-brand
-guides). The
-sitemap lists those 577 pages alongside the app, privacy, data
-notice, for-brands and submit-brand pages (582 URLs), each page canonicalising to its sitemap URL with
+covering a fifth to three-quarters of the set it narrows) — 560 guides
+plus 19 hubs, 579 pages in all, plus twenty redirect stubs (two note
+aliases, five retired note-position guides, three merged-brand
+guides and ten retired Oriental guides). The
+sitemap lists those 579 pages alongside the app, privacy, data
+notice, for-brands and submit-brand pages (584 URLs), each page canonicalising to its sitemap URL with
 matching Open Graph tags.
 Thinner subjects stay in Explore rather than becoming stub pages.
 

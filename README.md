@@ -3,7 +3,7 @@
 [Open Sillage](https://t3hj.github.io/Sillage/)
 
 A fragrance wardrobe for organising bottles from a 2,097-fragrance catalogue
-(192 brands, 558 guides and 134 verified bottle photos — 55 with a
+(192 brands, 560 guides and 134 verified bottle photos — 55 with a
 recorded licence, the rest credited retailer/brand images — as of
 31 December 2026), finding what to wear and keeping a wear journal.
 The live app uses a near-black green, gold and cream theme.

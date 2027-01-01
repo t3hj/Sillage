@@ -27,13 +27,14 @@ export const SITE = "https://t3hj.github.io/Sillage/";
 // notes and brands stay in the app's Explore view only. The family line
 // sits at five so the whole family taxonomy is covered — Fresh, Chypre
 // and Fougère are small but complete, with every listed scent named.
-// At the current 2,097-fragrance catalogue these give 558 guides: 129
+// At the current 2,097-fragrance catalogue these give 560 guides: 129
 // notes, 94 brands (spelling variants such as Dolce & Gabbana /
-// Dolce&Gabbana counted as one house), all 14 families, 11 subfamilies,
+// Dolce&Gabbana counted as one house), all 13 families (Oriental counted with Amber, as the app
+// reads it), 10 subfamilies,
 // 11 accords, the four seasons, 7 occasions, 10 vibes, 6 concentrations,
 // 63 note pairings, 58 comparisons, 12 performance ratings (longevity,
-// sillage and intensity), 5 wearing conditions, 9 seasonal family
-// guides, 58 note-position guides, 30 family-for-occasion guides, 28
+// sillage and intensity), 5 wearing conditions, 8 seasonal family
+// guides, 58 note-position guides, 30 family-for-occasion guides, 33
 // family-vibe guides and 9 occasion-season guides, plus 19 hub pages.
 // The note, brand and pairing lines sit where a page still names every
 // listed scent (or a labelled sample) with breakdowns that mean

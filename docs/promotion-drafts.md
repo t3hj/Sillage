@@ -14,7 +14,7 @@ reconciled.
   the wearer signs in. Works offline after the first visit.
 - **Catalogue:** 2,097 fragrances from 192 brands, counted from
   `explorer/dist/catalogue-index.json`.
-- **Guides:** 558 fragrance guides on 587 guide pages (hubs and
+- **Guides:** 560 fragrance guides on 599 guide pages (hubs and
   redirect stubs make up the rest), counted from
   `explorer/dist/guides/`; every figure on a guide page is counted
   from the catalogue itself.
@@ -53,7 +53,7 @@ Sillage is a free, private fragrance wardrobe for 2,097 scents
 across 192 brands. Organise the bottles, decants and samples you
 own, keep a wishlist with target prices, log what you wear, and
 get a daily pick explained against the weather and your plans.
-Explore 488 notes and 558 guides counted from the catalogue
+Explore 488 notes and 560 guides counted from the catalogue
 itself. No ads, no trackers, works offline, and your collection
 stays on your device unless you sign in to sync.
 
