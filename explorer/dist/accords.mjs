@@ -6,7 +6,7 @@ const ACCORDS = [
     'citrus', 'yuzu', 'petitgrain', 'clementine', 'tangerine', 'pomelo', 'citron', 'kumquat', 'cedrat', 'verbena', 'mandora', 'kalamansi']],
   ['green', 'Fresh & green', ['green', 'fig leaf', 'tea', 'mint', 'basil', 'galbanum', 'angelica',
     'herbal', 'grass', 'fern', 'fresh', 'violet leaf', 'tomato leaf', 'cucumber', 'bamboo',
-    'aloe', 'ivy', 'sage', 'eucalyptus', 'hay', 'mate', 'shiso', 'olive',
+    'aloe', 'ivy', 'eucalyptus', 'hay', 'mate', 'shiso', 'olive',
     'blackcurrant leaf', 'santolina', 'cactus', 'gentian', 'celery', 'vegetal',
     'almdudler', 'cannabis']],
   ['floral', 'Floral', ['orange blossom', 'rose', 'jasmine', 'tuberose', 'lily', 'iris',
@@ -58,7 +58,7 @@ const ACCORDS = [
     'calypsone', 'metallic', 'flint']],
   ['aromatic', 'Aromatic & herbal', ['aromatic', 'lavender', 'lavandin', 'rosemary', 'thyme', 'artemisia',
     'wormwood', 'juniper', 'camphor', 'menthol', 'fougere', 'clary', 'tarragon',
-    'marjoram', 'bay', 'absinthe', 'oregano', 'myrtle', 'juniper berries', 'laurel', 'buchu',
+    'marjoram', 'bay', 'sage', 'absinthe', 'oregano', 'myrtle', 'juniper berries', 'laurel', 'buchu',
     'dill', 'lovage', 'hyssop', 'palmarosa', 'bouquet garni', 'black hemlock', 'flouve']],
 ];
 export const accordLabels = Object.fromEntries(ACCORDS.map(([id, label]) => [id, label]));
@@ -91,6 +91,7 @@ const NOTE_ACCORD_OVERRIDES = {
   'olive wood': 'woody', pepperwood: 'woody', 'rhubarb wood': 'woody',
   'lemon wood': 'woody', 'sea fennel': 'aquatic', 'woody musk': 'musky',
   gingerbread: 'sweet', rosehip: 'fruity', 'lemon sorbet': 'sweet',
+  amberwood: 'woody', wintergreen: 'aromatic', 'green watery accord': 'aquatic',
   peppermint: 'green', 'orange flower': 'floral', 'bay rum': 'aromatic',
   rain: 'aquatic', 'rain notes': 'aquatic', ozone: 'aquatic', snow: 'aquatic',
 };
@@ -182,10 +183,8 @@ export function accordBars(profile, { limit = 6 } = {}) {
   return barsFor(profile).slice(0, count).map(copyRow);
 }
 
-// A main accord must be backed by at least one listed note. Family and
-// vibe weight alone once promoted 100 profiles to a "main accord" with
-// no supporting note at all, which the accord filter then presented as
-// a match. The bars still show that family signal, labelled computed.
+// A main accord must be backed by a listed note: family/vibe weight
+// alone once promoted 100 profiles with no supporting note.
 export const mainAccords = profile => barsFor(profile)
   .filter(row => row.share >= mainAccordShare && row.notes.length > 0).map(copyRow);
 // Shares are weights over listed notes, family and (mostly estimated)

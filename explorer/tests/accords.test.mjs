@@ -43,6 +43,14 @@ test('a note belongs to one accord, longest stem wins', () => {
   assert.equal(accordForNote('Woody Musk'), 'musky');
   assert.equal(accordForNote('Gingerbread'), 'sweet'); // a bake, not ginger
   assert.equal(accordForNote('Rosehip'), 'fruity'); // the fruit, not the flower
+  // Sage filed green while clary sage filed aromatic: one herb, two
+  // accord families, two motifs. Amberwood is a woody synthetic the
+  // amber stem outranked; wintergreen only contains "green".
+  assert.equal(accordForNote('Sage'), 'aromatic');
+  assert.equal(accordForNote('Clary Sage'), 'aromatic');
+  assert.equal(accordForNote('Amberwood'), 'woody');
+  assert.equal(accordForNote('Wintergreen'), 'aromatic');
+  assert.equal(accordForNote('Green Watery Accord'), 'aquatic');
   assert.equal(accordForNote('Lemon sorbet'), 'sweet'); // a dessert, not a citrus
   assert.equal(accordForNote('Unobtainium'), null);
   assert.equal(accordForNote(''), null);
@@ -125,7 +133,7 @@ test('main accords are the bars at or over a fifth of the profile', () => {
   assert.deepEqual(mainAccords(profile()), []);
   // Real catalogue: counts match the accord guides' threshold reading.
   const woody = catalogue.filter(f => mainAccords(f).some(row => row.accord === 'woody'));
-  assert.equal(woody.length, 949); // Oriental subfamilies now weigh as amber, diluting nine woody shares under a fifth
+  assert.equal(woody.length, 966); // Amberwood weighs as the woody synthetic it is
 });
 
 test('bars are cached per profile but recompute after an edit', () => {
