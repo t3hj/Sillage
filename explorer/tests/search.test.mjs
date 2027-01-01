@@ -390,6 +390,12 @@ test('a query ranks the scent it names first, not fuzzy or note matches', () => 
   assert.equal(first('creed aventus').name, 'Aventus');
   assert.equal(first('mugler angel').name, 'Angel');
   assert.equal(first('montblanc explorer').name, 'Explorer');
+  // A name repeating its brand must not outrank the exact profile:
+  // "byredo animalique" opened on Animalique Byredo, "joop homme"
+  // on Joop Homme, each scoring the brand word as a name word.
+  assert.equal(first('byredo animalique').id, 'byredo-animalique');
+  assert.equal(first('joop homme').id, 'joop-homme-edt');
+  assert.equal(first('versace eros eau de toilette').id, 'versace-eros-eau-de-toilette');
   const lhomme = searchCatalogue(catalogue, { query: "l'homme" }).slice(0, 3);
   assert.ok(lhomme.every(f => /l.?homme/i.test(f.name)), lhomme.map(f => f.name).join());
   // No query keeps curated order; an explicit sort still wins.

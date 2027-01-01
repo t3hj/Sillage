@@ -364,6 +364,14 @@ export function sortProfiles(profiles, sort = 'curated', curated = [], accords =
 function relevanceScore(profile, queryTokens, phrase) {
   const { nameTokens, brandTokens, aliasTokens, noteTokens, accordTokens, concentration, abbrev } = profileData(profile);
   let score = 0;
+  // Brand and name together, no word spare or repeated, judged
+  // before the concentration strip below: a name repeating the
+  // brand ("Animalique Byredo" by Byredo) scored its brand word
+  // as a name word and outranked the exact profile.
+  const namedTokens = new Set(queryTokens);
+  const brandNameTokens = [...brandTokens, ...nameTokens];
+  if (brandNameTokens.length === queryTokens.length
+    && [...brandNameTokens].sort().join(' ') === [...queryTokens].sort().join(' ')) score += 200;
   // A spelled-out concentration scores on that field, not as name
   // words; unrecorded is neither rewarded nor punished.
   const phraseOf = text => (text.match(/extrait de parfum|eau de (?:toilette|parfum|cologne)/) || [])[0];
@@ -380,7 +388,10 @@ function relevanceScore(profile, queryTokens, phrase) {
   const compactName = nameTokens.join('');
   const brandName = `${brandTokens.join(' ')} ${name}`;
   // Exactness is a token set, not phrase order ("sauvage dior").
-  const querySet = new Set(queryTokens);
+  // Exactness reads the words as typed, concentration included:
+  // stripping it first left "Eros Eau de Toilette" not wholly named
+  // by "versace eros eau de toilette" while plain Eros was.
+  const querySet = namedTokens;
   if (nameTokens.length && nameTokens.every(t => querySet.has(t))
     && queryTokens.every(t => nameTokens.includes(t)
       || brandTokens.includes(t) || aliasTokens.has(t))) score += 1000;
