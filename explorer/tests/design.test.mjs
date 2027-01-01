@@ -183,3 +183,14 @@ test('an empty collection shows no search or filter controls over nothing', () =
   assert.match(app, /displayRecords\(\)\.length\?`<div class="collection-controls">/);
   assert.match(app, /\$\('#collection-search'\)\?\.addEventListener/);
 });
+
+test('zero counts wear no badge in the nav or the saved tab', () => {
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  // A green "0" beside Compare and "Saved 0" tell a first visitor
+  // nothing they do not know; the badges appear with the first entry.
+  assert.match(html, /id="nav-count" hidden>0</);
+  assert.equal((app.match(/\$\('#nav-count'\)\.hidden=!state\.compare\.length;/g) || []).length, 2);
+  assert.match(app, /id="saved-count"\$\{state\.saved\.length\?'':' hidden'\}/);
+  assert.match(app, /\$\('#saved-count'\)\.hidden=!state\.saved\.length;/);
+  assert.match(css, /#nav-count\[hidden\][^{]*\{[^}]*display:\s*none/);
+});

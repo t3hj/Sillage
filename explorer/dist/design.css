@@ -74,6 +74,7 @@ footer p, footer button, footer a, .sync-footer { font-size: 12px; }
 .nav:hover { color: var(--ink); background: var(--surface-1); }
 .nav.active { color: var(--gold); background: color-mix(in srgb, var(--forest) 34%, transparent); }
 .nav.active:after { display: none; }
+#nav-count[hidden], #saved-count[hidden] { display: none; }
 #nav-count {
   width: auto; min-width: 20px; height: 20px; padding: 0 6px;
   border-radius: var(--radius-pill); font-size: 11px; font-weight: 700;
