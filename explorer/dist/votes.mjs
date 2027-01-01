@@ -112,9 +112,16 @@ export function clearPendingVotes(state) {
 // anything you have not changed locally; a pending local change wins
 // until it has been sent.
 export function mergeMyVotes(state, scentId, mine, owner = '') {
-  const next = normaliseVotes(state);
+  let next = normaliseVotes(state);
   if (!validScentId(scentId) || !mine || typeof mine !== 'object' || Array.isArray(mine)) return next;
-  if (typeof owner === 'string' && owner && owner.length <= 64) next.owner = owner;
+  if (typeof owner === 'string' && owner && owner.length <= 64) {
+    // A different account signed in without the sign-out clearing
+    // running: pending votes cast under the old owner must never be
+    // re-owned and flushed under the new one. They settle as local
+    // records, exactly as clearPendingVotes leaves them.
+    if (next.owner && next.owner !== owner) next = clearPendingVotes(next);
+    next.owner = owner;
+  }
   const entry = { ...next.votes[scentId] };
   for (const dimension of voteDimensions) {
     if (entry[dimension.id]?.pending) continue;
@@ -264,9 +271,15 @@ export function createVoteClient({
     }
   }
 
-  async function cast(scentId, dimension, value) {
+  async function cast(scentId, dimension, value, expectedOwner = '') {
     const session = readSession(storage);
     if (!session) return { ok: false, reason: 'signed-out', signedIn: false };
+    // A flush sends under the account it started with: if the stored
+    // session changed hands mid-flush, the rest wait rather than
+    // counting under whoever signed in next.
+    if (expectedOwner && session.owner && session.owner !== expectedOwner) {
+      return { ok: false, reason: 'different-account', signedIn: true };
+    }
     if (!validScentId(scentId) || !dimensionById.has(dimension) ||
         (value !== null && !validValue(dimension, value))) {
       return { ok: false, reason: 'unavailable', signedIn: true };
@@ -293,7 +306,7 @@ export function createVoteClient({
     let sent = 0;
     let summary = null;
     for (const pending of pendingVotes(next, limit)) {
-      const result = await cast(pending.scentId, pending.dimension, pending.value);
+      const result = await cast(pending.scentId, pending.dimension, pending.value, session.owner);
       if (!result.ok) return { state: next, sent, reason: result.reason, summary };
       next = markVoteSynced(next, pending.scentId, pending.dimension, pending.value);
       if (session.owner) next.owner = session.owner;

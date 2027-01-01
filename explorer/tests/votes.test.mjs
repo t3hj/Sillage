@@ -264,3 +264,16 @@ test('a pending vote survives the local cap ahead of synced records', () => {
   assert.equal(Object.keys(kept.votes).length, 2000);
   assert.ok(kept.votes['new-scent']);
 });
+
+test('a new account never inherits pending votes from the old owner', () => {
+  const state = { owner: 'alice', votes: {
+    [profile.id]: { longevity: { value: 'Strong', pending: true, at: 1 },
+      season: { value: null, pending: true, at: 2 } },
+  } };
+  const merged = mergeMyVotes(state, 'other-scent', { longevity: 'Light' }, 'bob');
+  assert.equal(merged.owner, 'bob');
+  assert.deepEqual(pendingVotes(merged), [],
+    'alice\'s unsent vote and retraction do not flush under bob');
+  assert.equal(voteFor(merged, profile.id, 'longevity').pending, false);
+  assert.equal(voteFor(merged, profile.id, 'season'), null);
+});
