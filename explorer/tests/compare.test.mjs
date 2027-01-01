@@ -189,6 +189,20 @@ test('a level leader says what the pair is level at', () => {
   assert.match(row.detail, /Strong longevity/);
 });
 
+test('a level leader resting on an estimate says so', () => {
+  const measured = scent('Measured', { longevity: 'Strong' });
+  const guessed = scent('Guessed', { longevity: 'Strong', estimated: ['longevity'] });
+  for (const pair of [[measured, guessed], [guessed, measured]]) {
+    const row = compareLeaders(pair).find(r => r.label === 'Longest-lasting');
+    assert.match(row.detail, /Level at Strong longevity \(one estimated\):/);
+  }
+  const both = compareLeaders([guessed, scent('Also Guessed',
+    { longevity: 'Strong', estimated: ['longevity'] })])
+    .find(r => r.label === 'Longest-lasting');
+  assert.match(both.detail, /\(estimated\):/);
+  assert.doesNotMatch(both.detail, /one estimated/);
+});
+
 test('the picker speaks Explore shorthand and ranks the scent named first', () => {
   // "pdm layton", "jpg le male", "tf tobacco", "br540" and
   // "dolce and gabbana light" all found nothing in the picker while

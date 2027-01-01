@@ -113,14 +113,19 @@ export function compareSummary(input = []) {
 
 // Per-dimension leaders. `score` returns 0 for "not rated / unknown",
 // which can never lead; equal top scores lead nobody.
-const leader = (scents, label, score, detail) => {
+const leader = (scents, label, score, detail, estimated = () => false) => {
   const scored = scents.map(f => ({ f, value: score(f) })).filter(row => row.value > 0);
   if (scored.length < 2) return null;
   const top = Math.max(...scored.map(row => row.value));
   const winners = scored.filter(row => row.value === top);
-  return winners.length === 1
-    ? { label, id: winners[0].f.id, name: winners[0].f.name, detail: detail(winners[0].f, top) }
-    : { label, id: null, name: null, detail: `Level at ${detail(winners[0].f, top, true).replace(/ \(estimated\)$/, '')}: ${winners.map(row => row.f.name).join(', ').replace(/, ([^,]*)$/, ' and $1')}` };
+  if (winners.length === 1)
+    return { label, id: winners[0].f.id, name: winners[0].f.name, detail: detail(winners[0].f, top) };
+  // A tie resting on an estimate says so, whichever side carries it:
+  // stripping the marker presented the level claim as measured.
+  const estCount = winners.filter(row => estimated(row.f)).length;
+  const estNote = estCount === winners.length ? ' (estimated)'
+    : estCount ? ' (one estimated)' : '';
+  return { label, id: null, name: null, detail: `Level at ${detail(winners[0].f, top, true).replace(/ \(estimated\)$/, '')}${estNote}: ${winners.map(row => row.f.name).join(', ').replace(/, ([^,]*)$/, ' and $1')}` };
 };
 
 export function compareLeaders(input = []) {
@@ -132,16 +137,16 @@ export function compareLeaders(input = []) {
   // them says so instead of presenting an estimate as a measurement.
   const est = (f, field) => (isEstimated(f, field) ? ' (estimated)' : '');
   return [
-    leader(scents, 'Longest-lasting', f => rank(f.longevity), f => `${f.longevity} longevity${est(f, 'longevity')}`),
-    leader(scents, 'Biggest trail', f => rank(f.sillage), f => `${f.sillage} sillage${est(f, 'sillage')}`),
-    leader(scents, 'Most intense', f => rank(f.intensity), f => `${f.intensity} intensity${est(f, 'intensity')}`),
+    leader(scents, 'Longest-lasting', f => rank(f.longevity), f => `${f.longevity} longevity${est(f, 'longevity')}`, f => isEstimated(f, 'longevity')),
+    leader(scents, 'Biggest trail', f => rank(f.sillage), f => `${f.sillage} sillage${est(f, 'sillage')}`, f => isEstimated(f, 'sillage')),
+    leader(scents, 'Most intense', f => rank(f.intensity), f => `${f.intensity} intensity${est(f, 'intensity')}`, f => isEstimated(f, 'intensity')),
     // A tie is level at the total: the split differs per scent, so
     // printing the first scent's split would describe only one.
     leader(scents, 'Widest wearing range', breadth, (f, top, tied) => {
       if (tied) return `${top} wearing tags`;
       const part = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
       return `${part(distinctValues(occasionsOf(f)).length, 'occasion')} · ${part(distinctValues(f.seasons).length, 'season')} · ${part(distinctValues(f.weather).length, 'weather setting')}${['occasions', 'seasons', 'weather'].some(field => isEstimated(f, field)) ? ' (estimated)' : ''}`;
-    }),
+    }, f => ['occasions', 'seasons', 'weather'].some(field => isEstimated(f, field))),
     leader(scents, 'Deepest note pyramid', f => noteSet(f).size, (f, top) => `${top} distinct notes`),
   ].filter(Boolean);
 }
