@@ -66,7 +66,7 @@ test('leaders need a strict lead and a real rating; ties name nobody', () => {
   const leaders = Object.fromEntries(compareLeaders([strong, mild]).map(row => [row.label, row]));
   assert.equal(leaders['Longest-lasting'].name, 'Strong One');
   assert.equal(leaders['Biggest trail'].id, null);
-  assert.match(leaders['Biggest trail'].detail, /Level: Strong One and Mild One/);
+  assert.match(leaders['Biggest trail'].detail, /Level at Strong sillage: Strong One and Mild One/);
   const unrated = compareLeaders([
     scent('a', { longevity: 'Not rated' }), scent('b', { longevity: 'Light' }),
   ]);
@@ -167,4 +167,12 @@ test('a current id wins over an alias, and a scent never compares with itself', 
   assert.deepEqual(compareLeaders([scent('a'), scent('a')]), []);
   assert.deepEqual(noteOverlap([scent('a'), scent('a')]).pairs, []);
   assert.deepEqual(comparePickerResults([null, scent('alpha')], 'alpha', []).map(f => f.id), ['alpha']);
+});
+
+test('a level leader says what the pair is level at', () => {
+  const a = scent('a', { longevity: 'Strong' });
+  const b = scent('b', { longevity: 'Strong' });
+  const row = compareLeaders([a, b]).find(r => r.label === 'Longest-lasting');
+  assert.equal(row.id, null);
+  assert.match(row.detail, /Strong longevity/);
 });

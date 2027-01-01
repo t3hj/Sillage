@@ -114,7 +114,7 @@ const leader = (scents, label, score, detail) => {
   const winners = scored.filter(row => row.value === top);
   return winners.length === 1
     ? { label, id: winners[0].f.id, name: winners[0].f.name, detail: detail(winners[0].f, top) }
-    : { label, id: null, name: null, detail: `Level: ${winners.map(row => row.f.name).join(', ').replace(/, ([^,]*)$/, ' and $1')}` };
+    : { label, id: null, name: null, detail: `Level at ${detail(winners[0].f, top).replace(/ \(estimated\)$/, '')}: ${winners.map(row => row.f.name).join(', ').replace(/, ([^,]*)$/, ' and $1')}` };
 };
 
 export function compareLeaders(input = []) {
