@@ -2,7 +2,7 @@
 // catalogue and the wearer's own records. No other users exist here, so
 // nothing invents reviews, ratings or vote counts.
 import { verdictLabels, normaliseVerdicts } from './verdicts.mjs';
-import { withoutDemoRecords } from './demo-wardrobe.mjs';
+import { isDemoId, withoutDemoRecords } from './demo-wardrobe.mjs';
 import { estimatedFields, familyLabel, noteKey } from './engine.mjs';
 import { firstRating } from './journal.mjs';
 
@@ -165,7 +165,7 @@ export function thisOrThatPool({ catalogue = [], collection = [], wishlist = [],
     if (record?.catalogueId && (!record.productType || record.productType === 'fragrance')) ids.add(record.catalogueId);
   }
   for (const item of Array.isArray(wishlist) ? wishlist : []) {
-    if (item?.catalogueId) ids.add(item.catalogueId);
+    if (item?.catalogueId && !isDemoId(item.id)) ids.add(item.catalogueId);
   }
   for (const [id, entry] of Object.entries(normaliseVerdicts(verdicts))) {
     if (entry.verdict === 'love' || entry.verdict === 'like') ids.add(id);
@@ -278,7 +278,7 @@ export function listExport({ catalogue = [], collection = [], wishlist = [], ver
     })
     .sort(byBrandName);
   const wanted = (Array.isArray(wishlist) ? wishlist : [])
-    .filter(item => item && text(item.name))
+    .filter(item => item && !isDemoId(item.id) && text(item.name))
     .map(item => ({
       brand: clean(item.brand, 60),
       name: clean(item.name, 72),

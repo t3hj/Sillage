@@ -348,3 +348,11 @@ test('the CSV export keeps family and rating together', () => {
   const csv = listExportCsv({ owned: [{ brand: 'B', name: 'A', concentration: 'EDP', family: 'Floral', rating: 4 }], wishlist: [], verdicts: [] });
   assert.match(csv, /owned,B,A,EDP,4\/5 · Floral/);
 });
+
+test('a demo wishlist entry is not the wearer\'s stake or export', () => {
+  // Demo bottles were stripped from the pool and the export, but a
+  // demo wishlist item rode both as if the wearer had chosen it.
+  const wishlist = [{ id: 'demo-amber', catalogueId: 'amber', brand: 'Brand', name: 'Amber One' }];
+  assert.deepEqual(thisOrThatPool({ catalogue, wishlist }).map(p => p.id), []);
+  assert.deepEqual(listExport({ catalogue, wishlist }).wishlist, []);
+});
