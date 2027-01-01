@@ -541,5 +541,5 @@ test('an empty result blames filters, not the query, when filters hide it', () =
   // add it manually — a duplicate of a listed bottle. When filters
   // are active the copy must say they may be hiding the match.
   const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
-  assert.match(app, /count\?'Your filters may be hiding it/);
+  assert.match(app, /\(count\|\|state\.category!=='all'\)\?'Your filters may be hiding it/);
 });
