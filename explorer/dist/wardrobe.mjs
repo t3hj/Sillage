@@ -95,9 +95,8 @@ function rotationRows(records,journal,{now=new Date(),occasion='',catalogue=[],p
       if(countField(e.compliments))row.occasionCompliments+=e.compliments;
     }
   }
-  // The share is of wears of bottles still owned: wears logged
-  // against a since-deleted bottle must not dilute it, or a scent
-  // worn for every owned wear last month reads as a minority.
+  // Share of wears of bottles still owned; deleted bottles' wears
+  // must not dilute it.
   const wearsLast30Total=[...rows.values()].reduce((sum,row)=>sum+row.wearsLast30,0);
   for(const row of rows.values()){
     // A re-added bottle inherits the scent's wears (above); the
@@ -171,6 +170,10 @@ export function wardrobeRotation(records,journal,{now=new Date(),profiles=[]}={}
     dueNext,overplayed,complimentLeaders,
     coverage:shelf.length?{
       shelf:shelf.length,
+      // Unlinked bottles carry no guidance: gaps are linked-only.
+      unlinked:Math.max(0,rows.reduce((sum,r)=>sum+r.records,0)
+        -rows.filter(r=>r.catalogueId&&shelf.some(p=>p.id===r.catalogueId))
+          .reduce((sum,r)=>sum+r.records,0)),
       occasions:occasionCounts,
       uncoveredOccasions:occasionCounts.filter(o=>o.count===0).map(o=>o.label),
       seasons:seasonCounts,
@@ -233,11 +236,8 @@ export function shelfBalance(records,journal,{now=new Date(),profiles=[]}={}) {
       }
     }
 
-  // Close neighbours via an inverted index, not every pair: a
-  // 300-bottle shelf is ~45,000 pairs and the journal render paid
-  // ~85ms for them. Only pairs sharing at least two notes can pass
-  // either threshold, so count shared notes per pair from the note
-  // lists and evaluate just those.
+  // Close neighbours via an inverted index, not every pair: only
+  // pairs sharing two notes can pass, so evaluate just those.
   const byNote=new Map();
   shelf.forEach((row,i)=>{for(const key of row.notes.keys()){
     if(!byNote.has(key))byNote.set(key,[]);

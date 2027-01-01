@@ -325,3 +325,14 @@ test('a current id wins over another profile alias in rotation',()=>{
   const r=wardrobeRotation(records,{entries:[],ratings:{}},{now,catalogue});
   assert.deepEqual(r.dueNext.map(row=>row.catalogueId).sort(),['x','y']);
 });
+
+test('coverage admits the bottles it cannot judge',()=>{
+  // A manual bottle with no catalogue link has no wearing guidance,
+  // so "nothing for gym" overstates what the linked shelf proves.
+  const records=[record(),record({id:'manual',catalogueId:null,name:'Manual'})];
+  const r=wardrobeRotation(records,{entries:[],ratings:{}},{now,profiles:[profile()]});
+  assert.equal(r.coverage.shelf,1);
+  assert.equal(r.coverage.unlinked,1);
+  const linked=wardrobeRotation([record()],{entries:[],ratings:{}},{now,profiles:[profile()]});
+  assert.equal(linked.coverage.unlinked,0);
+});

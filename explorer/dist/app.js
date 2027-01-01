@@ -904,7 +904,7 @@ function renderInsights(records,wearInsights){
     ...rotation.overplayed.map(r=>`<li><span><b>${esc(r.name)}</b>${r.brand?` <span class="insights-muted">${esc(r.brand)}</span>`:''}<br><span class="insights-muted">Resting it helps · ${esc(r.reason.toLowerCase())}</span></span></li>`),
   ];
   const coverageLine=rotation.coverage&&(rotation.coverage.uncoveredOccasions.length||rotation.coverage.thinSeasons.length)
-    ?`<p class="insights-sub">Shelf gaps: ${[...rotation.coverage.uncoveredOccasions.map(o=>`nothing for ${o.toLowerCase()}`),...rotation.coverage.thinSeasons.map(x=>`thin for ${x.toLowerCase()}`)].join(' · ')}.</p>`:'';
+    ?`<p class="insights-sub">Shelf gaps${rotation.coverage.unlinked?' among linked scents':''}: ${[...rotation.coverage.uncoveredOccasions.map(o=>`nothing for ${o.toLowerCase()}`),...rotation.coverage.thinSeasons.map(x=>`thin for ${x.toLowerCase()}`)].join(' · ')}.</p>`:'';
   const rotationCard=rotationRows.length||coverageLine?`<div class="insights-card rotation-card"><h3>Wardrobe rotation</h3><p class="insights-sub">${rotation.wornLast30} of ${rotation.bottles} bottles worn in the last 30 days. Daily picks now weigh compliments, occasion history and rest, after weather and plans fit.</p>${coverageLine}${rotationRows.length?`<ul class="insights-gems">${rotationRows.join('')}</ul>`:''}</div>`:'';
   const occasion=ins.totalWears>=3&&ins.byOccasion.length?`<div class="insights-card"><h3>When you wear</h3>${insightsBars(ins.byOccasion,ins.wearsInWindow)}</div>`:'';
   const weather=ins.totalWears>=3&&ins.byWeather.length?`<div class="insights-card"><h3>Weather you reach for</h3>${insightsBars(ins.byWeather,ins.wearsInWindow)}</div>`:'';
