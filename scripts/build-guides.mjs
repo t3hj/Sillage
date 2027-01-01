@@ -833,7 +833,9 @@ footer a{color:var(--muted)}
 .mono{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font:20px Georgia,serif;background:radial-gradient(circle at 50% 38%,transparent 0 34%,color-mix(in srgb,var(--mono-accent) 18%,transparent) 35% 36%,transparent 37%),var(--mono-bg);color:var(--mono-ink);border:1px solid var(--line)}
 .scent-copy{min-width:0}
 @media(max-width:640px){.hero{padding:20px}.hero-initial{font-size:64px}.hero-motif{width:68px;height:68px;padding:12px}}
-.skip{position:fixed;top:-60px;left:20px;z-index:99;background:var(--ink);color:var(--bg);padding:12px 16px}.skip:focus{top:10px}`;
+.skip{position:fixed;top:-60px;left:20px;z-index:99;background:var(--ink);color:var(--bg);padding:12px 16px}.skip:focus{top:10px}
+@media(forced-colors:active){.hero,.stat,.method,.chips a,.mono{border:1px solid CanvasText}.bar i,.tierbar i{background:Highlight}.hero-art{display:none}}
+@media print{:root{color-scheme:light}body{background:#fff;color:#14201a}a,.scents a{color:#14201a}.brand,.brand small,.crumbs,.crumbs a,.eyebrow,.lead,.stat span,th,.note,.scents span,.tierbar-legend,.tierbar-legend b,.method p,footer,footer a{color:#33413a}.hero,.stat,.method{background:#fff;border-color:#b9c4bb}.hero-copy b{color:#7a5c14}.hero-copy span,.hero-initial{color:#14201a;text-shadow:none}.hero-art,.cta,.skip{display:none}.bar{background:#d8ded8}.bar i{background:#7a5c14}.wrap{padding:0}}`;
 
 // Hero visual: type, colour, counted bars and — on note and accord
 // guides — the drawn motif for the computed accord family (the same

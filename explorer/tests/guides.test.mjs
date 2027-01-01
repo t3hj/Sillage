@@ -390,6 +390,10 @@ test('figures on the pages are the catalogue counts', () => {
   // guide, not only in the methodology box at the foot.
   assert.ok(autumnPage.includes(`Season tags are wearing guidance, estimated for ${estimated} of these ${autumn.length.toLocaleString('en-GB')} profiles`));
   assert.ok(autumnPage.includes('with the season tag estimated'));
+  // Cream on near-black must not print as cream on white, and bars
+  // must survive forced colours.
+  assert.match(autumnPage, /@media print/);
+  assert.match(autumnPage, /forced-colors:active/);
 
   // The guide headline is the app filter's count: main accords only,
   // note-backed, not family/vibe weight alone.
