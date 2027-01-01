@@ -225,3 +225,28 @@ test('a failed record insert removes the uploaded bytes or says it could not', a
   assert.equal(result.uploaded, true);
   assert.ok(calls.some(call => call.startsWith('DELETE ')), 'cleanup was attempted');
 });
+
+test('preparing a large photo scales it to a canvas phones can hold', async () => {
+  // A 48MP phone photo drawn at full size exceeds mobile canvas
+  // area limits (toBlob returns null, preparation fails) and its
+  // re-encode can pass the 15MB upload cap. Scale the longest side
+  // to 2400px — past the 2000px the published bottles use — and
+  // report the scaled dimensions truthfully. Small photos keep
+  // their size; nothing is upscaled.
+  const drawn = [];
+  const canvas = {
+    width: 0, height: 0,
+    getContext: () => ({ drawImage: (...args) => drawn.push(args) }),
+    toBlob: (callback, type) => callback(new Blob(['clean'], { type })),
+  };
+  const result = await prepareUgcPhoto(
+    { type: 'image/jpeg', size: 20_000_000 },
+    { decode: async () => ({ width: 8064, height: 6048, close() {} }),
+      makeCanvas: () => canvas });
+  assert.equal(result.ok, true);
+  assert.equal(result.width, 2400);
+  assert.equal(result.height, 1800);
+  assert.equal(canvas.width, 2400);
+  assert.equal(canvas.height, 1800);
+  assert.deepEqual(drawn[0].slice(1), [0, 0, 2400, 1800]);
+});

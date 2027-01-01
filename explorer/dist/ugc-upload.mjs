@@ -204,13 +204,20 @@ export async function prepareUgcPhoto(file, {
     return { ok: false, errors: [{ field: 'image', code: 'unreadable', message: 'That photo could not be read. Try another copy of it.' }] };
   }
   try {
-    const { width, height } = bitmap;
+    // Scale to a longest side of 2400px before drawing: a 48MP
+    // phone photo at full size exceeds mobile canvas area limits
+    // (toBlob returns null and preparation fails) and can re-encode
+    // past the upload cap. 2400px is past the size published bottle
+    // photos use; smaller photos keep their dimensions.
+    const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
     const canvas = makeCanvas();
     canvas.width = width;
     canvas.height = height;
     const context = canvas.getContext('2d');
     if (!context) throw new Error('no canvas');
-    context.drawImage(bitmap, 0, 0);
+    context.drawImage(bitmap, 0, 0, width, height);
     // PNG stays PNG; WebP falls back to JPEG where the browser cannot
     // encode it, rather than silently handing back a PNG the record
     // would misdescribe.
