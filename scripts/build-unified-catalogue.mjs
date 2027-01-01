@@ -88,16 +88,15 @@ const cleanDisplayName = (name) => {
     .replace(/\s+:\s*$|\s*,\s*\.\s*$|\s+-\s*\.\s*$|[,;]\s*$/, "")
     .trim();
   const words = cleaned.split(" ");
-  if (
-    words.length >= 3 &&
-    words.every((word) => /^[A-ZÀ-Þ'’-]+$/.test(word)) &&
-    cleaned === cleaned.toUpperCase()
-  ) {
-    return words
-      .map((word) => word.charAt(0) + word.slice(1).toLowerCase())
-      .join(" ");
-  }
-  return cleaned;
+  const titled = words.length >= 3 &&
+      words.every((word) => /^[A-ZÀ-Þ'’-]+$/.test(word)) &&
+      cleaned === cleaned.toUpperCase()
+    ? words.map((word) => word.charAt(0) + word.slice(1).toLowerCase()).join(" ")
+    : cleaned;
+  // A trailing roman numeral title-cased by the source ("Note Di
+  // Colonia Iii", "Alexandria Ii") is an edition number, not a word.
+  return titled.replace(/\b(Ii|Iii|Iv|Vi|Vii|Viii|Ix|Xi|Xii)$/,
+    (numeral) => numeral.toUpperCase());
 };
 
 export function normaliseNotes(fragrances) {
