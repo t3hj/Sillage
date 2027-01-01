@@ -5,7 +5,8 @@ export const notesOf=f=>[...noteList(f?.topNotes),...noteList(f?.middleNotes),..
 const NOTE_ALIASES = { ambrox: 'ambroxan', litchi: 'lychee', cedar: 'cedarwood',
   muguet: 'lily of the valley', whiskey: 'whisky', licorice: 'liquorice',
   redcurrant: 'red currant', 'peru balsam': 'balsam of peru',
-  'blonde woods': 'blond woods', 'celery seeds': 'celery seed' };
+  'blonde woods': 'blond woods', 'celery seeds': 'celery seed',
+  'balsam fir': 'fir balsam' };
 export const noteKey = note => { const key = normalise(note); return NOTE_ALIASES[key] || key; };
 // Every spelling of one note, canonical first (muguet = lily of
 // the valley, searchable both ways).

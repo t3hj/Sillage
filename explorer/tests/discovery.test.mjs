@@ -280,6 +280,9 @@ test('note taxonomy merges true synonyms and case variants, keeps near neighbour
   assert.equal(noteKey('Licorice'), noteKey('Liquorice'));
   assert.equal(noteKey('Redcurrant'), noteKey('Red currant'));
   assert.equal(noteKey('Peru Balsam'), noteKey('Balsam of Peru'));
+  // Balsam Fir is Fir Balsam reordered, as Peru Balsam is: the one
+  // profile listing it sat outside the Fir Balsam note and guide.
+  assert.equal(noteKey('Balsam Fir'), noteKey('Fir Balsam'));
   assert.equal(noteKey('Blonde Woods'), noteKey('Blond Woods'));
   assert.notEqual(noteKey('Spice'), noteKey('Spices'));
   assert.notEqual(noteKey('Sea Notes'), noteKey('Marine Notes'));
