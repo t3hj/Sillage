@@ -16,7 +16,7 @@
 // The guide test fails if the committed pages drift from this generator.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { accordForNote, accordLabels, accordMotifSvg, mainAccords } from "../explorer/dist/accords.mjs";
-import { noteKey, tileFor, monogramFor } from "../explorer/dist/engine.mjs";
+import { familyLabel, noteKey, tileFor, monogramFor } from "../explorer/dist/engine.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -174,7 +174,7 @@ export const COMPARISONS = [
   ["vibes", "Dark", "Fresh"],
   ["vibes", "Sweet", "Spicy"],
   ["families", "Aromatic", "Woody"],
-  ["families", "Oriental", "Woody"],
+  ["families", "Amber", "Woody"],
   ["vibes", "Clean", "Fresh"],
   ["vibes", "Dark", "Elegant"],
   ["occasions", "University", "Work"],
@@ -390,6 +390,14 @@ const occasionsOfEntry = (entry) => [
   ...new Set((entry.occasions || []).map((o) => (o === "Date" ? "Date Night" : o))),
 ];
 
+// The app reads "Oriental" as "Amber" (familyLabel in engine.mjs):
+// sources split one family across two names, and counting them apart
+// gave guides rival Amber and Oriental pages (80 and 154) while the
+// app's Amber filter returns the merged set. Guides count the merged
+// family and subfamily, once per scent, as the app displays them.
+const familyOf = (entry) => familyLabel(entry.family);
+const subfamilyOf = (entry) => familyLabel(entry.subfamily);
+
 // Group the catalogue into guide subjects. Rank is competition ranking
 // (1 + how many subjects are strictly larger), so tied counts share a rank
 // and "the 3rd most common note" stays true.
@@ -486,7 +494,7 @@ export function collectGuides(fragrances) {
         : kind === "seasons"
           ? (entry.seasons || []).includes(name)
           : kind === "families"
-            ? entry.family === name
+            ? familyOf(entry) === name
             : kind === "vibes"
               ? (entry.vibes || []).includes(name)
               : kind === "accords"
@@ -500,7 +508,7 @@ export function collectGuides(fragrances) {
                     : kind === "notes"
                       ? notesOf(entry).includes(name)
                       : kind === "subfamilies"
-                        ? entry.subfamily === name
+                        ? subfamilyOf(entry) === name
                         : occasionsOfEntry(entry).includes(name),
     );
   // Family and vibe sides carry their kind: "Citrus vs Woody" the
@@ -574,7 +582,7 @@ export function collectGuides(fragrances) {
   for (const subject of conditions) {
     subject.rank = 1 + conditions.filter((other) => other.count > subject.count).length;
   }
-  const families = group((entry) => [entry.family], THRESHOLDS.families);
+  const families = group((entry) => [familyOf(entry)], THRESHOLDS.families);
   const seasonal = families
     .flatMap((family) =>
       SEASONS.map((season) => {
@@ -714,7 +722,7 @@ export function collectGuides(fragrances) {
     // family, and the two cross-cut: most Floral-subfamily scents sit in
     // other families. Only the recurring values clear the line; the long
     // tail of one-off descriptions stays in Explore.
-    subfamilies: group((entry) => [entry.subfamily], THRESHOLDS.subfamilies),
+    subfamilies: group((entry) => [subfamilyOf(entry)], THRESHOLDS.subfamilies),
     accords: group(prominentAccords, THRESHOLDS.accords),
     seasons,
     occasions,
@@ -1063,9 +1071,9 @@ function scentList({ path, subject, kind }) {
       kind !== "family-occasions" &&
       kind !== "family-vibes"
     )
-      parts.push(entry.family);
-    if (kind === "families" && entry.subfamily && entry.subfamily !== entry.family)
-      parts.push(entry.subfamily);
+      parts.push(familyOf(entry));
+    if (kind === "families" && subfamilyOf(entry) && subfamilyOf(entry) !== familyOf(entry))
+      parts.push(subfamilyOf(entry));
     if (kind === "performance") {
       for (const other of PERFORMANCE_FIELDS.filter((field) => field !== subject.field)) {
         if (entry[other] && entry[other] !== "Not rated")
@@ -1140,7 +1148,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       : null;
   };
   const overallNotes = overallCounts(fragrances, notesOf);
-  const overallFamilies = overallCounts(fragrances, (entry) => [entry.family]);
+  const overallFamilies = overallCounts(fragrances, (entry) => [familyOf(entry)]);
   const pages = new Map();
   const addPage = (path, html) => {
     if (pages.has(path)) throw new Error(`Duplicate guide page ${path}`);
@@ -1151,7 +1159,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
     const path = guidePath(kind, subject.slug);
     const entries = subject.entries;
     subject._photoCount = entries.filter((entry) => photos[entry.id]?.path).length;
-    const families = countBy(entries, (entry) => [entry.family]);
+    const families = countBy(entries, (entry) => [familyOf(entry)]);
     const brands = countBy(entries, (entry) => [entry.brand]);
     const notes = countBy(entries, notesOf).filter(
       (row) =>
@@ -1164,7 +1172,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
     );
     const concentrations = countBy(entries, (entry) => [entry.concentration || "Not listed"]);
     const brandCount = distinct(entries, (entry) => [entry.brand]);
-    const familyCount = distinct(entries, (entry) => [entry.family]);
+    const familyCount = distinct(entries, (entry) => [familyOf(entry)]);
     const noteCount = distinct(entries, notesOf);
     const share = pctText(subject.count, total);
 
@@ -1866,7 +1874,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
     const topOccasion = countBy(entries, occasionsOfEntry).find((row) =>
       lookup.occasions.has(row.name),
     );
-    const topSubfamily = countBy(entries, (entry) => [entry.subfamily]).find((row) =>
+    const topSubfamily = countBy(entries, (entry) => [subfamilyOf(entry)]).find((row) =>
       lookup.subfamilies.has(row.name),
     );
     const topVibe = countBy(entries, (entry) => entry.vibes || []).find((row) =>
@@ -2147,7 +2155,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
     const idsA = new Set(sideA.entries.map((entry) => entry.id));
     const overlap = sideB.entries.filter((entry) => idsA.has(entry.id));
     const sideStats = (side) => {
-      const families = countBy(side.entries, (entry) => [entry.family]);
+      const families = countBy(side.entries, (entry) => [familyOf(entry)]);
       const notes = countBy(side.entries, notesOf);
       const seasons = countBy(side.entries, (entry) => entry.seasons || []).sort(
         (a, b) => SEASONS.indexOf(a.name) - SEASONS.indexOf(b.name),
@@ -2242,7 +2250,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       }</p><ul class="scents">${overlapSample
         .map(
           (entry) =>
-            `<li><span class="mono" aria-hidden="true" style="--mono-bg:${tileFor(entry).background};--mono-ink:${tileFor(entry).ink};--mono-accent:${tileFor(entry).accent}">${esc(monogramFor(entry))}</span><span class="scent-copy"><a href="${href(path, "index.html")}#scent=${esc(entry.id)}"><b>${esc(entry.name)}</b></a><span>${esc([entry.brand, entry.family, entry.concentration].filter(Boolean).join(" · "))}</span></span></li>`,
+            `<li><span class="mono" aria-hidden="true" style="--mono-bg:${tileFor(entry).background};--mono-ink:${tileFor(entry).ink};--mono-accent:${tileFor(entry).accent}">${esc(monogramFor(entry))}</span><span class="scent-copy"><a href="${href(path, "index.html")}#scent=${esc(entry.id)}"><b>${esc(entry.name)}</b></a><span>${esc([entry.brand, familyOf(entry), entry.concentration].filter(Boolean).join(" · "))}</span></span></li>`,
         )
         .join("")}</ul></section>`;
     }
@@ -2263,7 +2271,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
           } Select a scent to open its profile.</p><ul class="scents">${sample
             .map(
               (entry) =>
-                `<li><span class="mono" aria-hidden="true" style="--mono-bg:${tileFor(entry).background};--mono-ink:${tileFor(entry).ink};--mono-accent:${tileFor(entry).accent}">${esc(monogramFor(entry))}</span><span class="scent-copy"><a href="${href(path, "index.html")}#scent=${esc(entry.id)}"><b>${esc(entry.name)}</b></a><span>${esc([entry.brand, entry.family, entry.concentration].filter(Boolean).join(" · "))}</span></span></li>`,
+                `<li><span class="mono" aria-hidden="true" style="--mono-bg:${tileFor(entry).background};--mono-ink:${tileFor(entry).ink};--mono-accent:${tileFor(entry).accent}">${esc(monogramFor(entry))}</span><span class="scent-copy"><a href="${href(path, "index.html")}#scent=${esc(entry.id)}"><b>${esc(entry.name)}</b></a><span>${esc([entry.brand, familyOf(entry), entry.concentration].filter(Boolean).join(" · "))}</span></span></li>`,
             )
             .join("")}</ul></section>`;
         })
@@ -2443,6 +2451,49 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
     );
   }
 
+  // Oriental guides retired when the family merged into Amber, as
+  // the app already read it, keep a redirect stub instead of a 404.
+  // Cross guides land on their Amber equivalent where one is
+  // published, and on the Amber family guide where the merged set
+  // no longer clears that guide's line.
+  for (const [kind, slug, targetKind, targetSlug, label] of [
+    ["families", "oriental", "families", "amber", "Oriental fragrances"],
+    ["subfamilies", "oriental", "subfamilies", "amber", "Oriental subfamily fragrances"],
+    ["seasonal", "oriental-for-winter", "seasonal", "amber-for-winter", "Oriental for Winter"],
+    ["seasonal", "oriental-for-summer", "seasonal", "amber-for-summer", "Oriental for Summer"],
+    ["family-occasions", "oriental-for-home", "family-occasions", "amber-for-home", "Oriental for Home"],
+    ["family-occasions", "oriental-for-outdoor", "family-occasions", "amber-for-outdoor", "Oriental for Outdoor"],
+    ["family-occasions", "oriental-for-university", "family-occasions", "amber-for-university", "Oriental for University"],
+    ["family-occasions", "oriental-for-work", "family-occasions", "amber-for-work", "Oriental for Work"],
+    ["family-vibes", "woody-oriental", "family-vibes", "woody-amber", "Woody Oriental"],
+    ["comparisons", "oriental-vs-woody", "comparisons", "amber-vs-woody", "Oriental family vs Woody family"],
+  ]) {
+    const path = guidePath(kind, slug);
+    if (pages.has(path)) continue;
+    const targetPath = pages.has(guidePath(targetKind, targetSlug))
+      ? guidePath(targetKind, targetSlug)
+      : guidePath("families", "amber");
+    if (!pages.has(targetPath)) continue;
+    const target = href(path, targetPath);
+    addPage(
+      path,
+      `<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="${canonicalOf(targetPath)}">
+<meta http-equiv="refresh" content="0; url=${target}">
+<title>${esc(label)} | Sillage</title>
+</head>
+<body>
+<p>Oriental is counted with Amber in Sillage, as the app displays it. <a href="${target}">Open the Amber guide</a>.</p>
+</body>
+</html>
+`,
+    );
+  }
+
   // Hub pages: every guide in a kind, counted, so the whole set is
   // reachable by internal links alone.
   const hubIntro = {
@@ -2481,7 +2532,7 @@ export function buildGuidePages(catalogue, guides = collectGuides(catalogue.frag
       }
       const highlight =
         kind === "notes"
-          ? countBy(entries, (entry) => [entry.family])[0]
+          ? countBy(entries, (entry) => [familyOf(entry)])[0]
           : countBy(entries, notesOf).filter(
               (row) => !(subject.pair || []).includes(row.name) && row.name !== subject.note,
             )[0];

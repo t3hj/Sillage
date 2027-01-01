@@ -35,12 +35,16 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   const names = kind => guides[kind].map(subject => subject.name);
   assert.equal(catalogue.count, 2097);
   const totalGuides = Object.values(guides).reduce((sum, subjects) => sum + subjects.length, 0);
-  assert.equal(totalGuides, 558);
+  assert.equal(totalGuides, 560);
   assert.ok(totalGuides > 465, 'guide count stays past the 465-guide wave-7 set');
   assert.equal(guides.notes.length, 129); // Cedar merged into Cedarwood
   assert.equal(guides.brands.length, 94); // split house names merged, e.g. Rabanne/Paco Rabanne
-  assert.equal(guides.families.length, 14);
-  assert.equal(guides.subfamilies.length, 11);
+  assert.equal(guides.families.length, 13); // Oriental merged into Amber, as the app reads it
+  assert.equal(guides.families.find(s => s.name === 'Amber').count, 234);
+  assert.ok(!names('families').includes('Oriental'));
+  assert.equal(guides.subfamilies.length, 10);
+  assert.equal(guides.subfamilies.find(s => s.name === 'Amber').count, 272);
+  assert.ok(!names('subfamilies').includes('Oriental'));
   assert.deepEqual(
     guides.seasons.map(subject => subject.name),
     ['Spring', 'Summer', 'Autumn', 'Winter'],
@@ -113,7 +117,7 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
   assert.ok(names('family-occasions').includes('Aromatic for Gym'));
   // Near-universal occasion tags never take part.
   assert.ok(!names('family-occasions').some(name => /Evening|Casual|Date/.test(name)));
-  assert.equal(guides['family-vibes'].length, 28);
+  assert.equal(guides['family-vibes'].length, 33);
   for (const subject of guides['family-vibes']) {
     assert.ok(subject.count >= THRESHOLDS.familyVibes, subject.name);
     const share = subject.count / subject.familyCount;
@@ -149,7 +153,7 @@ test('guide coverage follows the thresholds, with no thin pages', () => {
     'Citrus vibe vs Woody vibe');
   assert.equal(guides.comparisons.find(subject => subject.slug === 'woody-vs-citrus').name,
     'Woody family vs Citrus family');
-  assert.equal(guides.seasonal.length, 9);
+  assert.equal(guides.seasonal.length, 8); // Amber for Winter is 189 of 234, past the three-quarter band
   for (const subject of guides.seasonal) {
     assert.ok(subject.count >= THRESHOLDS.seasonal, subject.name);
     const share = subject.count / subject.familyCount;
@@ -219,14 +223,14 @@ test('committed guide pages match the generator exactly', () => {
   for (const [path, html] of pages) {
     assert.equal(read(path), html, `${path} drifted; run npm run guides`);
   }
-  assert.equal(pages.size, 587); // 558 guides + 19 hubs + 10 redirect stubs (2 note alias, 5 retired positions, 3 merged brands)
+  assert.equal(pages.size, 599); // 560 guides + 19 hubs + 20 redirect stubs (2 note alias, 5 retired positions, 3 merged brands, 10 retired Oriental)
 });
 
 test('sitemap lists the app pages and every guide once', () => {
   const sitemap = read('sitemap.xml');
   assert.equal(sitemap, buildSitemap(pages));
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-  assert.equal(locs.length, 582); // 577 guides/hubs + app, privacy, data notice, for-brands, submit-brand; redirect stubs excluded
+  assert.equal(locs.length, 584); // 579 guides/hubs + app, privacy, data notice, for-brands, submit-brand; redirect stubs excluded
   assert.equal(new Set(locs).size, locs.length);
   for (const [path, html] of pages) {
     if (html.includes('http-equiv="refresh"')) {
