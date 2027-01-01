@@ -105,3 +105,16 @@ test('accord colours meet non-text contrast as bars, and selected motifs stay vi
   // was 1.8:1 at 22% ink. 45% clears the 3:1 boundary gate.
   assert.match(notes, /\.note-chip \{[^}]*border: 1px solid color-mix\(in srgb, var\(--ink\) 45%/s);
 });
+
+test('every focus outline clears non-text contrast on the background', () => {
+  // The :where() rule in design.css is the only focus style summary
+  // and [tabindex] elements get (zero specificity, so the gold rules
+  // for buttons/links/inputs win where they apply). It named the
+  // forest green: 2.44:1 on the near-black background, under the
+  // 3:1 gate the gold outline passes at 9.79:1.
+  const design = readFileSync(new URL('../dist/design.css', import.meta.url), 'utf8');
+  for (const [, rule] of design.matchAll(/:focus-visible[^{]*\{([^}]*)\}/g)) {
+    assert.doesNotMatch(rule, /--forest/, `focus outline in "${rule.trim()}" is forest on near-black`);
+  }
+  assert.ok(ratio(vars['--gold'], vars['--bg']) >= 3);
+});

@@ -813,7 +813,7 @@ button.card-name { width: fit-content; max-width: 100%; }
 summary{display:flex;align-items:center;cursor:pointer}
 label:has(>input[type="checkbox"]),label:has(>input[type="radio"]){min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer}
 input[type="range"]{min-height:44px}
-:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--forest);outline-offset:3px;scroll-margin:96px}
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--gold);outline-offset:3px;scroll-margin:96px}
 @media (max-width:640px){
   input,select,textarea{font-size:16px}
 }
