@@ -163,7 +163,7 @@ test('every top-level page loads style.css before theme.css', () => {
   // wins. The app loads style then theme; privacy, data-notice and
   // for-brands loaded them the other way round, so their buttons and
   // eyebrows rendered from the losing layer.
-  for (const page of ['index.html', 'privacy.html', 'data-notice.html', 'for-brands.html', '404.html']) {
+  for (const page of ['index.html', 'privacy.html', 'data-notice.html', 'for-brands.html', 'submit-brand.html', '404.html']) {
     const source = readFileSync(new URL(`../dist/${page}`, import.meta.url), 'utf8');
     const style = source.indexOf('style.css');
     const theme = source.indexOf('theme.css');
