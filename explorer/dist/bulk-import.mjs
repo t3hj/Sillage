@@ -304,7 +304,9 @@ export function recordsFromSelection(selections, catalogue = [], ownedRecords = 
         note: '', sourceLabel: 'Added from a pasted list.',
       };
     }
-    if (!validRecord(record) || duplicateRecord(record, [...(Array.isArray(ownedRecords) ? ownedRecords : []), ...records])) {
+    // The catalogue goes to the duplicate check so a bottle filed
+    // under the scent's old id still blocks its replacement.
+    if (!validRecord(record) || duplicateRecord(record, [...(Array.isArray(ownedRecords) ? ownedRecords : []), ...records], '', catalogue)) {
       skipped.push(row.line);
       continue;
     }

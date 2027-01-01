@@ -228,3 +228,16 @@ test('paste matching stands on junk catalogue and owned lists', () => {
     [{ id: 'x', name: 'Sauvage', topNotes: [], middleNotes: [], baseNotes: [] }], [null, {}]);
   assert.equal(rows.length, 1);
 });
+
+test('a ticked duplicate filed under an old id is still skipped', () => {
+  // The preview calls this row a duplicate (owned under the alias);
+  // the final guard must agree, not add a second bottle.
+  const catalogue = [{ id: 'new-id', name: 'Sauvage', brand: 'Dior',
+    concentration: 'Eau de Toilette', aliases: ['old-id'] }];
+  const owned = [{ id: 'r1', name: 'Sauvage', brand: 'Dior', concentration: '',
+    productType: 'fragrance', variantStatus: 'unconfirmed', catalogueId: 'old-id' }];
+  const { records, skipped } = recordsFromSelection(
+    [{ row: { line: 'Dior Sauvage' }, choice: 'new-id' }], catalogue, owned);
+  assert.deepEqual(records, []);
+  assert.deepEqual(skipped, ['Dior Sauvage']);
+});
