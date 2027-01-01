@@ -444,3 +444,35 @@ test('a price at your target is at your target, however large', () => {
   const justOver = blindBuyCheck(target, { ...base, wishlistItem: { price: 55, targetPrice: 50 } });
   assert.ok(!justOver.signals.some(s => /Low stakes/.test(s.label)));
 });
+
+test('the basis counts only evidence that shaped the check', () => {
+  // Seven wears of an unlinked manual scent and a "want to try" on
+  // another bottle shaped nothing, yet the basis line claimed the
+  // check was worked out from 1 verdict and 7 wears.
+  const target = scent('target');
+  const other = scent('other', { topNotes: ['Lemon'] });
+  const entries = Array.from({ length: 7 }, (_, i) => ({
+    recordId: 'manual', catalogueId: null,
+    when: `2026-12-0${i + 1}T10:00:00`,
+  }));
+  const check = blindBuyCheck(target, {
+    catalogue: [target, other],
+    collection: [record('other')],
+    journal: journal({}, entries),
+    verdicts: { other: { verdict: 'want-to-try' } },
+    now: new Date('2026-12-31T12:00:00'),
+  });
+  assert.equal(check.basis.wears, 0);
+  assert.equal(check.basis.verdicts, 0);
+  // Evidence that does shape it still counts: wears of an owned
+  // scent, a decisive verdict, and a want-to-try on the target.
+  const shaped = blindBuyCheck(target, {
+    catalogue: [target, other],
+    collection: [record('other')],
+    journal: journal({}, entries.map(e => ({ ...e, recordId: 'rec-other', catalogueId: 'other' }))),
+    verdicts: { other: { verdict: 'love' }, target: { verdict: 'want-to-try' } },
+    now: new Date('2026-12-31T12:00:00'),
+  });
+  assert.equal(shaped.basis.wears, 7);
+  assert.equal(shaped.basis.verdicts, 2);
+});

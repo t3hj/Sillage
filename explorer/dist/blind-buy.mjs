@@ -109,7 +109,10 @@ function tasteSets({ catalogue, collection, journal, verdicts, excludeId, now = 
   for (const [id, entry] of Object.entries(verdicts || {})) {
     const profile = findProfile(catalogue, id);
     if (!profile || !validVerdictEntry(entry)) continue;
-    verdictCount += 1;
+    // The basis line claims the check was worked out from these
+    // verdicts: a "want to try" on another scent weighs nothing, so
+    // only decisive verdicts (and one on the target) count.
+    if (entry.verdict !== 'want-to-try' || profile.id === excludeId) verdictCount += 1;
     if (entry.verdict === 'love') put(positive, profile, 3, 'You loved it');
     else if (entry.verdict === 'like') put(positive, profile, 2, 'You liked it');
     else if (entry.verdict === 'meh') put(negative, profile, 2, 'You called it meh');
@@ -122,7 +125,12 @@ function tasteSets({ catalogue, collection, journal, verdicts, excludeId, now = 
     if (rival && rival.weight >= row.weight) negative.delete(id);
     else if (rival) positive.delete(id);
   }
-  return { positive, negative, owned, verdictCount, wears: pastEntries.length,
+  // Likewise wears: only wears of a scent on either side of the
+  // taste record, or of the target itself, shaped the check. Wears
+  // of an unlinked manual scent are real wears, but not evidence here.
+  const evidenceWears = [...positive.keys(), ...negative.keys(), excludeId]
+    .reduce((sum, id) => sum + (wears.get(id) || 0), 0);
+  return { positive, negative, owned, verdictCount, wears: evidenceWears,
     targetWears: wears.get(excludeId) || 0 };
 }
 
