@@ -16,7 +16,8 @@ const layerDepth=f=>(LAYER_STRENGTH[f?.intensity]||0)*2
   +(LAYER_STRENGTH[f?.sillage]||0)+(LAYER_STRENGTH[f?.longevity]||0)
   +Math.min(3,baseNotesOf(f).length);
 export function layeringPlan(a,b){
-  if(!a||!b||a.id===b.id)return null;
+  // A nameless profile has no plan to print: "2 sprays of undefined".
+  if(!a||!b||a.id===b.id||!text(a.name)||!text(b.name))return null;
   const first=layerDepth(a)>=layerDepth(b)?a:b;
   const second=first===a?b:a;
   const strengthOf=f=>Math.max(LAYER_STRENGTH[f.intensity]||0,LAYER_STRENGTH[f.sillage]||0);
@@ -60,8 +61,12 @@ export function personalWearSummary(journal,options={}) {
       ?v=>typeof v==='number'&&Number.isFinite(v)&&v>0&&v<=48
       :v=>Number.isInteger(v)&&v>=0&&v<=999&&v>floor;
     const values=entries.map(e=>e[field]).filter(usable);
-    return values.length?{average:Math.round(values.reduce((a,b)=>a+b,0)/values.length*10)/10,
-      wearsWithData:values.length}:null;
+    if(!values.length)return null;
+    const mean=values.reduce((a,b)=>a+b,0)/values.length;
+    // A positive average never rounds to 0: a four-minute wear is
+    // not "still noticeable after about 0 hours".
+    return {average:mean>0?Math.max(0.1,Math.round(mean*10)/10):0,
+      wearsWithData:values.length};
   };
   const occasions=new Map();
   for(const e of entries){const label=text(e.occasion);if(label){const row=occasions.get(label.toLowerCase())||{label,count:0};row.count+=1;occasions.set(label.toLowerCase(),row);}}

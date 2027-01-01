@@ -297,3 +297,17 @@ test('the period window and days-since count calendar days',()=>{
   const owned=[{id:'a',catalogueId:'cat-a',name:'Alpha',brand:'Brand',productType:'fragrance'}];
   assert.equal(wearInsights(recent,owned,{now:early,windowDays:30}).wearsInWindow,1);
 });
+
+test('a layering plan never names a scent "undefined"', () => {
+  assert.equal(layeringPlan({ id: 'a', name: 'A' }, { id: 'b' }), null);
+  assert.equal(layeringPlan({ id: 'a' }, { id: 'b', name: 'B' }), null);
+});
+
+test('a minutes-long wear does not read as lasting about 0 hours', () => {
+  const personal = personalWearSummary({ entries: [{
+    id: 'e1', recordId: 'r1', catalogueId: 'x', name: 'X', brand: 'B',
+    when: '2026-12-31T10:00:00', occasion: 'Work', weather: 'Cold', note: '',
+    longevityHours: 0.04,
+  }] }, { catalogueId: 'x', now: new Date(2027, 0, 1) });
+  assert.ok(personal.longevityHours.average > 0);
+});
