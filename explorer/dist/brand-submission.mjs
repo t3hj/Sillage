@@ -84,17 +84,19 @@ function httpsUrl(value) {
     // A plain public address: loopback, private, link-local and
     // reserved hosts are not press-kit pages, and the asset link may
     // be fetched for review later.
-    const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
-    if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')
-      || host === '::1' || /^fe[89ab][0-9a-f]:/.test(host)
-      || /^f[cd][0-9a-f]{2}:/.test(host)) return null;
+    const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+    if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')
+      || host.endsWith('.internal') || host === '::1'
+      || /^fe[89ab][0-9a-f]:/.test(host) || /^f[cd][0-9a-f]{2}:/.test(host)
+      || host.startsWith('64:ff9b:')) return null;
+    const privateV4 = (a, b) => a === 0 || a === 10 || a === 127 || a >= 224
+      || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
+      || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
     const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
-    if (ipv4) {
-      const [a, b] = [+ipv4[1], +ipv4[2]];
-      if (a === 0 || a === 10 || a === 127 || a >= 224
-        || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
-        || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)) return null;
-    }
+    if (ipv4 && privateV4(+ipv4[1], +ipv4[2])) return null;
+    // IPv4-mapped IPv6 (::ffff:7f00:1 is 127.0.0.1) is the same host.
+    const mapped = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(host);
+    if (mapped && privateV4(parseInt(mapped[1], 16) >> 8, parseInt(mapped[1], 16) & 255)) return null;
     return url.href;
   } catch {
     return null;

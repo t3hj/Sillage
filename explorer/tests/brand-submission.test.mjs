@@ -156,3 +156,20 @@ test('asset and credit links must be plain public addresses', () => {
   const bidi = validateBrandSubmission({ ...good, house: 'Exa\u202emple' });
   assert.equal(bidi.value.house, 'Example', 'bidi controls never reach the packet');
 });
+
+test('private hosts cannot hide behind mapped IPv6 or localhost spellings', () => {
+  for (const assetUrl of [
+    'https://[::ffff:127.0.0.1]/x.jpg',
+    'https://[::ffff:7f00:1]/x.jpg',
+    'https://[::ffff:a00:1]/x.jpg',
+    'https://sub.localhost/x.jpg',
+    'https://localhost./x.jpg',
+    'https://[64:ff9b::a00:1]/x.jpg',
+  ]) {
+    const check = validateBrandSubmission(good({ assetUrl }));
+    assert.equal(check.ok, false, assetUrl);
+    assert.ok(check.errors.some(e => e.field === 'assetUrl'), assetUrl);
+  }
+  // A public mapped address is still a plain https address.
+  assert.equal(validateBrandSubmission(good({ assetUrl: 'https://[::ffff:808:808]/x.jpg' })).ok, true);
+});
