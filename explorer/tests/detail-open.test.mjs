@@ -35,7 +35,21 @@ test('the scent detail and recommendation card name the variant', () => {
     assert.ok(functions[name], `${name} exists`);
     assert.match(functions[name], /const conc=concentrationText\(f\)/,
       `${name} declares conc before its template reads it`);
-    assert.match(functions[name], /aria-label="\$\{isSaved\(f\)\?'Unsave':'Save'\} \$\{esc\(f\.name\)\}\$\{conc\?/,
+    assert.match(functions[name], /aria-label="\$\{isSaved\(f\)\?'Unsave':'Save'\} \$\{esc\(scentLabel\(f\)\)\}"/,
       `${name} save label names the variant`);
   }
+});
+
+test('button labels distinguish brand and concentration twins', () => {
+  // Three brand-and-name pairs cover two concentrations each and
+  // 25 names repeat across brands, but the recommendation card,
+  // compare toggle, similar/layering cards, poll and verdict
+  // buttons labelled themselves with the name alone, so a screen
+  // reader heard the same button twice for different bottles.
+  assert.match(app, /const scentLabel=f=>/);
+  assert.doesNotMatch(app, /aria-label="(?:Explore|View|Pick) \$\{esc\((?:f|s\.profile|l\.profile)\.name\)\}"/);
+  assert.doesNotMatch(app, /aria-label="(?:View|Pick|Add) \$\{esc\((?:f|s\.profile|l\.profile)\.brand\)\} \$\{esc\((?:f|s\.profile|l\.profile)\.name\)\}"/);
+  assert.doesNotMatch(app, /aria-label="(?:Remove|Verdict for) \$\{esc\(f\.name\)\}/);
+  assert.ok((app.match(/scentLabel\(/g) || []).length >= 12,
+    'every scent button label goes through the one label helper');
 });
