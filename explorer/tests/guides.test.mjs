@@ -226,7 +226,7 @@ test('sitemap lists the app pages and every guide once', () => {
   const sitemap = read('sitemap.xml');
   assert.equal(sitemap, buildSitemap(pages));
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-  assert.equal(locs.length, 581); // 577 guides/hubs + app, privacy, data notice, for-brands; redirect stubs excluded
+  assert.equal(locs.length, 582); // 577 guides/hubs + app, privacy, data notice, for-brands, submit-brand; redirect stubs excluded
   assert.equal(new Set(locs).size, locs.length);
   for (const [path, html] of pages) {
     if (html.includes('http-equiv="refresh"')) {
