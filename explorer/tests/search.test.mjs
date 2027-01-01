@@ -6,7 +6,7 @@ import {
   searchCatalogue, sortProfiles, closestNoteMatches, strengthRank,
   matchExplanation,
 } from '../dist/search.mjs';
-import { searchSuggestions } from '../dist/search-suggest.mjs';
+import { searchSuggestions, suggestionsHtml } from '../dist/search-suggest.mjs';
 import { mainAccords } from '../dist/accords.mjs';
 
 const catalogue = JSON.parse(
@@ -542,4 +542,22 @@ test('an empty result blames filters, not the query, when filters hide it', () =
   // are active the copy must say they may be hiding the match.
   const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
   assert.match(app, /\(count\|\|state\.category!=='all'\)\?'Your filters may be hiding it/);
+});
+
+test('a wrong-brand search suggests dropping the word that blocks it', () => {
+  // "armaf 9pm" (9 PM is Afnan) and "dior aventus" found nothing and
+  // earned no suggestion: every word is spelled right, so the typo
+  // corrector stays silent. Dropping one word finds the scent; the
+  // suggestion must say that is what it does, and prefer the drop
+  // that lands nearest the scent over the whole wrong house.
+  const rows = searchSuggestions(catalogue, 'armaf 9pm');
+  assert.equal(rows[0].query, '9pm');
+  assert.equal(rows[0].dropped, 'armaf');
+  assert.equal(searchSuggestions(catalogue, 'dior aventus')[0].query, 'aventus');
+  assert.match(suggestionsHtml(catalogue, 'armaf 9pm', s => s),
+    /Try just “9pm”\?/);
+  // A typo correction still wins over dropping a word, and a query
+  // that already finds scents gets no drop suggestion.
+  assert.equal(searchSuggestions(catalogue, 'dior sovage')[0].query, 'dior sauvage');
+  assert.deepEqual(searchSuggestions(catalogue, 'dior sauvage'), []);
 });

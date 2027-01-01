@@ -89,11 +89,30 @@ export function searchSuggestions(catalogue = [], query = '', options = {}) {
       }
     }
   });
-  return suggestions.slice(0, count);
+  if (suggestions.length) return suggestions.slice(0, count);
+  // Every word spelled right can still dead-end: a wrong house
+  // ("armaf 9pm" — 9 PM is Afnan) blocks the scent it names.
+  // Dropping one word at a time, the drop that finds the fewest
+  // scents lands nearest what was asked for; dropping to the whole
+  // wrong house (213 Armaf) must not outrank the scent itself.
+  // Only when the query as typed finds nothing: beside real hits a
+  // drop suggestion is noise, not recovery.
+  if (words.length < 2 || searchCatalogue(profiles, { query }).length) return [];
+  const drops = [];
+  words.forEach((word, index) => {
+    const rest = words.filter((_, i) => i !== index).join(' ');
+    if (seen.has(rest)) return;
+    seen.add(rest);
+    const found = searchCatalogue(profiles, { query: rest }).length;
+    if (found) drops.push({ query: rest, dropped: word, found });
+  });
+  return drops.sort((a, b) => a.found - b.found
+    || a.query.localeCompare(b.query)).slice(0, count)
+    .map(({ query: rest, dropped }) => ({ query: rest, dropped }));
 }
 
 export function suggestionsHtml(catalogue, query, esc) {
   return searchSuggestions(catalogue, query)
-    .map(s => `<button class="button outline small" data-suggest="${esc(s.query)}">Did you mean “${esc(s.query)}”?</button>`)
+    .map(s => `<button class="button outline small" data-suggest="${esc(s.query)}">${s.dropped ? `Try just “${esc(s.query)}”?` : `Did you mean “${esc(s.query)}”?`}</button>`)
     .join('');
 }
