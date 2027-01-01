@@ -31,7 +31,19 @@ jobs:
             node --check "$file"
           done
       - name: Restore verified bottle photos
+      - name: Cache verified bottle photos
+        uses: actions/cache@v4
+        with:
+          path: explorer/dist/assets/bottles
+          key: bottle-photos-${{ github.sha }}
+          restore-keys: bottle-photos-
         run: python3 explorer/scripts/fetch-photos.py
+        continue-on-error: true
+      - name: Retry photo restore for transient source failures
+        run: sleep 20 && python3 explorer/scripts/fetch-photos.py --workers 1
+        continue-on-error: true
+      - name: Retry photo restore once more
+        run: sleep 20 && python3 explorer/scripts/fetch-photos.py --workers 1
         continue-on-error: true
       - name: Guard against an incomplete photo library
         # The floor follows photos.json, not a hard-coded number: the old
