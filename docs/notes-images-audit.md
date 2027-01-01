@@ -782,3 +782,55 @@ merges, cleared-field resurrection, demo crowding of backup caps.
 - Payload: first paint 264,931 gz, 69 bytes of headroom. Comment
   compression paid for this round's first-paint fixes; the budget
   question (raise, or move a module lazy) is still Tehj's call.
+
+## Round 36 audit — Fri 1 January 2027 (overnight)
+
+Fresh angles: identity collisions on the remaining surfaces,
+estimated-label honesty in guides and blind-buy signals, print and
+forced-colours rendering, first-visit byte accounting, privacy copy
+against the share cards that actually exist. Every fault reproduced
+before fixing. 698/698 tests, build:pages passes.
+
+- **Canonical id lost on four more surfaces.** Compare links, the
+  scent calendar, wear insights and rotation each let another
+  profile's alias claim a current id, merging two scents into one
+  row. Current ids are filed last and win everywhere now. A scent
+  also compared with itself (100% overlap, leaders against itself);
+  comparisons dedupe by id. Alias-filed ratings were missed by
+  insights' neglected favourites and the blind-buy taste sets.
+- **Season guides buried their estimated share.** Every other
+  guidance guide leads with it; seasons left it in the methodology
+  box while the docs claimed otherwise. The lead and stat card now
+  carry it (summer: 553 of 1,425), and occasion-season guides name
+  both tags' estimated counts, not only the occasion tag's.
+- **Blind-buy signals presented estimates as ratings.** "Rated for
+  3 seasons and 5 kinds of day" counted Work/work/WORK as three
+  kinds of day and never said the guidance was estimated; the
+  very-strong-trail warning hid its estimated rating too. Spellings
+  merge and estimates are labelled.
+- **Print was cream on white.** Neither the app nor the 587 guide
+  pages reset the near-black theme for print, so a printed page
+  dropped its background and kept cream text. Both now print dark
+  on white; guides also survive forced colours. The guide page
+  weight cap (11.5k gz) held after tightening the new rules.
+- **First-visit bytes were understated.** The performance doc
+  quoted a stale index size, payload, file count and precache, and
+  the precache (509,378 gz over 55 files, icons and details
+  included) had no budget at all. Figures corrected, precache
+  budgeted under 520k, and the doc now says plainly that the
+  265k budget is the render path, not first-visit bytes.
+- **Privacy copy named one card of three.** "Taste-profile share
+  cards … no dates" while scent-of-the-day cards carry the wear
+  date by design. The page now names all three cards and the date.
+- **Exports and junk shapes.** The CSV list dropped a bottle's
+  family once it was rated (Markdown kept both); calendar wear
+  figures printed 10,000 compliments and 999 hours from junk
+  records; search suggestions, the first-run checklist and profile
+  detail helpers threw on junk rows/options/tiers. All stand now.
+- Verified clean: facet counts deliver what they promise on every
+  field; guide links, canonicals, titles and sitemap agree (10
+  redirect stubs aside); counts hold (2,097 catalogue, 192 brands,
+  587 guide pages, 134 photos = 55 licensed + 79 licence not
+  recorded, 1,963 monogram tiles, credits unknown, not maxed).
+- Payload: first paint 264,943 gz, 57 bytes of headroom. Print
+  rules were paid for with comment compression, not a budget raise.
