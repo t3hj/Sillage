@@ -167,3 +167,30 @@ test('an oversized collection exports a backup that still parses back', () => {
   assert.equal(backup.collection.removed.length, 5000);
   assert.equal(parseBackup(JSON.stringify(backup)).collection.added.length, 5000);
 });
+
+test('demo bottles cannot crowd real ones out of the backup caps', () => {
+  const demo = Array.from({ length: 5000 }, (_, i) => ({
+    id: `demo-${i}`, name: 'Demo', brand: 'B', concentration: 'Eau de Parfum',
+    productType: 'fragrance', variantStatus: 'confirmed', catalogueId: 'demo-x',
+  }));
+  const real = { id: 'real-1', name: 'Real', brand: 'B', concentration: 'Eau de Parfum',
+    productType: 'fragrance', variantStatus: 'confirmed' };
+  const changes = normaliseChanges({ edits: {}, bases: {}, removed: [], added: [...demo, real] });
+  assert.deepEqual(changes.added.map(record => record.id), ['real-1']);
+});
+
+test('the sync payload this device builds always passes its own validator', async () => {
+  const { validSyncPayload, makeSyncPayload } = await import('../dist/storage.mjs');
+  const { emptyJournal } = await import('../dist/journal.mjs');
+  const real = { id: 'real-1', name: 'Real', brand: 'B', concentration: 'Eau de Parfum',
+    productType: 'fragrance', variantStatus: 'confirmed', secretLocation: 'home' };
+  const payload = makeSyncPayload([real, real], ['a', 'a', 42], emptyJournal(), []);
+  assert.equal(payload.records.length, 1);
+  assert.deepEqual(payload.saved, ['a']);
+  assert.equal('secretLocation' in payload.records[0], false);
+  assert.equal(validSyncPayload(payload), true);
+  assert.equal(validSyncPayload({ ...payload, secretTop: 1 }), false,
+    'stray fields do not ride the account copy');
+  assert.equal(validSyncPayload({ ...payload,
+    records: [{ ...payload.records[0], secretLocation: 'home' }] }), false);
+});

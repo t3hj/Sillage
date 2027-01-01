@@ -102,8 +102,7 @@ test('an invalid PUT body is rejected without touching the account row',async()=
 });
 test('an oversized PUT is rejected without touching the account row',async()=>{
   const {sync,postgrest}=setup();
-  const big={...payload,note:'x'.repeat(1800000)};
-  const response=await sync.fetcher('./api/state',{method:'PUT',body:JSON.stringify({revision:0,operationId:'big',payload:big})});
+  const response=await sync.fetcher('./api/state',{method:'PUT',body:JSON.stringify({revision:0,operationId:'x'.repeat(1800000),payload})});
   assert.equal(response.status,413);
   assert.equal(postgrest.row,null);
 });

@@ -3,7 +3,7 @@ import {validRecord,cleanRecord,mergeCollection} from './collection.mjs';
 import {validWishlistItem,normaliseWishlist,PRICE_HISTORY_CAP} from './wishlist.mjs';
 import {findProfile} from './engine.mjs';
 import {validLocation} from './weather.mjs';
-import {withoutDemoChanges,withoutDemoJournal,withoutDemoRecords} from './demo-wardrobe.mjs';
+import {withoutDemoChanges,withoutDemoJournal,withoutDemoRecords,isDemoRecord,isDemoId} from './demo-wardrobe.mjs';
 import {validVerdicts,normaliseVerdicts} from './verdicts.mjs';
 
 export const storageKeys={collection:'sillage-collection-v1',saved:'sillage-explorer-saved-v1',day:'sillage-day-v1',journal:'sillage-journal-v1',wishlist:'sillage-wishlist-v1',verdicts:'sillage-verdicts-v1'};
@@ -15,9 +15,11 @@ export function normaliseChanges(value) {
   // Capped at the backup format's limits, so an export always parses
   // back: uncapped, 5,001 added bottles exported a file restore then
   // rejected, and an oversized removed list was dropped whole.
-  for(const field of ['edits','bases'])if(plain(value[field]))for(const [id,record] of Object.entries(value[field])){if(Object.keys(result[field]).length>=5000)break;if(validRecord(record)&&record.id===id&& !['__proto__','constructor','prototype'].includes(id))result[field][id]=cleanRecord(record);}
-  result.removed=Array.isArray(value.removed)?[...new Set(value.removed.filter(id=>typeof id==='string'&&id.length>0&&id.length<=120))].slice(0,5000):[];
-  if(Array.isArray(value.added)){const seen=new Set();result.added=value.added.filter(record=>validRecord(record)&&!seen.has(record.id)&&seen.add(record.id)).slice(0,5000).map(cleanRecord);}
+  // Demo records are stripped before the caps, not after: 5,000 demo
+  // bottles once crowded a real bottle out of its own backup.
+  for(const field of ['edits','bases'])if(plain(value[field]))for(const [id,record] of Object.entries(value[field])){if(Object.keys(result[field]).length>=5000)break;if(validRecord(record)&&record.id===id&&!isDemoRecord(record)&& !['__proto__','constructor','prototype'].includes(id))result[field][id]=cleanRecord(record);}
+  result.removed=Array.isArray(value.removed)?[...new Set(value.removed.filter(id=>typeof id==='string'&&id.length>0&&id.length<=120&&!isDemoId(id)))].slice(0,5000):[];
+  if(Array.isArray(value.added)){const seen=new Set();result.added=value.added.filter(record=>validRecord(record)&&!isDemoRecord(record)&&!seen.has(record.id)&&seen.add(record.id)).slice(0,5000).map(cleanRecord);}
   return withoutDemoChanges(result);
 }
 // Integrity checksum over the backup contents (not the export time), so a
@@ -112,7 +114,13 @@ export function makeSyncPayload(records,saved,journal,wishlist,verdicts) {
   // The wishlist is normalised, not cloned raw: an item whose stored
   // price history held junk (or thousands of entries) would otherwise
   // sync that junk to the account and every other device verbatim.
-  const payload={version:1,records:withoutDemoRecords(records).map(cleanRecord).sort((a,b)=>a.id.localeCompare(b.id)),saved:[...saved].sort(),journal:normaliseJournal(withoutDemoJournal(journal)),wishlist:normaliseWishlist(wishlist)};
+  const seenRecords=new Set();
+  const cleanRecords=withoutDemoRecords(records).filter(record=>validRecord(record)
+    &&!seenRecords.has(record.id)&&seenRecords.add(record.id)).slice(0,5000)
+    .map(cleanRecord).sort((a,b)=>a.id.localeCompare(b.id));
+  const cleanSaved=[...new Set((Array.isArray(saved)?saved:[])
+    .filter(id=>typeof id==='string'&&id.length>0&&id.length<=120))].slice(0,5000).sort();
+  const payload={version:1,records:cleanRecords,saved:cleanSaved,journal:normaliseJournal(withoutDemoJournal(journal)),wishlist:normaliseWishlist(wishlist)};
   if(verdicts!==undefined)payload.verdicts=normaliseVerdicts(verdicts);
   return payload;
 }
@@ -120,8 +128,19 @@ export function makeSyncPayload(records,saved,journal,wishlist,verdicts) {
 // One validator for the account-sync payload, used before writing it and
 // before applying a copy that came back — a malformed or oversized payload
 // never reaches the account row or replaces device data.
+const keysWithin=(value,fields)=>plain(value)
+  &&Object.keys(value).every(key=>fields.includes(key));
 export function validSyncPayload(payload) {
-  return plain(payload)&&payload.version===1
+  return keysWithin(payload,['version','records','saved','journal','wishlist','verdicts'])
+    &&payload.version===1
+    &&keysWithin(payload.journal,['version','ratings','entries'])
+    &&(payload.journal?.entries||[]).every(entry=>keysWithin(entry,
+      ['id','recordId','catalogueId','name','brand','when','occasion','weather','note','compliments','sprays','longevityHours']))
+    &&(payload.records||[]).every(record=>keysWithin(record,
+      ['id','name','brand','concentration','productType','variantStatus','catalogueId','photoId','note','reviewNote','sourceLabel','confirmedFrom','barcode','wearGroups','variantCandidates','sourceRows']))
+    &&(payload.wishlist||[]).every(item=>keysWithin(item,
+      ['id','catalogueId','brand','name','concentration','retailer','retailerUrl','size','price','priceObserved','priceNote','gap','priority','targetPrice','note','priceHistory']))
+    &&Object.values(payload.verdicts||{}).every(entry=>keysWithin(entry,['verdict','note','updatedAt']))
     &&Array.isArray(payload.records)&&payload.records.length<=5000
     &&payload.records.every(validRecord)
     &&new Set(payload.records.map(r=>r.id)).size===payload.records.length
