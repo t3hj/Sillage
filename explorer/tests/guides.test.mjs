@@ -206,8 +206,10 @@ test('guide copy gets its articles, plurals and ties right', () => {
     /in the base and heart — 19 of those scents list it in each/);
   assert.match(pages.get('guides/notes/honey.html'),
     /Floral and Gourmand are joint largest families \(14 scents each\)/);
-  assert.match(pages.get('guides/notes/incense.html'),
-    /Citrus and Woody are joint largest families \(27 scents each\)/);
+  // Incense was the tie example until Oriental merged into Amber
+  // and Amber (38) took the lead outright; Galbanum still ties.
+  assert.match(pages.get('guides/notes/galbanum.html'),
+    /Citrus and Floral are joint largest families \(9 scents each\)/);
 });
 
 test('retired position guides redirect to the note guide', () => {
