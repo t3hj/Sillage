@@ -284,15 +284,15 @@ function paintBackdrop(ctx) {
 }
 
 function paintHeader(ctx, card) {
-  let y = 140;
+  let y = 124;
   ctx.fillStyle = accent;
   ctx.font = '700 34px system-ui, sans-serif';
   ctx.fillText(card.brand, left, y);
-  y += 92;
+  y += 84;
   ctx.fillStyle = ink;
   ctx.font = '700 76px Georgia, serif';
   ctx.fillText(card.title, left, y);
-  y += 66;
+  y += 58;
   ctx.strokeStyle = accent;
   ctx.lineWidth = 4;
   ctx.beginPath();
@@ -319,26 +319,39 @@ function paintStats(ctx, stats, y) {
     ctx.font = '400 30px system-ui, sans-serif';
     ctx.fillText(stat.label, x, y + 46);
   });
-  return y + 140;
+  return y + 104;
 }
 
-function paintSection(ctx, heading, rows, y) {
+// Shorten with an ellipsis at the current font so a long scent or
+// brand name never prints over the detail beside it.
+function fitText(ctx, text, maxWidth) {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  let fitted = text;
+  while (fitted && ctx.measureText(`${fitted}…`).width > maxWidth) {
+    fitted = fitted.slice(0, -1);
+  }
+  return fitted ? `${fitted.trimEnd()}…` : '…';
+}
+
+function paintSection(ctx, heading, rows, y, x = left, width = right - left) {
   if (!rows.length) return y;
   ctx.fillStyle = muted;
   ctx.font = '700 28px system-ui, sans-serif';
-  ctx.fillText(heading.toUpperCase(), left, y);
-  y += 58;
+  ctx.fillText(heading.toUpperCase(), x, y);
+  y += 46;
   for (const row of rows) {
+    ctx.font = '600 32px system-ui, sans-serif';
+    const detail = fitText(ctx, row.detail, width * 0.56);
+    const detailWidth = ctx.measureText(detail).width;
     ctx.fillStyle = ink;
-    ctx.font = '600 40px system-ui, sans-serif';
-    ctx.fillText(row.label, left, y);
+    ctx.font = '600 38px system-ui, sans-serif';
+    ctx.fillText(fitText(ctx, row.label, width - detailWidth - 28), x, y);
     ctx.fillStyle = accent;
-    ctx.font = '600 34px system-ui, sans-serif';
-    const detailWidth = ctx.measureText(row.detail).width;
-    ctx.fillText(row.detail, right - detailWidth, y);
-    y += 56;
+    ctx.font = '600 32px system-ui, sans-serif';
+    ctx.fillText(detail, x + width - detailWidth, y);
+    y += 48;
   }
-  return y + 44;
+  return y + 30;
 }
 
 // Word-wrap at the current font; returns the baseline after the last line.
@@ -359,11 +372,22 @@ function paintWrapped(ctx, text, y, lineHeight) {
 
 export function drawShareCard(ctx, card) {
   paintBackdrop(ctx);
-  let y = paintHeader(ctx, card) + 110;
+  let y = paintHeader(ctx, card) + 92;
   y = paintStats(ctx, card.stats, y);
   y = paintSection(ctx, 'Notes I reach for', card.topNotes, y);
-  y = paintSection(ctx, 'Families', card.topFamilies, y);
-  y = paintSection(ctx, 'Seasons', card.topSeasons, y);
+  // Families and seasons share a row: stacked, a full card (five
+  // notes, three families, two seasons, three most-worn) ran its
+  // last section through the footer and off the bottom edge.
+  if (card.topFamilies.length && card.topSeasons.length) {
+    const half = (right - left - 48) / 2;
+    y = Math.max(
+      paintSection(ctx, 'Families', card.topFamilies, y, left, half),
+      paintSection(ctx, 'Seasons', card.topSeasons, y, left + half + 48, half),
+    );
+  } else {
+    y = paintSection(ctx, 'Families', card.topFamilies, y);
+    y = paintSection(ctx, 'Seasons', card.topSeasons, y);
+  }
   paintSection(ctx, 'Most worn', card.topWorn, y);
   paintFooter(ctx, card);
   return { ...shareCardSize };

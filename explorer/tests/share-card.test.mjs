@@ -323,3 +323,51 @@ test('wrapped card stands on a junk journal instead of throwing', () => {
     assert.equal(card.hasData, false);
   }
 });
+
+test('a full taste card fits above its footer without label overlap', () => {
+  const rows = (labels, detail) => labels.map(label => ({ label, detail }));
+  const card = {
+    brand: 'SILLAGE', title: 'What my shelf says', footer: 'Made on my device with Sillage',
+    stats: rows(['bottles owned', 'wears logged', 'days with a scent'], '').map((row, i) => ({ label: row.label, value: String(24 + i) })),
+    topNotes: rows(['Bergamot', 'Cedarwood', 'Orange Blossom', 'Pink Pepper', 'Sandalwood'], '42%'),
+    topFamilies: rows(['Woody', 'Fresh', 'Amber'], '38%'),
+    topSeasons: rows(['Autumn', 'Winter'], '44%'),
+    topWorn: [
+      { label: 'Note di Colonia III', detail: 'Acqua di Parma · 18 wears' },
+      { label: 'Wood Sage & Sea Salt', detail: 'Jo Malone London · 14 wears' },
+      { label: 'A Very Long Fragrance Name Indeed', detail: 'Some Long Brand Name · 11 wears' },
+    ],
+  };
+  const placed = [];
+  const ctx = {
+    fillStyle: '', strokeStyle: '', font: '', lineWidth: 0, textBaseline: '',
+    fillRect() {}, beginPath() {}, arc() {}, fill() {}, moveTo() {}, lineTo() {}, stroke() {},
+    measureText(text) {
+      const px = Number(/(\d+)px/.exec(this.font)?.[1] || 30);
+      return { width: text.length * px * 0.52 };
+    },
+    fillText(text, x, y) { placed.push({ text, x, y, width: this.measureText(text).width }); },
+  };
+  drawShareCard(ctx, card);
+  for (const item of placed) {
+    assert.ok(item.x + item.width <= shareCardSize.width - 80,
+      `"${item.text}" runs past the right margin`);
+    if (!item.text.startsWith('Made on my device')) {
+      assert.ok(item.y <= shareCardSize.height - 130,
+        `"${item.text}" at y=${item.y} collides with the footer`);
+    }
+  }
+  // A row's label and its right-hand detail must not print over each other.
+  const byRow = new Map();
+  for (const item of placed) {
+    const row = byRow.get(item.y) || [];
+    row.push(item); byRow.set(item.y, row);
+  }
+  for (const row of byRow.values()) {
+    const sorted = [...row].sort((a, b) => a.x - b.x);
+    for (let i = 1; i < sorted.length; i += 1) {
+      assert.ok(sorted[i - 1].x + sorted[i - 1].width <= sorted[i].x,
+        `"${sorted[i - 1].text}" overlaps "${sorted[i].text}"`);
+    }
+  }
+});
