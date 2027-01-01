@@ -479,3 +479,31 @@ test('a word still being typed gets no did-you-mean correction', () => {
   assert.deepEqual(searchSuggestions(catalogue, 'pegasu'), []);
   assert.equal(searchSuggestions(catalogue, 'sovage')[0].query, 'sauvage');
 });
+
+test('ampersand houses, number words and name initials are searchable', () => {
+  // "dolce and gabbana" found 2 of the house's 28 scents (only names
+  // spelling Dolce&Gabbana), "d&g light blue" found the two D & G
+  // flankers and not Light Blue, "one million" missed 1 Million,
+  // and the shelf shorthand BR540 / ADG / N5 found nothing at all.
+  const first = query => searchCatalogue(catalogue, { query })[0];
+  const all = query => searchCatalogue(catalogue, { query });
+  assert.equal(all('dolce and gabbana').length, all('dolce & gabbana').length);
+  assert.equal(first('d&g light blue').name, 'Light Blue');
+  assert.ok(all('one million').some(f => f.name === '1 Million'));
+  assert.ok(all('1 million').some(f => f.name === 'One Million'));
+  assert.equal(first('br540').name, 'Baccarat Rouge 540');
+  assert.equal(first('adg').name, 'Acqua di Giò');
+  assert.equal(first('chanel n5').name, 'N°5');
+  assert.equal(first('chanel n 5').name, 'N°5');
+});
+
+test('the scent named ranks first whatever order the words arrive in', () => {
+  // "aventus creed" opened on Aventus for Her, "sauvage dior" on
+  // Eau Sauvage and "le male jpg" on Le Male Le Parfum: exactness
+  // only counted brand-then-name phrase order.
+  const first = query => searchCatalogue(catalogue, { query })[0];
+  assert.equal(first('aventus creed').name, 'Aventus');
+  assert.equal(first('sauvage dior').name, 'Sauvage');
+  assert.equal(first('le male jpg').name, 'Le Male');
+  assert.equal(first('light blue dolce').name, 'Light Blue');
+});

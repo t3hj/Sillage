@@ -1,9 +1,7 @@
 const noteList=v=>Array.isArray(v)?v:[];
 export const notesOf=f=>[...noteList(f?.topNotes),...noteList(f?.middleNotes),...noteList(f?.baseNotes)];
-// Note taxonomy: one canonical key per note; only exact synonyms merge
-// (muguet = lily of the valley, Peru balsam reordered). Near neighbours
-// with a real difference (Orris/Iris, White Musk/Musk, Spice/Spices)
-// stay distinct. Display labels use the catalogue's commonest spelling.
+// One canonical key per note; only exact synonyms merge (muguet =
+// lily of the valley). Near neighbours (Orris/Iris) stay distinct.
 const NOTE_ALIASES = { ambrox: 'ambroxan', litchi: 'lychee', cedar: 'cedarwood',
   muguet: 'lily of the valley', whiskey: 'whisky', licorice: 'liquorice',
   redcurrant: 'red currant', 'peru balsam': 'balsam of peru',
@@ -35,10 +33,45 @@ export function matchesSearchWords(tokens,compact,words) {
       ||(len>=3&&digit&&/[a-z]/.test(word)&&compact.includes(word));
   });
 }
+// Shelf shorthand as searchable text: house initials ("dg"), "and"
+// for an ampersand house, name initials + number ("br540", "adg"),
+// joined name ("n5") and number words both ways ("one million").
+const NUMBER_WORDS = 'zero one two three four five six seven eight nine ten eleven twelve'.split(' ');
+export function searchAliasText(brand, name) {
+  const words = v => normalise(v).split(' ').filter(Boolean);
+  const b = words(brand), n = words(name), a = new Set();
+  if (b.length > 1) a.add(b.map(w => w[0]).join(''));
+  if (`${brand} ${name}`.includes('&')) a.add('and');
+  const initials = n.filter(w => /[a-z]/.test(w)).map(w => w[0]).join('')
+    + n.filter(w => /^\d+$/.test(w)).join('');
+  if (initials.length > 2) a.add(initials);
+  if (n.length > 1) a.add(n.join(''));
+  for (const w of n) {
+    const i = NUMBER_WORDS.indexOf(w);
+    if (i > 0) a.add(String(i));
+    else if (/^\d+$/.test(w) && NUMBER_WORDS[+w]) a.add(NUMBER_WORDS[+w]);
+  }
+  return [...a].join(' ');
+}
+// Spelled-out initials join ("d g" is dg, "n 5" is N°5); a lone
+// letter before a word stays ("l homme").
+export function queryWords(query) {
+  const words = normalise(query).split(' ').filter(Boolean), out = [];
+  for (let i = 0; i < words.length;) {
+    if (/^[a-z]$/.test(words[i])) {
+      let j = i;
+      while (/^[a-z]$/.test(words[j] || '')) j++;
+      if (j - i > 1) { out.push(words.slice(i, j).join('')); i = j; continue; }
+      if (/^\d+$/.test(words[j] || '')) { out.push(words[i] + words[j]); i = j + 1; continue; }
+    }
+    out.push(words[i++]);
+  }
+  return out;
+}
 export function matchesSearch(text,query) {
   const tokens=normalise(text).split(/\s+/).filter(Boolean);
   return matchesSearchWords(tokens,tokens.join(''),
-    normalise(query).split(/\s+/).filter(Boolean));
+    queryWords(query));
 }
 // Estimated-field flags ride in the slim index as a bitmask (`est`)
 // so first paint labels estimated guidance. Order is wire format.
@@ -94,10 +127,8 @@ export const concentrationText = f => editionText(f?.concentration);
 export const subfamilyText = f => familyLabel(editionText(f?.subfamily)) || '';
 // "Concentration · subfamily" with whichever half the profile carries.
 export const editionLine = f => [concentrationText(f), subfamilyText(f)].filter(Boolean).join(' · ');
-// The generated bottle mark: the first letter of the brand (accents stripped),
-// falling back to the fragrance name, then to S for Sillage. Computed at
-// render time from fields every entry carries, so new catalogue entries get
-// a mark automatically — no photo data is added by hand.
+// Bottle mark: brand initial, else name initial, else S. Computed
+// at render, so new entries get one with no hand-added photo data.
 export function monogramFor(f) {
   const pick = value => { const m = String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[A-Za-z]/); return m ? m[0].toUpperCase() : ''; };
   return pick(f?.brand) || pick(f?.name) || 'S';
@@ -127,18 +158,15 @@ export function photoCreditModel(photo) {
     legacy: !licence,
   };
 }
-// Photo-less tile colours derived from the profile: family hue, pulled
-// toward the dominant note group, plus a small id-hash variation. Deep
-// tint with cream ink like the theme; lightness bounded for WCAG AA
-// contrast on every combination (tile.test.mjs checks the catalogue).
+// Tile colours from the profile: family hue pulled toward the
+// dominant note group; lightness bounded for WCAG AA contrast.
 const TILE_FAMILY_HUES = {
   Woody: 32, Chypre: 82, Aquatic: 196, Citrus: 50, Fresh: 138, Amber: 27,
   Oriental: 16, Gourmand: 24, Floral: 334, Fruity: 348, 'Fougère': 152,
   Leather: 21, Aromatic: 214, Musk: 268,
 };
-// Note groups as keyword stems matched against normalised note names, with
-// the hue each group pulls toward. Generic scent vocabulary only — never a
-// per-fragrance assignment.
+// Note-group keyword stems and their hues. Generic vocabulary
+// only, never a per-fragrance assignment.
 const TILE_NOTE_GROUPS = [
   { hue: 50, stems: ['litsea', 'bergamot', 'lemon', 'lime', 'grapefruit', 'orange', 'mandarin', 'citrus', 'yuzu', 'neroli', 'petitgrain'] },
   { hue: 128, stems: ['peppermint', 'spearmint', 'blackcurrant leaf', 'violet leaf', 'clover', 'vetiver', 'green', 'fig leaf', 'tea', 'mint', 'basil', 'sage', 'galbanum', 'herbal', 'grass', 'fern', 'eucalyptus'] },
@@ -212,10 +240,8 @@ export function findProfile(catalogue=[], id) {
   return catalogue.find(f=>f?.id===id)
     || catalogue.find(f=>Array.isArray(f?.aliases)&&f.aliases.includes(id));
 }
-// Computed similarity, no hand-written lists: notes weighted top 1,
-// heart 2, base 3; score is 100 x weighted Dice overlap plus family,
-// subfamily, vibe and season bonuses (never displayed). Candidates
-// come from an inverted note index, not a scan of all 2,097.
+// Computed similarity: notes weighted top 1, heart 2, base 3;
+// 100 x weighted Dice plus family/vibe/season bonuses (not shown).
 const NOTE_WEIGHT={top:1,middle:2,base:3};
 function noteWeights(f){
   const out=new Map();
@@ -320,10 +346,8 @@ export function similarProfiles(f,catalogue=[],limit=6){
     return {profile:r.profile,score:r.score,reason:reasons.slice(0,3).join(' · '),reasons,sharedNotes:sharedNotes.map(s=>s.label),sharedSeasons,sharedVibes,familyMatch:r.familyMatch,subfamilyMatch:r.subfamilyMatch};
   });
 }
-// Computed layering: anchor plus contrast, not similarity. A shared
-// base note scores most; a heart link is named as one. The partner
-// must bring top notes the first lacks; near-clones are penalised
-// past 0.55 Dice; owned +10. Candidates via an inverted anchor index.
+// Computed layering: anchor plus contrast. Shared base scores
+// most; near-clones penalised past 0.55 Dice; owned +10.
 const LAYER_ANCHOR_BASE=12,LAYER_ANCHOR_MIDDLE=4,LAYER_BRING=6,LAYER_FAMILY=4,LAYER_VIBE=2,LAYER_OWNED=10,LAYER_DUPLICATE_AT=0.55;
 function tierMapsOf(f){
   const tiers={};
@@ -364,9 +388,8 @@ function layeringIndex(catalogue){
     dice:new Float64Array(n)};
   return layeringCache;
 }
-// A flanker of the same scent (same house, one name a prefix of the
-// other: Sauvage / Sauvage Elixir, Musk / Musk Al Haramain) is not a
-// layering partner, and two such variants should not take two slots.
+// A same-house flanker (Sauvage / Sauvage Elixir) is not a
+// layering partner, and two variants must not take two slots.
 export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
   if(!f||!Array.isArray(catalogue)||!catalogue.length) return [];
   const owned=new Set(ownedIds||[]);
@@ -436,11 +459,8 @@ export function layeringProfiles(f,catalogue=[],{limit=6,ownedIds}={}){
     if(selfIds.has(c.f.id)||seenIds.has(c.f.id)
       ||(Array.isArray(c.f.aliases)&&c.f.aliases.includes(f.id))) continue;
     const sharedBase=index.base[i],sharedMiddle=index.middle[i];
-    // A flat profile gives no position, so a shared note with one is
-    // a link, never a heart or dry-down anchor, wherever it is stored
-    // in either pyramid: a flat Vanilla links to a dry-down Vanilla
-    // exactly as to a heart Vanilla. Tier-bound matching missed most
-    // of those pairs while the reason wording claimed otherwise.
+    // A flat profile gives no position: a shared note with one is a
+    // link, never a heart or dry-down anchor.
     const flatLink=!!f.notesAreFlat||c.flat;
     const sharedFlat=flatLink?index.shared[i]:0;
     const flatStrong=flatLink&&index.strong[i];
@@ -516,9 +536,8 @@ export function applyWearingGuidance(data, guidance={}) {
     return {...f,...clean,estimated:[...new Set([...(Array.isArray(f.estimated)?f.estimated:[]),'weather','occasions','sillage','intensity','seasons'])]};
   });
 }
-// Every catalogue family belongs to exactly one category. Aromatic,
-// Fruity and Musk once belonged to none, so 372 of 2,097 scents were
-// unreachable from the category row and only appeared under "All".
+// Every family belongs to exactly one category (Aromatic, Fruity
+// and Musk once belonged to none and were unreachable).
 export const categories = {
   all: () => true,
   fresh: f => ['Fresh','Citrus','Aquatic','Aromatic','Fougère'].includes(f.family),
@@ -581,9 +600,8 @@ export function rankFragrances(data, {weather='Cool', occasion='Work', note='', 
       wearsLast7:Number.isInteger(rawPreference.wearsLast7)&&rawPreference.wearsLast7>0?Math.min(rawPreference.wearsLast7,7):0,
     }:null,personalReasons=[];
     if(preference){
-      // Personal signals only order bottles that already suit the day:
-      // weather, occasion and strength decide suitability first, so a
-      // compliment magnet can never rescue a scent that does not fit.
+      // Personal signals only order bottles that already suit the
+      // day; suitability is decided first.
       const suitable=!caution&&weatherMatch&&occasionMatch;
       if(preference.wornToday){score-=3;personalReasons.push('Already worn today · giving another bottle a turn');}
       else if(suitable){
@@ -614,10 +632,8 @@ export function rankFragrances(data, {weather='Cool', occasion='Work', note='', 
     if(!reasons.length) reasons.push('An alternative to explore beyond this setting');
     const label = caution ? 'Use with care' : weatherMatch && occasionMatch && (!note || noteMatch) ? 'Strong match' : (weatherMatch && occasionMatch ? 'Good match' : 'Alternative');
     return {f, score, reasons:reasons.slice(0,3), personalReasons:personalReasons.slice(0,3), caution, label, weatherMatch, occasionMatch, noteMatch:!!noteMatch};
-  // Plans first, then safety, then the match label, then weather, then
-  // score: stacking season/time/note points must never lift an unsuited
-  // or cautioned scent — or a "Good match" missing the chosen note —
-  // above a suited "Strong match". Score orders within a tier.
+  // Plans, safety, label, weather, then score: points must never
+  // lift an unsuited scent above a suited one.
   }).sort((a,b) => (b.occasionMatch-a.occasionMatch)
     || (!!a.caution-!!b.caution)
     || ({'Strong match':0,'Good match':1,Alternative:2,'Use with care':3}[a.label]
