@@ -188,3 +188,40 @@ test('the monogram tile asks owners for a photo where it invites one', () => {
   assert.match(app, /Photo submissions are not open yet/);
   assert.match(app, /#ugc-photo-slot/);
 });
+
+test('submit trusts the blob, not the size claimed beside it', async () => {
+  let called = false;
+  const client = createUgcClient({
+    storage: signedInStorage,
+    fetchImpl: async () => { called = true; return Response.json([]); },
+  });
+  const lying = { ...prepared, sizeBytes: 10,
+    blob: new Blob(['x'.repeat(16_000_000)], { type: 'image/jpeg' }) };
+  const result = await client.submit(input, lying, { catalogueIds: ['example-scent'] });
+  assert.equal(result.ok, false);
+  assert.equal(called, false, 'an over-limit blob never leaves the device');
+  const traversal = createUgcClient({
+    storage: signedInStorage, uuid: () => '../../pwn',
+    fetchImpl: async () => { called = true; return Response.json([]); },
+  });
+  assert.equal((await traversal.submit(input, prepared,
+    { catalogueIds: ['example-scent'] })).ok, false);
+  assert.equal(called, false);
+});
+
+test('a failed record insert removes the uploaded bytes or says it could not', async () => {
+  const calls = [];
+  const client = createUgcClient({
+    storage: signedInStorage, uuid: () => 'photo-3',
+    fetchImpl: async (url, options = {}) => {
+      calls.push(`${options.method || 'GET'} ${url}`);
+      if (options.method === 'DELETE') return Response.json({}, { status: 500 });
+      if (url.includes('/storage/v1/object/')) return Response.json({});
+      return Response.json({}, { status: 500 });
+    },
+  });
+  const result = await client.submit(input, prepared, { catalogueIds: ['example-scent'] });
+  assert.equal(result.reason, 'uploaded-unrecorded');
+  assert.equal(result.uploaded, true);
+  assert.ok(calls.some(call => call.startsWith('DELETE ')), 'cleanup was attempted');
+});

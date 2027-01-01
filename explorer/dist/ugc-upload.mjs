@@ -99,10 +99,21 @@ export function createUgcClient({
   async function submit(input, prepared, { catalogueIds } = {}) {
     const session = readSession(storage);
     if (!session?.owner) return { ok: false, reason: 'signed-out' };
+    // The blob is the truth, not the numbers beside it: a prepared
+    // object whose sizeBytes understated the blob once uploaded far
+    // past the size limit while the record described 10 bytes.
+    if (!prepared?.blob || !Number.isInteger(prepared.blob.size)
+      || typeof prepared.blob.type !== 'string') {
+      return { ok: false, reason: 'invalid', errors: [{ field: 'image', code: 'required', message: 'The photo could not be prepared.' }] };
+    }
+    const truthful = { ...prepared, sizeBytes: prepared.blob.size, mediaType: prepared.blob.type };
     const check = validateUgcPhotoSubmission(
-      { ...input, image: prepared }, { catalogueIds });
+      { ...input, image: truthful }, { catalogueIds });
     if (!check.ok) return { ok: false, reason: 'invalid', errors: check.errors };
-    const path = `${session.owner}/${uuid()}.${extensionFor[prepared.format]}`;
+    const fileId = uuid();
+    if (!/^[A-Za-z0-9-]{1,64}$/.test(fileId)) return { ok: false, reason: 'unavailable' };
+    // Owner and file id are path segments, never path syntax.
+    const path = `${encodeURIComponent(session.owner)}/${fileId}.${extensionFor[truthful.format]}`;
     let upload;
     try {
       upload = await fetchImpl(
@@ -111,10 +122,10 @@ export function createUgcClient({
           method: 'POST',
           headers: {
             ...headers(session),
-            'Content-Type': prepared.mediaType,
+            'Content-Type': truthful.mediaType,
             'x-upsert': 'false',
           },
-          body: prepared.blob,
+          body: truthful.blob,
           signal: timeout(),
         });
     } catch {
@@ -128,7 +139,19 @@ export function createUgcClient({
     if (!upload.ok) return { ok: false, reason: 'unavailable' };
 
     const record = buildSubmissionRecord(
-      { ...input, image: prepared }, { catalogueIds, storagePath: path });
+      { ...input, image: truthful }, { catalogueIds, storagePath: path });
+    // If the record insert fails, the bytes are already in private
+    // storage. Remove them before reporting failure, so "nothing was
+    // uploaded" is true; if removal also fails, say so plainly.
+    const abandon = async reason => {
+      try {
+        const removed = await fetchImpl(
+          `${baseUrl}/storage/v1/object/${ugcBucket}/${path}`,
+          { method: 'DELETE', headers: headers(session), signal: timeout() });
+        if (removed.ok || removed.status === 404) return { ok: false, reason };
+      } catch { /* fall through to the honest report */ }
+      return { ok: false, reason: 'uploaded-unrecorded', uploaded: true, storagePath: path };
+    };
     let insert;
     try {
       insert = await fetchImpl(`${baseUrl}/rest/v1/${ugcTable}`, {
@@ -142,13 +165,17 @@ export function createUgcClient({
         signal: timeout(),
       });
     } catch {
-      return { ok: false, reason: 'offline' };
+      return abandon('offline');
     }
-    if (insert.status === 409) return { ok: false, reason: 'already-pending' };
-    if (await missingBackend(insert)) return { ok: false, reason: 'unavailable' };
-    if (!insert.ok) return { ok: false, reason: 'unavailable' };
+    if (insert.status === 409) return abandon('already-pending');
+    if (await missingBackend(insert)) return abandon('unavailable');
+    if (!insert.ok) return abandon('unavailable');
     const rows = await insert.json().catch(() => []);
-    return { ok: true, status: rows?.[0]?.status || UGC_PENDING, storagePath: path };
+    const status = rows?.[0]?.status || UGC_PENDING;
+    if (status !== UGC_PENDING) {
+      return { ok: false, reason: 'unavailable', uploaded: true, storagePath: path };
+    }
+    return { ok: true, status, storagePath: path };
   }
 
   return { probe, submit, signedIn: () => Boolean(readSession(storage)) };
@@ -236,6 +263,7 @@ const failureText = {
   offline: 'You appear to be offline. Nothing was uploaded; try again when you reconnect.',
   'too-large': 'That photo is too large to upload. Export a smaller copy and try again.',
   'already-pending': 'You already have a photo of this scent awaiting review.',
+  'uploaded-unrecorded': 'Your photo reached private storage but its review record could not be saved, so it is not awaiting review and will not be published. Try again when you reconnect.',
 };
 
 export function ugcSectionHtml({ profile, state, errors = [], lastRejection = '' }, esc) {
