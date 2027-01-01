@@ -284,6 +284,13 @@ test('note taxonomy merges true synonyms and case variants, keeps near neighbour
   // profile listing it sat outside the Fir Balsam note and guide.
   assert.equal(noteKey('Balsam Fir'), noteKey('Fir Balsam'));
   assert.equal(noteKey('Blonde Woods'), noteKey('Blond Woods'));
+  // Cacao is cocoa, pine needles are the pine needle, and the ambrette
+  // and juniper notes are their seeds and berries: each split spelling
+  // sat outside the main note's count, partners and search.
+  assert.equal(noteKey('Cacao'), noteKey('Cocoa'));
+  assert.equal(noteKey('Pine Needles'), noteKey('Pine Needle'));
+  assert.equal(noteKey('Ambrette Seeds'), noteKey('Ambrette'));
+  assert.equal(noteKey('Juniper Berry'), noteKey('Juniper'));
   assert.notEqual(noteKey('Spice'), noteKey('Spices'));
   assert.notEqual(noteKey('Sea Notes'), noteKey('Marine Notes'));
   assert.notEqual(noteKey('Orris'), noteKey('Iris'));

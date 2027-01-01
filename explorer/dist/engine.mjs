@@ -1,12 +1,12 @@
 const noteList=v=>Array.isArray(v)?v:[];
 export const notesOf=f=>[...noteList(f?.topNotes),...noteList(f?.middleNotes),...noteList(f?.baseNotes)];
-// One canonical key per note; only exact synonyms merge (muguet =
-// lily of the valley). Near neighbours (Orris/Iris) stay distinct.
+// One canonical key per note; only exact synonyms merge.
 const NOTE_ALIASES = { ambrox: 'ambroxan', litchi: 'lychee', cedar: 'cedarwood',
   muguet: 'lily of the valley', whiskey: 'whisky', licorice: 'liquorice',
   redcurrant: 'red currant', 'peru balsam': 'balsam of peru',
   'blonde woods': 'blond woods', 'celery seeds': 'celery seed',
-  'balsam fir': 'fir balsam' };
+  'balsam fir': 'fir balsam', cacao: 'cocoa', 'pine needles': 'pine needle',
+  'ambrette seeds': 'ambrette', 'juniper berry': 'juniper' };
 export const noteKey = note => { const key = normalise(note); return NOTE_ALIASES[key] || key; };
 // Every spelling of one note, canonical first (muguet = lily of
 // the valley, searchable both ways).

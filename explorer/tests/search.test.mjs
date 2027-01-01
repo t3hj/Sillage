@@ -317,7 +317,10 @@ test('search finds the labels the app shows, not only source spellings', () => {
     .some(note => note.toLowerCase() === key));
   for (const [query, spellings] of [['cedarwood', ['cedar', 'cedarwood']],
     ['lychee', ['lychee', 'litchi']], ['muguet', ['muguet', 'lily of the valley']],
-    ['lily of the valley', ['muguet', 'lily of the valley']]]) {
+    ['lily of the valley', ['muguet', 'lily of the valley']],
+    ['cacao', ['cacao', 'cocoa']], ['cocoa', ['cacao', 'cocoa']],
+    ['ambrette seeds', ['ambrette', 'ambrette seeds']],
+    ['juniper berry', ['juniper', 'juniper berry']]]) {
     const found = idsFor(query);
     for (const spelling of spellings) {
       for (const f of carries(spelling)) {
