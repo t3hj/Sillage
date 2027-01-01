@@ -220,3 +220,10 @@ test('a large own export parses back instead of failing its own size cap', () =>
   assert.ok(text.length > 2_000_000, 'fixture must exceed the old cap');
   assert.equal(parseBackup(text).collection.added.length, 800);
 });
+
+test('restore review discloses empty lists in the backup replace current ones', async () => {
+  const { readFileSync } = await import('node:fs');
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.match(app, /whatever ratings, wear history, wishlist and verdicts the backup carries — empty lists included/);
+  assert.doesNotMatch(app, /summary\.wishlist\?' and wishlist'/);
+});
