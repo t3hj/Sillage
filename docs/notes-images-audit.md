@@ -717,3 +717,68 @@ gate, keystroke cost measured on the real catalogue.
   debounced in the app, search is not. Similarity ~3ms, layering
   ~1.5ms. No cache change made: profile fingerprints are only
   ~4.5ms of the search cost and guard the details merge.
+
+## Round 35 audit (31 Dec 2026, night)
+
+Fresh angles: account-change integrity, consent packets, deletion
+honesty, identity collisions, guidance wire format, facet spelling
+merges, cleared-field resurrection, demo crowding of backup caps.
+
+- **Pending votes changed account with the session.** Merging the
+  server copy under a new owner re-owned unsent votes cast under the
+  old one, ready to flush as the new account. They now settle as
+  local records, and a flush stops if the session changes hands.
+- **A brand packet outlived its form.** Editing after building kept
+  the old packet downloadable, permission ticks included. Editing
+  voids it. Asset/credit links must be plain public addresses
+  (loopback/private/link-local rejected), emails are bounded, and
+  bidi controls never reach the packet.
+- **Deletion lied twice.** Account-data deletion deleted votes and
+  photo submissions before the sync row, then reported "nothing has
+  changed" when the row delete failed; the row now goes first and
+  partial deletion is reported as partial. A UGC upload whose record
+  insert failed left bytes in private storage while the UI said
+  nothing was uploaded; the bytes are removed, or the failure says
+  they remain. The blob's own size/type are trusted over the numbers
+  beside it, and owner/file ids are path segments, not path syntax.
+- **Publishable meant flags only.** A hand-built UGC record with a
+  GIF format, no reviewer and negative dimensions was publishable,
+  and its photos.json entry accepted credential URLs, traversal
+  paths, impossible dates and a javascript: source. All gated now;
+  approving an incomplete record is refused. The detail credit line
+  had the same "banana" licence hole round 34 closed on share cards.
+- **Identity collisions.** A current id lost to another profile's
+  alias in findProfile and scent links; similarity listed a scent
+  under its old id as similar to itself; this-or-that could pair a
+  scent with itself. Canonical id wins everywhere now.
+- **Guidance wire format.** A negative estimated/guidance bitmask
+  decoded as every field; junk estimated names passed through;
+  wearing guidance could overwrite a profile's id, name and notes;
+  junk personal signals (rating 99, infinite compliments) inflated
+  daily picks and printed as fact. All sanitised.
+- **Attribution, remaining surfaces.** Rotation took the maximum
+  rating across a scent's ids, hiding a 1-star call behind a stale
+  5, and split occasion tallies on case. Taste missed alias ratings
+  and top-priority case, and split seasons on case in labels and
+  gaps. Facet counts split every spelling the filter merges
+  (Summer/SUMMER were two rows of 1 delivering 2). A verdict filed
+  under an old id was invisible on cards and the detail view.
+  Duplicate checks missed a bottle owned under its old id. Exports
+  missed alias ratings and blank-brand fallbacks; string note tiers
+  read as one-letter notes.
+- **Storage integrity.** Clearing a collection field resurrected the
+  seed value on merge, and stray edit fields reached the shelf.
+  Demo bottles crowded real ones out of the 5,000 backup caps.
+  The sync payload this device built could fail its own validator
+  (duplicates), and stray fields rode the account copy. Edits made
+  while a sync conflict sat open were silently replaced by choosing
+  the account copy; that choice now warns once first.
+- **Place and weather shapes.** Bidi controls in place names, junk
+  field types from geocoding, string precipitation inventing a
+  Rainy tag, and a bogus day key all passed; cleaned now.
+- Verified clean: counts hold (2,097 catalogue, 192 brands, 587
+  guide pages, 134 photos = 55 licensed + 79 licence not recorded,
+  credits unknown).
+- Payload: first paint 264,824 gz, 176 bytes of headroom. Comment
+  compression paid for this round's first-paint fixes; the budget
+  question (raise, or move a module lazy) is still Tehj's call.
