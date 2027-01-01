@@ -1,6 +1,6 @@
 // Wishlist: the eye-on list. The seed is empty by design; edits live in
 // localStorage and items can be added, edited or removed freely.
-import { normalise } from './engine.mjs';
+import { normalise, findProfile } from './engine.mjs';
 
 export const gapOptions = [
   ['tea', 'Tea'],
@@ -170,4 +170,23 @@ export function wishlistMatchesProfile(item, profile) {
   if (!item || !profile) return false;
   const concentrationMatches = !item.concentration || !profile.concentration || normalise(item.concentration) === normalise(profile.concentration);
   return normalise(item.name) === normalise(profile.name) && normalise(item.brand) === normalise(profile.brand) && concentrationMatches;
+}
+
+// One scent, one watch: an entry filed under the scent's old id, or
+// typed in by hand before it was linked, is the same wishlist entry
+// as its catalogue twin. A different stated concentration is a
+// different edition and stays a separate watch.
+export function duplicateWishlistItem(items, saved, catalogue = []) {
+  if (!saved || typeof saved !== 'object') return null;
+  const canon = id => (id ? findProfile(catalogue, id)?.id || id : null);
+  const savedId = canon(saved.catalogueId);
+  return list(items).find(other => {
+    if (other.id === saved.id) return false;
+    if (savedId && canon(other.catalogueId) === savedId) return true;
+    const concentrationMatches = !other.concentration || !saved.concentration
+      || normalise(other.concentration) === normalise(saved.concentration);
+    return concentrationMatches
+      && normalise(other.brand) === normalise(saved.brand)
+      && normalise(other.name) === normalise(saved.name);
+  }) || null;
 }

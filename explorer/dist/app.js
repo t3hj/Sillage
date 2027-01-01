@@ -7,7 +7,7 @@ import {searchCatalogue,facetOptions,activeFilterCount,closestNoteMatches,sortOp
 import {accordBars,accordSummary,accordForNote,accordMotifSvg,accordShareLabel} from './accords.mjs';
 import {rankFragrances, notesOf, occasionsOf, applyWearingGuidance,matchesSearch,similarProfiles,layeringProfiles,findProfile,noteKey,timeOfDayFor,concentrationText,subfamilyText,editionLine,monogramFor,photoCreditModel,estimatedFields,isEstimated,expandGuidance,tileFor,searchAliasText} from './engine.mjs';
 import {mergeCollection,eligibleOwnedProfiles,duplicateRecord,searchCollection,needsReview,createRecordId,wearGroupOptions,groupsForRecord,filterWearGroup,validRecord} from './collection.mjs';
-import {gapOptions,gapLabels,priorityOptions,priorityLabels,validWishlistItem,normaliseWishlist,sortWishlist,wishlistTotal,wishlistForProfile,createWishlistId,wishlistItemFromProfile,wishlistMatchesProfile} from './wishlist.mjs';
+import {gapOptions,gapLabels,priorityOptions,priorityLabels,validWishlistItem,normaliseWishlist,sortWishlist,wishlistTotal,wishlistForProfile,createWishlistId,wishlistItemFromProfile,wishlistMatchesProfile,duplicateWishlistItem} from './wishlist.mjs';
 import {scentOfTheDay,scentOfTheDayText,thisOrThatPool,thisOrThatPair,thisOrThatKey,normaliseThisOrThat,recordThisOrThatVote,thisOrThatStandings,listExport,listExportMarkdown,listExportCsv,scentHash,parseScentHash,buildVerdictCard,verdictCardText,drawVerdictCard,verdictCardSize,verdictCardFileName} from './community.mjs';
 import {storageKeys,emptyChanges,normaliseChanges,makeBackup,parseBackup,backupSummary,restoreBackup,makeSyncPayload,validSyncPayload} from './storage.mjs';
 import {demoWardrobeKey,demoWardrobeLabel,demoRecords,normaliseDemoState,activateDemoState,clearedDemoState,pruneDemoState,isDemoRecord,withoutDemoRecords,withoutDemoJournal} from './demo-wardrobe.mjs';
@@ -329,7 +329,7 @@ function editWishlist(id='') {
     const targetRaw=$('#wish-target-price').value.trim();
     const saved={...item,id:item.id||createWishlistId(profileSelect.value),catalogueId:profileSelect.value||null,brand:$('#wish-brand').value.trim(),name:$('#wish-name').value.trim(),concentration:$('#wish-concentration').value.trim(),retailer:$('#wish-retailer').value.trim(),retailerUrl:$('#wish-retailer-url').value.trim(),size:$('#wish-size').value.trim(),price:priceRaw===''?null:Number(priceRaw),priceObserved:$('#wish-price-observed').value,targetPrice:targetRaw===''?null:Number(targetRaw),priceNote:$('#wish-price-note').value.trim(),gap:$('#wish-gap').value,priority:$('#wish-priority').value,note:$('#wish-note').value.trim()};
     if(!validWishlistItem(saved)) {toast('Enter a brand and fragrance name, and check the price and link.');return;}
-    const duplicate=wishlist.find(other=>other.id!==saved.id&&(saved.catalogueId?other.catalogueId===saved.catalogueId:other.brand.toLowerCase()===saved.brand.toLowerCase()&&other.name.toLowerCase()===saved.name.toLowerCase()&&other.concentration.toLowerCase()===saved.concentration.toLowerCase()));
+    const duplicate=duplicateWishlistItem(wishlist,saved,catalogue);
     if(duplicate) {toast('That fragrance is already on your wishlist.');return;}
     undoWishlistState=[...wishlist];
     const i=wishlist.findIndex(other=>other.id===saved.id);

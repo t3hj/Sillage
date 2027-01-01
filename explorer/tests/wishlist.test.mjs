@@ -11,6 +11,7 @@ import {
   createWishlistId,
   wishlistItemFromProfile,
   wishlistMatchesProfile,
+  duplicateWishlistItem,
 } from '../dist/wishlist.mjs';
 
 const load = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url)));
@@ -175,4 +176,27 @@ test('wishlist helpers stand on junk records instead of throwing', () => {
   assert.equal(wishlistTotal(undefined), 0);
   assert.equal(wishlistForProfile([null, { catalogueId: 'x' }], 'x').catalogueId, 'x');
   assert.equal(wishlistMatchesProfile(null, { name: 'A', brand: 'B' }), false);
+});
+
+test('a wishlist duplicate is caught across old ids and manual entries', () => {
+  const catalogue = [{ id: 'new-id', name: 'Sauvage', brand: 'Dior',
+    concentration: 'Eau de Toilette', aliases: ['old-id'] }];
+  const existing = [
+    { id: 'w1', catalogueId: 'old-id', brand: 'Dior', name: 'Sauvage', concentration: '' },
+    { id: 'w2', catalogueId: null, brand: 'Chanel', name: 'N°5', concentration: 'Eau de Parfum' },
+  ];
+  // Filed under the old id, saved under the current one: one scent.
+  assert.equal(duplicateWishlistItem(existing,
+    { id: 'w3', catalogueId: 'new-id', brand: 'Dior', name: 'Sauvage', concentration: 'Eau de Toilette' },
+    catalogue)?.id, 'w1');
+  // A manual entry and its catalogue twin are one scent too.
+  assert.equal(duplicateWishlistItem(existing,
+    { id: 'w4', catalogueId: 'chanel-no5', brand: 'Chanel', name: 'N°5', concentration: 'Eau de Parfum' },
+    catalogue)?.id, 'w2');
+  // A different edition is a different watch.
+  assert.equal(duplicateWishlistItem(existing,
+    { id: 'w5', catalogueId: null, brand: 'Chanel', name: 'N°5', concentration: 'Parfum' },
+    catalogue), null);
+  // Editing an entry never duplicates itself.
+  assert.equal(duplicateWishlistItem(existing, { ...existing[0] }, catalogue), null);
 });
