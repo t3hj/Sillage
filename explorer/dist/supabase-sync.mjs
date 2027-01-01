@@ -56,7 +56,7 @@ export function createSupabaseSync({clientFactory=loadClient,fetchImpl=globalThi
   const restHeaders=session=>({apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${session.access_token}`,Accept:'application/json','Content-Type':'application/json'});
   const restUrl=(query='')=>`${SUPABASE_URL}/rest/v1/${TABLE}${query}`;
   async function fetchRow(session,signal){
-    const response=await fetchImpl(restUrl(`?select=revision,payload&user_id=eq.${session.user.id}`),{headers:restHeaders(session),signal});
+    const response=await fetchImpl(restUrl(`?select=revision,payload&user_id=eq.${encodeURIComponent(session.user.id)}`),{headers:restHeaders(session),signal});
     if(!response.ok)throw Error('Sync is unavailable. Changes remain on this device.');
     const rows=await response.json();
     return Array.isArray(rows)?rows[0]||null:null;
@@ -90,7 +90,7 @@ export function createSupabaseSync({clientFactory=loadClient,fetchImpl=globalThi
       }
       throw Error('Sync is unavailable. Changes remain on this device.');
     }
-    const response=await fetchImpl(restUrl(`?user_id=eq.${session.user.id}&revision=eq.${body.revision}`),{method:'PATCH',headers:{...restHeaders(session),Prefer:'return=representation'},body:JSON.stringify({payload:body.payload,revision:body.revision+1,updated_at:new Date().toISOString()}),signal:options.signal});
+    const response=await fetchImpl(restUrl(`?user_id=eq.${encodeURIComponent(session.user.id)}&revision=eq.${body.revision}`),{method:'PATCH',headers:{...restHeaders(session),Prefer:'return=representation'},body:JSON.stringify({payload:body.payload,revision:body.revision+1,updated_at:new Date().toISOString()}),signal:options.signal});
     if(!response.ok)throw Error('Sync is unavailable. Changes remain on this device.');
     const rows=await response.json();
     if(Array.isArray(rows)&&rows.length)return json({revision:body.revision+1});
@@ -124,24 +124,32 @@ export function createSupabaseSync({clientFactory=loadClient,fetchImpl=globalThi
     let session=null;
     try{const {data}=await client.auth.getSession();session=data.session||null;}catch{return {error:new Error('Sync is unavailable. Nothing was deleted.')};}
     if(!session)return {error:new Error('Sign in to delete your synced data.')};
+    // The account row goes first: until it is gone, a failure really
+    // has changed nothing. After it, a failure is reported as the
+    // partial deletion it is, never as "nothing has changed".
+    let response;
+    try{
+      response=await fetchImpl(restUrl(`?user_id=eq.${encodeURIComponent(session.user.id)}`),{method:'DELETE',headers:{...restHeaders(session),Prefer:'return=representation'}});
+    }catch{return {error:new Error('Your synced data could not be deleted. Nothing has changed; try again.')};}
+    if(!response.ok)return {error:new Error('Your synced data could not be deleted. Nothing has changed; try again.')};
+    const rows=await response.json().catch(()=>[]);
+    const partial=()=>({error:new Error('Your synced collection copy was deleted, but community votes or photo submissions may remain. Try again to finish deleting them.')});
     // Community votes go too. A 404 means the votes migration was
     // never applied, so there are no server votes to delete.
     try{
       const votes=await fetchImpl(`${SUPABASE_URL}/rest/v1/rpc/delete_my_scent_votes`,{method:'POST',headers:restHeaders(session),body:'{}'});
-      if(!votes.ok&&votes.status!==404)return {error:new Error('Your synced data could not be deleted. Nothing has changed; try again.')};
-    }catch{return {error:new Error('Your synced data could not be deleted. Nothing has changed; try again.')};}
+      if(!votes.ok&&votes.status!==404)return partial();
+    }catch{return partial();}
     // Unpublished bottle photo submissions go too; row level security
     // only lets a wearer delete their pending or rejected rows, so an
     // approved photo's provenance record survives until a takedown.
     // A 404 means the submissions table was never applied.
     try{
       const photos=await fetchImpl(`${SUPABASE_URL}/rest/v1/ugc_bottle_photos?status=in.(pending-moderation,rejected)`,{method:'DELETE',headers:{...restHeaders(session),Prefer:'return=minimal'}});
-      if(!photos.ok&&photos.status!==404)return {error:new Error('Your synced data could not be deleted. Nothing has changed; try again.')};
-    }catch{return {error:new Error('Your synced data could not be deleted. Nothing has changed; try again.')};}
-    const response=await fetchImpl(restUrl(`?user_id=eq.${session.user.id}`),{method:'DELETE',headers:{...restHeaders(session),Prefer:'return=representation'}});
-    if(!response.ok)return {error:new Error('Your synced data could not be deleted. Nothing has changed; try again.')};
-    const rows=await response.json().catch(()=>[]);
-    await client.auth.signOut();
+      if(!photos.ok&&photos.status!==404)return partial();
+    }catch{return partial();}
+    const signedOut=await client.auth.signOut();
+    if(signedOut?.error)return {error:new Error('Your synced data was deleted, but signing out failed. Sign out manually.')};
     return {error:null,deleted:Array.isArray(rows)?rows.length:0};
   }
   async function signOut(){

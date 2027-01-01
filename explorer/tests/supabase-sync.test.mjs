@@ -210,3 +210,16 @@ test('deleteSyncedData still works before the votes migration is applied',async(
   assert.equal(result.deleted,1);
   assert.equal(postgrest.row,null);
 });
+test('a partial deletion is reported as partial, never as unchanged',async()=>{
+  const postgrest=fakePostgrest();
+  const fetchImpl=async(url,options={})=>String(url).includes('/rpc/delete_my_scent_votes')
+    ? Response.json({message:'boom'},{status:500})
+    : postgrest.fetchImpl(url,options);
+  const {client}=fakeClient();
+  const sync=createSupabaseSync({clientFactory:async()=>client,fetchImpl,storage:storedSession,location:{search:'',hash:''}});
+  await sync.fetcher('./api/state',{method:'PUT',body:JSON.stringify({revision:0,payload})});
+  const result=await sync.deleteSyncedData();
+  assert.equal(postgrest.row,null,'the account row really is gone');
+  assert.match(result.error.message,/collection copy was deleted/);
+  assert.doesNotMatch(result.error.message,/Nothing has changed/);
+});
