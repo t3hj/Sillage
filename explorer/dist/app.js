@@ -175,7 +175,7 @@ function bottle(f,eager=false,prompt=false) {
   const conc=concentrationText(f);
   const tile=tileFor(f);
   const caption=tile.note||(tile.family==='Oriental'?'Amber':tile.family);
-  const mono=`<span class="bottle-mono" aria-hidden="true" style="--mono-bg:${tile.background};--mono-ink:${tile.ink};--mono-accent:${tile.accent}"><span aria-hidden="true">${esc(monogramFor(f))}</span><small class="bottle-mono-note">${esc(caption)}</small>${prompt?'<small class="bottle-mono-prompt">Own this bottle? Offer your photo</small>':'<small>Bottle photo unavailable</small>'}</span>`;
+  const mono=`<span class="bottle-mono" aria-hidden="true" style="--mono-bg:${tile.background};--mono-ink:${tile.ink};--mono-accent:${tile.accent}"><span aria-hidden="true">${esc(monogramFor(f))}</span><small class="bottle-mono-note">${esc(caption)}</small>${prompt&&!photo?.path?'<small class="bottle-mono-prompt">Own this bottle? Offer your photo</small>':'<small>Bottle photo unavailable</small>'}</span>`;
   if(!photo?.path) return `<span class="bottle-visual no-photo">${mono}</span>`;
   const dims=Number.isInteger(photo.width)&&photo.width>0&&Number.isInteger(photo.height)&&photo.height>0
     ?` width="${photo.width}" height="${photo.height}"`:'';

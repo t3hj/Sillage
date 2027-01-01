@@ -177,6 +177,10 @@ test('the monogram tile asks owners for a photo where it invites one', () => {
   // Explore and recommendation cards and the scent profile prompt;
   // the plain wording stays for owned, wishlist, compare and similar.
   assert.match(app, /Own this bottle\? Offer your photo/);
+  // The invitation only shows where no photo exists: the monogram
+  // underlay also sits beneath a real photo, and a failed image load
+  // must not solicit a photo the catalogue already carries.
+  assert.match(app, /prompt&&!photo\?\.path\?'<small class="bottle-mono-prompt">/);
   assert.match(app, /Bottle photo unavailable/);
   assert.equal((app.match(/bottle\(f,false,true\)/g) || []).length, 2);
   assert.match(app, /bottle\(f,true,true\)/);
