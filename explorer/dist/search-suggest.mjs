@@ -33,6 +33,7 @@ function vocabFor(profiles) {
   if (vocab) return vocab;
   vocab = new Map();
   for (const profile of profiles) {
+    if (!profile || typeof profile !== 'object') continue;
     // Name and brand words are counted apart from note words: a
     // heard-it-once name ("sovage") was corrected to the note lovage
     // and to sage before Sauvage, because note counts swamped names.
@@ -51,7 +52,8 @@ function vocabFor(profiles) {
   return vocab;
 }
 
-export function searchSuggestions(catalogue = [], query = '', { limit = 3 } = {}) {
+export function searchSuggestions(catalogue = [], query = '', options = {}) {
+  const { limit = 3 } = options && typeof options === 'object' ? options : {};
   const profiles = Array.isArray(catalogue) ? catalogue : [];
   const words = normalise(query).split(/\s+/).filter(Boolean);
   const count = Number.isFinite(limit) ? Math.max(0, Math.trunc(limit)) : 3;

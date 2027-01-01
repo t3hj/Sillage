@@ -442,3 +442,8 @@ test('facet counts merge the spellings the filter merges', () => {
   assert.equal(facets.concentrations[0].count,
     searchCatalogue(pool, { concentrations: [facets.concentrations[0].value] }).length);
 });
+
+test('search suggestions stand on junk catalogue rows and options', () => {
+  assert.deepEqual(searchSuggestions([null, 42, {}], 'sovage'), []);
+  assert.deepEqual(searchSuggestions([], 'sovage', null), []);
+});
