@@ -336,7 +336,10 @@ export function listExportMarkdown(lists) {
 
 export function listExportCsv(lists) {
   const rows = [['list', 'brand', 'name', 'concentration', 'detail']];
-  for (const row of lists.owned) rows.push(['owned', row.brand, row.name, row.concentration, exportRating(row) ? `${row.rating}/5` : row.family]);
+  // Rating and family both travel, as they do in the Markdown list:
+  // rating a bottle must not delete its family from the export.
+  for (const row of lists.owned) rows.push(['owned', row.brand, row.name, row.concentration,
+    [exportRating(row) ? `${row.rating}/5` : '', row.family].filter(Boolean).join(' · ')]);
   for (const row of lists.wishlist) rows.push(['wishlist', row.brand, row.name, row.concentration, row.priority]);
   for (const row of lists.verdicts) rows.push(['verdict', row.brand, row.name, row.concentration || '', row.verdict]);
   return rows.map(row => row.map(csvCell).join(',')).join('\n');

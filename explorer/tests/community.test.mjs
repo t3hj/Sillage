@@ -343,3 +343,8 @@ test('identity collisions and string note tiers do not invent scents', () => {
   assert.equal(exported.owned[0].rating, 5);
   assert.equal(exported.wishlist[0].priority, 'Top priority');
 });
+
+test('the CSV export keeps family and rating together', () => {
+  const csv = listExportCsv({ owned: [{ brand: 'B', name: 'A', concentration: 'EDP', family: 'Floral', rating: 4 }], wishlist: [], verdicts: [] });
+  assert.match(csv, /owned,B,A,EDP,4\/5 · Floral/);
+});
