@@ -1251,3 +1251,51 @@ build passes.
   correctly now, the pick itself unchanged.
 - Payload: first paint 264,912 gz, 88 bytes of headroom;
   precache 514,827 gz over 55 files.
+
+## Round 48 audit — Fri 1 January 2027 (overnight)
+
+- **No scent profile opened at all.** The variant-naming pass read
+  `conc` in the detail and recommendation-card templates without
+  declaring it in either scope, so every card click threw a
+  ReferenceError and nothing opened — silently, while 752 tests
+  stayed green because none rendered those templates. Both scopes
+  declare it now, and a regression test fails if any top-level
+  function in app.js reads `conc` undeclared. Verified in a local
+  browser: the detail opens, focus lands on its close button, and
+  For your day renders its three picks with the demo wardrobe.
+- **The monogram underlay solicited photos the catalogue already
+  carries.** The tile beneath a real bottle photo printed "Own this
+  bottle? Offer your photo", so any failed image load asked for a
+  photo that exists, over a credit line claiming one. The
+  invitation now shows only where no photo path exists.
+- **The explore footer overstated the photo licence.** "134 of
+  2097 scents have a verified bottle photo" printed an unformatted
+  count and let "verified" imply cleared rights for the 79 legacy
+  photos. It now reads "134 of 2,097 scents carry a credited
+  bottle photo — licence recorded where known, credits in the data
+  notice". The count itself stays: the README and data notice
+  publish the same manifest-derived figure with the licence split,
+  and hiding it in one place only would be its own dishonesty.
+- **Empty wishlist and journal wore zeroed stats.** "0 on your
+  list / 0 top priority / No prices", four zero journal counts, an
+  insights period toggle over no wears, and journal search filters
+  over an empty journal. All render only when there is something
+  to count; the empty states lead. The Compare nav badge and the
+  Saved tab count likewise hide at zero.
+- **Mobile search and sort clipped their own text.** The sort
+  select kept the base sheet's 130px cap at the mobile 16px input
+  size ("The Sillage edi" beside its chevron), the search input
+  reserved 38px for a clear button that does not exist, and the
+  category row cut "Amber & gourmand" dead with no scroll cue.
+  The select widens with an ellipsis, the dead padding goes, and
+  the row fades at its right edge on a phone.
+- Verified clean: counts hold (2,097 catalogue, 192 brands, 558
+  guides on 587 guide pages, 134 photos = 55 licensed + 79 licence
+  not recorded, credits unknown, not maxed). Search answers typo,
+  accent-free and brand-reversed queries; results announce through
+  a live region; share-card builders cap their rows and the
+  scent-of-the-day card only paints a photo with room for its
+  credit. Daily pick untouched.
+- Payload: first paint 264,913 gz, 87 bytes of headroom;
+  precache 514,828 gz over 55 files. Comment trims funded the
+  fixes; no budget raise.
