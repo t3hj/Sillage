@@ -12,9 +12,7 @@ export function temperatureBand(celsius) {
   if(!Number.isFinite(celsius)) throw Error('Temperature unavailable');
   return celsius<10?'Cold':celsius<15?'Cool':celsius<20?'Mild':celsius<25?'Warm':'Hot';
 }
-// WMO weather codes are a fixed set, not ranges: 52, 83 and 100 are not
-// drizzle, showers or thunderstorms, they are unknown. A code outside
-// the set reads as unknown rather than inventing conditions.
+// WMO codes are a fixed set, not ranges: gaps read as unknown.
 const WMO={drizzle:[51,53,55,56,57],rain:[61,63,65,66,67],snow:[71,73,75,77],
   showers:[80,81,82],snowShowers:[85,86],thunder:[95,96,99]};
 export function conditionLabel(code) {
@@ -39,17 +37,22 @@ export function contextFromWeather(snapshot) {
   if(WMO.drizzle.includes(code)||WMO.rain.includes(code)||WMO.showers.includes(code)
     ||WMO.thunder.includes(code)
     ||(Number.isFinite(current.precipitation)&&current.precipitation>0.05&&!snowing))tags.push('Rainy');
-  // No Humid/Dry match tags: the catalogue carries them on 8 and 5 of
-  // 2,097 profiles, so a humid or dry day matched almost nothing and
-  // the temperature band is the honest signal. Rainy (530 profiles)
-  // stays. The values remain in the guidance vocabulary for profiles
-  // that carry them.
+  // No Humid/Dry tags: 8 and 5 of 2,097 profiles carry them, so they
+  // matched almost nothing. Rainy (530) stays.
   const dayKey=/^\d{4}-\d{2}-\d{2}/.test(String(current.time||''))
     ?String(current.time).slice(0,10):'';
   return {weather,weatherTags:tags,temperature:current.temperature_2m,dayKey};
 }
 export function weatherIsFresh(snapshot,now=Date.now()) {
-  return !!snapshot&&Number.isFinite(snapshot.fetchedAt)&&now-snapshot.fetchedAt>=0&&now-snapshot.fetchedAt<3*60*60*1000;
+  if(!snapshot||!Number.isFinite(snapshot.fetchedAt)
+    ||now-snapshot.fetchedAt<0||now-snapshot.fetchedAt>=3*60*60*1000)return false;
+  // A snapshot from before midnight at the place carries yesterday's
+  // daily low/high and day key, however young it is in hours.
+  const day=String(snapshot.current?.time||'').slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!snapshot.timezone)return true;
+  try{return new Intl.DateTimeFormat('en-CA',{timeZone:snapshot.timezone,
+    year:'numeric',month:'2-digit',day:'2-digit'}).format(now)===day;}
+  catch{return true;}
 }
 async function fetchJSON(url,fetcher=fetch) {
   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),12000);

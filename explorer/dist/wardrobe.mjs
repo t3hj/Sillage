@@ -69,9 +69,7 @@ function rotationRows(records,journal,{now=new Date(),occasion='',catalogue=[],p
     row.rating=ids.map(id=>ratingValue(ratings[id])).find(value=>value>0)||0;
     delete row.ratingIds;
   }
-  // A wear belongs to the scent, not only to the bottle record:
-  // delete and re-add it and rotation must not call it never worn.
-  // Wears of a scent no longer owned stay out.
+  // Wears belong to the scent, not only the bottle record.
   for(const e of entries){
     const row=rowByRecord.get(e.recordId)
       ||(e.catalogueId?rows.get(canon(e.catalogueId)):undefined);
@@ -91,8 +89,7 @@ function rotationRows(records,journal,{now=new Date(),occasion='',catalogue=[],p
       if(countField(e.compliments))row.occasionCompliments+=e.compliments;
     }
   }
-  // Share of wears of bottles still owned; deleted bottles' wears
-  // must not dilute it.
+  // Deleted bottles' wears must not dilute the share.
   const wearsLast30Total=[...rows.values()].reduce((sum,row)=>sum+row.wearsLast30,0);
   for(const row of rows.values()){
     // A re-added bottle inherits the scent's wears (above); the

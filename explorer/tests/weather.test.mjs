@@ -61,3 +61,18 @@ test('place names and weather shapes are cleaned before they are trusted',async(
     async()=>({ok:true,json:async()=>({current:{temperature_2m:12,time:'2026-01-01T00:00'}})})),
     'a missing weather code is malformed data, not clear skies');
 });
+
+test('a snapshot from before midnight at the place is not today weather',()=>{
+  // Fetched 23:30 on New Year's Eve in London, read at 01:30 on
+  // New Year's Day: inside the three-hour age cap, but its daily
+  // low/high and day key belong to yesterday.
+  const snap={current:{temperature_2m:5,weather_code:0,time:'2026-12-31T23:30'},
+    timezone:'Europe/London',fetchedAt:Date.parse('2026-12-31T23:30:00Z')};
+  assert(weatherIsFresh(snap,Date.parse('2026-12-31T23:45:00Z')));
+  assert(!weatherIsFresh(snap,Date.parse('2027-01-01T01:30:00Z')));
+  // The place's date decides, not the device's: the same instant
+  // is still New Year's Eve in New York.
+  const ny={...snap,current:{...snap.current,time:'2026-12-31T18:30'},
+    timezone:'America/New_York',fetchedAt:Date.parse('2026-12-31T23:30:00Z')};
+  assert(weatherIsFresh(ny,Date.parse('2027-01-01T01:30:00Z')));
+});
