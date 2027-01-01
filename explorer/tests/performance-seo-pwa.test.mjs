@@ -164,7 +164,7 @@ test('app loads the slim index first, seeds in parallel, details lazily', () => 
 test('service worker precaches the whole offline app and revalidates data', () => {
   const sw = read('sw.js');
   const files = [...sw.match(/const files=\[(.*?)\];/s)[1].matchAll(/'([^']+)'/g)].map(match => match[1]);
-  for (const required of ['index.html', 'privacy.html', 'data-notice.html', 'for-brands.html', '404.html',
+  for (const required of ['index.html', 'privacy.html', 'data-notice.html', 'for-brands.html', 'submit-brand.html', '404.html',
     'catalogue-index.json', 'catalogue-details.json', 'manifest.webmanifest']) {
     assert.ok(files.includes(required), `precache misses ${required}`);
   }
