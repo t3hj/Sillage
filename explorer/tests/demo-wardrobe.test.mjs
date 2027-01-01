@@ -151,3 +151,10 @@ test('demo coverage counts merged spellings once, not as diversity', () => {
   assert.deepEqual(generateDemoProfiles(occasionPool, { size: 2 }).map(p => p.id),
     ['a-date-night', 'c-gym']);
 });
+
+test('the app prunes a demo twin owned under the scent old id', async () => {
+  const { readFileSync } = await import('node:fs');
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.match(app, /ownedCatalogueIds=\(\)=>new Set\(ownedRecords\(\)\.map\(r=>findProfile\(catalogue,r\.catalogueId\)\?\.id\)/);
+  assert.match(app, /pruneDemoState\(demoState,ownedCatalogueIds\(\)\)/);
+});

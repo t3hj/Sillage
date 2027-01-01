@@ -241,3 +241,13 @@ test('a ticked duplicate filed under an old id is still skipped', () => {
   assert.deepEqual(records, []);
   assert.deepEqual(skipped, ['Dior Sauvage']);
 });
+
+test('a current id beats another profile alias claiming it in paste matching', () => {
+  const catalogue = [
+    { id: 'x', name: 'Ex', brand: 'Brand', concentration: 'Eau de Parfum', aliases: [] },
+    { id: 'y', name: 'Why', brand: 'Brand', concentration: 'Eau de Parfum', aliases: ['x'] },
+  ];
+  const owned = [{ catalogueId: 'x' }];
+  assert.equal(matchPastedList('Brand Ex', catalogue, owned)[0].status, 'duplicate');
+  assert.equal(matchPastedList('Brand Why', catalogue, owned)[0].status, 'strong');
+});

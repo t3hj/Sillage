@@ -33,12 +33,13 @@ const ownedRecords=()=>mergeCollection(collectionSeed,collectionChanges);
 const ownedProfiles=()=>eligibleOwnedProfiles(ownedRecords(),catalogue);
 const isOwned=id=>ownedProfiles().some(f=>f.id===id);
 let demoState=null;try{demoState=normaliseDemoState(JSON.parse(localStorage.getItem(demoWardrobeKey)||'null'));}catch{}
-const demoWardrobeRecords=()=>demoState?.status==='active'?demoRecords(catalogue,demoState.catalogueIds).filter(record=>!ownedRecords().some(real=>real.catalogueId===record.catalogueId)):[];
+const ownedCatalogueIds=()=>new Set(ownedRecords().map(r=>findProfile(catalogue,r.catalogueId)?.id).filter(Boolean));
+const demoWardrobeRecords=()=>demoState?.status==='active'?demoRecords(catalogue,demoState.catalogueIds).filter(record=>!ownedCatalogueIds().has(record.catalogueId)):[];
 const displayRecords=()=>[...ownedRecords(),...demoWardrobeRecords()];
 const pickProfiles=()=>eligibleOwnedProfiles(displayRecords(),catalogue);
 const isDemoProfile=id=>demoWardrobeRecords().some(record=>record.catalogueId===id);
 function persistDemoState(){try{localStorage.setItem(demoWardrobeKey,JSON.stringify(demoState));return true;}catch{return false;}}
-function pruneDemoForReal(){if(demoState?.status!=='active')return;const next=pruneDemoState(demoState,new Set(ownedRecords().map(record=>record.catalogueId).filter(Boolean)));if(JSON.stringify(next)!==JSON.stringify(demoState)){demoState=next;persistDemoState();}}
+function pruneDemoForReal(){if(demoState?.status!=='active')return;const next=pruneDemoState(demoState,ownedCatalogueIds());if(JSON.stringify(next)!==JSON.stringify(demoState)){demoState=next;persistDemoState();}}
 const isSaved=f=>state.saved.some(sid=>sid===f.id||(Array.isArray(f.aliases)&&f.aliases.includes(sid)));
 let collectionQuery='', collectionFilter='all', collectionLimit=12, collectionSort='imported', collectionGroup='', collectionOccasion='';
 let recommendationScope='owned';

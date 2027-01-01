@@ -213,9 +213,12 @@ function scoreProfile(lineTokens, lineConcentration, profile) {
 export function matchPastedList(text, catalogue = [], ownedRecords = []) {
   const lines = parsePastedList(text);
   const canonical = new Map();
-  for (const profile of Array.isArray(catalogue) ? catalogue : [])
-    for (const alias of Array.isArray(profile?.aliases) ? profile.aliases : [])
-      if (alias && profile.id) canonical.set(alias, profile.id);
+  const known = (Array.isArray(catalogue) ? catalogue : []).filter(p => p?.id);
+  for (const profile of known)
+    for (const alias of Array.isArray(profile.aliases) ? profile.aliases : [])
+      if (alias) canonical.set(alias, profile.id);
+  // A current id wins over another profile's alias claiming it.
+  for (const profile of known) canonical.set(profile.id, profile.id);
   const profiles = Array.isArray(catalogue) ? catalogue : [];
   const ownedIds = new Set((Array.isArray(ownedRecords) ? ownedRecords : [])
     .map(r => canonical.get(r?.catalogueId) || r?.catalogueId).filter(Boolean));
