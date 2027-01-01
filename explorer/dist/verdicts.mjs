@@ -69,9 +69,14 @@ export function setVerdict(verdicts, catalogueId, verdict, { note, now = new Dat
   return next;
 }
 
-export function verdictFor(verdicts, catalogueId) {
-  const entry = plain(verdicts) ? verdicts[catalogueId] : undefined;
-  return validVerdictEntry(entry) ? entry : null;
+export function verdictFor(verdicts, catalogueId, aliases = []) {
+  if (!plain(verdicts)) return null;
+  // First valid verdict among the scent's ids: a call filed under an
+  // old id is still the wearer's call on this scent.
+  for (const id of [catalogueId, ...(Array.isArray(aliases) ? aliases : [])]) {
+    if (validVerdictEntry(verdicts[id])) return verdicts[id];
+  }
+  return null;
 }
 
 // Counts per verdict, in option order, for summaries and filter labels.

@@ -105,3 +105,10 @@ test('verdicts join the sync payload only when supplied, and validate', () => {
   assert.equal(validSyncPayload(without), true);
   assert.equal(validSyncPayload({ ...withVerdicts, verdicts: { a: { verdict: 'adore' } } }), false);
 });
+
+test('a verdict filed under an old id is still the call on this scent', () => {
+  assert.equal(verdictFor({ 'old-a': { verdict: 'love' } }, 'a', ['old-a']).verdict, 'love');
+  assert.equal(verdictFor({ a: { verdict: 'junk' }, 'old-a': { verdict: 'like' } },
+    'a', ['old-a']).verdict, 'like', 'junk under the current id hides nothing');
+  assert.equal(verdictFor({ 'old-a': { verdict: 'love' } }, 'a'), null);
+});
