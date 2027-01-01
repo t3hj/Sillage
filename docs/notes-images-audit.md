@@ -834,3 +834,58 @@ before fixing. 698/698 tests, build:pages passes.
   recorded, 1,963 monogram tiles, credits unknown, not maxed).
 - Payload: first paint 264,943 gz, 57 bytes of headroom. Print
   rules were paid for with comment compression, not a budget raise.
+
+## Round 37 audit — Fri 1 January 2027 (overnight)
+
+Fresh angles: spelled-out concentrations in search and paste
+import, placeholder data in the shipped catalogue, focus-indicator
+contrast by specificity, offered-photo preparation on phone
+canvases, house abbreviations in paste import. Every fault was
+reproduced before fixing; 705/705 tests, pages build passes.
+
+- **A spelled-out concentration read as name words.** Search for
+  "dior sauvage eau de toilette" opened on Eau Sauvage, whose name
+  holds "eau"; paste import matched the same line to Eau Sauvage
+  strongly and pre-ticked. The phrase now scores against the
+  concentration in both: search weights the edition named (an
+  unrecorded concentration, read from the name when the field is
+  missing, is neither rewarded nor punished), paste import strips
+  the whole phrase from core tokens. A concentration carried only
+  in the name (Homme Cologne, Aventus Cologne — no field) counts
+  too, or it tied at 100 with the edition a paste named.
+- **A placeholder stood in for a subfamily.** Burberry Hero Parfum
+  shipped with subfamily "Not supplied": printed as scent
+  character on the card and edition line, offered as a family
+  facet value, matched by search. The pipeline now drops source
+  placeholders; missing stays missing (471 profiles carry no
+  subfamily). Catalogue regenerated (version cf4862c2ca69) and
+  guides regenerated for the new version stamp (577 pages, the
+  stamp only).
+- **The focus outline some elements got was 2.44:1.** The
+  :where() rule in design.css is the only focus style summary and
+  [tabindex] elements receive, and it named the forest green on
+  the near-black background — under the 3:1 non-text gate. It is
+  gold now (9.79:1), pinned by the contrast test.
+- **Offered photos were drawn at full size.** A 48MP phone photo
+  exceeds mobile canvas area limits, so preparation failed, and
+  its re-encode could pass the 15MB upload cap. Preparation now
+  scales the longest side to 2400px and reports the scaled
+  dimensions; smaller photos are untouched, nothing upscales.
+- **House abbreviations pasted from shelf lists matched nothing.**
+  "YSL Libre" and "MFK Baccarat Rouge 540" are found by search
+  through profile ids but paste import left them unmatched;
+  "PDM Layton" matched nowhere. The three abbreviations expand
+  in paste import.
+- Verified clean: exact brand-and-name search opens on the scent
+  named for all 2,097 profiles (top three); CSV export already
+  neutralises formula-leading cells; weather codes are the WMO
+  set, unknown codes read as unknown; insights exclude future and
+  impossible wears; manifest icon and og-card dimensions match
+  their declarations; fallback catalogue files agree with the
+  index on ids and fields. Counts hold (2,097 catalogue, 192
+  brands, 587 guide pages, 134 photos = 55 licensed + 79 licence
+  not recorded, 1,963 monogram tiles, credits unknown, not
+  maxed).
+- Payload: first paint 264,867 gz, 133 bytes of headroom; the
+  search fix was paid for with comment compression in search.mjs,
+  not a budget raise. Precache 510,882 gz over 55 files.
