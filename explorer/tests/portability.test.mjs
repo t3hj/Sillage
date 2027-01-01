@@ -41,7 +41,7 @@ test('backup round trip preserves edits, removals, additions, bookmarks and manu
 });
 test('backup validation rejects wrong formats, malformed records, prototype keys and invalid cities',()=>{
   const valid=makeBackup(emptyChanges(),[],prefs);
-  for(const text of ['{bad',JSON.stringify({version:99}),JSON.stringify({...valid,collection:{...valid.collection,added:[{id:'bad'}]}}),JSON.stringify({...valid,day:{location:{name:'Bad',latitude:1000,longitude:0}}}),JSON.stringify({...valid,saved:['x'.repeat(121)]}),'x'.repeat(2_000_001)])assert.throws(()=>parseBackup(text));
+  for(const text of ['{bad',JSON.stringify({version:99}),JSON.stringify({...valid,collection:{...valid.collection,added:[{id:'bad'}]}}),JSON.stringify({...valid,day:{location:{name:'Bad',latitude:1000,longitude:0}}}),JSON.stringify({...valid,saved:['x'.repeat(121)]}),'x'.repeat(10_000_001)])assert.throws(()=>parseBackup(text));
   const dangerous=JSON.stringify(valid).replace('"edits":{}','"edits":{"__proto__":{}}');assert.throws(()=>parseBackup(dangerous));
 });
 test('backup round trip preserves the wishlist and leaves it alone in older backups',()=>{
@@ -207,4 +207,16 @@ test('a malformed account copy is rejected, never thrown at the caller', async (
     { ...good, journal: { version: 1, ratings: {}, entries: 'abc' } },
     { ...good, journal: { version: 1, ratings: {}, entries: {} } },
   ]) assert.equal(validSyncPayload(bad), false, JSON.stringify(bad));
+});
+
+test('a large own export parses back instead of failing its own size cap', () => {
+  const record = i => ({ id: `r${i}`, name: `N${i}`, brand: 'B', concentration: 'EDP',
+    productType: 'fragrance', variantStatus: 'confirmed', catalogueId: null,
+    note: 'x'.repeat(3000) });
+  const backup = makeBackup(
+    { edits: {}, bases: {}, removed: [], added: Array.from({ length: 800 }, (_, i) => record(i)) },
+    [], prefs, new Date(), undefined, [], {});
+  const text = JSON.stringify(backup, null, 2);
+  assert.ok(text.length > 2_000_000, 'fixture must exceed the old cap');
+  assert.equal(parseBackup(text).collection.added.length, 800);
 });

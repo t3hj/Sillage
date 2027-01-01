@@ -58,8 +58,10 @@ export function makeBackup(changes,saved,day,now=new Date(),journal=emptyJournal
   result.checksum=backupChecksum(result);
   return result;
 }
+// 10 MB, not 2: a few hundred bottles with long notes export past
+// 2 MB, and restore must accept the file export just wrote.
 export function parseBackup(text) {
-  if(typeof text!=='string'||text.length>2_000_000)throw Error('Choose a Sillage explorer JSON backup smaller than 2 MB.');
+  if(typeof text!=='string'||text.length>10_000_000)throw Error('Choose a Sillage explorer JSON backup smaller than 10 MB.');
   let value;try{value=JSON.parse(text);}catch{throw Error('This file is not valid JSON. Choose an exported Sillage backup.');}
   if(!plain(value)||value.format!=='sillage-explorer'||![1,2].includes(value.version))throw Error('This is not a supported Sillage explorer backup. Your data has not changed.');
   if(value.checksum!==undefined&&value.checksum!==backupChecksum(value))throw Error('This backup file looks damaged or edited since export (checksum mismatch). Your data has not changed.');
