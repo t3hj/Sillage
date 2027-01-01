@@ -41,12 +41,14 @@ def _retry_after(error):
 
 def _is_transient(error):
     if isinstance(error, HTTPError):
-        return error.code == 429 or error.code >= 500
+        return error.code in {403, 404, 408, 425, 429} or error.code >= 500
+    if isinstance(error, ValueError) and "source changed" in str(error):
+        return True
     return isinstance(error, (URLError, http.client.HTTPException, OSError))
 
 
 def _download(url, destination, expected, opener):
-    request = Request(url, headers={'User-Agent': 'Sillage-photo-restore/1.0'})
+    request = Request(url, headers={'User-Agent': 'Sillage-photo-restore/1.0', 'Accept': 'image/*'})
     temporary = destination.with_suffix(destination.suffix + '.tmp')
     try:
         with opener(request, timeout=30) as response:
@@ -73,7 +75,7 @@ def _download(url, destination, expected, opener):
         raise
 
 
-def restore(item, verify_only=False, root=ROOT, opener=urlopen, retries=2, sleep=time.sleep):
+def restore(item, verify_only=False, root=ROOT, opener=urlopen, retries=4, sleep=time.sleep):
     scent_id, info = item
     if not info.get('path'):
         return scent_id, 'unavailable', None
@@ -122,8 +124,8 @@ def main(argv=None, root=ROOT, opener=urlopen):
     parser.add_argument('--verify-only', action='store_true')
     parser.add_argument('--only', help='comma-separated catalogue ids to restore')
     parser.add_argument('--limit', type=int, help='restore at most this many entries')
-    parser.add_argument('--workers', type=int, default=6)
-    parser.add_argument('--retries', type=int, default=2)
+    parser.add_argument('--workers', type=int, default=3)
+    parser.add_argument('--retries', type=int, default=4)
     args = parser.parse_args(argv)
     for name in ('limit', 'workers'):
         value = getattr(args, name)

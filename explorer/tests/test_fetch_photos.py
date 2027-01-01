@@ -107,7 +107,7 @@ class RestoreTest(unittest.TestCase):
 
         def opener(request, timeout):
             calls.append(1)
-            raise HTTPError(request.full_url, 404, "Not Found", {}, None)
+            raise HTTPError(request.full_url, 400, "Bad Request", {}, None)
 
         self.assertEqual(self.restore(item(), opener)[1], "failed")
         self.assertEqual(len(calls), 1)
