@@ -12,21 +12,24 @@ const rank = value => strength.indexOf(value) + 1; // 0 = not rated
 // A comparison is shareable as #compare=id,id,id. Parsing is forgiving
 // (unknown, repeated or extra ids drop out) so a stale link still opens.
 export const compareHash = ids => {
-  const unique = [...new Set(ids)].slice(0, compareLimit);
+  const unique = [...new Set(Array.isArray(ids) ? ids.filter(id => typeof id === 'string' && id) : [])]
+    .slice(0, compareLimit);
   return `#compare${unique.length ? `=${unique.join(',')}` : ''}`;
 };
 export function parseCompareHash(hash, catalogue = []) {
   const match = /^#compare(?:=([a-z0-9][a-z0-9,-]*))?$/i.exec(String(hash || ''));
   if (!match) return null;
-  // An old alias resolves to the current id, as scent links do.
+  // An old alias resolves to the current id, as scent links do. A
+  // current id wins over another profile's alias claiming the same
+  // string, so aliases are filed first and current ids overwrite them.
+  const profiles = (Array.isArray(catalogue) ? catalogue : []).filter(f => f?.id);
   const canonical = new Map();
-  for (const f of catalogue) {
-    if (!f?.id) continue;
-    canonical.set(f.id, f.id);
-    for (const alias of f.aliases || []) canonical.set(String(alias).toLowerCase(), f.id);
-  }
+  for (const f of profiles)
+    for (const alias of Array.isArray(f.aliases) ? f.aliases : [])
+      canonical.set(String(alias).toLowerCase(), f.id);
+  for (const f of profiles) canonical.set(String(f.id).toLowerCase(), f.id);
   const ids = [...new Set((match[1] || '').toLowerCase().split(',').filter(Boolean)
-    .map(id => canonical.get(id) || (catalogue.length ? null : id)).filter(Boolean))]
+    .map(id => canonical.get(id) || (profiles.length ? null : id)).filter(Boolean))]
     .slice(0, compareLimit);
   return { view: 'compare', ids };
 }
@@ -34,10 +37,17 @@ export function parseCompareHash(hash, catalogue = []) {
 const noteSet = f => new Map(notesOf(f)
   .map(note => [noteKey(note), note]).filter(([key]) => key));
 
+// One scent, one column: the same profile twice is not a comparison,
+// and must not share every note with itself or lead against itself.
+const distinctScents = scents => [...new Map((Array.isArray(scents) ? scents : [])
+  .filter(f => f && typeof f === 'object' && f.id)
+  .map(f => [f.id, f])).values()];
+
 // Shared notes (in at least two scents, with the ones in all of them
 // marked), each scent's notes nobody else has, and pairwise overlap as
 // shared over combined distinct notes.
-export function noteOverlap(scents = []) {
+export function noteOverlap(input = []) {
+  const scents = distinctScents(input);
   const sets = scents.map(noteSet);
   const counts = new Map();
   for (const set of sets) for (const key of set.keys()) counts.set(key, (counts.get(key) || 0) + 1);
@@ -70,7 +80,8 @@ const sharedValues = (scents, pick) => {
 
 // One honest line about how alike the selection is, from notes and the
 // wearing fields every scent shares. Empty when there is nothing to say.
-export function compareSummary(scents = []) {
+export function compareSummary(input = []) {
+  const scents = distinctScents(input);
   if (scents.length < 2) return '';
   const { shared, distinct, pairs } = noteOverlap(scents);
   const parts = [];
@@ -106,7 +117,8 @@ const leader = (scents, label, score, detail) => {
     : { label, id: null, name: null, detail: `Level: ${winners.map(row => row.f.name).join(', ').replace(/, ([^,]*)$/, ' and $1')}` };
 };
 
-export function compareLeaders(scents = []) {
+export function compareLeaders(input = []) {
+  const scents = distinctScents(input);
   if (scents.length < 2) return [];
   const breadth = f => distinctValues(occasionsOf(f)).length
     + distinctValues(f.seasons).length + distinctValues(f.weather).length;
@@ -139,10 +151,10 @@ export function comparePickerResults(catalogue = [], query = '', selectedIds = [
   // must not offer every tuberose, as the main search already knows.
   const words = needle.split(/\s+/).filter(Boolean);
   const tokensOf = value => normalise(value).split(' ').filter(Boolean);
-  const selected = new Set(selectedIds);
+  const selected = new Set(Array.isArray(selectedIds) ? selectedIds : []);
   const scored = [];
-  for (const f of catalogue) {
-    if (selected.has(f.id)) continue;
+  for (const f of Array.isArray(catalogue) ? catalogue : []) {
+    if (!f || typeof f !== 'object' || !f.id || selected.has(f.id)) continue;
     const name = normalise(f.name), brand = normalise(f.brand);
     const namedTokens = [...tokensOf(f.brand), ...tokensOf(f.name)];
     const noteTokens = notesOf(f).flatMap(tokensOf);
@@ -155,6 +167,6 @@ export function comparePickerResults(catalogue = [], query = '', selectedIds = [
   }
   const count = Number.isFinite(limit) ? Math.max(0, Math.trunc(limit)) : 6;
   return scored.sort((a, b) => b.score - a.score
-    || a.f.brand.localeCompare(b.f.brand) || a.f.name.localeCompare(b.f.name))
+    || String(a.f.brand || '').localeCompare(String(b.f.brand || '')) || String(a.f.name || '').localeCompare(String(b.f.name || '')))
     .slice(0, count).map(row => row.f);
 }

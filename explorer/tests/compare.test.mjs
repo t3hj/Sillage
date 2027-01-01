@@ -159,3 +159,12 @@ test('a tied closest pair is named as a tie, not a winner', () => {
   const summary = compareSummary(rows);
   assert.match(summary, /Closest pairs: c and d, c and e, d and e at 100% note overlap\./);
 });
+
+test('a current id wins over an alias, and a scent never compares with itself', () => {
+  const catalogue = [scent('x'), scent('y', { aliases: ['x'] })];
+  assert.deepEqual(parseCompareHash('#compare=x', catalogue).ids, ['x']);
+  assert.equal(compareSummary([scent('a'), scent('a')]), '');
+  assert.deepEqual(compareLeaders([scent('a'), scent('a')]), []);
+  assert.deepEqual(noteOverlap([scent('a'), scent('a')]).pairs, []);
+  assert.deepEqual(comparePickerResults([null, scent('alpha')], 'alpha', []).map(f => f.id), ['alpha']);
+});
