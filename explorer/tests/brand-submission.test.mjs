@@ -132,3 +132,27 @@ test('the for-brands page sends nothing and renders the exact grants', () => {
   assert.match(result, /nothing has been sent/);
   assert.match(result, /data-brand-download/);
 });
+
+test('asset and credit links must be plain public addresses', () => {
+  const good = {
+    house: 'Example', contactName: 'A Person', contactEmail: 'a@example.com',
+    fragranceName: 'Example One', concentration: 'Eau de Parfum',
+    assetUrl: 'https://example.com/press/one.jpg', credit: 'Example',
+    creditUrl: 'https://example.com/one',
+    authority: true, exactVariant: true, realAsset: true,
+    catalogueIdentification: true, removal: true,
+  };
+  assert.equal(validateBrandSubmission(good).ok, true);
+  for (const bad of [
+    'https://169.254.169.254/latest/meta-data/', 'https://localhost/admin',
+    'https://10.0.0.5/asset.jpg', 'https://[::1]/asset.jpg',
+    'https://press.internal/asset.jpg',
+  ]) {
+    assert.equal(validateBrandSubmission({ ...good, assetUrl: bad }).ok, false, bad);
+    assert.equal(validateBrandSubmission({ ...good, creditUrl: bad }).ok, false, bad);
+  }
+  assert.equal(validateBrandSubmission(
+    { ...good, contactEmail: `${'a'.repeat(300)}@example.com` }).ok, false);
+  const bidi = validateBrandSubmission({ ...good, house: 'Exa\u202emple' });
+  assert.equal(bidi.value.house, 'Example', 'bidi controls never reach the packet');
+});

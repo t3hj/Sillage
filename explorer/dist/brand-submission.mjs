@@ -65,7 +65,10 @@ const MAX_NOTE = 600;
 const scentIdPattern = /^[a-z0-9][a-z0-9-]{0,119}$/;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 
-const text = value => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '');
+const text = value => (typeof value === 'string'
+  ? value.trim().replace(/\s+/g, ' ')
+    .replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '')
+  : '');
 const isRecord = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 // Only https links are accepted, and never with credentials embedded:
@@ -74,9 +77,24 @@ const isRecord = value => Boolean(value) && typeof value === 'object' && !Array.
 function httpsUrl(value) {
   const raw = text(value);
   if (!raw) return '';
+  if (raw.length > 500) return null;
   try {
     const url = new URL(raw);
     if (url.protocol !== 'https:' || url.username || url.password) return null;
+    // A plain public address: loopback, private, link-local and
+    // reserved hosts are not press-kit pages, and the asset link may
+    // be fetched for review later.
+    const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')
+      || host === '::1' || /^fe[89ab][0-9a-f]:/.test(host)
+      || /^f[cd][0-9a-f]{2}:/.test(host)) return null;
+    const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+    if (ipv4) {
+      const [a, b] = [+ipv4[1], +ipv4[2]];
+      if (a === 0 || a === 10 || a === 127 || a >= 224
+        || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
+        || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)) return null;
+    }
     return url.href;
   } catch {
     return null;
@@ -112,7 +130,7 @@ export function validateBrandSubmission(input, options = {}) {
     fail('contactRole', 'too-long', `Keep your role to ${MAX_TEXT} characters or fewer.`);
   }
   const contactEmail = text(input.contactEmail);
-  if (!emailPattern.test(contactEmail)) {
+  if (contactEmail.length > 254 || !emailPattern.test(contactEmail)) {
     fail('contactEmail', 'invalid', 'Give a work email Sillage can reply to about this asset.');
   }
   const fragranceName = requiredText('fragranceName', 'The fragrance name');
@@ -159,7 +177,7 @@ export function validateBrandSubmission(input, options = {}) {
   }
 
   const removalEmail = text(input.removalEmail) || contactEmail;
-  if (!emailPattern.test(removalEmail)) {
+  if (removalEmail.length > 254 || !emailPattern.test(removalEmail)) {
     fail('removalEmail', 'invalid', 'Give the email that may ask for removal; it defaults to your contact email.');
   }
 

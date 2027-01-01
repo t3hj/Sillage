@@ -82,6 +82,14 @@ export function mountBrandForm(doc = document) {
   const errorsBox = doc.querySelector('#brand-errors');
   const resultBox = doc.querySelector('#brand-result');
   let packet = null;
+  // Editing the form after a packet is built voids that packet: the
+  // download must record the permission currently ticked, not the
+  // one ticked when the button was first pressed.
+  form.addEventListener('input', () => {
+    if (!packet) return;
+    packet = null;
+    if (resultBox) resultBox.innerHTML = '';
+  });
   form.addEventListener('submit', event => {
     event.preventDefault();
     const input = readBrandForm(form);
