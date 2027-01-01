@@ -1703,3 +1703,46 @@ build passes.
   stays with Tehj. India scheduling untouched, not duplicated.
   Sillage tests 778, Five Notes 150, build:pages passes, both
   trees clean.
+
+## Round 92 — public-issue warning, orphan page, Five Notes without JavaScript (1 Jan 2027)
+
+- **The submit-brand form pasted private contact details into a
+  public GitHub issue.** It asked for a name and contact email and
+  put both in the pre-filled issue body, with no warning anywhere
+  that issues are public — while the privacy page says contact
+  emails are never published. The fields are gone (replies happen
+  on the issue; private details belong on the for-brands packet
+  route, now linked from the page), the public-issue warning is
+  stated before the form, every field has a length limit (an
+  unbounded paste made an issue URL too long to open), empty
+  fields stay out of the body, photo permission records yes or
+  no instead of "on" or silence, and the status line no longer
+  claims a tab opened when the browser blocked it. The page also
+  lacked the social tags, colour-scheme, manifest and touch icon
+  every other standalone page carries.
+- **The page was an orphan.** Nothing linked to submit-brand —
+  only the sitemap named it — and it was the one standalone page
+  missing from the offline precache, so the footer route to
+  for-brands worked offline while its sibling fell back to the
+  shell. For-brands now links it with the public-issue caveat,
+  and the precache carries it (cache sillage-offline-v29,
+  precache 517,821 gz over 56 files; a service-worker comment
+  trim funded the first paint, 264,925 gz, no budget raise).
+- **Five Notes without JavaScript said "Loading" for ever.** No
+  noscript line, dead buttons, no explanation. It now says what
+  is needed and that nothing is tracked either way. The dark-only
+  shell also never declared its colour scheme, so scrollbars and
+  the share fallback box rendered light, and the social image
+  had no alt text or dimensions; all declared, alt checked
+  against the actual icon. Cache five-notes-v105, tests 151.
+- Verified clean: counts hold (2,097 catalogue, 192 brands, 560
+  guides on 599 guide pages, sitemap 584; 134 bottle photos =
+  55 licensed + 79 licence not recorded, plus one tombstone
+  manifest entry with no photo); form labels, button types
+  inside forms, toggle states, guide breadcrumbs/tables/skip
+  links and touch targets rechecked. Daily pick untouched.
+  Nothing pushed, posted or published; Five Notes publishing
+  stays with the PC route and the phone playtest stays with
+  Tehj. India scheduling untouched, not duplicated; credits
+  still unknown, not spent. Sillage tests 779, Five Notes 151,
+  build:pages passes, both trees clean.
