@@ -92,6 +92,18 @@ test('the detail view always credits the bottle photo', () => {
   );
 });
 
+test('a failed bottle photo does not leave a product-photo claim over the monogram', () => {
+  // The image error handler swaps in the monogram tile, but the credit
+  // line under it still read "Product photo: … Bottle size and
+  // packaging may vary" over a tile saying the photo is unavailable.
+  // The credit itself stays (it is still owed); the claim that a photo
+  // is on show goes.
+  const app = readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  assert.match(app, /closest\('\.detail-art-wrap'\)\?\.querySelector\('\.photo-credit'\)/);
+  assert.match(app, /could not be loaded just now, so the tile above is a designed monogram/);
+  assert.match(app, /replace\(\/\^Product photo\/,'Photo credit'\)/);
+});
+
 test('the credit line model never invents a credit, licence or link', async () => {
   const { photoCreditModel } = await import('../dist/engine.mjs');
   // Every shipped photo: credit present, licence exactly as recorded,

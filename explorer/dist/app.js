@@ -200,14 +200,11 @@ function photoCredit(f) {
   return `${parts.join(' · ')}. Bottle size and packaging may vary.`;
 }
 
-// Data-honesty markers and the note journey visual (notes.css).
-// Each note carries the drawn motif for its computed accord family
-// (accordMotifSvg in accords.mjs, shared with the guide pages).
+// Note journey: each note carries its accord family's drawn motif.
 const estTag=(f,field)=>isEstimated(f,field)?'<span class="est-tag" title="Estimated for this profile, not supplied by the source">estimated</span>':'';
 const noteChip=n=>{const generic=/ notes$/i.test(n);const accord=accordForNote(n)||'none';return `<button class="note-chip${generic?' generic':''}" data-accord="${accord}" data-note-open="${esc(n)}" aria-label="Explore scents with ${esc(n)}${generic?' (a generic grouping from the source, not a specific note)':''}"${generic?' title="Generic grouping from the source, not a specific note"':''}>${accordMotifSvg(accord)}${esc(n)}</button>`;};
 const chipMotif=n=>{const accord=accordForNote(n)||'none';return `data-accord="${accord}">${accordMotifSvg(accord)}`;};
-// A stage band is washed with the motif of the accord family most of
-// its notes fall into; ties keep listed order, ungrouped never wins.
+// Stage band motif: the accord most of its notes fall into.
 const bandAccord=notes=>{const counts=new Map();for(const n of notes){const a=accordForNote(n);if(a)counts.set(a,(counts.get(a)||0)+1);}return [...counts].sort((a,b)=>b[1]-a[1])[0]?.[0]||'none';};
 const bandArt=notes=>accordMotifSvg(bandAccord(notes),'note-band-art');
 function noteJourney(f){
@@ -243,8 +240,7 @@ function render() {
 }
 const views=['collection','wishlist','explore','compare','recommend','journal'];
 function go(view) {if(!views.includes(view))return;state.view=view;const hash=view==='compare'?compareHashOf(state.compare):`#${view}`;if(location.hash!==hash)history.pushState(null,'',hash);render();window.scrollTo({top:0,behavior:'instant'});$('#main').focus({preventScroll:true});}
-// The checklist only ever shows on the collection view, so it loads
-// with that view instead of riding the first paint.
+// Checklist loads with the collection view, not first paint.
 let firstRunTools=null;
 const loadFirstRun=()=>firstRunTools?Promise.resolve(firstRunTools):import('./first-run.mjs').then(m=>(firstRunTools=m));
 function renderFirstRun() {
@@ -522,9 +518,7 @@ function openNote(note) {
   if(state.view!=='explore')go('explore');else renderNotesResults();
   document.querySelector('#notes-explorer')?.scrollIntoView({block:'start'});
 }
-// Facet counts are computed under the other active filters, never
-// cached catalogue-wide: a cached "Afnan (54)" beside a "dior"
-// search promised 54 scents and delivered none.
+// Facet counts follow the other active filters, never cached wide.
 const facets=()=>facetOptions(catalogue,searchFiltersFromState(),searchContext());
 let facetRefreshTimer=null;
 function refreshFacetCounts() {
@@ -1313,7 +1307,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='about-button') about();
   else if(b.id==='data-button') dataBackup();
 });
-document.addEventListener('error',event=>{if(event.target instanceof HTMLImageElement&&event.target.classList.contains('bottle-photo')) event.target.parentElement.classList.add('image-failed');},true);
+document.addEventListener('error',event=>{const img=event.target;if(img instanceof HTMLImageElement&&img.classList.contains('bottle-photo')){img.parentElement.classList.add('image-failed');const credit=img.closest('.detail-art-wrap')?.querySelector('.photo-credit');if(credit?.textContent.startsWith('Product photo'))credit.innerHTML='The bottle photo could not be loaded just now, so the tile above is a designed monogram, not a stand-in bottle. '+credit.innerHTML.replace(/^Product photo/,'Photo credit').replace(/ Bottle size and packaging may vary\.$/,'');}},true);
 $('#detail').addEventListener('click',e=>{if(e.target===$('#detail')){const r=$('#detail').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('#detail').close();}});
 $('#detail').addEventListener('close',()=>{if(detailOpenId&&location.hash===scentHash(detailOpenId))history.replaceState(null,'',`#${state.view}`);detailOpenId='';});
 $('.brand').addEventListener('click',e=>{e.preventDefault();go('collection');});
