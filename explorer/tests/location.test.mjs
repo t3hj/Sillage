@@ -21,3 +21,14 @@ test('area lookup prefers a locality, retains coordinates and rejects service fa
   assert.equal(place.name,'Example borough');assert.equal(place.latitude,position.latitude);
   await assert.rejects(nameDevicePosition(position,async()=>({ok:false})));
 });
+test('area lookup validates coordinates and carries no stray fields',async()=>{
+  await assert.rejects(nameDevicePosition({latitude:999,longitude:0},
+    async()=>{throw Error('must not request');}));
+  const place=await nameDevicePosition(
+    {latitude:51.5123,longitude:-0.1234,accuracyM:20,secret:'home'},
+    async()=>({ok:true,json:async()=>({locality:'Exa\u202emple',city:'London',
+      principalSubdivision:'England',countryName:'United Kingdom'})}));
+  assert.equal(place.name,'Example');
+  assert.equal('secret' in place,false);
+  assert.deepEqual([place.latitude,place.longitude],[51.512,-0.123]);
+});

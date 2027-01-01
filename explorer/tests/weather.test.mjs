@@ -46,3 +46,18 @@ test('snow is not tagged rainy and unknown codes are not cloudy',()=>{
   assert.equal(conditionLabel(95),'Thunderstorms');
   assert.deepEqual(contextFromWeather(snapshot(18,100)).weatherTags,['Mild']);
 });
+test('place names and weather shapes are cleaned before they are trusted',async()=>{
+  assert(!validLocation({name:'Lon\u202edon',latitude:51,longitude:0}));
+  assert(!validLocation({name:'London',country:{x:1},latitude:51,longitude:0}));
+  const results=await searchLocations('London',async()=>({ok:true,json:async()=>({results:[
+    {name:' London ',country:'United Kingdom',admin1:'England',latitude:51.5,longitude:-0.12,timezone:'Europe/London'}]})}));
+  assert.deepEqual(results,[{name:'London',country:'United Kingdom',admin1:'England',
+    latitude:51.5,longitude:-0.12,timezone:'Europe/London'}]);
+  const junk=contextFromWeather({current:{temperature_2m:20,weather_code:'rain',
+    precipitation:'9',time:'not-a-date'}});
+  assert.deepEqual(junk.weatherTags,['Warm'],'string precipitation invents no rain');
+  assert.equal(junk.dayKey,'');
+  await assert.rejects(fetchWeather(defaultLocation,
+    async()=>({ok:true,json:async()=>({current:{temperature_2m:12,time:'2026-01-01T00:00'}})})),
+    'a missing weather code is malformed data, not clear skies');
+});

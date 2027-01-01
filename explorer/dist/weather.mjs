@@ -1,6 +1,10 @@
 export const defaultLocation={name:'London',country:'United Kingdom',admin1:'England',latitude:51.5074,longitude:-0.1278,timezone:'Europe/London'};
+const cleanPlaceText=value=>typeof value==='string'&&value.trim().length>0&&value.length<100
+  &&!/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/.test(value);
 export function validLocation(value) {
-  return !!value && typeof value.name==='string' && value.name.length>0 && value.name.length<100
+  return !!value && cleanPlaceText(value.name)
+    && ['country','admin1','timezone'].every(field=>value[field]===undefined
+      ||value[field]===''||cleanPlaceText(value[field]))
     && Number.isFinite(value.latitude)&&Math.abs(value.latitude)<=90
     && Number.isFinite(value.longitude)&&Math.abs(value.longitude)<=180;
 }
@@ -26,20 +30,23 @@ export function conditionLabel(code) {
   return 'Current conditions';
 }
 export function contextFromWeather(snapshot) {
-  const current=snapshot.current;
+  const current=snapshot?.current;
+  if(!current||typeof current!=='object')throw Error('Current weather unavailable');
   const weather=temperatureBand(current.temperature_2m);
-  const code=current.weather_code;
+  const code=Number.isInteger(current.weather_code)?current.weather_code:-1;
   const tags=[weather];
   const snowing=WMO.snow.includes(code)||WMO.snowShowers.includes(code);
   if(WMO.drizzle.includes(code)||WMO.rain.includes(code)||WMO.showers.includes(code)
     ||WMO.thunder.includes(code)
-    ||(current.precipitation>0.05&&!snowing))tags.push('Rainy');
+    ||(Number.isFinite(current.precipitation)&&current.precipitation>0.05&&!snowing))tags.push('Rainy');
   // No Humid/Dry match tags: the catalogue carries them on 8 and 5 of
   // 2,097 profiles, so a humid or dry day matched almost nothing and
   // the temperature band is the honest signal. Rainy (530 profiles)
   // stays. The values remain in the guidance vocabulary for profiles
   // that carry them.
-  return {weather,weatherTags:tags,temperature:current.temperature_2m,dayKey:String(current.time||'').slice(0,10)};
+  const dayKey=/^\d{4}-\d{2}-\d{2}/.test(String(current.time||''))
+    ?String(current.time).slice(0,10):'';
+  return {weather,weatherTags:tags,temperature:current.temperature_2m,dayKey};
 }
 export function weatherIsFresh(snapshot,now=Date.now()) {
   return !!snapshot&&Number.isFinite(snapshot.fetchedAt)&&now-snapshot.fetchedAt>=0&&now-snapshot.fetchedAt<3*60*60*1000;
@@ -54,11 +61,17 @@ export async function fetchWeather(location,fetcher=fetch) {
   const round=value=>Math.round(value*1000)/1000;
   const params=new URLSearchParams({latitude:String(round(location.latitude)),longitude:String(round(location.longitude)),current:'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code',daily:'temperature_2m_max,temperature_2m_min',timezone:'auto',forecast_days:'1'});
   const data=await fetchJSON('https://api.open-meteo.com/v1/forecast?'+params,fetcher);
-  if(!data.current||!Number.isFinite(data.current.temperature_2m)||typeof data.current.time!=='string')throw Error('Current weather unavailable');
+  if(!data.current||!Number.isFinite(data.current.temperature_2m)
+    ||!Number.isInteger(data.current.weather_code)
+    ||typeof data.current.time!=='string')throw Error('Current weather unavailable');
   return {current:data.current,daily:data.daily||{},timezone:data.timezone||location.timezone||'UTC',fetchedAt:Date.now()};
 }
 export async function searchLocations(query,fetcher=fetch) {
   const name=String(query).trim().slice(0,100);if(name.length<2)return [];
   const data=await fetchJSON('https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name,count:'5',language:'en',format:'json'}),fetcher);
-  return (data.results||[]).filter(validLocation).map(({name,country='',admin1='',latitude,longitude,timezone='UTC'})=>({name,country,admin1,latitude,longitude,timezone}));
+  const text=value=>typeof value==='string'?value.trim().slice(0,99):'';
+  return (Array.isArray(data.results)?data.results:[]).filter(validLocation)
+    .map(({name,country,admin1,latitude,longitude,timezone})=>({
+      name:text(name),country:text(country),admin1:text(admin1),
+      latitude,longitude,timezone:text(timezone)||'UTC'}));
 }
