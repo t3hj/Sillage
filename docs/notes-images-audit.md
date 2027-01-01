@@ -1212,3 +1212,42 @@ build passes.
 - Payload: first paint 264,989 gz, 11 bytes of headroom;
   precache 514,542 gz over 55 files. The compare, calendar and
   insights fixes are lazy modules.
+
+## Round 47 audit — Fri 1 January 2027 (overnight)
+
+- **A full taste share card ran off its own bottom edge.** Five
+  notes, three families, two seasons and three most-worn stacked
+  the last section through the footer; even three notes overflowed.
+  Families and seasons share a row now, spacing is tighter, and a
+  long scent or brand name truncates with an ellipsis instead of
+  printing over its detail. The share-card module is lazy, so
+  first paint does not carry the fix.
+- **Note motifs stacked above chip labels.** The global
+  `svg{display:block}` put the accord motif on its own line in
+  every notes-explorer and taste chip, doubling chip height.
+  Motifs sit beside their labels now, in chips and accord bars;
+  a comment trim paid the first-paint bytes.
+- **Edition roman numerals printed title-cased.** The scent of
+  the day read "Note Di Colonia Iii"; Alexandria Ii, Colonia Ii
+  and Colonia Iv had the same defect. The catalogue pipeline
+  uppercases a trailing roman numeral, and the catalogue and
+  guides were regenerated (version stamp plus the four names).
+- **Catalogue counts had no thousands separator** in the explore
+  stamp and results heading ("2097 scents") while every guide
+  prints 2,097. Both format en-GB now.
+- **An empty collection wore its filter controls.** A first visit
+  showed zeroed summary counts plus search, sort, category and
+  wearing-group controls over no bottles. They render only when
+  owned or demo records exist; the checklist, add buttons and
+  demo offer lead instead.
+- Promotion preparation is drafted locally in
+  `docs/promotion-drafts.md`: media-kit facts recomputed from the
+  shipped files, post drafts and a screenshot checklist, marked
+  unpublished, with no bottle-photo count for external use.
+- Verified clean: counts hold (2,097 catalogue, 192 brands, 558
+  guides on 587 guide pages, 134 photos = 55 licensed + 79 licence
+  not recorded, 495 canonical notes in the explorer, credits
+  unknown, not maxed). Daily pick untouched — its name is spelled
+  correctly now, the pick itself unchanged.
+- Payload: first paint 264,912 gz, 88 bytes of headroom;
+  precache 514,827 gz over 55 files.
