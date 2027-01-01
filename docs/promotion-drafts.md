@@ -18,7 +18,7 @@ reconciled.
   redirect stubs make up the rest), counted from
   `explorer/dist/guides/`; every figure on a guide page is counted
   from the catalogue itself.
-- **Notes:** 495 canonical notes in the notes explorer (synonyms
+- **Notes:** 488 canonical notes in the notes explorer (synonyms
   such as muguet file under their canonical note, Lily of the
   Valley), each with the number of scents carrying it.
 - **Imagery rule:** bottle photographs show real products matched
@@ -53,7 +53,7 @@ Sillage is a free, private fragrance wardrobe for 2,097 scents
 across 192 brands. Organise the bottles, decants and samples you
 own, keep a wishlist with target prices, log what you wear, and
 get a daily pick explained against the weather and your plans.
-Explore 495 notes and 558 guides counted from the catalogue
+Explore 488 notes and 558 guides counted from the catalogue
 itself. No ads, no trackers, works offline, and your collection
 stays on your device unless you sign in to sync.
 
