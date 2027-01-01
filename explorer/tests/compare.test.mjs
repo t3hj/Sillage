@@ -201,3 +201,20 @@ test('the picker speaks Explore shorthand and ranks the scent named first', () =
   assert.equal(first('d&g light blue'), 'light-blue');
   assert.equal(first('sauvage dior'), 'sauvage');
 });
+
+test('a level wearing range is level at the total, not the first split', () => {
+  // Same breadth, different make-up: the detail once printed the
+  // first scent's occasions/seasons/weather as if both shared it.
+  const a = scent('Alpha', { occasions: ['Work', 'Casual', 'Formal'],
+    seasons: ['Winter'], weather: ['Cold'] });
+  const b = scent('Beta', { occasions: ['Work'],
+    seasons: ['Winter', 'Summer'], weather: ['Cold', 'Cool'] });
+  const row = compareLeaders([a, b]).find(r => r.label === 'Widest wearing range');
+  assert.equal(row.id, null);
+  assert.match(row.detail, /Level at 5 wearing tags/);
+  assert.doesNotMatch(row.detail, /3 occasions/);
+  // A clear winner still names its own split, singulars included.
+  const c = scent('Gamma', { occasions: ['Work'], seasons: ['Winter'], weather: ['Cold'] });
+  const win = compareLeaders([a, c]).find(r => r.label === 'Widest wearing range');
+  assert.match(win.detail, /3 occasions · 1 season · 1 weather setting/);
+});

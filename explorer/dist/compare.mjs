@@ -114,7 +114,7 @@ const leader = (scents, label, score, detail) => {
   const winners = scored.filter(row => row.value === top);
   return winners.length === 1
     ? { label, id: winners[0].f.id, name: winners[0].f.name, detail: detail(winners[0].f, top) }
-    : { label, id: null, name: null, detail: `Level at ${detail(winners[0].f, top).replace(/ \(estimated\)$/, '')}: ${winners.map(row => row.f.name).join(', ').replace(/, ([^,]*)$/, ' and $1')}` };
+    : { label, id: null, name: null, detail: `Level at ${detail(winners[0].f, top, true).replace(/ \(estimated\)$/, '')}: ${winners.map(row => row.f.name).join(', ').replace(/, ([^,]*)$/, ' and $1')}` };
 };
 
 export function compareLeaders(input = []) {
@@ -129,8 +129,13 @@ export function compareLeaders(input = []) {
     leader(scents, 'Longest-lasting', f => rank(f.longevity), f => `${f.longevity} longevity${est(f, 'longevity')}`),
     leader(scents, 'Biggest trail', f => rank(f.sillage), f => `${f.sillage} sillage${est(f, 'sillage')}`),
     leader(scents, 'Most intense', f => rank(f.intensity), f => `${f.intensity} intensity${est(f, 'intensity')}`),
-    leader(scents, 'Widest wearing range', breadth,
-      f => `${distinctValues(occasionsOf(f)).length} occasions · ${distinctValues(f.seasons).length} seasons · ${distinctValues(f.weather).length} weather settings${['occasions', 'seasons', 'weather'].some(field => isEstimated(f, field)) ? ' (estimated)' : ''}`),
+    // A tie is level at the total: the split differs per scent, so
+    // printing the first scent's split would describe only one.
+    leader(scents, 'Widest wearing range', breadth, (f, top, tied) => {
+      if (tied) return `${top} wearing tags`;
+      const part = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+      return `${part(distinctValues(occasionsOf(f)).length, 'occasion')} · ${part(distinctValues(f.seasons).length, 'season')} · ${part(distinctValues(f.weather).length, 'weather setting')}${['occasions', 'seasons', 'weather'].some(field => isEstimated(f, field)) ? ' (estimated)' : ''}`;
+    }),
     leader(scents, 'Deepest note pyramid', f => noteSet(f).size, (f, top) => `${top} distinct notes`),
   ].filter(Boolean);
 }
