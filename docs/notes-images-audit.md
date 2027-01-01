@@ -974,3 +974,41 @@ build passes.
 - Payload: first paint 264,958 gz, 42 bytes of headroom, paid
   for by shortening first-paint comments, not a budget raise.
   Precache 512,084 gz over 55 files.
+
+## Round 40 audit — Fri 1 January 2027 (overnight)
+
+- **A malformed account copy crashed its own validator.** A
+  damaged server row with a string or object where records,
+  wishlist or journal entries belong threw inside
+  validSyncPayload instead of reading as invalid, so sync could
+  not say the copy was rejected. It returns false now.
+- **A level wearing range borrowed the first scent's split.**
+  Two scents level on breadth with different make-ups read
+  "Level at 3 occasions · 1 seasons · 1 weather settings" for
+  both. A tie is level at the total now; a winner names its own
+  split with singulars right.
+- **Demo wishlist entries rode the export and the pool.** Demo
+  bottles were stripped everywhere, but a demo wishlist item
+  exported as the wearer's own and entered this-or-that.
+- **The blind-buy basis undercounted the shelf.** Bottles with
+  no catalogue link counted as no bottle in "N bottles you
+  own", and wears split between the bottle record and its
+  catalogue profile counted only the larger half. Both add up
+  now; one wear still counts once.
+- **Shelf gaps claimed more than the linked shelf proves.** A
+  manual bottle with no wearing guidance could not answer an
+  occasion, yet the line read "nothing for gym". It says
+  "among linked scents" while unlinked bottles exist.
+- Verified clean: every facet count delivers exactly its stated
+  number across 12 filter scenarios on the real catalogue; all
+  506 distinct notes file to an accord; similarity and layering
+  over all 2,097 profiles never return the scent itself or a
+  duplicate slot (three same-name twin pairs are distinct
+  concentrations and may both appear); accord shares sum to
+  100%. Counts hold (2,097 catalogue, 192 brands, 587 guide
+  pages, 581 sitemap URLs, 134 photos = 55 licensed + 79
+  licence not recorded, 1,963 monogram tiles, credits unknown,
+  not maxed).
+- Payload: first paint 264,929 gz, 71 bytes of headroom, paid
+  for by shortening first-paint comments, not a budget raise.
+  Precache 512,296 gz over 55 files.
